@@ -602,3 +602,21 @@ END-ISO-10303-21;
     assert (inst.entity_2, RDF.type, ap242.CARTESIAN_POINT) in graph
 
 
+
+
+def test_ap242_xml_business_objects_link_to_ed5_domain_model(monkeypatch, tmp_path):
+    """AP242 XML exports in the 2016 bo_model namespace link their business objects to same-named ed. 5 classes."""
+    from backend.Services import owl_step_engine
+
+    domain = tmp_path / "DomainModel.xsd"
+    domain.write_text('<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema">'
+                      '<xsd:complexType name="Part"/><xsd:complexType name="PartVersion"/></xsd:schema>', encoding="utf-8")
+    monkeypatch.setenv("AP242_DOMAIN_MODEL_PATH", str(domain))
+    monkeypatch.setattr(owl_step_engine, "_ED5_CLASS_CACHE", None)
+    assert owl_step_engine._domain_model_class("PART_VERSION", xml_business_objects=True) == "PartVersion"
+    assert owl_step_engine._domain_model_class("PART", xml_business_objects=True) == "Part"
+    assert owl_step_engine._domain_model_class("UNKNOWN_OBJECT", xml_business_objects=True) is None
+    # Part 21 STEP keeps the explicit AIM-to-domain-model table and does not match by name.
+    assert owl_step_engine._domain_model_class("PART_VERSION", xml_business_objects=False) is None
+    assert owl_step_engine._domain_model_class("PRODUCT", xml_business_objects=False) == "Part"
+    monkeypatch.setattr(owl_step_engine, "_ED5_CLASS_CACHE", None)

@@ -11,6 +11,7 @@ Integration of lightweight external parser + enhanced PMI parser.
 """
 
 import os
+import re
 import time
 from pathlib import Path
 from typing import Optional, Dict, Any, List
@@ -34,11 +35,13 @@ try:
     from .ap242_domain_model import (
         AP242_DOMAIN_MODEL_NAMESPACE,
         describe_ap242_domain_model,
+        is_ap242_domain_model_namespace,
     )
 except ImportError:
     from ap242_domain_model import (  # type: ignore
         AP242_DOMAIN_MODEL_NAMESPACE,
         describe_ap242_domain_model,
+        is_ap242_domain_model_namespace,
     )
 
 # Paths adjusted for backend Services layout
@@ -102,6 +105,44 @@ def _configured_domain_model_path(default_path: Path) -> Path:
         or _read_backend_env_value("DOMAIN_MODEL_PATH")
     )
     return Path(configured) if configured else default_path
+
+_ED5_CLASS_CACHE: Optional[frozenset] = None
+
+
+def _ed5_domain_model_classes() -> frozenset:
+    """Class names of the installed AP242 ed. 5 domain model (DomainModel.xsd), read once.
+
+    Empty when the schema has not been loaded (see config/standards/industry-standard-schemas.json).
+    """
+    global _ED5_CLASS_CACHE
+    if _ED5_CLASS_CACHE is None:
+        names: set = set()
+        repo_root = _BACKEND_DIR.parent
+        configured = _configured_domain_model_path(repo_root / "data" / "domain_models" / "managed_model_based_3d_engineering_domain")
+        for candidate in (configured if configured.suffix.lower() == ".xsd" else configured / "DomainModel.xsd",
+                          repo_root / "data" / "domain_models" / "managed_model_based_3d_engineering_domain" / "DomainModel.xsd"):
+            if candidate.is_file():
+                names.update(re.findall(r'<xsd:complexType\s+name="([A-Za-z0-9_]+)"', candidate.read_text(encoding="utf-8", errors="ignore")))
+                break
+        _ED5_CLASS_CACHE = frozenset(names)
+    return _ED5_CLASS_CACHE
+
+
+def _domain_model_class(entity_type: str, xml_business_objects: bool) -> Optional[str]:
+    """ed. 5 domain model class for a STEP AIM entity type or an AP242 XML business object.
+
+    AP242 XML exports (2016 bo_model or ed. 5 domain_model namespace) already use business-object names;
+    those link to the same-named ed. 5 class when it exists (391 of 403 2016 types do).
+    """
+    mapped = _AP242_PART_DATA_MODEL_MAPPINGS.get(entity_type)
+    if mapped:
+        return mapped
+    if xml_business_objects:
+        # The AP242 XML parser reports business objects in STEP style (PART_VERSION); ed. 5 uses PartVersion.
+        key = entity_type.replace("_", "").lower()
+        return next((name for name in _ed5_domain_model_classes() if name.lower() == key), None)
+    return None
+
 
 # Import STEP parser from backend Services
 try:
@@ -459,6 +500,8 @@ def _generate_step_rdf_ttl(
         _declare_datatype_property(graph, prop, label, domain, range_)
 
     entity_map = {entity.step_id: entity for entity in entities}
+    xml_business_objects = bool(metadata.namespace) and (
+        str(metadata.namespace).rstrip("/#").endswith("/bo_model") or is_ap242_domain_model_namespace(metadata.namespace))
     encountered_types = sorted({etype for entity in entities for etype in _entity_type_candidates(entity)})
     for entity_type in encountered_types:
         ap242_class = _AP242[entity_type]
@@ -470,7 +513,7 @@ def _generate_step_rdf_ttl(
             f"AP242/STEP entity class generated from encountered entity type {entity_type}.",
         )
         graph.add((ap242_class, SKOS.notation, Literal(entity_type)))
-        mapped_bom_class = _AP242_PART_DATA_MODEL_MAPPINGS.get(entity_type)
+        mapped_bom_class = _domain_model_class(entity_type, xml_business_objects)
         if mapped_bom_class:
             bom_class = _DM[mapped_bom_class]
             _declare_class(graph, bom_class, mapped_bom_class, OWL.Thing)
@@ -484,7 +527,7 @@ def _generate_step_rdf_ttl(
         graph.add((subject, RDF.type, _STEP.Entity))
         for entity_type in entity_types:
             graph.add((subject, RDF.type, _AP242[entity_type]))
-            mapped_bom_class = _AP242_PART_DATA_MODEL_MAPPINGS.get(entity_type)
+            mapped_bom_class = _domain_model_class(entity_type, xml_business_objects)
             if mapped_bom_class:
                 graph.add((subject, RDF.type, _DM[mapped_bom_class]))
         graph.add((subject, RDFS.label, Literal(f"#{entity.step_id} {entity.entity_type}")))
