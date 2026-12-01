@@ -266,9 +266,15 @@ def test_admin_registry_returns_required_catalogs():
     assert [source["id"] for source in data["data_sources"]] == ["neo4j"]
 
 
-def test_admin_registry_masks_datasource_secrets():
+def test_admin_registry_masks_datasource_secrets(monkeypatch):
     """Registry output must not expose Neo4j passwords or raw remote hosts."""
+    from backend.routes import admin_routes
     from backend.routes.admin_routes import router
+    from backend.core.db_config import get_config
+
+    # Independent of local settings files: the process environment names the database the driver uses.
+    monkeypatch.setattr(admin_routes, "_env_candidates", lambda: [])
+    monkeypatch.setenv("NEO4J_DATABASE", get_config().database)
 
     app = FastAPI()
     app.include_router(router, prefix="/api/v1")
