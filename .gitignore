@@ -179,3 +179,10 @@ docs/audits/**/*.html
 /data/domain_models/
 # Runtime governance store of the Computer OEM NPI module.
 /data/computer-oem-npi/
+# ISO 10303 SMRL content is licensed to the customer and loaded at installation from SMRL_SOURCE_DIR
+# (only the files in config/standards/industry-standard-schemas.json); never commit it.
+/data/modules/
+/data/core_model/
+/data/resources/
+/data/resource_docs/
+/data/standard-schemas.lock.json

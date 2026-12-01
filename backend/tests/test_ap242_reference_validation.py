@@ -7,9 +7,12 @@ from backend.ingestion_service.app import app
 
 
 def test_smrlv12_ap242_reference_is_complete_and_convertible():
-    root = Path("D:/Githuv_repo/smrlv12")
-    if not root.is_dir():
-        return  # External reference is intentionally optional in CI.
+    import os
+    import pytest
+    configured = os.getenv("AP242_REFERENCE_ROOT", "").strip()
+    root = Path(configured) if configured else None
+    if root is None or not root.is_dir():
+        pytest.skip("Set AP242_REFERENCE_ROOT to the customer SMRL v12 copy to run the reference conversion")
     result = AP242ReferenceValidator(root).validate()
     assert result["valid"] is True
     assert len(result["assets"]["mim_long_form"]["sha256"]) == 64
@@ -20,9 +23,10 @@ def test_smrlv12_ap242_reference_is_complete_and_convertible():
     assert semantic["subclass_axiom_count"] >= 2000
     assert semantic["domain_axiom_count"] >= 1500
     assert semantic["range_axiom_count"] >= 1500
-    assert result["xsd_conversions"]["bom_xsd"]["adapter"] == "ap242-business-object-model-xsd"
+    # The 2016 business object model is superseded by the ed. 5 domain model and is not required.
+    assert "bom_xsd" not in result["assets"] and set(result["xsd_conversions"]) == {"domain_xsd"}
     assert result["xsd_conversions"]["domain_xsd"]["adapter"] == "ap242-domain-model-xsd"
-    for summary in (result["xsd_conversions"]["bom_xsd"]["semantic_summary"], result["xsd_conversions"]["domain_xsd"]["semantic_summary"]):
+    for summary in (result["xsd_conversions"]["domain_xsd"]["semantic_summary"],):
         assert summary["class_count"] > 0
         assert summary["property_count"] > 0
         assert summary["domain_axiom_count"] > 0

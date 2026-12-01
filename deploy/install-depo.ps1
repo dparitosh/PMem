@@ -149,6 +149,21 @@ if (-not $SkipFrontend -and -not (Test-Path -LiteralPath (Join-Path $root 'front
 Invoke-DepoStage 'Deployment configuration validation' {
   & (Join-Path $root 'deploy\infra\deployment\test-depo-deployment.ps1') -EnvFile $envPath -Profile $Profile -SkipEndpointChecks
 }
+# Copies only the AP242 / AP239 / QIF schema files listed in config/standards/industry-standard-schemas.json
+# (from SMRL_SOURCE_DIR / QIF_SOURCE_DIR) and records their digests in data/standard-schemas.lock.json.
+Invoke-DepoStage 'Industry-standard schemas (AP242, AP239, QIF)' {
+  $schemaArguments = @((Join-Path $root 'deploy/infra/deployment/load-standard-schemas.py'), '--env-file', $envPath)
+  if ([string]$settings.DEPO_REQUIRE_STANDARD_SCHEMAS -eq 'true') { $schemaArguments += '--strict' }
+  $schemaPython = Join-Path $root 'backend/.dt_venv/Scripts/python.exe'
+  if (-not (Test-Path -LiteralPath $schemaPython -PathType Leaf)) { $schemaPython = $Python }
+  $schemaOutput = Invoke-DepoNativeCommand -Executable $schemaPython -NativeArguments $schemaArguments
+  if ($LASTEXITCODE -ne 0) { throw "Industry-standard schema loading failed. List the required files with: python deploy/infra/deployment/load-standard-schemas.py --list" }
+  $schemaReport = ($schemaOutput | Out-String) | ConvertFrom-Json
+  foreach ($standard in $schemaReport.standards) {
+    Write-Host ("{0}: {1} loaded, {2} already present{3}" -f $standard.id, @($standard.loaded).Count, @($standard.already_present).Count, $(if ($standard.complete) { '' } else { ', INCOMPLETE' }))
+  }
+  foreach ($problem in @($schemaReport.problems)) { if ($problem) { Write-Warning $problem } }
+}
 if ($SkipDependencyInstall) {
   Invoke-DepoStage 'Existing service runtime availability' {
     . (Join-Path $windows 'service-runtimes.ps1')

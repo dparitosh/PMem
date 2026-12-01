@@ -5675,3 +5675,24 @@ Run this separately from the normal install and upgrade checks. Use a dedicated 
 If the test specifically requires dropping and recreating PostgreSQL tables, use the [PostgreSQL schema reset procedure](../VANILLA_RESET.md#recreate-the-postgresql-schema). Check the reset preview before stopping services. For a cross-store application data reset that keeps the PostgreSQL schema, use Admin's vanilla reset.
 
 After provisioning, run Setup and verify migrations, Neo4j constraints/indexes, service readiness and browser access. Before importing data, verify that Home has no prior conversations or decision evidence and that Import and Change Control contain no prior test runs. Any shipped baseline workflow definitions should be identifiable separately. Record the database, schema, graph database, storage roots and results.
+
+## Industry-standard schemas (AP242, AP239, QIF)
+
+The application builds its industrial digital-thread ontologies from a small, fixed set of industry-standard schema files, listed in `config/standards/industry-standard-schemas.json`. Only those files are loaded; nothing else in an SMRL or QIF distribution is copied.
+
+| Standard | Purpose | Files | Source |
+|---|---|---|---|
+| STEP AP242 ed. 5, ISO/TS 10303-4442 (required) | MBD 3D digital product model | `DomainModel.xsd`, `DomainModel.exp`, `mim_lf.exp` (plus `mim.exp`, `arm.exp` as records) | Customer SMRL v12 |
+| STEP AP239, ISO/TS 10303-4439 ed. 2 domain model (optional) | Product life cycle support | `Domain_model.xsd`, `Domain_model.exp`, optional `Domain_model.xmi` | Customer SMRL v12 |
+| QIF 3.0, ANSI/DMSC QIF 3.0-2018 (required) | Quality and inspection | 7 `QIFApplications` and 16 `QIFLibrary` schemas | Bundled in `docs/xsd` |
+
+ISO SMRL content is licensed to the customer and is not shipped in the release. Set `SMRL_SOURCE_DIR` in `.env.local` to the SMRL root (the folder that contains `data/`). Setup's **Industry-standard schemas** stage copies only the listed files into the release, verifies them and records their SHA-256 digests in `data/standard-schemas.lock.json`. Set `QIF_SOURCE_DIR` only to replace the bundled QIF schemas. By default an incomplete required standard is reported as a warning; set `DEPO_REQUIRE_STANDARD_SCHEMAS=true` to stop installation instead.
+
+```powershell
+python deploy/infra/deployment/load-standard-schemas.py --list
+python deploy/infra/deployment/load-standard-schemas.py --env-file .env.local --check-only
+python deploy/infra/deployment/load-standard-schemas.py --env-file .env.local
+```
+
+The 2016 AP242 business object model (`bom.xsd`, `bom.exp`, ISO/TS 10303-3001 ed. 2) is superseded by the ed. 5 domain model and is no longer loaded. SMRL v12 no longer ships the ISO 10303-3000 `common.xsd` that `bom.xsd` imports. AP242 XML instance files exported by CAD/PLM systems that still use the `bo_model` namespace remain importable, and their business objects link to the matching ed. 5 domain model classes (391 of the 403 business object types exist in ed. 5). QIF Bill of Characteristics checks, OSLC AP242 resources and instance mapping use instance content and the application's own vocabularies, so they are unaffected.
+

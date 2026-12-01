@@ -1,7 +1,7 @@
 import requests
 from pathlib import Path
 
-DEFAULT = Path(__file__).resolve().parents[3] / 'data' / 'business_object_models' / 'managed_model_based_3d_engineering' / 'bom.xsd'
+DEFAULT = Path(__file__).resolve().parents[3] / 'data' / 'domain_models' / 'managed_model_based_3d_engineering_domain' / 'DomainModel.xsd'
 BASE = 'http://127.0.0.1:8000'
 
 def main():

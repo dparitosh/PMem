@@ -296,13 +296,13 @@ END-ISO-10303-21;
     step_ns = Namespace("http://www.step-nc.org/step#")
     ap242 = Namespace("http://www.step-nc.org/ap242#")
     pmi = Namespace("http://depo-onto.local/ontology/pmi#")
-    bom = Namespace("http://standards.iso.org/iso/ts/10303/-3001/-ed-2/tech/xml-schema/bo_model#")
+    bom = Namespace("https://standards.iso.org/iso/ts/10303/-4442/ed-5/tech/xml-schema/domain_model#")
 
     assert (inst.entity_1, RDF.type, OWL.NamedIndividual) in graph
     assert (inst.entity_1, RDF.type, step_ns.Entity) in graph
     assert (inst.entity_1, RDF.type, ap242.PRODUCT) in graph
     assert (ap242.PRODUCT, RDFS.subClassOf, step_ns.Entity) in graph
-    assert (ap242.PRODUCT, step_ns.mapsToAp242BusinessObjectClass, bom.Part) in graph
+    assert (ap242.PRODUCT, step_ns.mapsToAp242DomainModelClass, bom.Part) in graph
     assert (ap242.PRODUCT, SKOS.closeMatch, bom.Part) in graph
     assert (inst.entity_2, step_ns.references, inst.entity_1) in graph
     assert (step_ns.references, RDF.type, OWL.ObjectProperty) in graph
@@ -352,81 +352,64 @@ def test_step_import_schema_uses_entity_type_labels():
     assert all(node["_filter_key"] == "entity_type" for node in schema["nodes"])
 
 
-def test_ap242_bom_exp_is_used_for_domain_integration(monkeypatch, tmp_path):
-    """AP242 SMRL v12 folders use bom.exp/bom.xsd, not DomainModel.exp only."""
-    from backend.Services.owl_step_engine import _integrate_domain_models
-
-    smrl_dir = tmp_path / "managed_model_based_3d_engineering"
-    smrl_dir.mkdir()
-    (smrl_dir / "bom.xsd").write_text(
-        """<?xml version="1.0"?>
+DOMAIN_XSD = """<?xml version="1.0"?>
 <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"
-            targetNamespace="http://standards.iso.org/iso/ts/10303/-3001/-ed-2/tech/xml-schema/bo_model"
-            version="2016-03-30"/>
-""",
-        encoding="utf-8",
-    )
-    (smrl_dir / "bom.exp").write_text(
-        """SCHEMA managed_model_based_3d_engineering_bom;
+            targetNamespace="https://standards.iso.org/iso/ts/10303/-4442/ed-5/tech/xml-schema/domain_model"
+            version="N11493;2024-12-03"/>
+"""
+DOMAIN_EXP = """SCHEMA Domain_model;
 ENTITY GeometricModel;
   id : STRING;
 END_ENTITY;
-ENTITY GeometricDimension;
-  name : STRING;
-END_ENTITY;
-END_SCHEMA;
-""",
-        encoding="utf-8",
-    )
-    monkeypatch.setenv("AP242_DOMAIN_MODEL_PATH", str(smrl_dir))
-
-    ttl = _integrate_domain_models(
-        "http://example.org/step#",
-        "step",
-        "AP242_MANAGED_MODEL_BASED_3D_ENGINEERING",
-    )
-
-    assert "bom.exp" in ttl
-    assert "managed_model_based_3d_engineering_bom" in ttl
-    assert "GeometricModel" in ttl
-    assert "GeometricDimension" in ttl
-
-
-def test_ap242_bom_is_found_under_repo_style_business_object_models(monkeypatch, tmp_path):
-    """AP242 domain integration should discover bom.xsd/bom.exp in repo-style business_object_models folders."""
-    from backend.Services import owl_step_engine
-
-    repo_like_root = tmp_path / "repo_like_root"
-    smrl_dir = repo_like_root / "data" / "business_object_models" / "managed_model_based_3d_engineering"
-    smrl_dir.mkdir(parents=True)
-    (smrl_dir / "bom.xsd").write_text(
-        """<?xml version="1.0"?>
-<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"
-            targetNamespace="http://standards.iso.org/iso/ts/10303/-3001/-ed-2/tech/xml-schema/bo_model"
-            version="2016-03-30"/>
-""",
-        encoding="utf-8",
-    )
-    (smrl_dir / "bom.exp").write_text(
-        """SCHEMA managed_model_based_3d_engineering_bom;
 ENTITY ShapeAspect;
   name : STRING;
 END_ENTITY;
 END_SCHEMA;
-""",
-        encoding="utf-8",
-    )
+"""
+LEGACY_BOM_EXP = """SCHEMA managed_model_based_3d_engineering_bom;
+ENTITY LegacyOnly;
+  id : STRING;
+END_ENTITY;
+END_SCHEMA;
+"""
 
-    monkeypatch.setattr(owl_step_engine, "_configured_domain_model_path", lambda _default: repo_like_root)
 
-    ttl = owl_step_engine._integrate_domain_models(
-        "http://example.org/step#",
-        "step",
-        "AP242_MANAGED_MODEL_BASED_3D_ENGINEERING",
-    )
+def test_ap242_ed5_domain_model_is_used_for_domain_integration(monkeypatch, tmp_path):
+    """AP242 integration uses the SMRL v12 ed. 5 domain model, not the superseded 2016 BOM."""
+    from backend.Services.owl_step_engine import _integrate_domain_models
 
-    assert "bom.exp" in ttl
-    assert "ShapeAspect" in ttl
+    domain_dir = tmp_path / "managed_model_based_3d_engineering_domain"
+    domain_dir.mkdir()
+    (domain_dir / "DomainModel.xsd").write_text(DOMAIN_XSD, encoding="utf-8")
+    (domain_dir / "DomainModel.exp").write_text(DOMAIN_EXP, encoding="utf-8")
+    (domain_dir / "bom.exp").write_text(LEGACY_BOM_EXP, encoding="utf-8")
+    monkeypatch.setenv("AP242_DOMAIN_MODEL_PATH", str(domain_dir))
+
+    ttl = _integrate_domain_models("http://example.org/step#", "step", "AP242_MANAGED_MODEL_BASED_3D_ENGINEERING")
+
+    assert "DomainModel.exp" in ttl and "GeometricModel" in ttl and "ShapeAspect" in ttl
+    assert "10303/-4442/ed-5" in ttl
+    assert "bom.exp" not in ttl and "LegacyOnly" not in ttl and "bo_model" not in ttl
+
+
+def test_ap242_domain_model_is_found_in_smrl_v12_layout_and_legacy_bom_is_ignored(monkeypatch, tmp_path):
+    """Repo-style SMRL v12 layout: data/domain_models/managed_model_based_3d_engineering_domain."""
+    from backend.Services import owl_step_engine
+
+    root = tmp_path / "repo_like_root"
+    legacy = root / "data" / "business_object_models" / "managed_model_based_3d_engineering"
+    legacy.mkdir(parents=True)
+    (legacy / "bom.exp").write_text(LEGACY_BOM_EXP, encoding="utf-8")
+    monkeypatch.setattr(owl_step_engine, "_configured_domain_model_path", lambda _default: root)
+    monkeypatch.setattr(owl_step_engine, "_BACKEND_DIR", tmp_path / "no_backend")
+
+    assert owl_step_engine._integrate_domain_models("http://example.org/step#", "step", "AP242_X") == ""
+
+    domain = root / "data" / "domain_models" / "managed_model_based_3d_engineering_domain"
+    domain.mkdir(parents=True)
+    (domain / "DomainModel.exp").write_text(DOMAIN_EXP, encoding="utf-8")
+    ttl = owl_step_engine._integrate_domain_models("http://example.org/step#", "step", "AP242_X")
+    assert "ShapeAspect" in ttl and "LegacyOnly" not in ttl
 
 
 def test_xsd_to_owl_generates_rich_semantics():

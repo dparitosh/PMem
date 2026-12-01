@@ -99,7 +99,7 @@ deploy/Setup-DEPO.cmd
 
 ### 2.3 Review configuration and credential policy
 
-First-run connection values are validated before staged configuration is promoted. Password prompts are hidden; remote Neo4j requires verified TLS. Existing configuration files are reused.
+First-run connection values are validated before staged configuration is promoted. Password prompts are hidden; remote Neo4j requires verified TLS. Existing configuration files are reused. Set `SMRL_SOURCE_DIR` to your licensed ISO SMRL folder so setup loads only the AP242 ed. 5 and AP239 schema files the application needs (QIF 3.0 is bundled); list them first with `python deploy/infra/deployment/load-standard-schemas.py --list` and see [industry-standard schemas](docs/installation/OPERATOR_REFERENCE.md#industry-standard-schemas-ap242-ap239-qif).
 
 Guided setup defaults to `-CredentialPolicy Synchronize`. When `AUTH_MODE=token` and `DEPO_CREDENTIAL_STORE=postgres`, root `.env.local` supplies the desired application credentials. Missing profiles are created; changed keys or actor/expiry metadata are updated atomically; matching keys and omitted profiles are retained. Repeating setup with the same file does not rotate matching keys. Changed keys require dependent clients to reconnect.
 

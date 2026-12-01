@@ -19,7 +19,7 @@ from typing import Any, Dict, Optional
 import requests
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_FILE = REPO_ROOT / "data" / "business_object_models" / "managed_model_based_3d_engineering" / "bom.xsd"
+DEFAULT_FILE = REPO_ROOT / "data" / "domain_models" / "managed_model_based_3d_engineering_domain" / "DomainModel.xsd"
 DEFAULT_BACKEND = "http://127.0.0.1:8000"
 
 
