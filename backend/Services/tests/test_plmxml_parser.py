@@ -127,14 +127,21 @@ def test_start_import_persists_plmxml_metadata_exclusion_options(monkeypatch):
             self.calls = []
 
         def run_in_executor(self, executor, fn, *args):
+            # The import retains the returned future and attaches a completion callback.
+            import concurrent.futures
             self.calls.append((executor, fn, args))
-            return None
+            future = concurrent.futures.Future()
+            future.set_result(None)
+            return future
 
     fake_loop = _Loop()
     monkeypatch.setattr(asyncio, "get_event_loop", lambda: fake_loop)
     monkeypatch.setattr(UnifiedDataImportService, "_persist_task", classmethod(lambda cls, task_id: None))
     monkeypatch.setattr(UnifiedDataImportService, "_write_artifact", classmethod(lambda cls, *args, **kwargs: None))
     monkeypatch.setattr(UnifiedDataImportService, "_prune_tasks", classmethod(lambda cls: None))
+    # Object numbering is a PostgreSQL-backed service with its own tests.
+    monkeypatch.setattr("backend.depo_platform.resource_identity.identify",
+                        lambda *args, **kwargs: {"object_id": "file-test", "number": "FILE-0001"})
 
     task_id = asyncio.run(
         UnifiedDataImportService.start_import(

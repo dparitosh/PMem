@@ -44,6 +44,15 @@ def test_product_preview_rejects_artifact_outside_allowed_root(tmp_path: Path, m
 
 def test_product_preview_accepts_content_addressed_artifact(tmp_path: Path, monkeypatch):
     monkeypatch.setenv("DATA_PRODUCT_APPROVAL_TOKEN", "test-product-token")
+    # The semantic registry and lineage checks are separate services with their own tests.
+    resolved = []
+    async def approved_release(release):
+        resolved.append(release["asset_id"])
+        return {"asset_id": release["asset_id"], "version": release["version"]}
+    async def lineage(payload, artifacts):
+        return {"verified": True}
+    monkeypatch.setattr(product_router, "resolve_approved_release", approved_release)
+    monkeypatch.setattr(product_router, "resolve_lineage", lineage)
     source = tmp_path / "source.ttl"; source.write_text("@prefix x: <urn:x:> .", encoding="utf-8")
     product_router.artifact_store = ArtifactStore(tmp_path / "artifacts")
     artifact = product_router.artifact_store.ingest(source, kind="ontology", media_type="text/turtle")
@@ -51,7 +60,8 @@ def test_product_preview_accepts_content_addressed_artifact(tmp_path: Path, monk
         "/api/v1/data-products/preview", headers={"X-API-Key": "test-product-token"},
         json={"product_id":"p", "name":"P", "version":"1.0.0", "domain":"D", "owner":"O", "classification":"internal", "steward":"O", "lifecycle_state":"published", "semantic_releases":[{"asset_id":"ceim-core", "version":"0.1.0", "lifecycle_status":"approved"}], "artifacts":[{"artifact_id": artifact["artifact_id"]}]},
     )
-    assert response.json()["valid"] is True
+    assert response.json()["valid"] is True, response.text[:400]
+    assert resolved == ["ceim-core"]
 
 
 def test_package_recovery_retains_private_storage_paths(tmp_path: Path):

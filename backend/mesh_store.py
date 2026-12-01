@@ -397,6 +397,9 @@ class InMemoryRegistry:
     def prefix_items(self, prefix: str, *, limit: int = 1000) -> dict[str, Any]:
         return dict(sorted((key,value) for key,value in self.values.items() if key.startswith(prefix))[:limit])
     def get(self, key: str) -> dict[str, Any] | None: return self.values.get(key)
+    def product_versions(self, product_id: str) -> dict[str, Any]:
+        """Same contract as PostgresRegistry.product_versions: every record of one product, by key."""
+        return {key: value for key, value in self.values.items() if isinstance(value, dict) and value.get('product_id') == product_id}
     def find_by_field(self, field: str, value: str, *, limit: int = 2, after_key: str = '') -> list[dict[str, Any]]:
         if not 1 <= limit <= 100:
             raise ValueError('Invalid registry lookup limit')

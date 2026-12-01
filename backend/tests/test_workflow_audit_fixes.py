@@ -77,26 +77,31 @@ class WorkflowTests(TestCase):
         self.assertEqual(scope['publication_succeeded'](record,receipt),record)
         with self.assertRaises(ValueError):scope['publication_succeeded'](record,{**receipt,'ontology_id':'other'})
 
-    def test_publication_route_reuses_receipt_and_rejects_destination_change(self):
-        class HttpError(Exception):
-            def __init__(self, status_code, detail):self.status_code=status_code;self.detail=detail
-        with TemporaryDirectory() as root:
-            artifact=Path(root)/'accepted.json';artifact.write_text(json.dumps({'standard':'qif'}))
-            store=InMemoryRegistry();receipt={'status':'published','ontology_id':'target'}
-            record={'run_id':'run','status':'completed','job_type':'normalize-ceim','output_manifest':{'partition_artifacts':{'accepted':'artifact'},'publication':receipt}}
-            store.put('run',record)
-            runs=SimpleNamespace(store=store,get=store.get,_digest=lambda v:'digest')
-            artifacts=SimpleNamespace(resolve=lambda _:({'kind':'accepted-semantic-partition'},artifact))
-            scope=load('backend/data_pipeline_service/router.py',{'publish_job_run'}, {'Any':object,'Request':object,'approval_identity':lambda *a,**kw:'steward','HTTPException':HttpError,'run_records':runs,'ArtifactStore':lambda:artifacts,'json':json,'httpx':SimpleNamespace(HTTPError=ConnectionError)})
-            request=SimpleNamespace(headers={})
-            result=asyncio.run(scope['publish_job_run']('run',{'ontology_id':'target'},request))
-            self.assertEqual(result,record)
-            with self.assertRaises(HttpError) as failure:asyncio.run(scope['publish_job_run']('run',{'ontology_id':'other'},request))
+    def test_publication_route_requires_authorized_change_and_never_replays(self):
+        """Publication runs only under an authorized Change Control order; refusals never write to the graph."""
+        from contextlib import contextmanager
+        from unittest.mock import patch, AsyncMock
+        from fastapi import HTTPException
+        from backend.data_pipeline_service import router as pipeline_router, publication_change
+        store=InMemoryRegistry();receipt={'status':'published','ontology_id':'target'}
+        record={'run_id':'run','status':'completed','job_type':'normalize-ceim','output_manifest':{'partition_artifacts':{'accepted':'artifact'},'publication':receipt}}
+        store.put('run',record)
+        runs=SimpleNamespace(store=store,get=store.get,_digest=lambda v:'digest')
+        graph_write=AsyncMock()
+        request=SimpleNamespace(headers={})
+        with patch.object(publication_change,'run_records',runs),              patch.object(pipeline_router,'approval_identity',lambda *a,**kw:'steward'),              patch.object(pipeline_router,'_publish_job_run_locked',graph_write):
+            with self.assertRaises(HTTPException) as failure:
+                asyncio.run(pipeline_router.publish_job_run('run',{'ontology_id':'other'},request))
             self.assertEqual(failure.exception.status_code,409)
-            self.assertEqual(store.get('run')['output_manifest']['publication'],receipt)
-            store.put('run',{**record,'output_manifest':{'partition_artifacts':{'accepted':'artifact'},'publication_intent':{'ontology_id':'first'}}})
-            with self.assertRaises(HttpError) as failure:asyncio.run(scope['publish_job_run']('run',{'ontology_id':'other'},request))
-            self.assertEqual(failure.exception.status_code,409)
+            self.assertIn('Change Control',failure.exception.detail)
+            @contextmanager
+            def busy(_key, **_kw):yield False
+            with patch.object(store,'advisory_lock',busy):
+                with self.assertRaises(HTTPException) as failure:
+                    asyncio.run(pipeline_router.publish_job_run('run',{'ontology_id':'target'},request))
+                self.assertEqual(failure.exception.status_code,409)
+        graph_write.assert_not_called()
+        self.assertEqual(store.get('run')['output_manifest']['publication'],receipt)
 
     def test_ingestion_routes_and_bridge_use_supported_contracts(self):
         tree=ast.parse((ROOT/'backend/ingestion_service/tracked_import.py').read_text(encoding='utf-8'))
