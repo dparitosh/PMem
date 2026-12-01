@@ -48,6 +48,6 @@ if (-not (Get-Command az -ErrorAction SilentlyContinue)) { throw 'Azure CLI is r
 az account set --subscription $SubscriptionId --only-show-errors
 if ($LASTEXITCODE -ne 0) { throw 'Cannot select the Azure subscription; no API policies were changed.' }
 foreach($service in $manifest.services) {
-  Set-EifApiPolicy "depo-$($service.id)"
-  Set-EifApiPolicy "depo-$($service.id)-odata"
+  Set-EifApiPolicy "eif-$($service.id)"
+  Set-EifApiPolicy "eif-$($service.id)-odata"
 }

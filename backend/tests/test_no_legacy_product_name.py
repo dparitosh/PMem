@@ -9,6 +9,8 @@ SKIP = {
     'docs/customer-release-cleanup-2026-10-10.json',       # historical inventories
     'docs/repository-cleanup-2026-10-10.json',
     'backend/tests/test_no_legacy_product_name.py',
+    # One-time browser storage migration from the former key prefix, and its test.
+    'frontend/src/app/storageKeyMigration.js', 'frontend/src/app/storageKeyMigration.test.js',
     # Hash-verified embedded foundation module and the digest-verified OWL-DL reasoner sources.
     'backend/ontology_service/resources/foundation/depo-business-core.ttl',
     'deploy/infra/reasoner/src/main/java/org/depo/reasoner/Main.java',
@@ -22,12 +24,10 @@ ALLOWED = [
     r'depo_module_\w+', r'depo-business-core(?:\.ttl)?', r'depo-owl-dl(?:\.jar|-)?', r'org[./]depo', r"'depo:' \+ kind",
     r'depo\.reasoner\.\w+',
     r'DEPO-owned business reference module', r'depo_compat_router', r'create_depo_compat_router',
-    # Azure API Management API ids already registered in customer gateways.
-    r'"depo-\$\(\$service\.id\)(?:-odata)?"',
-    r'`depo-<manifest-service-id>`', r'`depo-<manifest-service-id>-odata`',
     # Link to an existing deliverable file name (deliverables are not renamed).
     r'DEPO-Workflow-Audited\.pptx',
     # Upgrade compatibility: former setting names, session tokens, headers, process names, storage, units, folders.
+    r"'depo-' \+ \$service\.id \+ \$suffix", r'former id prefix',
     r'DEPO_[A-Z0-9_]*', r'depo_session_', r'x-depo-[a-z-]*', r'backend\\\.\(eif\|depo\)_platform', r'\(eif\|depo\)',
     r'\(\?:eif\|depo\)', r'backend\.depo_platform\.frontend_server', r'backend\.depo_platform', r'package rename',
     r"\[\\\"\?\)\?depo\(\[\.:\]\)", r"'depo[:.]'", r"'\[\"depo:'", r'depo\.service', r'\$HOME/depo',

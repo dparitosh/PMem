@@ -47,7 +47,7 @@ $registration = @{
 & .\deploy\infra\azure-apim\register-eif-apis.ps1 @registration
 ```
 
-The script selects the specified Azure subscription and stops on a failed CLI operation. It imports ten OpenAPI APIs and ten OData APIs; it does not create their backends. It uses IDs `depo-<manifest-service-id>` and `depo-<manifest-service-id>-odata`. The schema-set service ID is `schema-sets`, while its public suffix is `qif`.
+The script selects the specified Azure subscription and stops on a failed CLI operation. It imports ten OpenAPI APIs and ten OData APIs; it does not create their backends. It uses IDs `eif-<manifest-service-id>` and `eif-<manifest-service-id>-odata`. Each API is imported from the service's `openapi.json` (OData from its `$metadata`). APIs registered by earlier releases under the former id prefix use the same paths, so the script deletes them first and imports the `eif-` APIs; add the new APIs to your APIM products again and re-run `register-eif-policies.ps1` afterwards. The schema-set service ID is `schema-sets`, while its public suffix is `qif`.
 
 | Service suffix | Native port | Example API path after gateway suffix |
 | --- | ---: | --- |

@@ -40,6 +40,17 @@ Assert-HttpsUrl "DataProductsServiceUrl" $DataProductsServiceUrl
 Assert-HttpsUrl "CeimServiceUrl" $CeimServiceUrl
 Assert-HttpsUrl "DataPipelineServiceUrl" $DataPipelineServiceUrl
 
+function Remove-EifLegacyApi([string]$ApiId) {
+  # APIs registered before the EIF rename used the former id prefix and the same path; APIM rejects a
+  # second API on that path, so the former API is deleted first. Its product memberships go with it.
+  az apim api show --resource-group $ResourceGroup --service-name $ApimServiceName --api-id $ApiId --only-show-errors *> $null
+  if ($LASTEXITCODE -ne 0) { return $false }
+  az apim api delete --resource-group $ResourceGroup --service-name $ApimServiceName --api-id $ApiId --yes --only-show-errors
+  if ($LASTEXITCODE -ne 0) { throw "Could not delete the former APIM API $ApiId; no replacement was imported for it." }
+  Write-Host "Deleted former APIM API $ApiId."
+  return $true
+}
+
 function Register-EifApi([string]$ApiId, [string]$Path, [string]$DisplayName, [string]$ServiceUrl) {
   $baseUrl = $ServiceUrl.TrimEnd('/')
   $subscriptionRequired = if ($AllowAnonymous) { "false" } else { "true" }
@@ -85,11 +96,18 @@ if ($LASTEXITCODE -ne 0) { throw 'Cannot select the Azure subscription. Verify a
 $urls = @{ 'schema-sets'=$QifServiceUrl; ontology=$OntologyServiceUrl; agentic=$AgenticServiceUrl; graph=$GraphServiceUrl; ingestion=$IngestionServiceUrl; oslc=$OslcServiceUrl; catalog=$CatalogServiceUrl; 'data-products'=$DataProductsServiceUrl; ceim=$CeimServiceUrl; 'data-pipeline'=$DataPipelineServiceUrl }
 # Keep the generated IDs stable for APIM policies and subscriptions.
 # Examples: "eif-ontology-odata" and "eif-oslc-odata".
+$script:removedLegacyApis = 0
 foreach ($service in $manifest.services) {
   $url = $urls[$service.id]
   if (-not $url) { throw "Missing APIM service URL for $($service.id)." }
-  Register-EifApi "depo-$($service.id)" $service.apim_path $service.display_name $url
-  Register-EifODataApi "depo-$($service.id)-odata" "$($service.apim_path)-odata" "$($service.display_name) OData" $url
+  foreach ($suffix in @('', '-odata')) {
+    if (Remove-EifLegacyApi ('depo-' + $service.id + $suffix)) { $script:removedLegacyApis++ }
+  }
+  Register-EifApi "eif-$($service.id)" $service.apim_path $service.display_name $url
+  Register-EifODataApi "eif-$($service.id)-odata" "$($service.apim_path)-odata" "$($service.display_name) OData" $url
+}
+if ($script:removedLegacyApis) {
+  Write-Warning "Replaced $($script:removedLegacyApis) former APIM API(s) with eif- APIs. Add the new APIs to your APIM products again and re-run register-eif-policies.ps1."
 }
 
 Write-Host 'APIM APIs imported. Product membership, subscriptions, CORS and security policies require separate setup: docs/installation/API_GATEWAY_SETUP.md. No subscription key was generated or printed.'
