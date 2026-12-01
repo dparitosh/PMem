@@ -45,7 +45,7 @@ Invoke-DepoUpgradeStep 'Configuration preflight' { & (Join-Path $root 'deploy/in
 if (-not $SkipFrontend) {
   Invoke-DepoUpgradeStep 'Frontend configuration' { & (Join-Path $root 'deploy/infra/deployment/test-depo-frontend-config.ps1') -RootEnvFile $envPath }
 }
-Invoke-DepoUpgradeStep 'Runtime prerequisites' { & (Join-Path $PSScriptRoot 'deploy/install-depo.ps1') -Python $Python -CheckPrerequisites -SkipFrontend:$SkipFrontend -EnvFile $envPath }
+Invoke-DepoUpgradeStep 'Runtime prerequisites' { & (Join-Path $PSScriptRoot 'install-depo.ps1') -Python $Python -CheckPrerequisites -SkipFrontend:$SkipFrontend -EnvFile $envPath }
 Invoke-DepoUpgradeStep 'Agentic configuration before shutdown' {
   Import-DepoEnvironment -Root $root -EnvFile $envPath
   if (-not $env:NEO4J_USER -and $env:NEO4J_USERNAME) { $env:NEO4J_USER = $env:NEO4J_USERNAME }

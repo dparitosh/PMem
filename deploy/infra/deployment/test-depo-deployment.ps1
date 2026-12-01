@@ -38,6 +38,7 @@ if (-not (Test-Path $path)) { throw "Missing environment file: $path" }
 . (Join-Path $root 'deploy/infra/windows/runtime-config.ps1')
 Write-Host "Validating deployment environment file: $path"
 $values = Read-DepoEnvironment -Root $root -EnvFile $EnvFile
+$manifest = Set-DepoLocalServicePorts $manifest $values
 if ($values.DEPO_SERVICE_RUNTIME_MODE -eq 'isolated') {
   foreach ($entry in (@($manifest.services) + @($manifest.workers))) {
     if (-not (Test-Path -LiteralPath (Join-Path $root ("backend/dependency-profiles/{0}.txt" -f $entry.id)) -PathType Leaf)) {

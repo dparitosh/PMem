@@ -92,6 +92,7 @@ try {
 $manifestPath = Join-Path $root "deploy\infra\deployment\services.json"
 if (-not (Test-Path $manifestPath)) { throw "Deployment service manifest was not found: $manifestPath" }
 $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+$manifest = Set-DepoLocalServicePorts $manifest (Read-DepoEnvironment -Root $root -EnvFile $EnvFile)
 $services = @($manifest.services | ForEach-Object { @{ Name=$_.id; Module=$_.module; Port=[int]$_.port } })
 $services += @($manifest.workers | ForEach-Object { @{ Name=$_.id; Module=$_.module; Port=$null } })
 if ($services.Count -ne 13) { throw "Deployment manifest must define ten HTTP services and three workers." }

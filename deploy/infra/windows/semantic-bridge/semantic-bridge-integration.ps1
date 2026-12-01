@@ -310,6 +310,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Merged export validation requires Python with rdflib. Supply -PythonPath for the application environment.' }
     }
     $manifest = Get-Content (Join-Path $root 'deploy/infra/deployment/services.json') -Raw | ConvertFrom-Json
+    $manifest = Set-DepoLocalServicePorts $manifest $values
     if ($Gateway) {
         if ($values['DEPO_ROUTING_MODE'] -ne 'gateway') { throw 'Gateway tests require DEPO_ROUTING_MODE=gateway and a real DEPO_API_GATEWAY_URL.' }
         $routing = Resolve-DepoRouting $values

@@ -105,6 +105,20 @@ function Resolve-DepoRouting([hashtable]$Values) {
   return $result
 }
 
+# Local routing assigns each service base+index (see Resolve-DepoRouting). Apply the same ports to the
+# service manifest so launchers and probes bind and check what the browser and peers are configured to call.
+function Set-DepoLocalServicePorts($Manifest, $Values) {
+  $mode = ([string]$Values['DEPO_ROUTING_MODE']).Trim().ToLowerInvariant()
+  if ($mode -ne 'local' -or -not $Values['DEPO_LOCAL_SERVICE_BASE_PORT']) { return $Manifest }
+  $basePort = [int]$Values['DEPO_LOCAL_SERVICE_BASE_PORT']
+  $order = @('schema-sets','ontology','agentic','graph','ingestion','oslc','catalog','data-products','ceim','data-pipeline')
+  foreach ($service in $Manifest.services) {
+    $index = [array]::IndexOf($order, [string]$service.id)
+    if ($index -ge 0) { $service.port = $basePort + $index }
+  }
+  return $Manifest
+}
+
 function Write-DepoBrowserRouting([string]$Root, [string]$EnvFile = '.env.local') {
   $values = Read-DepoEnvironment $Root $EnvFile
   $routing = Resolve-DepoRouting $values

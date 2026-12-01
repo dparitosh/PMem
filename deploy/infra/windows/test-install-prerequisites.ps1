@@ -30,7 +30,7 @@ function Assert-Rejected([string]$Expected) {
   if ($message -notlike "*$Expected*") { throw "Expected rejection containing '$Expected'; received '$message'." }
 }
 try {
-  Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'deploy/install-depo.ps1') -Destination (Join-Path $testRoot 'deploy/infra/windows')
+  Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'install-depo.ps1') -Destination (Join-Path $testRoot 'deploy/infra/windows')
   Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'native-install-command.ps1') -Destination (Join-Path $testRoot 'deploy/infra/windows')
   # Isolate OS inspection and executable discovery, while exercising the real
   # installer's version/lock checks. No dependency installation is permitted.

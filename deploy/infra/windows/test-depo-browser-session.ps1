@@ -39,6 +39,7 @@ if ($values['AUTH_MODE'] -ne 'token' -or $values['DEPO_CREDENTIAL_STORE'] -ne 'p
 }
 if (-not $values['ADMIN_API_KEY']) { throw 'The selected file must contain the current ADMIN_API_KEY.' }
 $manifest = Get-Content -LiteralPath (Join-Path $root 'deploy/infra/deployment/services.json') -Raw | ConvertFrom-Json
+$manifest = Set-DepoLocalServicePorts $manifest $values
 $bases = @{}
 if ($Gateway) {
   if ($values['DEPO_ROUTING_MODE'] -ne 'gateway') { throw 'For -Gateway configure DEPO_ROUTING_MODE=gateway and DEPO_API_GATEWAY_URL.' }
