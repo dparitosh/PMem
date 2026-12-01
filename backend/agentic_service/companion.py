@@ -16,7 +16,7 @@ def descriptive_properties(properties):
     """Bound descriptive evidence; never forward arbitrary credential properties."""
     allowed = {'iri', 'definition', 'description', 'comment', 'domain', 'range',
                'datatype', 'unit', 'units', 'value', 'prefLabel', 'altLabel', 'prefix', 'updated_at', 'publication_revision'}
-    from backend.graph_service.search_evidence import BUSINESS_FIELDS, search_properties
+    from backend.depo_platform.graph_evidence_contract import BUSINESS_FIELDS, search_properties
     allowed |= BUSINESS_FIELDS
     allowed |= {'quantity', 'datum', 'nominal', 'upperTolerance', 'lowerTolerance',
                 'shape', 'geometry', 'representation', 'requirementText', 'identifier'}
@@ -291,7 +291,7 @@ class KnowledgeCompanion:
         selected_ids = {str(node.get("elementId")) for node in selected}
         edge_budget = max(0, self.max_evidence - len(selected))
         selected_edges = [edge for edge in relationships if str(edge.get("start")) in selected_ids and str(edge.get("end")) in selected_ids][:edge_budget]
-        from backend.graph_service.engineering_comparison import kind as declared_business_kind
+        from backend.depo_platform.graph_evidence_contract import kind as declared_business_kind
         evidence = [
             {
                 "evidence_type": "graph_resource", "resource_id": str(node.get("elementId") or ""),

@@ -9,11 +9,17 @@ ROLE_TOOLS = {
     "entity_conflict_review": ["ontology.merge.preview", "pipeline.run.evidence"],
     "property_conflict_review": ["pipeline.definitions", "pipeline.run", "pipeline.run.evidence"],
     "context_graph_conflict_review": ["context.where_used", "graph.neighborhood", "pipeline.run.evidence"],
-    "data_product_interaction": ["data.catalog.products", "data.catalog.product", "pipeline.definitions", "pipeline.run", "pipeline.run.evidence"],
+    "data_product_interaction": ["data.catalog.products", "data.catalog.product", "data.product.evidence", "pipeline.definitions", "pipeline.run", "pipeline.run.evidence"],
     "kg_interaction": ["graph.analytics", "graph.neighborhood", "oslc.graph_rag"],
     "export": ["ontology.export"],
     "self_learning_review": ["pipeline.run.evidence", "learning.lessons"],
     "orchestrator": ["pipeline.definitions", "pipeline.runs", "pipeline.run.evidence", "data.catalog.products"],
+}
+
+PLM_RCA_TOOLS = {
+    'ceim.decision.validate': ('ceim', 'POST', '/ceim/decisions/validate'),
+    'ontology.decision.entailment': ('ontology', 'POST', '/ontologies/decisions/entailment'),
+    'oslc.qm.resolve': ('oslc', 'GET', '/oslc/resources/{element_id}'),
 }
 
 TOOLS = [
@@ -24,6 +30,47 @@ TOOLS = [
     ("pipeline.run.evidence", "data_pipeline", "GET", "/pipeline/jobs/runs/{run_id}"),
     ("pipeline.run", "data_pipeline", "POST", "/pipeline/jobs/definitions/{job_id}/{version}/run"),
     ("data.catalog.product", "catalog", "GET", "/catalog/products/{product_id}"),
+    ("data.product.evidence", "data_products", "GET", "/data-products/evidence/{product_id}/{version}"),
+]
+
+# Read-only Analytics/ODS business-mart evidence for KPI decision support.
+# Every route is a READ ONLY, statement-timed query behind graph read identity.
+KPI_TOOLS = [
+    ("analytics.datasets", "data_pipeline", "GET", "/pipeline/semantic/datasets"),
+    ("analytics.models", "data_pipeline", "GET", "/pipeline/semantic/models"),
+    ("analytics.marts", "data_pipeline", "GET", "/pipeline/semantic/marts"),
+    ("analytics.mart", "data_pipeline", "GET", "/pipeline/semantic/marts/{mart_id}"),
+    ("analytics.mart.rows", "data_pipeline", "GET", "/pipeline/semantic/marts/{mart_id}/rows"),
+    ("analytics.dataset.values", "data_pipeline", "GET", "/pipeline/semantic/datasets/{dataset_id}/values"),
+]
+
+KPI_DECISION_PROMPT = (
+    'Your role is kpi-decision-assistant. Answer KPI and option-comparison questions only from approved '
+    'business-mart evidence. List marts with analytics.marts, confirm the mart receipt and that its analytics '
+    'model status is approved, then read eif_analytics_fact_kpi and the per-entity measures with analytics.mart.rows: '
+    'eif_analytics_profile_measure and eif_analytics_profile_dim for profile marts (each dimension carries its '
+    'ontology class and OSLC resource type), or eif_analytics_fact_measure for legacy PLM marts, plus '
+    'eif_analytics_ods_value. Compare options per entity, not only aggregates. Quote recorded values with their units, mart_id and '
+    'model name/version; never compute, estimate or invent a KPI value or formula. For each option state which '
+    'recorded constraints it meets or fails; use ceim.decision.validate and ontology.decision.entailment where a '
+    'decision record is selected. If a value, unit or approval is missing, say the comparison is incomplete. '
+    'Your output is advisory: it does not approve, publish or authorize an engineering change.')
+
+COMPANION_PROMPT = (
+    'Your role is knowledge-companion. Answer conversational questions from retrieved business context, graph, '
+    'document and OSLC evidence with citations. Route KPI values and option comparisons to kpi-decision-assistant '
+    'evidence rather than restating numbers from graph properties. Report unanswerable questions as such.')
+
+# Agents that must be visible in Agentic Control alongside the catalog and DT roles.
+DECISION_AGENTS = [
+    dict(id='kpi-decision-assistant', name='KPI Decision Assistant', approval_required=False,
+         tools=[tool[0] for tool in KPI_TOOLS] + ['ceim.decision.validate', 'ontology.decision.entailment',
+                                                  'graph.business_context'],
+         system_prompt=KPI_DECISION_PROMPT),
+    dict(id='knowledge-companion', name='Knowledge Companion', approval_required=False,
+         tools=['context.search', 'graph.business_context', 'graph.business_answer', 'graph.document_evidence',
+                'oslc.graph_rag', 'analytics.marts', 'analytics.mart.rows'],
+         system_prompt=COMPANION_PROMPT),
 ]
 
 
@@ -44,12 +91,23 @@ def extend_catalog(source):
         if identifier not in existing:
             catalog["tools"].append(dict(id=identifier, service=service, method=method,
                                          path=path, transport="openapi", mutates=method != "GET"))
+    for identifier, (service, method, path) in PLM_RCA_TOOLS.items():
+        if identifier not in existing:
+            catalog['tools'].append(dict(id=identifier, service=service, method=method, path=path,
+                                         transport='openapi', mutates=False))
+    for identifier, service, method, path in KPI_TOOLS:
+        if identifier not in existing:
+            catalog['tools'].append(dict(id=identifier, service=service, method=method, path=path,
+                                         transport='openapi', mutates=False))
     ids = {agent["id"] for agent in catalog["agents"]}
     for role, tools in ROLE_TOOLS.items():
         identifier = "dt-" + role.replace("_", "-")
         if identifier not in ids:
             catalog["agents"].append(dict(id=identifier, name="DT " + role,
                                          tools=tools, approval_required=False))
+    for agent in DECISION_AGENTS:
+        if agent['id'] not in ids:
+            catalog['agents'].append(deepcopy(agent))
     from .prompt_policy import attach_policies
     return attach_policies(catalog)
 

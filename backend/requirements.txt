@@ -1,4 +1,4 @@
-# DEPO supported runtime dependencies.
+# EIF supported runtime dependencies.
 # Shared base for independently deployable services. Optional scanned-document
 # OCR lives in requirements-ocr.txt; development includes that profile.
 # Windows per-microservice locks live in dependency-profiles/. The supported

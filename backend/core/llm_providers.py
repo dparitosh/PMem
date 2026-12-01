@@ -44,6 +44,8 @@ def cloud_settings(provider, *, embeddings=False, unstructured=False):
         raise ValueError('Invalid ' + key_name)
     base_key = prefix + '_BASE_URL'
     base = os.getenv(base_key, DEFAULT_BASES.get(provider, '')).strip().rstrip('/')
+    if provider == 'anthropic' and urlsplit(base).path in ('', '/'):
+        base += '/v1'  # a bare API root means the documented versioned API
     try:
         parsed = urlsplit(base)
         loopback = parsed.hostname in {'127.0.0.1', 'localhost', '::1'}
@@ -129,7 +131,7 @@ async def post_cloud_chat(client, provider, body):
             # The durable controller validates and persists one action at a time.
             payload['parallel_tool_calls'] = False
     elif body.get('format'):
-        payload['response_format'] = ({'type': 'json_schema', 'json_schema': {'name': 'nexus_companion_findings', 'strict': True, 'schema': body['format']}}
+        payload['response_format'] = ({'type': 'json_schema', 'json_schema': {'name': 'eif_companion_findings', 'strict': True, 'schema': body['format']}}
             if provider == 'openai' and body.get('strict_format') is True else {'type': 'json_object'})
         payload['messages'] = [{'role': 'system', 'content':
             'Return only JSON conforming to this schema: ' + json.dumps(body['format'])}] + payload['messages']
@@ -204,6 +206,8 @@ def _anthropic_text(result):
         raise ValueError('Incomplete provider response')
     parts = []
     for block in result['content']:
+        if isinstance(block, dict) and block.get('type') in ('thinking', 'redacted_thinking'):
+            continue  # model reasoning is not part of the answer
         if not isinstance(block, dict) or block.get('type') != 'text' or not isinstance(block.get('text'), str):
             raise ValueError('Unsupported provider content block')
         parts.append(block['text'])

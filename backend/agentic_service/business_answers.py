@@ -46,7 +46,7 @@ def cell(value):
 
 def instance_details(properties):
     """Render supplied safe instance assertions without discarding zero/false values."""
-    from backend.graph_service.search_evidence import BUSINESS_FIELDS
+    from backend.depo_platform.graph_evidence_contract import BUSINESS_FIELDS
     descriptions = ('description', 'definition', 'comment', 'requirementText')
     parts = []
     seen = set()

@@ -3,10 +3,7 @@ import json
 import math
 import re
 from difflib import SequenceMatcher
-
-
-def local(value):
-    return re.sub(r'[^a-z0-9]', '', re.split(r'[/#]', str(value))[-1].lower())
+from backend.depo_platform.graph_evidence_contract import kind, local
 
 
 ALIASES = {
@@ -130,28 +127,3 @@ def name_score(a, b):
     ngram = len(x & y) / max(1, len(x | y))
     return {'token_jaccard': token, 'character_trigram_jaccard': ngram,
             'sequence_similarity': SequenceMatcher(None, str(a).casefold(), str(b).casefold()).ratio()}
-
-
-def kind(record):
-    """Only declared types/roles classify a business object; names are not types."""
-    props = record.get('properties') or {}
-    def declared_values(value):
-        return value if isinstance(value, (list, tuple, set)) else [value] if isinstance(value, str) else []
-    types = [*declared_values(record.get('labels')), *declared_values(props.get('rdf_types')), *declared_values(props.get('inferred_rdf_types')), *declared_values(record.get('mapped_types')),
-             props.get('element_type', ''), props.get('semantic_role', '')]
-    names = {local(value).removesuffix('type') for value in types}
-    groups = [('resource', {'resource'}),
-              ('requirement', {'requirement', 'requirementspecification'}),
-              ('process', {'process', 'operation', 'processinstance', 'manufacturingprocess', 'workplan'}),
-              ('change', {'change', 'changerequest', 'changenotice', 'engineeringchange'}),
-              ('document', {'document', 'engineeringdocument', 'caddocument', 'cadmodel', 'specification', 'documentspecification'}),
-              ('dataset', {'dataset', 'simulationdataset'}),
-              ('geometry', {'geometry', 'geometrybody', 'shaperepresentation'}),
-              ('pmi', {'pmiannotation', 'dimensionalcharacteristic', 'tolerancedcharacteristic', 'datum', 'datumreferenceframe'}),
-              ('system', {'systemcomponent', 'system', 'block'}),
-              ('test', {'test', 'testcase', 'testresult'}),
-              ('measurement', {'measurement', 'qualitymeasurement'}),
-              ('assembly', {'assembly', 'productassembly'}),
-              ('part', {'part', 'product', 'productrevision', 'productinstance', 'component', 'item', 'itemrevision'}),
-              ('carrier', {'generalrelation', 'relationshipcarrier'})]
-    return next((group for group, members in groups if names & members), 'unclassified')

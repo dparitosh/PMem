@@ -42,9 +42,6 @@ def workflow_credentials(steps):
             if not profile:
                 raise ValueError('Mutating workflow tool has no approval contract')
             names.add(profile)
-        # Engineering publication delegates registration and graph publication.
-        if tool.get('id') == 'engineering.publish':
-            names.update({'ONTOLOGY_APPROVAL_TOKEN', 'GRAPH_PUBLICATION_TOKEN'})
     return names
 
 

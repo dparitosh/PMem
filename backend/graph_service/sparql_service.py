@@ -10,7 +10,7 @@ from rdflib import Graph, Literal, Namespace, RDF, RDFS, URIRef
 from .neo4j_publisher import publisher
 
 
-DEPO = Namespace("urn:depo:graph:")
+EIF = Namespace("urn:depo:graph:")
 _BLOCKED = re.compile(r"\b(insert|delete|load|clear|create|drop|copy|move|add|service|from)\b", re.IGNORECASE)
 
 

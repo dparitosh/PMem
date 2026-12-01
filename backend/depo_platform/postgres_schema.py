@@ -6,7 +6,7 @@ import re
 
 
 def configured_schema() -> str:
-    schema = os.getenv("DEPO_DATABASE_SCHEMA", "semantic")
+    schema = os.getenv("DEPO_DATABASE_SCHEMA", "eif")
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,62}", schema):
         raise RuntimeError("DEPO_DATABASE_SCHEMA must be a valid PostgreSQL identifier")
     return schema
@@ -45,7 +45,7 @@ def initialise_schema(cursor) -> str:
     if not row or not bool(row[0]):
         raise RuntimeError(
             f"Configured PostgreSQL schema '{schema}' does not exist. "
-            "Create it as the database administrator and grant the DEPO role USAGE, CREATE before migration."
+            "Create it as the database administrator and grant the EIF role USAGE, CREATE before migration."
         )
     cursor.execute(f'SET search_path TO "{schema}"')
     return schema

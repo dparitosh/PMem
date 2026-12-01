@@ -123,6 +123,26 @@ def list_events(limit: int = 100, offset: int = 0) -> list[dict[str, Any]]:
     return events.page(limit=max(1,min(limit,1000)),offset=offset,order_field='captured_at')[1]
 
 
+def has_file_projection(payload):
+    # A retained decision comparison is metadata, independent of CEIM source rows.
+    return bool(payload.get('source_attachment')) and not (payload['records'].keys() - {'measurement_comparison'})
+
+
+def file_projection(payload):
+    attachment = payload.get('source_attachment')
+    if not has_file_projection(payload):
+        return None
+    if payload['standard'] != 'plmxml':
+        raise ValueError('File-only event processing currently supports PLMXML')
+    artifact_id = attachment['artifact_id']
+    _, path = ArtifactStore().resolve(artifact_id)
+    content = path.read_bytes()
+    if 'sha256:' + hashlib.sha256(content).hexdigest() != artifact_id:
+        raise ValueError('Retained source attachment integrity check failed')
+    from backend.ceim.plmxml_adapter import plmxml_to_ceim_batch
+    return plmxml_to_ceim_batch(content)
+
+
 def reconcile(event_ids: list[str], actor: str) -> dict[str, Any]:
     if (not isinstance(event_ids,list) or not 1 <= len(event_ids) <= 500 or
         any(not isinstance(value,str) or not 1 <= len(value) <= 256 for value in event_ids)):
@@ -158,17 +178,21 @@ def _reconcile(ids,actor):
         existing=reconciliations.create(identity,{'reconciliation_id':identity,'status':'preparing',
             'event_ids':ids,'intent':intent,'created_by':actor,'created_at':_now()})
     if existing.get('status')=='preparing':
-        entities=[];relationships=[]
+        entities=[];relationships=[];file_batch=None
         for row in selected:
             _,path=ArtifactStore().resolve(row['artifact_id'])
             content=path.read_bytes()
             if 'sha256:'+hashlib.sha256(content).hexdigest()!=row['artifact_id']:
                 raise ValueError('Retained event artifact integrity check failed')
             payload=json.loads(content);records=payload['records']
+            if has_file_projection(payload):
+                if len(selected) != 1:
+                    raise ValueError('Process a file-only event individually')
+                file_batch=file_projection(payload)
             entities.extend(records.get('entities') or []);relationships.extend(records.get('relationships') or [])
-        if not entities and not relationships:raise ValueError('Events contain no CEIM source records')
-        normalized=[contract.normalize_entity(standard=standard,record=dict(row)) for row in entities]
-        links=[contract.normalize_relationship(standard=standard,record=dict(row)) for row in relationships]
+        if not entities and not relationships and not file_batch:raise ValueError('Events contain no CEIM source records')
+        normalized=file_batch['entities'] if file_batch else [contract.normalize_entity(standard=standard,record=dict(row)) for row in entities]
+        links=file_batch['relationships'] if file_batch else [contract.normalize_relationship(standard=standard,record=dict(row)) for row in relationships]
         validation=contract.validate_projection(entities=normalized,relationships=links)
         batch={'contract':'normalized-ceim-batch-v1','representation':'normalized-ceim-v1','standard':standard,
             'ceim_version':contract.version,'mapping_digest':contract.mapping_pack(standard)['digest'],

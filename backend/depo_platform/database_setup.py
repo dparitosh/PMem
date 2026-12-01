@@ -13,61 +13,79 @@ from backend.postgres_migrations import MIGRATIONS, apply_migrations, migration_
 # Column/type contract for the current released migrations. JSON documents
 # remain in value; there is no separate relational table for each job namespace.
 EXPECTED_COLUMNS = {
-    'depo_api_credentials': {'profile': 'text', 'salt': 'text', 'digest': 'text', 'actor': 'text', 'expires_at': 'timestamp with time zone', 'revoked': 'boolean', 'updated_at': 'timestamp with time zone'},
-    'depo_api_credential_events': {'event_id': 'bigint', 'profile': 'text', 'action': 'text', 'actor': 'text', 'created_at': 'timestamp with time zone'},
-    'depo_schema_migrations': {'version': 'integer', 'name': 'text', 'checksum': 'text', 'applied_at': 'timestamp with time zone'},
-    'depo_registry': {'namespace': 'text', 'key': 'text', 'value': 'jsonb', 'updated_at': 'timestamp with time zone'},
-    'depo_runtime_state': {'kind': 'text', 'key': 'text', 'value': 'jsonb', 'updated_at': 'double precision'},
-    'depo_chat_messages': {'session_id': 'text', 'message_id': 'bigint', 'role': 'text', 'content': 'text', 'created_at': 'double precision'},
-    'depo_rate_limits': {'client_key': 'text', 'created_at': 'double precision'},
-    'depo_metadata_assets': {'asset_id': 'text', 'revision': 'integer', 'value': 'jsonb', 'updated_at': 'timestamp with time zone'},
-    'depo_metadata_events': {'event_id': 'text', 'asset_id': 'text', 'revision': 'integer', 'value': 'jsonb', 'created_at': 'timestamp with time zone'},
-    'depo_metadata_outbox': {'event_id': 'text', 'status': 'text', 'created_at': 'timestamp with time zone'},
-    'depo_ontology_analytics': {
+    'eif_project_approval_keys': {
+        **dict.fromkeys(('organization_id','project_id','principal_issuer','principal_subject',
+                         'key_id','salt','digest','issued_by'), 'text'),
+        'issued_at': 'timestamp with time zone', 'expires_at': 'timestamp with time zone',
+    },
+    'eif_project_members': {
+        **dict.fromkeys(('organization_id', 'project_id', 'principal_issuer', 'principal_subject', 'display_name'), 'text'),
+        'active': 'boolean',
+    },
+    'eif_project_approval_roles': {
+        **dict.fromkeys(('organization_id', 'project_id', 'principal_issuer', 'principal_subject',
+                         'approval_role', 'assigned_by'), 'text'),
+        'assigned_at': 'timestamp with time zone',
+    },
+    'eif_api_credentials': {'profile': 'text', 'salt': 'text', 'digest': 'text', 'actor': 'text', 'expires_at': 'timestamp with time zone', 'revoked': 'boolean', 'updated_at': 'timestamp with time zone'},
+    'eif_api_credential_events': {'event_id': 'bigint', 'profile': 'text', 'action': 'text', 'actor': 'text', 'created_at': 'timestamp with time zone'},
+    'eif_schema_migrations': {'version': 'integer', 'name': 'text', 'checksum': 'text', 'applied_at': 'timestamp with time zone'},
+    'eif_registry': {'namespace': 'text', 'key': 'text', 'value': 'jsonb', 'updated_at': 'timestamp with time zone'},
+    'eif_runtime_state': {'kind': 'text', 'key': 'text', 'value': 'jsonb', 'updated_at': 'double precision'},
+    'eif_chat_messages': {'session_id': 'text', 'message_id': 'bigint', 'role': 'text', 'content': 'text', 'created_at': 'double precision'},
+    'eif_rate_limits': {'client_key': 'text', 'created_at': 'double precision'},
+    'eif_metadata_assets': {'asset_id': 'text', 'revision': 'integer', 'value': 'jsonb', 'updated_at': 'timestamp with time zone'},
+    'eif_metadata_events': {'event_id': 'text', 'asset_id': 'text', 'revision': 'integer', 'value': 'jsonb', 'created_at': 'timestamp with time zone'},
+    'eif_metadata_outbox': {'event_id': 'text', 'status': 'text', 'created_at': 'timestamp with time zone'},
+    'eif_ontology_analytics': {
         **dict.fromkeys(('ontology_id', 'ontology_name', 'lifecycle_status', 'semantic_completeness', 'schema_set_digest', 'analytics_profile_artifact_id'), 'text'),
         **dict.fromkeys(('triples', 'classes', 'object_properties', 'datatype_properties'), 'numeric'),
     },
 }
 
 EXPECTED_COLUMNS.update({
- 'depo_analytics_models': {**dict.fromkeys(('model_id','dataset_id','name','version','status','created_by','approved_by'),'text'),'definition':'jsonb','created_at':'timestamp with time zone','approved_at':'timestamp with time zone'},
- 'depo_analytics_marts': {**dict.fromkeys(('mart_id','model_id','dataset_id'),'text'),'receipt':'jsonb','created_at':'timestamp with time zone'},
- 'depo_analytics_dim_entity': dict.fromkeys(('mart_id','role','entity_iri','name','description','namespace_uri'),'text'),
- 'depo_analytics_ods_value': {**dict.fromkeys(('mart_id','fact_id','entity_iri','property_iri','value_kind','value','datatype','language'),'text'),'numeric_value':'numeric'},
- 'depo_analytics_fact_link': dict.fromkeys(('mart_id','source_role','source_iri','relation','target_role','target_iri'),'text'),
- 'depo_analytics_fact_measure': {**dict.fromkeys(('mart_id','role','entity_iri','measure','unit'),'text'),'value':'numeric'},
- 'depo_analytics_fact_kpi': {**dict.fromkeys(('mart_id','measure','unit','formula','status'),'text'),'value':'numeric','population':'bigint'},
+ 'eif_analytics_models': {**dict.fromkeys(('model_id','dataset_id','name','version','status','created_by','approved_by'),'text'),'definition':'jsonb','created_at':'timestamp with time zone','approved_at':'timestamp with time zone'},
+ 'eif_analytics_marts': {**dict.fromkeys(('mart_id','model_id','dataset_id'),'text'),'receipt':'jsonb','created_at':'timestamp with time zone'},
+ 'eif_analytics_dim_entity': dict.fromkeys(('mart_id','role','entity_iri','name','description','namespace_uri'),'text'),
+ 'eif_analytics_ods_value': {**dict.fromkeys(('mart_id','fact_id','entity_iri','property_iri','value_kind','value','datatype','language'),'text'),'numeric_value':'numeric'},
+ 'eif_analytics_fact_link': dict.fromkeys(('mart_id','source_role','source_iri','relation','target_role','target_iri'),'text'),
+ 'eif_analytics_fact_measure': {**dict.fromkeys(('mart_id','role','entity_iri','measure','unit'),'text'),'value':'numeric'},
+ 'eif_analytics_fact_kpi': {**dict.fromkeys(('mart_id','measure','unit','formula','status'),'text'),'value':'numeric','population':'bigint'},
+ # 021: profile-driven dimensions mapped to OSLC resource types.
+ 'eif_analytics_profile_dim': dict.fromkeys(('mart_id','role','entity_iri','name','description','namespace_uri','class_iri','oslc_resource_type'),'text'),
+ 'eif_analytics_profile_link': dict.fromkeys(('mart_id','source_role','source_iri','relation','relation_name','target_role','target_iri'),'text'),
+ 'eif_analytics_profile_measure': {**dict.fromkeys(('mart_id','role','entity_iri','measure','unit','dictionary_term'),'text'),'value':'numeric'},
 })
 
 EXPECTED_COLUMNS.update({
- 'depo_reporting_feeds': {**dict.fromkeys(('feed_id','name','status','created_by','approved_by'),'text'),'definition':'jsonb','state':'jsonb','created_at':'timestamp with time zone','updated_at':'timestamp with time zone'},
- 'depo_reporting_resources': {**dict.fromkeys(('feed_id','generation','resource_key','resource_uri','source_iri','ontology_id','name','description','digest'),'text'),'types':'ARRAY','payload':'jsonb','updated_at':'timestamp with time zone'},
- 'depo_reporting_values': {**dict.fromkeys(('feed_id','generation','resource_key','property_key','property_iri'),'text'),'ordinal':'integer','value':'jsonb','numeric_value':'numeric'},
- 'depo_reporting_links': {**dict.fromkeys(('feed_id','generation','resource_key','predicate_key','predicate_iri','target_key','target_uri'),'text'),'target_deleted':'boolean'},
+ 'eif_reporting_feeds': {**dict.fromkeys(('feed_id','name','status','created_by','approved_by'),'text'),'definition':'jsonb','state':'jsonb','created_at':'timestamp with time zone','updated_at':'timestamp with time zone'},
+ 'eif_reporting_resources': {**dict.fromkeys(('feed_id','generation','resource_key','resource_uri','source_iri','ontology_id','name','description','digest'),'text'),'types':'ARRAY','payload':'jsonb','updated_at':'timestamp with time zone'},
+ 'eif_reporting_values': {**dict.fromkeys(('feed_id','generation','resource_key','property_key','property_iri'),'text'),'ordinal':'integer','value':'jsonb','numeric_value':'numeric'},
+ 'eif_reporting_links': {**dict.fromkeys(('feed_id','generation','resource_key','predicate_key','predicate_iri','target_key','target_uri'),'text'),'target_deleted':'boolean'},
 })
 
 EXPECTED_CONSTRAINTS = {
-    'depo_api_credentials_pkey', 'depo_api_credential_events_pkey',
-    'depo_schema_migrations_pkey', 'depo_registry_pkey', 'depo_runtime_state_pkey',
-    'depo_chat_messages_pkey', 'depo_metadata_assets_pkey', 'depo_metadata_events_pkey',
-    'depo_metadata_assets_revision_check', 'depo_metadata_assets_value_check',
-    'depo_metadata_events_value_check', 'depo_metadata_outbox_status_check',
-    'depo_metadata_events_asset_id_revision_key', 'depo_metadata_events_asset_id_fkey',
-    'depo_metadata_events_revision_positive', 'depo_metadata_outbox_pkey',
-    'depo_metadata_outbox_event_id_fkey', 'depo_registry_value_object', 'depo_runtime_state_value_object',
+    'eif_api_credentials_pkey', 'eif_api_credential_events_pkey',
+    'eif_schema_migrations_pkey', 'eif_registry_pkey', 'eif_runtime_state_pkey',
+    'eif_chat_messages_pkey', 'eif_metadata_assets_pkey', 'eif_metadata_events_pkey',
+    'eif_metadata_assets_revision_check', 'eif_metadata_assets_value_check',
+    'eif_metadata_events_value_check', 'eif_metadata_outbox_status_check',
+    'eif_metadata_events_asset_id_revision_key', 'eif_metadata_events_asset_id_fkey',
+    'eif_metadata_events_revision_positive', 'eif_metadata_outbox_pkey',
+    'eif_metadata_outbox_event_id_fkey', 'eif_registry_value_object', 'eif_runtime_state_value_object',
 }
 EXPECTED_INDEXES = {
-    'idx_depo_registry_status_recent', 'idx_depo_job_identity',
-    'idx_depo_chat_messages', 'idx_depo_rate_limits', 'idx_metadata_pending',
-    'idx_depo_pipeline_runnable', 'idx_depo_registry_recent',
-    'idx_depo_registry_source_lookup',
-    'idx_depo_ontology_catalog_created',
-    'idx_depo_product_published', 'idx_depo_job_started', 'idx_depo_catalog_updated',
+    'idx_eif_registry_status_recent', 'idx_eif_job_identity',
+    'idx_eif_chat_messages', 'idx_eif_rate_limits', 'idx_metadata_pending',
+    'idx_eif_pipeline_runnable', 'idx_eif_registry_recent',
+    'idx_eif_registry_source_lookup',
+    'idx_eif_ontology_catalog_created',
+    'idx_eif_product_published', 'idx_eif_job_started', 'idx_eif_catalog_updated',
 }
-EXPECTED_CONSTRAINTS.update(table+'_pkey' for table in EXPECTED_COLUMNS if table.startswith(('depo_analytics_','depo_reporting_')))
+EXPECTED_CONSTRAINTS.update(table+'_pkey' for table in EXPECTED_COLUMNS if table.startswith(('eif_analytics_','eif_reporting_')))
 EXPECTED_INDEXES.update({'idx_reporting_resource_scope','idx_reporting_resource_types','idx_reporting_value_property','idx_reporting_link_target'})
 EXPECTED_INDEXES.update({'idx_analytics_models_dataset','idx_analytics_ods_entity','idx_analytics_links_target'})
-EXPECTED_CONSTRAINTS.update({'depo_api_credentials_actor_nonempty', 'depo_api_credentials_digest_lengths', 'depo_api_credential_events_action_valid'})
+EXPECTED_CONSTRAINTS.update({'eif_api_credentials_actor_nonempty', 'eif_api_credentials_digest_lengths', 'eif_api_credential_events_action_valid'})
 
 
 def _connection_context() -> dict[str, str]:
@@ -92,7 +110,7 @@ def _failure_action(exc: Exception) -> dict:
         '28P01': 'PostgreSQL rejected the user/password. Correct DEPO_DATABASE_URL and test the same credentials in pgAdmin.',
         '28000': 'PostgreSQL rejected this login. Check the role, database access, and pg_hba.conf rule for the application VM.',
         '3D000': 'The configured PostgreSQL database does not exist. Create it on the database VM or correct DEPO_DATABASE_URL.',
-        '42501': 'The migration role lacks privileges. Check CONNECT, schema USAGE/CREATE, and ownership of existing DEPO tables/views (or inherited membership in their owning role). Schema grants alone do not authorize ALTER TABLE. Have the DBA reconcile ownership; do not recreate the database.',
+        '42501': 'The migration role lacks privileges. Check CONNECT, schema USAGE/CREATE, and ownership of existing EIF tables/views (or inherited membership in their owning role). Schema grants alone do not authorize ALTER TABLE. Have the DBA reconcile ownership; do not recreate the database.',
         '23514': 'Existing data violates a new schema constraint. Correct the reported rows before rerunning the migration.',
         '23503': 'Existing data violates a foreign-key constraint. Correct the referenced records before rerunning the migration.',
         '23505': 'Existing data violates a uniqueness constraint. Review the reported database object and reconcile duplicate identities before rerunning; do not reset the database.',
@@ -114,7 +132,7 @@ def _failure_action(exc: Exception) -> dict:
     elif 'no pg_hba.conf entry' in diagnostic:
         action = 'PostgreSQL has no pg_hba.conf rule for this application VM, user, database and SSL mode. Add the matching rule on the database VM, reload PostgreSQL, and retry.'
     elif not sqlstate and ('timeout' in diagnostic or 'timed out' in diagnostic or 'connection refused' in diagnostic):
-        action = 'PostgreSQL connection did not complete in time or was refused. Run infra/postgres/test-postgres-connectivity.ps1 -EnvFile .env.local -NetworkCheck to distinguish TCP reachability from PostgreSQL login/TLS negotiation; check the database server logs if TCP succeeds.'
+        action = 'PostgreSQL connection did not complete in time or was refused. Run deploy/infra/postgres/test-postgres-connectivity.ps1 -EnvFile .env.local -NetworkCheck to distinguish TCP reachability from PostgreSQL login/TLS negotiation; check the database server logs if TCP succeeds.'
     elif not sqlstate and ('certificate verify failed' in diagnostic or 'root certificate' in diagnostic):
         action = 'PostgreSQL TLS certificate validation failed. Check sslmode, the trusted CA and the hostname in DEPO_DATABASE_URL.'
     else:
@@ -147,7 +165,7 @@ def _failure_action(exc: Exception) -> dict:
             result['database_error_type'] = exc.database_error_type
             if exc.database_object:
                 result['database_object'] = dict(exc.database_object)
-    # RuntimeError text is authored by DEPO and cannot contain driver connection details.
+    # RuntimeError text is authored by EIF and cannot contain driver connection details.
     if isinstance(exc, RuntimeError):
         result['reason'] = str(exc)
     return result
@@ -178,7 +196,7 @@ def verify_migration_privileges(connection) -> None:
         incompatible = [row[0] for row in cursor.fetchall()]
         if incompatible:
             raise RuntimeError(
-                'Migration role cannot alter existing DEPO relations: ' + ', '.join(incompatible) +
+                'Migration role cannot alter existing EIF relations: ' + ', '.join(incompatible) +
                 '. Use the owning migration role or ask the DBA to reconcile ownership or inherited role membership. '
                 'Schema CREATE grants alone are insufficient; do not delete or recreate these relations.'
             )
@@ -194,7 +212,7 @@ def verify_migration_privileges(connection) -> None:
         unreadable = [row[0] for row in cursor.fetchall()]
         if unreadable:
             raise RuntimeError(
-                'Migration role requires SELECT on existing DEPO views: ' + ', '.join(unreadable) +
+                'Migration role requires SELECT on existing EIF views: ' + ', '.join(unreadable) +
                 '. Ask the DBA to grant view read access; ownership transfer is not required. '
                 'Do not delete or recreate these views.'
             )
@@ -207,9 +225,9 @@ def verify_source_lookup_index(cursor, schema):
         FROM pg_index i JOIN pg_class idx ON idx.oid=i.indexrelid
         JOIN pg_namespace ns ON ns.oid=idx.relnamespace
         JOIN pg_class table_rel ON table_rel.oid=i.indrelid
-        WHERE ns.nspname=%s AND idx.relname=%s""", (schema, 'idx_depo_registry_source_lookup'))
+        WHERE ns.nspname=%s AND idx.relname=%s""", (schema, 'idx_eif_registry_source_lookup'))
     row = cursor.fetchone()
-    if not row or not row[0] or not row[1] or row[2] != 'depo_registry':
+    if not row or not row[0] or not row[1] or row[2] != 'eif_registry':
         raise RuntimeError('Registry source lookup index is missing or invalid; run schema migration/verification')
     expression = re.sub(r"[\s()]", '', row[4] or '')
     if row[3] != 'namespace' or row[5] != 'key' or expression not in {"value->>'source'::text", "value->>'source'"}:
@@ -241,7 +259,7 @@ def verify_schema(connection):
             raise RuntimeError('Missing PostgreSQL indexes: ' + ', '.join(missing_indexes))
         verify_source_lookup_index(cursor, schema)
         verify_structure(cursor, schema, EXPECTED_COLUMNS)
-        cursor.execute(f'SELECT version, name, checksum FROM "{schema}".depo_schema_migrations')
+        cursor.execute(f'SELECT version, name, checksum FROM "{schema}".eif_schema_migrations')
         applied = {version: (name, checksum) for version, name, checksum in cursor.fetchall()}
         expected_history = {version: (name, migration_checksum(statements)) for version, name, statements in MIGRATIONS}
         if applied != expected_history:
@@ -256,12 +274,12 @@ def verify_schema(connection):
 def verify_upgrade_history(connection):
     """Inspect recorded migrations without requiring the new schema or writing DDL."""
     with connection.cursor() as cursor:
-        cursor.execute("SELECT to_regclass('depo_schema_migrations')")
+        cursor.execute("SELECT to_regclass('eif_schema_migrations')")
         if cursor.fetchone()[0] is None:
             raise RuntimeError('Upgrade requires existing migration history; use the first-install command for a new database')
-        cursor.execute("SELECT column_name FROM information_schema.columns WHERE table_schema=%s AND table_name='depo_schema_migrations'", (configured_schema(),))
+        cursor.execute("SELECT column_name FROM information_schema.columns WHERE table_schema=%s AND table_name='eif_schema_migrations'", (configured_schema(),))
         has_checksum = 'checksum' in {row[0] for row in cursor.fetchall()}
-        cursor.execute('SELECT version, name, ' + ('checksum' if has_checksum else 'NULL') + ' FROM depo_schema_migrations')
+        cursor.execute('SELECT version, name, ' + ('checksum' if has_checksum else 'NULL') + ' FROM eif_schema_migrations')
         rows = cursor.fetchall()
     known = {version: (name, migration_checksum(sql)) for version, name, sql in MIGRATIONS}
     versions = sorted(int(row[0]) for row in rows)

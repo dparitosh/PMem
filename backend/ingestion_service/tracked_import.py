@@ -1,5 +1,10 @@
 """Tracked SPA import contract hosted by the standalone ingestion service."""
 
+from hashlib import sha256
+from uuid import UUID
+
+from starlette.concurrency import run_in_threadpool
+
 from backend.depo_platform.request_bodies import ApprovalBody
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from backend.depo_platform.authorization import approval_identity, graph_read_identity
@@ -18,8 +23,24 @@ def _status(task_id):
         raise HTTPException(404, 'Import task not found')
     return status
 
+@router.post('/changes', status_code=201)
+def create_import_change(request: Request, filename: str = Form('')):
+    from . import import_change
+
+    filename = filename.strip()
+    if len(filename) > 255:
+        raise HTTPException(422, 'Provide a file name of up to 255 characters')
+    actor = approval_identity(request, {}, token_env='INGESTION_WRITE_TOKEN')
+    return import_change.draft(filename, actor)
+
+
 @router.post('/upload')
-async def upload(file: UploadFile = File(...), ontology_id: str = Form(''), ontology_mapping: str = Form(''), metadata_exclusion_tags: str = Form('')):
+async def upload(request: Request, change_id: UUID = Form(...), file: UploadFile = File(...),
+                 ontology_id: str = Form(''), ontology_mapping: str = Form(''),
+                 metadata_exclusion_tags: str = Form('')):
+    from . import import_change
+
+    actor = approval_identity(request, {}, token_env='INGESTION_WRITE_TOKEN')
     content = await file.read(MAX_UPLOAD_BYTES + 1)
     if len(content) > MAX_UPLOAD_BYTES:
         raise HTTPException(413, 'Import exceeds configured upload limit')
@@ -33,11 +54,149 @@ async def upload(file: UploadFile = File(...), ontology_id: str = Form(''), onto
             raise HTTPException(404, 'Selected ontology was not found')
         mapping = metadata.get('prefix') or ontology_id
     try:
-        task_id = await _service().start_import(content, file.filename or 'source', mapping,
-            parse_options={'metadata_exclusion_tags': [tag.strip() for tag in metadata_exclusion_tags.split(',') if tag.strip()]})
+        task_id = str(change_id)
+        filename = file.filename or 'source'
+        options = {'metadata_exclusion_tags': [tag.strip() for tag in metadata_exclusion_tags.split(',') if tag.strip()]}
+        with import_change.store.advisory_lock(task_id) as acquired:
+            if acquired is False:
+                raise HTTPException(409, 'This import request is busy')
+            import_change.bind_source(task_id, actor, filename, sha256(content).hexdigest(), ontology_id, mapping, options)
+            if not _service().get_status(task_id):
+                await _service().start_import(content, filename, mapping, parse_options=options, task_id=task_id)
         return {'task_id': task_id, 'filename': file.filename, 'ontology_id': ontology_id, 'ontology_mapping': mapping}
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+
+@router.post('/changes/{change_id}/governed-source')
+async def stage_governed_source(
+    change_id: UUID, request: Request, file: UploadFile = File(...),
+    profile: str = Form('auto', max_length=64),
+    job_id: str = Form(..., pattern=r'^[a-z][a-z0-9-]{2,62}$'),
+    job_version: str = Form(..., pattern=r'^[0-9]+\.[0-9]+\.[0-9]+$', max_length=32),
+    source_system: str = Form('', max_length=240),
+    configuration_id: str = Form('', pattern=r'^(?:|[0-9a-f]{64})$'),
+):
+    from .router import _read_bounded_upload
+
+    actor = approval_identity(request, {}, token_env='INGESTION_WRITE_TOKEN')
+    return await stage_governed_content(
+        str(change_id), actor, file.filename or 'source', await _read_bounded_upload(file),
+        profile=profile, job_id=job_id, job_version=job_version,
+        source_system=source_system, configuration_id=configuration_id,
+    )
+
+
+async def stage_governed_content(task_id, actor, filename, content, *, profile, job_id, job_version,
+                                 source_system='', configuration_id=''):
+    from . import import_change
+    from .governed_import import governed_import
+    import re
+
+    try:
+        task_id = str(UUID(task_id))
+    except (TypeError, ValueError, AttributeError) as exc:
+        raise HTTPException(422, 'Select a valid Change Request') from exc
+    if not re.fullmatch(r'[a-z][a-z0-9-]{2,62}', job_id) or not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', job_version) or len(job_version) > 32:
+        raise HTTPException(422, 'Select a valid workflow and version')
+    if configuration_id and not re.fullmatch(r'[0-9a-f]{64}', configuration_id):
+        raise HTTPException(422, 'Select a valid configuration')
+    record = await run_in_threadpool(import_change.load, task_id)
+    change = record['change_request']
+    if change['requested_by'] != actor:
+        raise HTTPException(403, 'This import request belongs to another requester')
+    if change['state'] != 'draft':
+        raise HTTPException(409, 'Select a draft import request')
+    if len(filename) > 255:
+        raise HTTPException(422, 'Provide a file name of up to 255 characters')
+    try:
+        normalized = await run_in_threadpool(
+            governed_import.normalize, filename=filename, content=content, profile=profile, source_system=source_system,
+        )
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    source_hash = sha256(content).hexdigest()
+    scope = {
+        'artifact_id': 'sha256:' + source_hash,
+        'standard': normalized['standard'], 'profile': normalized['profile'], 'source_system': source_system,
+        'batch_sha256': import_change.batch_digest(normalized),
+        'job_id': job_id, 'job_version': job_version, 'configuration_id': configuration_id or None,
+    }
+
+    def retain_artifact():
+        retained = governed_import.retain_source(filename=filename, content=content, normalized=normalized)
+        if retained['artifact_id'] != scope['artifact_id']:
+            raise RuntimeError('Retained source identity did not match')
+
+    def retain():
+        with import_change.store.advisory_lock(task_id) as acquired:
+            if acquired is False:
+                raise HTTPException(409, 'This import request is busy')
+            import_change.bind_source(
+                task_id, actor, filename, source_hash, '', '', {},
+                governed_scope=scope, retain_source=retain_artifact,
+            )
+            return import_change.load(task_id)['change_request']
+
+    change = await run_in_threadpool(retain)
+    return {'task_id': task_id, 'request_number': change.get('request_number'), 'status': 'staged',
+            'source': scope, 'source_summary': normalized['source_summary']}
+
+
+def stage_schema_set(change_id, actor, filename, content, dependencies, *, name, prefix, description, publish,
+                    generation_type='owl', schema_type='schema'):
+    from pathlib import PurePosixPath
+    from backend.artifact_store import ArtifactStore
+    from . import import_change
+
+    try:
+        task_id = str(UUID(change_id))
+    except (TypeError, ValueError, AttributeError) as exc:
+        raise HTTPException(422, 'Select a valid Change Request') from exc
+    if not name.strip() or len(name) > 240 or len(prefix) > 120 or len(description) > 4000:
+        raise HTTPException(422, 'Enter an ontology name and supported metadata')
+    from backend.Services.schema_upload_paths import validate_schema_upload
+
+    if len(filename) > 255:
+        raise HTTPException(422, 'Use a root file name of up to 255 characters')
+    try:
+        dependencies = validate_schema_upload(
+            filename, content, dependencies, require_dependencies=generation_type != 'as_is',
+        )
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    from backend.Services.unified_data_import import FileFormatDetector
+
+    source_type = FileFormatDetector.detect(filename)
+    file_type = source_type.value if source_type else None
+    allowed = {'xsd': {'as_is', 'owl', 'shacl', 'both'}, 'xmi': {'owl', 'shacl', 'both'},
+               'express': {'owl'}, 'ontology': {'as_is', 'owl'}}
+    if generation_type not in allowed.get(file_type, set()) or schema_type not in {'schema', 'instance'}:
+        raise HTTPException(422, 'Select a generation mode supported by this source file')
+    root = sha256(content).hexdigest()
+    files = [(filename, content), *sorted(dependencies.items())]
+    members = [{'path': path, 'artifact_id': 'sha256:' + sha256(data).hexdigest(), 'size': len(data)}
+               for path, data in files]
+    scope = {'members': members, 'ontology_name': name.strip(), 'prefix': prefix, 'description': description,
+             'publication_requested': publish, 'generation_type': generation_type,
+             'schema_type': schema_type, 'file_type': file_type}
+
+    def retain_artifacts():
+        artifacts = ArtifactStore()
+        for (path, data), member in zip(files, members):
+            result = artifacts.ingest_bytes(data, filename=PurePosixPath(path).name, kind='engineering-schema-source',
+                                            provenance={'change_id': task_id, 'schema_relative_path': path})
+            if result['artifact_id'] != member['artifact_id']:
+                raise RuntimeError('Retained schema source identity did not match')
+
+    with import_change.store.advisory_lock(task_id) as acquired:
+        if not acquired:
+            raise HTTPException(409, 'This import request is busy')
+        import_change.bind_source(task_id, actor, filename, root, '', '', {},
+                                  schema_set=scope, retain_source=retain_artifacts)
+        change = import_change.load(task_id)['change_request']
+    return {'task_id': task_id, 'request_number': change.get('request_number'), 'status': 'staged',
+            'source': scope}
+
 
 @router.get('/status/{task_id}', dependencies=[Depends(graph_read_identity)])
 def status(task_id: str):

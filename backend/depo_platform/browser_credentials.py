@@ -31,7 +31,7 @@ def create_session(admin_key, include_writes=False, include_maintenance=False):
     token = PREFIX + secrets.token_urlsafe(48)
     with connection() as db, db.transaction(), db.cursor() as cursor:
         cursor.execute("SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':depo-credentials-import',0))")
-        cursor.execute('SELECT profile,salt,digest,expires_at,revoked FROM depo_api_credentials')
+        cursor.execute('SELECT profile,salt,digest,expires_at,revoked FROM eif_api_credentials')
         rows = {row[0]: row for row in cursor.fetchall()}
         admin = rows.get('ADMIN_API_KEY')
         from .credentials import key_digest, PROFILES
@@ -53,8 +53,8 @@ def create_session(admin_key, include_writes=False, include_maintenance=False):
         record = {'actor': actor, 'expires_at': expires.isoformat(),
                   'created_at': current.isoformat(), 'absolute_expires_at': absolute.isoformat(),
                   'admin_digest': admin[2], 'profiles': profiles}
-        cursor.execute("DELETE FROM depo_registry WHERE namespace=%s AND (value->>'expires_at')::timestamptz <= now()", (NAMESPACE,))
-        cursor.execute('INSERT INTO depo_registry(namespace,key,value) VALUES (%s,%s,%s::jsonb)',
+        cursor.execute("DELETE FROM eif_registry WHERE namespace=%s AND (value->>'expires_at')::timestamptz <= now()", (NAMESPACE,))
+        cursor.execute('INSERT INTO eif_registry(namespace,key,value) VALUES (%s,%s,%s::jsonb)',
                        (NAMESPACE, identifier(token), json.dumps(record)))
     return {'token': token, 'expires_at': expires.isoformat(), 'absolute_expires_at': absolute.isoformat(), 'profiles': sorted(profiles)}
 
@@ -81,7 +81,7 @@ def _renew_session(token):
         raise HTTPException(401, 'A browser service session is required')
     current = datetime.now(timezone.utc)
     with connection() as db, db.transaction(), db.cursor() as cursor:
-        cursor.execute('SELECT value FROM depo_registry WHERE namespace=%s AND key=%s FOR UPDATE', (NAMESPACE, identifier(token)))
+        cursor.execute('SELECT value FROM eif_registry WHERE namespace=%s AND key=%s FOR UPDATE', (NAMESPACE, identifier(token)))
         row = cursor.fetchone()
         record = row[0] if row else None
         try:
@@ -96,7 +96,7 @@ def _renew_session(token):
             raise HTTPException(401, 'Reconnect in Admin to create a renewable session') from None
         if current >= expiry or current >= absolute:
             raise HTTPException(401, 'Browser service session expired; reconnect in Admin')
-        cursor.execute('SELECT profile,digest,expires_at,revoked FROM depo_api_credentials')
+        cursor.execute('SELECT profile,digest,expires_at,revoked FROM eif_api_credentials')
         rows = {item[0]: item for item in cursor.fetchall()}
         admin = rows.get('ADMIN_API_KEY')
         if not admin or admin[3] or (admin[2] and admin[2] <= current) or admin[1] != record.get('admin_digest'):
@@ -109,7 +109,7 @@ def _renew_session(token):
         if admin[2]:
             expiry = min(expiry, admin[2])
         record.update(expires_at=expiry.isoformat(), last_renewed_at=current.isoformat())
-        cursor.execute('UPDATE depo_registry SET value=%s::jsonb WHERE namespace=%s AND key=%s', (json.dumps(record), NAMESPACE, identifier(token)))
+        cursor.execute('UPDATE eif_registry SET value=%s::jsonb WHERE namespace=%s AND key=%s', (json.dumps(record), NAMESPACE, identifier(token)))
     return {'token': token, 'expires_at': expiry.isoformat(), 'absolute_expires_at': absolute.isoformat(), 'profiles': sorted(profiles)}
 
 
@@ -120,9 +120,9 @@ def verify_session(profile, token, current_digest, *, maintenance=False):
         raise HTTPException(403, 'Browser service sessions cannot administer credentials')
     try:
         with connection() as db, db.cursor() as cursor:
-            cursor.execute('SELECT value FROM depo_registry WHERE namespace=%s AND key=%s', (NAMESPACE, identifier(token)))
+            cursor.execute('SELECT value FROM eif_registry WHERE namespace=%s AND key=%s', (NAMESPACE, identifier(token)))
             row = cursor.fetchone()
-            cursor.execute("SELECT digest,expires_at,revoked FROM depo_api_credentials WHERE profile='ADMIN_API_KEY'")
+            cursor.execute("SELECT digest,expires_at,revoked FROM eif_api_credentials WHERE profile='ADMIN_API_KEY'")
             admin = cursor.fetchone()
     except Exception:
         raise HTTPException(503, 'Central browser session authority is unavailable') from None
@@ -159,4 +159,4 @@ def delete_session(token):
     if not isinstance(token, str) or not token.startswith(PREFIX) or len(token) > 4096:
         return
     with connection() as db, db.cursor() as cursor:
-        cursor.execute('DELETE FROM depo_registry WHERE namespace=%s AND key=%s', (NAMESPACE, identifier(token)))
+        cursor.execute('DELETE FROM eif_registry WHERE namespace=%s AND key=%s', (NAMESPACE, identifier(token)))

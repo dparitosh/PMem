@@ -1,17 +1,20 @@
 """Standalone OSLC server/client. Run on port 8015."""
 from backend.depo_platform.service_runtime import create_service_app
 from backend.depo_platform.odata import ServiceCapability, create_odata_catalog_router
-from backend.routes.oslc_routes import router as server_router
+from fastapi import Depends
+from backend.depo_platform.authorization import graph_read_identity
+from backend.routes.oslc_routes import get_resource, router as server_router
 from .router import router as client_router
 from .lifecycle import router as lifecycle_router
 from .change_control import router as change_control_router
 from .change_commands import router as change_commands_router
+from .corrective_orders import router as corrective_orders_router
 from .release_changes import router as release_changes_router
 from .automation import router as automation_router
 
 # Lifecycle resources and the default TRS store are PostgreSQL-backed. Keep
 # readiness aligned with the capabilities advertised by this service.
-app = create_service_app(title="DEPO OSLC Service", version="1.0.0", dependencies=("postgres", "neo4j"))
+app = create_service_app(title="EIF OSLC Service", version="1.0.0", dependencies=("postgres", "neo4j"))
 app.include_router(create_odata_catalog_router(
     service_name="DEPOOSLC",
     capabilities=[
@@ -26,7 +29,7 @@ app.include_router(create_odata_catalog_router(
         ServiceCapability("Remote catalog", "/api/v1/oslc/remote/catalog", description="Discover a configured OSLC provider catalog"),
         ServiceCapability("Remote query", "/api/v1/oslc/remote/query/{resource_type}", "POST", "Query a configured OSLC provider"),
         ServiceCapability("Stage remote sync", "/api/v1/oslc/remote/sync/{resource_type}", "POST", "Pull and stage a remote OSLC snapshot"),
-        ServiceCapability("OSLC server catalog", "/oslc/catalog", description="DEPO OSLC service provider catalog"),
+        ServiceCapability("OSLC server catalog", "/oslc/catalog", description="EIF OSLC service provider catalog"),
         ServiceCapability("Ontology publication request", "/api/v1/change-control/publications/{ontology_id}/request", description="Inspect the native reviewed ontology release"),
         ServiceCapability("Ontology publication command", "/api/v1/change-control/publications/{ontology_id}/request", "POST", "Route verified decisions to the native publication queue"),
         ServiceCapability("Pipeline publication request", "/api/v1/change-control/pipeline/{run_id}/request", description="Inspect retained accepted partition scope"),
@@ -41,9 +44,12 @@ app.include_router(create_odata_catalog_router(
     ],
 ))
 app.include_router(server_router)
+app.add_api_route("/api/v1/oslc/resources/{element_id:path}", get_resource,
+                  methods=["GET"], dependencies=[Depends(graph_read_identity)], tags=["OSLC"])
 app.include_router(lifecycle_router)
 app.include_router(change_control_router)
 app.include_router(change_commands_router)
+app.include_router(corrective_orders_router)
 app.include_router(client_router, prefix="/api/v1")
 
 app.include_router(release_changes_router)

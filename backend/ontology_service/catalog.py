@@ -573,7 +573,7 @@ class OntologyCatalog:
                 mirror.unlink(missing_ok=True)
                 if self._postgres_enabled:
                     with self.registry._connect() as db, db.cursor() as cursor:
-                        cursor.execute('DELETE FROM depo_registry WHERE namespace=%s AND key=%s', ('ontology_catalog', identifier))
+                        cursor.execute('DELETE FROM eif_registry WHERE namespace=%s AND key=%s', ('ontology_catalog', identifier))
                 cleared += 1
             except Exception:
                 logging.getLogger(__name__).exception('Could not clear ontology registration %s', identifier)

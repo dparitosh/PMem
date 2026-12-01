@@ -1,4 +1,4 @@
-"""Bounded Apache Spark transformations and telemetry for DEPO data jobs."""
+"""Bounded Apache Spark transformations and telemetry for EIF data jobs."""
 from __future__ import annotations
 
 import os
@@ -119,7 +119,7 @@ class SparkJobRunner:
         state = _execution.get()
         if state is not None:
             context = spark.sparkContext
-            context.setJobGroup(state['group'], 'DEPO leased data job', interruptOnCancel=True)
+            context.setJobGroup(state['group'], 'EIF leased data job', interruptOnCancel=True)
             state['spark_context'] = context
             from backend.depo_platform.operations import remaining_seconds
             remaining_seconds(state['deadline_at'])

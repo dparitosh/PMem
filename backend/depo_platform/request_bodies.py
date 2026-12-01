@@ -153,7 +153,7 @@ class GraphScope(RequestBody, total=False):
     ontology_id: str
 
 class ContextBody(RequestBody, total=False):
-    analysis: Literal['change-impact', 'similar-parts', 'manufacturing']
+    analysis: Literal['change-impact', 'similar-parts', 'manufacturing', 'decision-alternatives']
     scope: GraphScope
     change_name: str
     part_name: str
@@ -320,6 +320,8 @@ class JobPublicationBody(ApprovalBody, total=False):
     ontology_id: str
 
 class SysmlCommitBody(RequestBody, total=False):
+    change_id: Annotated[str, Field(pattern=r'^[0-9a-f-]{36}$')]
+    configuration_id: Annotated[str, Field(pattern=r'^[0-9a-f]{64}$')]
     job_id: str
     job_version: str
 
@@ -521,6 +523,8 @@ class AnalyticsModelBody(ApprovalBody, total=False):
     definition: Required[dict[str,Any]]
 
 class JobInputBody(ApprovalBody, total=False):
+    import_change_id: Annotated[str, Field(pattern=r'^[0-9a-f-]{36}$')]
+    import_plan_digest: Annotated[str, Field(pattern=r'^[0-9a-f]{64}$')]
     source_file_id: Annotated[str,Field(pattern=r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')]
     ontology_id: Annotated[str,Field(min_length=1,max_length=256)]
     namespace: Annotated[str,Field(max_length=800)]

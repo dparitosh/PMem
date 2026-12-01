@@ -1,2 +1,2 @@
-"""Shared runtime primitives for independently deployable DEPO services."""
+"""Shared runtime primitives for independently deployable EIF services."""
 

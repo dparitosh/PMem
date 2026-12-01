@@ -30,7 +30,7 @@ async def lifespan():
 
 
 app = create_service_app(
-    title="DEPO Data Pipeline Service",
+    title="EIF Data Pipeline Service",
     version="0.1.0",
     lifespan_hook=lambda: lifespan(),
     dependencies=("postgres",),

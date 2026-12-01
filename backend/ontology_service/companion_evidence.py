@@ -19,7 +19,7 @@ def retained_mapping_evidence(registry, query, *, ontology_id='', ontology_prefi
         where.append("p.value->'source_ontology_ids' ? %s")
         args.append(ontology_id)
     if ontology_prefix:
-        where.append("EXISTS (SELECT 1 FROM depo_registry c WHERE c.namespace='ontology_catalog' AND c.value->>'prefix'=%s AND p.value->'source_ontology_ids' ? c.key)")
+        where.append("EXISTS (SELECT 1 FROM eif_registry c WHERE c.namespace='ontology_catalog' AND c.value->>'prefix'=%s AND p.value->'source_ontology_ids' ? c.key)")
         args.append(ontology_prefix)
     sql = """SELECT p.key, jsonb_build_object(
       'created_at',p.value->'created_at', 'sources',p.value->'sources',
@@ -32,8 +32,8 @@ def retained_mapping_evidence(registry, query, *, ontology_id='', ontology_prefi
       'truncated',p.value->'matching_report'->'truncated',
       'merged_ontology_id',p.value->'applied_result'->'ontology'->'ontology_id',
       'missing_source_ids',(SELECT COALESCE(jsonb_agg(s.id),'[]'::jsonb) FROM jsonb_array_elements_text(COALESCE(p.value->'source_ontology_ids','[]'::jsonb)) s(id)
-         WHERE NOT EXISTS (SELECT 1 FROM depo_registry c WHERE c.namespace='ontology_catalog' AND c.key=s.id))
-      ) FROM depo_registry p WHERE """ + ' AND '.join(where) + " ORDER BY p.value->>'created_at' DESC,p.key DESC LIMIT 6"
+         WHERE NOT EXISTS (SELECT 1 FROM eif_registry c WHERE c.namespace='ontology_catalog' AND c.key=s.id))
+      ) FROM eif_registry p WHERE """ + ' AND '.join(where) + " ORDER BY p.value->>'created_at' DESC,p.key DESC LIMIT 6"
     with registry._connect() as db, db.cursor() as cursor:
         cursor.execute(sql,args)
         rows = cursor.fetchall()

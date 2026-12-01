@@ -354,6 +354,24 @@ def list_products(limit: int = 100, offset: int = 0) -> dict:
         "limit": safe_limit, 'offset': offset, 'total': total, 'next_offset': offset + safe_limit if offset + safe_limit < total else None}
 
 
+@router.get("/evidence/{product_id}/{version}", dependencies=[Depends(graph_read_identity)])
+def published_product_evidence(product_id: str, version: str) -> dict:
+    record = store.get(f"{product_id}:{version}")
+    if not record or record.get("product_id") != product_id or record.get("version") != version:
+        raise HTTPException(404, "Data product version not found")
+    if record.get("status") != "published" or record.get("lifecycle_state") == "revoked":
+        raise HTTPException(409, "Select a published data product version")
+    return {
+        "product_id": product_id, "version": version, "status": "published",
+        "product_kind": record.get("product_kind"),
+        "sources": record.get("sources", []),
+        "semantic_releases": record.get("semantic_releases", []),
+        "lineage_verification": record.get("lineage_verification"),
+        "artifact_ids": [item["artifact_id"] for item in record.get("artifacts", [])
+                         if isinstance(item, dict) and item.get("artifact_id")],
+    }
+
+
 @router.get("/{product_version}/manifest", dependencies=[Depends(graph_read_identity)])
 def manifest(product_version: str) -> dict:
     record = store.get(product_version)

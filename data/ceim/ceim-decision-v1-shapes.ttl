@@ -1,0 +1,40 @@
+@prefix dec: <https://depo.example.org/ceim/decision/1.0/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+
+dec:CaseShape a sh:NodeShape ;
+  sh:targetClass dec:DecisionCase, dec:PermanentCorrectionCase ;
+  sh:property [ sh:path dec:changeRequest ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+  sh:property [ sh:path dec:affectedRevision ; sh:minCount 1 ; sh:nodeKind sh:IRI ] ;
+  sh:property [ sh:path dec:configuration ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+  sh:property [ sh:path dec:criterion ; sh:minCount 1 ; sh:class dec:Criterion ] ;
+  sh:property [ sh:path dec:option ; sh:minCount 1 ; sh:class dec:Option ] .
+
+dec:PermanentCorrectionShape a sh:NodeShape ;
+  sh:targetClass dec:PermanentCorrectionCase ;
+  sh:property [
+    sh:path dec:option ;
+    sh:qualifiedValueShape dec:CorrectionOptionShape ;
+    sh:qualifiedMinCount 1 ;
+    sh:message "At least one option must link to an occurrence finding and an escape-point finding with recorded verification evidence." 
+  ] .
+
+dec:CorrectionOptionShape a sh:NodeShape ;
+  sh:property [
+    sh:path dec:addressesFinding ;
+    sh:qualifiedValueShape [ sh:class dec:OccurrenceCauseFinding ; sh:node dec:RecordedFindingShape ] ;
+    sh:qualifiedMinCount 1
+  ] ;
+  sh:property [
+    sh:path dec:addressesFinding ;
+    sh:qualifiedValueShape [ sh:class dec:EscapePointFinding ; sh:node dec:RecordedFindingShape ] ;
+    sh:qualifiedMinCount 1
+  ] .
+
+dec:RecordedFindingShape a sh:NodeShape ;
+  sh:property [ sh:path dec:verificationEvidence ; sh:minCount 1 ; sh:node dec:SourceEvidenceShape ] .
+
+dec:SourceEvidenceShape a sh:NodeShape ;
+  sh:class dec:Evidence ;
+  sh:property [ sh:path dec:configuration ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+  sh:property [ sh:path dec:sourceRecord ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+  sh:property [ sh:path dec:applicableRevision ; sh:minCount 1 ; sh:nodeKind sh:IRI ] .

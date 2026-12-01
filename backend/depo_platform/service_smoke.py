@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 def check(service_id):
-    manifest = json.loads((Path(__file__).resolve().parents[2] / 'infra/deployment/services.json').read_text())
+    manifest = json.loads((Path(__file__).resolve().parents[2] / 'deploy/infra/deployment/services.json').read_text())
     entries = manifest['services'] + manifest['workers']
     item = next((entry for entry in entries if entry['id'] == service_id), None)
     if item is None:

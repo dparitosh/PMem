@@ -89,7 +89,7 @@ def _authorization_details(endpoint, dependency_calls, *, method, path):
             if method in {'GET', 'HEAD', 'OPTIONS'}:
                 return
             if name == '_ingestion_identity':
-                profiles.add('DATA_JOB_EXECUTION_TOKEN' if path.endswith(('/governed-import', '/sysml-v2/import-commit')) else 'INGESTION_WRITE_TOKEN')
+                profiles.add('INGESTION_WRITE_TOKEN')
                 return
         if not callable(function) or id(function) in visited or len(visited) >= 32:
             return

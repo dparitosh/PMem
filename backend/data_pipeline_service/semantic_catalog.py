@@ -52,7 +52,7 @@ def datasets(offset:int=Query(0,ge=0)):
         with PostgresRegistry('semantic_dataset_projection')._connect() as db,db.transaction(),db.cursor() as cursor:
             cursor.execute('SET TRANSACTION READ ONLY')
             cursor.execute("SET LOCAL statement_timeout='5s'")
-            cursor.execute('SELECT metadata FROM depo_semantic_datasets ORDER BY created_at DESC,dataset_id LIMIT 51 OFFSET %s',(offset,))
+            cursor.execute('SELECT metadata FROM eif_semantic_datasets ORDER BY created_at DESC,dataset_id LIMIT 51 OFFSET %s',(offset,))
             rows=[row[0] for row in cursor.fetchall()]
         return {'datasets':rows[:50],'next_offset':offset+50 if len(rows)>50 else None,'offset':offset}
     except (DatabaseError,RuntimeError,OSError):raise HTTPException(503,'Semantic datasets are unavailable; verify PostgreSQL migrations and service health') from None
@@ -66,13 +66,13 @@ def schema(dataset_id:str):
         with PostgresRegistry('semantic_dataset_projection')._connect() as db,db.transaction(),db.cursor() as cursor:
             cursor.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
             cursor.execute("SET LOCAL statement_timeout='5s'")
-            cursor.execute('SELECT metadata FROM depo_semantic_datasets WHERE dataset_id=%s',(dataset_id,))
+            cursor.execute('SELECT metadata FROM eif_semantic_datasets WHERE dataset_id=%s',(dataset_id,))
             row=cursor.fetchone()
             if not row:raise HTTPException(404,'Semantic dataset not found')
             metadata=row[0]
-            cursor.execute('SELECT namespace_uri,prefix FROM depo_semantic_namespaces WHERE dataset_id=%s ORDER BY namespace_uri,prefix LIMIT 501',(dataset_id,))
+            cursor.execute('SELECT namespace_uri,prefix FROM eif_semantic_namespaces WHERE dataset_id=%s ORDER BY namespace_uri,prefix LIMIT 501',(dataset_id,))
             aliases=[{'namespace_uri':uri,'prefix':prefix} for uri,prefix in cursor.fetchall()]
-            cursor.execute("SELECT c.iri,COALESCE(d.label,c.iri),count(*) FROM depo_semantic_terms t CROSS JOIN LATERAL unnest(t.types) c(iri) LEFT JOIN depo_semantic_terms d ON d.dataset_id=t.dataset_id AND d.iri=c.iri WHERE t.dataset_id=%s AND t.term_kind='individual' AND c.iri <> 'http://www.w3.org/2002/07/owl#NamedIndividual' GROUP BY c.iri,d.label ORDER BY c.iri LIMIT 501",(dataset_id,))
+            cursor.execute("SELECT c.iri,COALESCE(d.label,c.iri),count(*) FROM eif_semantic_terms t CROSS JOIN LATERAL unnest(t.types) c(iri) LEFT JOIN eif_semantic_terms d ON d.dataset_id=t.dataset_id AND d.iri=c.iri WHERE t.dataset_id=%s AND t.term_kind='individual' AND c.iri <> 'http://www.w3.org/2002/07/owl#NamedIndividual' GROUP BY c.iri,d.label ORDER BY c.iri LIMIT 501",(dataset_id,))
             classes=[{'iri':iri,'name':name,'entities':count} for iri,name,count in cursor.fetchall()]
         return {'dataset':metadata,'namespaces':aliases[:500],'classes':classes[:500],'limited':len(aliases)>500 or len(classes)>500}
     except (DatabaseError,RuntimeError,OSError):raise HTTPException(503,'Semantic dataset metadata is unavailable') from None
@@ -174,6 +174,21 @@ def approve_analytics_model(model_id: str,payload: ApprovalBody,request: Request
     except ValueError as exc:raise HTTPException(404,str(exc)) from None
     except (DatabaseError,RuntimeError,OSError):raise HTTPException(503,'Model approval outcome is unconfirmed; refresh before retrying') from None
 
+@router.get('/marts')
+def analytics_marts(dataset_id: str=Query('',pattern='^([0-9a-f]{64})?$'),offset: int=Query(0,ge=0)):
+    """List retained business marts so readers (including the KPI agent) can select one."""
+    try:
+        with PostgresRegistry('analytics_marts')._connect() as db,db.transaction(),db.cursor() as c:
+            c.execute('SET TRANSACTION READ ONLY');c.execute("SET LOCAL statement_timeout='5s'")
+            c.execute('SELECT m.mart_id,m.model_id,m.dataset_id,m.created_at,am.name,am.version,am.status '
+                      'FROM eif_analytics_marts m JOIN eif_analytics_models am ON am.model_id=m.model_id '
+                      "WHERE (%s='' OR m.dataset_id=%s) ORDER BY m.created_at DESC,m.mart_id LIMIT 51 OFFSET %s",(dataset_id,dataset_id,offset))
+            rows=c.fetchall()
+        keys=('mart_id','model_id','dataset_id','created_at','model_name','model_version','model_status')
+        marts=[{**dict(zip(keys,row)),'created_at':row[3].isoformat()} for row in rows[:50]]
+        return {'marts':marts,'next_offset':offset+50 if len(rows)>50 else None,'offset':offset}
+    except (DatabaseError,RuntimeError,OSError):raise HTTPException(503,'Analytics marts are unavailable; verify migrations and service health') from None
+
 @router.get('/marts/{mart_id}')
 def analytics_mart(mart_id: str):
     import re
@@ -181,7 +196,7 @@ def analytics_mart(mart_id: str):
     try:
         with PostgresRegistry('analytics_marts')._connect() as db,db.transaction(),db.cursor() as c:
             c.execute('SET TRANSACTION READ ONLY');c.execute("SET LOCAL statement_timeout='5s'")
-            c.execute('SELECT receipt FROM depo_analytics_marts WHERE mart_id=%s',(mart_id,));row=c.fetchone()
+            c.execute('SELECT receipt FROM eif_analytics_marts WHERE mart_id=%s',(mart_id,));row=c.fetchone()
         if not row:raise HTTPException(404,'Analytics mart not found')
         return row[0]
     except (DatabaseError,RuntimeError,OSError):raise HTTPException(503,'Analytics mart is unavailable') from None
@@ -189,12 +204,12 @@ def analytics_mart(mart_id: str):
 @router.get('/marts/{mart_id}/rows')
 def analytics_mart_rows(mart_id: str,table: str,offset: int=Query(0,ge=0)):
     import re
-    from .business_mart import TABLES
+    from .business_mart import READABLE_TABLES as TABLES
     if not re.fullmatch('[0-9a-f]{64}',mart_id) or table not in TABLES:raise HTTPException(422,'Choose a retained analytics table')
     try:
         with PostgresRegistry('analytics_marts')._connect() as db,db.transaction(),db.cursor() as c:
             c.execute('SET TRANSACTION READ ONLY');c.execute("SET LOCAL statement_timeout='5s'")
-            order={'depo_analytics_dim_entity':'role,entity_iri','depo_analytics_ods_value':'fact_id','depo_analytics_fact_link':'source_role,source_iri,relation,target_role,target_iri','depo_analytics_fact_measure':'role,entity_iri,measure','depo_analytics_fact_kpi':'measure'}[table]
+            order={'eif_analytics_dim_entity':'role,entity_iri','eif_analytics_ods_value':'fact_id','eif_analytics_fact_link':'source_role,source_iri,relation,target_role,target_iri','eif_analytics_fact_measure':'role,entity_iri,measure','eif_analytics_fact_kpi':'measure','eif_analytics_profile_dim':'role,entity_iri','eif_analytics_profile_link':'source_role,source_iri,relation,target_role,target_iri','eif_analytics_profile_measure':'role,entity_iri,measure'}[table]
             c.execute('SELECT * FROM '+table+' WHERE mart_id=%s ORDER BY '+order+' LIMIT 51 OFFSET %s',(mart_id,offset))
             columns=[d.name for d in c.description];rows=c.fetchall()
         return {'mart_id':mart_id,'table':table,'columns':columns,'rows':[dict(zip(columns,row)) for row in rows[:50]],'next_offset':offset+50 if len(rows)>50 else None}
@@ -207,7 +222,7 @@ def analytics_members(dataset_id: str,class_iri: str,search: str=Query('',max_le
     try:
         with PostgresRegistry('analytics_members')._connect() as db,db.transaction(),db.cursor() as c:
             c.execute('SET TRANSACTION READ ONLY');c.execute("SET LOCAL statement_timeout='5s'")
-            c.execute("SELECT iri,label FROM depo_semantic_terms WHERE dataset_id=%s AND term_kind='individual' AND types @> ARRAY[%s]::text[] AND strpos(lower(label),lower(%s))>0 ORDER BY iri LIMIT 101 OFFSET %s",(dataset_id,class_iri,search,offset));rows=c.fetchall()
+            c.execute("SELECT iri,label FROM eif_semantic_terms WHERE dataset_id=%s AND term_kind='individual' AND types @> ARRAY[%s]::text[] AND strpos(lower(label),lower(%s))>0 ORDER BY iri LIMIT 101 OFFSET %s",(dataset_id,class_iri,search,offset));rows=c.fetchall()
         return {'dataset_id':dataset_id,'members':[{'iri':iri,'name':name} for iri,name in rows[:100]],'next_offset':offset+100 if len(rows)>100 else None}
     except (DatabaseError,RuntimeError,OSError):raise HTTPException(503,'Business records are unavailable') from None
 

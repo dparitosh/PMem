@@ -1,36 +1,18 @@
 """
 Unified Data Import Router
-Compatibility ontology registration, browsing, read-only merge preview and cleanup.
+Compatibility ontology source staging, browsing, read-only merge preview and cleanup.
 Tracked instance imports are served by ingestion_service.tracked_import.
 """
 from backend.depo_platform.request_bodies import LegacyCleanupBody, LegacyMergeBody
 
 
 import logging
-from typing import Optional
-from pathlib import Path
-from fastapi import APIRouter, UploadFile, File, HTTPException, Form
+from fastapi import APIRouter, UploadFile, File, HTTPException, Form, Request
 from starlette.concurrency import run_in_threadpool
-from pydantic import BaseModel
 
 
-async def _read_upload_with_limit(file: UploadFile, max_bytes: int) -> bytes:
-    """Read an upload incrementally and reject oversized content early."""
-    chunks: list[bytes] = []
-    total = 0
-    while chunk := await file.read(1024 * 1024):
-        total += len(chunk)
-        if total > max_bytes:
-            raise HTTPException(status_code=413, detail=f"File too large. Maximum size: {max_bytes} bytes")
-        chunks.append(chunk)
-    return b"".join(chunks)
-
-from .unified_data_import import (
-    UnifiedDataImportService,
-    FileFormatDetector,
-)
+from .unified_data_import import UnifiedDataImportService
 from .ontology_upload_manager import OntologyUploadManager
-from .owl_generation_service import _extract_xsd_target_namespace, _normalize_base_uri
 
 logger = logging.getLogger(__name__)
 
@@ -44,196 +26,27 @@ router = APIRouter(prefix="/import", tags=["data-import"])
 ontology_router = APIRouter(prefix="/ontology", tags=["ontology"])
 
 
-# ========== Request/Response Models ==========
-
-
-class UploadResponse(BaseModel):
-    """Response from upload endpoint"""
-    task_id: str
-    filename: str
-    file_type: str
-    ontology_id: Optional[str] = None
-    ontology_name: Optional[str] = None
-    prefix: Optional[str] = None
-    source_namespace: Optional[str] = None
-    base_uri: Optional[str] = None
-    message: str
-    supported_formats: list
-    storage_path: Optional[str] = None
-
-
-# ========== Endpoints ==========
-
-@ontology_router.post(
-    "/upload",
-    response_model=UploadResponse,
-    summary="Upload Ontology File",
-    description="Upload and register an ontology file (XSD/XMI/OWL/RDF/TTL) with metadata. Captures ontology metadata and stores for future reuse.",
-    tags=["ontology"],
-    responses={
-        200: {
-            "description": "Ontology uploaded successfully",
-            "content": {
-                "application/json": {
-                    "example": {
-                        "task_id": "abc123xyz",
-                        "filename": "Domain_model.xsd",
-                        "file_type": "xsd",
-                        "ontology_id": "ap239_1735123456",
-                        "ontology_name": "AP239 Product Model",
-                        "prefix": "ap239",
-                        "message": "Ontology 'AP239 Product Model' uploaded and registered",
-                        "storage_path": "/path/to/ontology_uploads/ap239_1735123456/Domain_model.xsd",
-                        "supported_formats": [".csv", ".xsd", ".xmi", ".owl", ".rdf", ".ttl"]
-                    }
-                }
-            }
-        },
-        400: {"description": "Invalid file or missing metadata"},
-        413: {"description": "File too large"},
-        500: {"description": "Server error during upload"}
-    }
-)
+@ontology_router.post("/upload", summary="Attach an ontology source to a draft Change Request")
 async def upload_ontology_file(
-    file: UploadFile = File(..., description="XSD, XMI, EXPRESS, OWL, RDF/XML, or TTL ontology file"),
-    ontology_name: str = Form(..., description="Human-readable name for the ontology"),
-    prefix: str = Form("", description="Optional namespace prefix; derived from the source namespace when omitted"),
-    generation_type: str = Form(..., description="Generation type: shacl, owl, both, or as_is"),
-    description: str = Form("", description="Optional ontology description"),
-    schema_type: str = Form("schema", description="File classification: schema or instance"),
-    dependencies: list[UploadFile] | None = File(None, description="Original companion XSDs retained with a source-only schema registration"),
-    dependency_paths: str = Form("[]", description="JSON array of relative companion paths")
-):
-    """
-    Upload and register an ontology file (XSD/XMI/OWL/RDF/TTL) with metadata.
-    
-    Captures ontology metadata and stores for future reuse.
-    
-    Parameters:
-    - file: XSD, XMI, EXPRESS, OWL, RDF/XML, or TTL file
-    - ontology_name: Human-readable name (e.g., "AP239 Product Model")
-    - prefix: Namespace prefix (e.g., "ap239")
-    - generation_type: What to generate - 'shacl', 'owl', 'both', or 'as_is'
-    - description: Optional ontology description
-    
-    Returns: task_id + ontology_id for tracking and future reuse
-    """
-    try:
-        # ✅ INPUT VALIDATION
-        if not file.filename:
-            raise HTTPException(status_code=400, detail="File must have a name")
-        
-        # Validate ontology_name (1-100 chars, alphanumeric + space/dash)
-        import re
-        if not ontology_name or len(ontology_name) > 100:
-            raise HTTPException(status_code=400, detail="ontology_name must be 1-100 characters")
-        if not re.fullmatch(r'[a-zA-Z0-9_\- ]+', ontology_name):
-            raise HTTPException(status_code=400, detail="ontology_name contains invalid characters. Use only letters, numbers, spaces, underscores, and dashes")
-        
-        # Validate prefix (1-50 chars, must start with letter, alphanumeric + underscore)
-        if prefix and len(prefix) > 50:
-            raise HTTPException(status_code=400, detail="prefix must be at most 50 characters")
-        if prefix and not re.fullmatch(r'[a-zA-Z][a-zA-Z0-9_]*', prefix):
-            raise HTTPException(status_code=400, detail="prefix must start with a letter and contain only alphanumeric characters and underscores")
-        
-        # Validate generation_type
-        if generation_type not in ['shacl', 'owl', 'both', 'as_is']:
-            raise HTTPException(status_code=400, detail="generation_type must be 'shacl', 'owl', 'both', or 'as_is'")
-        
-        # Validate description (max 500 chars)
-        if description and len(description) > 500:
-            raise HTTPException(status_code=400, detail="description must be 500 characters or less")
-        
-        # Validate file type
-        file_type = FileFormatDetector.detect(file.filename)
-        if not file_type or file_type.value not in ['xsd', 'xmi', 'express', 'ontology']:
-            raise HTTPException(
-                status_code=400,
-                detail="Only XSD, XMI, EXPRESS, OWL, RDF/XML, and TTL files are supported for ontology upload."
-            )
+    request: Request,
+    file: UploadFile = File(...),
+    ontology_name: str = Form(...),
+    prefix: str = Form(""),
+    generation_type: str = Form(...),
+    description: str = Form(""),
+    schema_type: str = Form("schema"),
+    dependencies: list[UploadFile] = File(default=[]),
+    dependency_paths: str = Form("[]"),
+    change_id: str = Form("", max_length=36),
+) -> dict:
+    from backend.ingestion_service.router import run_engineering_workflow
 
-        # Ontology files are loaded as-is (no XSD/XMI generation semantics required).
-        resolved_generation_type = generation_type
-        if file_type.value == 'ontology' and generation_type == 'shacl':
-            resolved_generation_type = 'as_is'
-
-        source_namespace = ""
-        base_uri = ""
-        
-        # Read file content
-        from backend.depo_platform.upload_limits import ontology_upload_limit
-        file_content = await _read_upload_with_limit(file, ontology_upload_limit())
-        if not file_content:
-            raise HTTPException(status_code=400, detail="File is empty")
-        schema_files = {}
-        if dependencies:
-            import json
-            if file_type.value != 'xsd' or generation_type != 'as_is':
-                raise HTTPException(422, 'Use the engineering workflow for schema-set conversion')
-            try:
-                paths = json.loads(dependency_paths)
-                if not isinstance(paths, list) or len(paths) != len(dependencies) or len(paths) > 63 or any(not isinstance(path, str) for path in paths) or len(set(paths)) != len(paths):
-                    raise ValueError('Expected one distinct relative path per companion')
-                for path, companion in zip(paths, dependencies):
-                    remaining = min(25 * 1024 * 1024, ontology_upload_limit()) - len(file_content) - sum(len(data) for data in schema_files.values())
-                    if remaining <= 0: raise HTTPException(413, 'Schema set exceeds the ontology upload limit')
-                    schema_files[path] = await _read_upload_with_limit(companion, remaining)
-                from .schema_upload_paths import validate_schema_upload
-                validate_schema_upload(file.filename, file_content, schema_files, require_dependencies=False)
-            except (ValueError, TypeError) as exc:
-                raise HTTPException(422, str(exc)) from exc
-        
-        if file_type.value == 'xsd':
-            source_namespace = _extract_xsd_target_namespace(file_content)
-            base_uri = _normalize_base_uri(source_namespace, f"http://depo-onto.local/xsd#{Path(file.filename).stem}/")
-        
-        # Save ontology file and metadata
-        save_result = await run_in_threadpool(OntologyUploadManager.save_ontology_file,
-            file_content=file_content,
-            filename=file.filename,
-            ontology_name=ontology_name,
-            prefix=prefix,
-            file_type=file_type.value,
-            generation_type=resolved_generation_type,
-            description=description or "",
-            schema_type=schema_type or "schema",
-            source_namespace=source_namespace,
-            **({'schema_files': schema_files} if schema_files else {}),
-        )
-        
-        if save_result['status'] != 'success':
-            raise HTTPException(status_code=save_result.get('status_code', 500), detail=save_result.get('error'))
-        
-        # File is saved — use a stable task_id derived from the ontology_id
-        # (start_import is intentionally skipped: it parses the full file synchronously
-        #  which blocks the event loop and causes client-side timeouts for large XSD/XMI files)
-        task_id = save_result['ontology_id']
-
-        neo4j_info = " Source retained. Graph publication requires the governed semantic approval workflow."
-
-        version = save_result.get('version', 1)
-        is_new_version = save_result.get('is_new_version', False)
-        version_msg = f" (v{version}, replaces {save_result['replaces']})" if is_new_version else f" (v{version})"
-
-        return UploadResponse(
-            task_id=task_id,
-            filename=file.filename,
-            file_type=file_type.value,
-            ontology_id=save_result['ontology_id'],
-            ontology_name=ontology_name,
-            prefix=save_result.get('metadata', {}).get('prefix') or prefix,
-            source_namespace=save_result.get('metadata', {}).get('namespace') or source_namespace or None,
-            base_uri=save_result.get('metadata', {}).get('ontology_uri') or base_uri or None,
-            message=f"Ontology '{ontology_name}' uploaded and registered{version_msg}. Task ID: {task_id}.{neo4j_info}",
-            supported_formats=FileFormatDetector.get_supported_formats(),
-            storage_path=save_result['storage_path']
-        )
-    
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Ontology upload error: {e}")
-        raise HTTPException(status_code=500, detail="Import service failed. Please try again later.") from e
+    return await run_engineering_workflow(
+        request=request, file=file, ontology_name=ontology_name, prefix=prefix, description=description,
+        register_ontology=True, publish=False, enforce_quality=True, policy_exception_ids=[],
+        dependencies=dependencies, dependency_paths=dependency_paths, include_conversion=False,
+        change_id=change_id, generation_type=generation_type, schema_type=schema_type,
+    )
 
 
 @ontology_router.get(

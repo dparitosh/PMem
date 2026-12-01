@@ -210,7 +210,7 @@ def create_service_app(
             async with lifespan_hook():
                 yield
 
-    # APIM registration is standardized on OpenAPI 3.0.x across all DEPO services.
+    # APIM registration is standardized on OpenAPI 3.0.x across all EIF services.
     app = FastAPI(title=title, version=version, lifespan=lifespan)
     if os.getenv('DEPO_VANILLA_MAINTENANCE') == 'true':
         @app.middleware('http')
@@ -334,7 +334,7 @@ def create_service_app(
             raise HTTPException(409, 'Central credentials are not enabled')
         verify_key('ADMIN_API_KEY', request.headers.get('x-api-key', ''))
         with connection() as db, db.cursor() as cursor:
-            cursor.execute('SELECT profile,actor,expires_at,revoked,updated_at FROM depo_api_credentials ORDER BY profile')
+            cursor.execute('SELECT profile,actor,expires_at,revoked,updated_at FROM eif_api_credentials ORDER BY profile')
             return {'profiles': [{'profile': row[0], 'actor': row[1], 'expires_at': row[2], 'revoked': row[3], 'updated_at': row[4]} for row in cursor.fetchall()]}
 
     @app.delete('/auth/credentials/{profile}')
@@ -347,10 +347,10 @@ def create_service_app(
         if profile not in PROFILES or profile == 'ADMIN_API_KEY':
             raise HTTPException(422, 'Unknown profile or administrator revocation would lock out recovery; rotate the admin key instead')
         with connection() as db, db.transaction(), db.cursor() as cursor:
-            cursor.execute('UPDATE depo_api_credentials SET revoked=true,updated_at=now() WHERE profile=%s', (profile,))
+            cursor.execute('UPDATE eif_api_credentials SET revoked=true,updated_at=now() WHERE profile=%s', (profile,))
             if not cursor.rowcount:
                 raise HTTPException(404, 'Credential profile not registered')
-            cursor.execute('INSERT INTO depo_api_credential_events(profile,action,actor) VALUES (%s,%s,%s)', (profile, 'revoke', actor))
+            cursor.execute('INSERT INTO eif_api_credential_events(profile,action,actor) VALUES (%s,%s,%s)', (profile, 'revoke', actor))
         return {'status': 'revoked', 'profile': profile}
 
     @app.get('/qos/metrics', summary='Bounded request admission and latency metrics', dependencies=[Depends(graph_read_identity)])

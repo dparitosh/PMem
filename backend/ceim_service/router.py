@@ -9,7 +9,7 @@ import re
 from typing import Any
 
 import httpx
-from fastapi import APIRouter, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import Response
 from starlette.concurrency import run_in_threadpool
 
@@ -19,7 +19,8 @@ from backend.ceim.resolution import analyze_entities, resolution_registry
 from backend.ceim.qif_adapter import qif_to_ceim_batch, validate_qif_instance
 from backend.ceim.reqif_adapter import reqif_to_ceim_batch
 from backend.ceim.plmxml_adapter import plmxml_to_ceim_batch
-from backend.depo_platform.authorization import approval_identity
+from backend.depo_platform.authorization import approval_identity, graph_read_identity
+from pydantic import BaseModel, ConfigDict, Field
 from backend.depo_platform.network import bounded_timeout_seconds, service_bearer_headers
 from backend.depo_platform.semantic_registry import resolve_approved_release
 
@@ -38,6 +39,23 @@ def read_contract() -> dict[str, Any]:
         "ontology_artifact": "ceim-v0.1.ttl",
         "mapping_packs": [path.stem for path in sorted(contract.mapping_root.glob("*.json"))],
     }
+
+
+class DecisionProjection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    case_iri: str = Field(max_length=1024, pattern=r"^(https?://|urn:)\S+$")
+    change_request_iri: str = Field(max_length=1024, pattern=r"^(https?://|urn:)\S+$")
+    turtle: str = Field(min_length=1, max_length=250_000)
+
+
+@router.post("/decisions/validate", dependencies=[Depends(graph_read_identity)])
+def validate_decision_projection(payload: DecisionProjection) -> dict[str, Any]:
+    from backend.ceim.decision_validation import validate_case
+
+    try:
+        return validate_case(payload.turtle, payload.case_iri, payload.change_request_iri)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/mapping-packs/{standard}", summary="Read a governed CEIM source mapping pack")

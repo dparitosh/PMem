@@ -16,7 +16,7 @@ def merge_resources(service):
     if not isinstance(service._store,PostgresRegistry):return
     with service._store._connect() as db, db.transaction(), db.cursor(name='trs_merge_members') as cursor:
         cursor.itersize=CHUNK_SIZE
-        cursor.execute("SELECT key FROM depo_registry WHERE namespace=%s AND value->>'preview_id'=key ORDER BY key",('ontology_merge_previews',))
+        cursor.execute("SELECT key FROM eif_registry WHERE namespace=%s AND value->>'preview_id'=key ORDER BY key",('ontology_merge_previews',))
         for row in cursor:
             yield {'resource_uri':service._external_resource_uri('/oslc/change-control/records/merges/'+quote(row[0],safe='')),
                    'title':'Retained merge proposal'}
@@ -30,7 +30,7 @@ def lifecycle_resources(service):
         cursor.itersize=CHUNK_SIZE
         cursor.execute("""SELECT namespace,key,value->>'request_id' AS request_id,value->>'run_id' AS run_id,
             value->>'job_id' AS job_id,value->>'ontology_id' AS ontology_id,value->>'kind' AS kind
-            FROM depo_registry WHERE namespace=ANY(%s) AND
+            FROM eif_registry WHERE namespace=ANY(%s) AND
               (value->'change_request' IS NOT NULL AND value->'change_request'!='null'::jsonb OR value->>'kind'='release-change')
             ORDER BY namespace,key""",(list(selected.values()),))
         reverse={namespace:source for source,namespace in selected.items()}
@@ -40,7 +40,7 @@ def lifecycle_resources(service):
             if identifier:yield {'resource_uri':service._external_resource_uri('/oslc/change-control/records/'+source+'/'+quote(identifier,safe='')),'title':'Retained release lifecycle record'}
     with service._store._connect() as db,db.transaction(),db.cursor(name='trs_release_baselines') as cursor:
         cursor.itersize=CHUNK_SIZE
-        cursor.execute("SELECT key,value->>'configuration_id' FROM depo_registry WHERE namespace=%s AND value->>'kind'='release-baseline' ORDER BY key",('release_changes',))
+        cursor.execute("SELECT key,value->>'configuration_id' FROM eif_registry WHERE namespace=%s AND value->>'kind'='release-baseline' ORDER BY key",('release_changes',))
         for row in cursor:
             if row[1]:yield {'resource_uri':service._external_resource_uri('/oslc/change-control/configurations/'+quote(row[1],safe='')),'title':'Frozen release configuration'}
 

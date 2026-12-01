@@ -287,10 +287,10 @@ def detect_deployment(root=None):
     url = os.getenv('DEPO_DATABASE_URL') or os.getenv('DATABASE_URL')
     if not url: raise ValueError('Database configuration is required for deployment detection')
     schema = configured_schema()
-    relation = '"' + schema.replace('"','""') + '".depo_schema_migrations'
+    relation = '"' + schema.replace('"','""') + '".eif_schema_migrations'
     with psycopg.connect(url, connect_timeout=connect_timeout_seconds(), options='-c statement_timeout=10000') as connection:
         with connection.cursor() as cursor:
-            cursor.execute('SELECT to_regclass(%s), to_regclass(%s)', (relation, '"' + schema.replace('"','""') + '".depo_registry'))
+            cursor.execute('SELECT to_regclass(%s), to_regclass(%s)', (relation, '"' + schema.replace('"','""') + '".eif_registry'))
             exists = any(value is not None for value in cursor.fetchone())
     if root is not None:
         root = Path(root)

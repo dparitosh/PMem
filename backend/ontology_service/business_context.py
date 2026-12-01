@@ -1,4 +1,4 @@
-"""Persistent DEPO business-object context backed by Semantica ContextGraph."""
+"""Persistent EIF business-object context backed by Semantica ContextGraph."""
 from __future__ import annotations
 
 import re

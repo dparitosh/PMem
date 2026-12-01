@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 
 
-SCHEMA_FILE = Path(__file__).resolve().parents[2] / "infra" / "deployment" / "neo4j-publication-index.cypher"
+SCHEMA_FILE = Path(__file__).resolve().parents[2] / "deploy" / "infra" / "deployment" / "neo4j-publication-index.cypher"
 REQUIRED_CONSTRAINTS = {"uq_ontologyresource_identity", "uq_ontologypublication_identity", "depo_bridge_publication_id", "uq_ontologystagedresource_identity"}
 CONSTRAINT_DEFINITIONS = {
     'uq_ontologyresource_identity': ('OntologyResource', ['ontology_id', 'iri']),
@@ -70,13 +70,13 @@ def failure_details(exc: Exception) -> dict:
             missing = reason.removeprefix('Missing Neo4j publication constraints: ').split(', ')
             if set(missing) <= REQUIRED_CONSTRAINTS:
                 result['missing_constraints'] = missing
-                result['action'] = 'Run infra/windows/test-depo-neo4j.ps1 -Bootstrap with schema creation privileges, then rerun -Production.'
+                result['action'] = 'Run deploy/infra/windows/test-depo-neo4j.ps1 -Bootstrap with schema creation privileges, then rerun -Production.'
         elif reason.startswith('Missing or unavailable Neo4j performance indexes: '):
-            result['action'] = 'Run infra/windows/test-depo-neo4j.ps1 -Bootstrap to apply the matching release indexes, then rerun -Production.'
+            result['action'] = 'Run deploy/infra/windows/test-depo-neo4j.ps1 -Bootstrap to apply the matching release indexes, then rerun -Production.'
         elif reason.startswith('Incompatible Neo4j publication constraints: '):
             names = reason.removeprefix('Incompatible Neo4j publication constraints: ').split(', ')
             if set(names) <= REQUIRED_CONSTRAINTS:
-                result['action'] = 'Have the database administrator reconcile the named publication constraints with infra/deployment/neo4j-publication-index.cypher; IF NOT EXISTS does not repair incompatible definitions.'
+                result['action'] = 'Have the database administrator reconcile the named publication constraints with deploy/infra/deployment/neo4j-publication-index.cypher; IF NOT EXISTS does not repair incompatible definitions.'
                 result['reason'] = reason
         elif reason in {'NEO4J_AUTH_MODE must be token or none',
                         'Neo4j credentials are required when NEO4J_AUTH_MODE=token', 'NEO4J_URI is required'}:

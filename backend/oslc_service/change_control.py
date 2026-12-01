@@ -13,6 +13,7 @@ SOURCES = {
     'merges': ('ontology_merge_previews', 'Ontology merge', 'ontology', '/ontology?view=alignment&mode=merge'),
     'bridges': ('semantic_bridge_jobs_v1', 'Instance mapping', 'agentic', '/ontology?view=alignment'),
     'publications': ('ontology_publication_jobs_v1', 'Ontology publication', 'ontology', '/ontology'),
+    'event_changes':('event_processing_changes_v1','Event processing','dataPipeline','/data-flow?view=events'),
     'import_changes':('tracked_import_changes_v1','Engineering record load','ingestion','/import'),
     'workflow_changes':('data_job_definition_changes_v1','Workflow maintenance change','dataPipeline','/change-control'),
     'definitions': ('data_job_definitions','Workflow definition','dataPipeline','/data-flow?view=pipelines'),
@@ -32,11 +33,12 @@ SUMMARY_PROJECTION = {field:[field] for field in SUMMARY_FIELDS} | {
     'applied_result':['applied_result','ontology','ontology_id'],
     'policy_verdict':['governance_audit','overall_verdict'],
     'governance_verdict':['governance','overall_verdict'],
+    'native_event_receipt':['receipt','run_id'], 'native_registration_id':['receipt','ontology_id'],
     'native_definition_receipt':['receipt','definition_sha256'], 'native_import_receipt':['receipt','plan_digest'],
     'receipt_publication_id':['receipt','publication_id'], 'receipt_request_digest':['receipt','request_digest'],
     'result_publication_id':['result','publication_id'], 'result_ontology_id':['result','ontology_id'],
     'approval_policy':['approval_policy','status'],
-    'product_plan':['plan_digest'], 'product_receipt':['package_receipt'], 'merge_change':['change_request'], 'mapping_snapshot':['snapshot'],
+    'product_plan':['plan_digest'], 'product_receipt':['package_receipt'], 'change_request':['change_request'], 'mapping_snapshot':['snapshot'],
     'accepted_partition':['output_manifest','partition_artifacts','accepted'],
     'pipeline_publication':['output_manifest','publication'],
     'pipeline_publication_intent':['output_manifest','publication_intent'],
@@ -67,7 +69,7 @@ def restore_summary(row):
 
 
 def identifier(kind, record):
-    if kind in {'product_changes','releases','workflow_changes'}:return record.get('request_id')
+    if kind in {'product_changes','releases','workflow_changes','event_changes'}:return record.get('request_id')
     if kind == 'import_changes':return record.get('task_id')
     if kind == 'bridges':
         return record.get('job_id')
@@ -92,21 +94,55 @@ def normalize(kind, record):
     if not isinstance(key, str) or not key or len(key) > 300:
         return None
     _, category, owner, route = SOURCES[kind]
+    if kind == 'event_changes':
+        from backend.data_pipeline_service.event_change import valid
+        change = record['change_request']
+        plan = change['plan']
+        order = change.get('order') or {}
+        run_id = (record.get('receipt') or {}).get('run_id') or record.get('native_event_receipt')
+        authorized = valid(record)
+        return {
+            'identifier': key, 'record_key': kind + ':' + key, 'source_kind': kind, 'category': category,
+            'owner_service': owner, 'title': record.get('name', category), 'request_number': change.get('request_number'),
+            'order_number': order.get('order_number'), 'requested_by': change.get('requested_by'),
+            'change_state': change['state'], 'source_status': change['state'], 'review_state': change['state'],
+            'execution_state': 'Data Flow result verified' if change['state']=='executed' else 'Data Flow run retained' if run_id else 'Awaiting processing',
+            'delivery_state': 'Awaiting publication', 'receipt_retained': False, 'needs_attention': change['state']!='executed',
+            'authorization_kind': 'Service authorization' if authorized else 'Not authorized',
+            'authorization_actor': order.get('authorized_by') if authorized else None, 'policy_assessment': 'Approval matrix',
+            'updated_at': record.get('updated_at', ''), 'workspace': '#' + route, 'read_only': False,
+            'currentness': 'Event selection, retained source artifacts and workflow version',
+            'evidence': {**{field:plan[field] for field in ('reconciliation_id','job_id','job_version','record_count')},
+                         **({'run_id':run_id} if run_id else {})},
+            'type': 'oslc_cm:ChangeRequest',
+        }
     if kind == 'import_changes':
-        from backend.ingestion_service.import_change import valid as valid_order
+        from backend.ingestion_service.import_change import document_scope, operation, schema_scope, valid as valid_order
         change=record.get('change_request') or {};order=change.get('order') or {};authorized=valid_order(record)
+        plan = change.get('plan') or {}
+        scope=(plan.get('source') or {}).get('governed_scope') or {}
+        schema = schema_scope(plan)
+        documents = document_scope(plan)
+        ontology_id = (record.get('receipt') or {}).get('ontology_id') or record.get('native_registration_id')
         receipt_verified=bool(change.get('plan_digest')) and change.get('state')=='executed' and ((record.get('receipt') or {}).get('plan_digest')==change['plan_digest'] or record.get('native_import_receipt')==change['plan_digest'])
         return {'identifier':key,'record_key':kind+':'+key,'category':category,'source_kind':kind,'owner_service':owner,
-            'title':str(record.get('name') or record.get('task_id') or key)[:240]+' · '+'Load retained records',
+            'title':str(record.get('name') or record.get('task_id') or key)[:240]+' · '+('Process documents' if documents else 'Create ontology' if schema else 'Load retained records'),
             'request_number':change.get('request_number'),'order_number':order.get('order_number'),
             'reason':change.get('reason'),'change_state':change.get('state'),'requested_by':change.get('requested_by'),'source_status':change.get('state'),'review_state':change.get('state','Not submitted'),
-            'execution_state':'Import load receipt verified' if change.get('state')=='executed' else 'Awaiting authorized execution',
-            'delivery_state':'Native load receipt verified' if receipt_verified else 'Load not verified','authorization_kind':'Service authorization' if authorized else 'Not authorized',
+            'execution_state':('Document evidence verified' if documents else 'Ontology registered' if schema else 'Data Flow run verified' if scope else 'Import load receipt verified') if change.get('state')=='executed'
+                else 'Preparing source' if change.get('state')=='draft'
+                else 'Data Flow run in progress' if scope and change.get('state')=='executing' else 'Awaiting authorized execution',
+            'delivery_state':'Awaiting publication' if scope or schema or documents else 'Native load receipt verified' if receipt_verified else 'Load not verified',
+            'authorization_kind':'Service authorization' if authorized else 'Not authorized',
             'authorization_actor':order.get('authorized_by') if authorized else None,'policy_assessment':'Approval matrix',
             'updated_at':record.get('updated_at') or record.get('created_at') or '',
             'workspace':'#/import',
-            'evidence':{'task_id':record.get('task_id'),'operation':'load_retained_import'},
-            'receipt_retained':receipt_verified,'needs_attention':change.get('state')!='executed',
+            'evidence':{'task_id':record.get('task_id'),'operation':operation(plan),
+                        **({'source_file_count': len(schema['members']), 'prefix': schema['prefix']} if schema else {}),
+                        **({'ontology_id': ontology_id} if ontology_id else {}),
+                        **({'run_id': record['receipt']['run_id']} if scope and (record.get('receipt') or {}).get('run_id') else {}),
+                        **{key:scope[key] for key in ('artifact_id','job_id','job_version','configuration_id','standard') if scope.get(key)}},
+            'receipt_retained':receipt_verified and not scope and not schema and not documents,'needs_attention':change.get('state')!='executed',
             'read_only':False,'currentness':'Exact retained import rows and mapping scope; native load receipt remains authoritative.',
             'type':'oslc_cm:ChangeRequest'}
     if kind == 'workflow_changes':

@@ -374,7 +374,7 @@ class Neo4jPublisher:
         result['existing_ontology'] = {**legacy[0], 'definition': 'Existing ingestion records counted by graph labels. These are separate from declared RDF types in the published projection.'}
         return {**result, 'scope': {'type': 'published_rdf_projection', 'ontology_id': ontology_id or None,
             'sampled': False, 'inferred': False},
-            'definition': 'Declared RDF/OWL types in the published projection. Annotation properties count explicit owl:AnnotationProperty declarations, not annotation statements such as labels and descriptions. Named individuals count explicit owl:NamedIndividual declarations. Business instance records count resources explicitly typed with a recognized DEPO business class within this scope; the same IRI in different ontology projections counts as separate records. Resources include referenced vocabulary and blank nodes; literal values are stored as properties, not relationship edges.'}
+            'definition': 'Declared RDF/OWL types in the published projection. Annotation properties count explicit owl:AnnotationProperty declarations, not annotation statements such as labels and descriptions. Named individuals count explicit owl:NamedIndividual declarations. Business instance records count resources explicitly typed with a recognized EIF business class within this scope; the same IRI in different ontology projections counts as separate records. Resources include referenced vocabulary and blank nodes; literal values are stored as properties, not relationship edges.'}
 
     def overview(self, *, limit: int = 900) -> dict[str, Any]:
         safe_limit = max(1, min(int(limit), 10_000))
@@ -414,7 +414,7 @@ class Neo4jPublisher:
         )
 
     @graph_projection_reader
-    def search(self, *, query: str, limit: int = 50, ontology_id: str = '', ontology_prefix: str = '', business_only: bool = False) -> dict[str, Any]:
+    def search(self, *, query: str, limit: int = 50, ontology_id: str = '', ontology_prefix: str = '', business_only: bool = False, decision_only: bool = False) -> dict[str, Any]:
         stop_words = {"and", "the", "for", "from", "show", "with", "relationship", "relationships", "what", "which", "where", "when", "why", "how", "are", "does", "find", "matching", "resources", "ontology", "please"}
         terms = sorted({token for token in re.findall(r"[a-z0-9]+", str(query).lower()) if len(token) >= 3 and token not in stop_words})
         if not terms:
@@ -424,9 +424,9 @@ class Neo4jPublisher:
             raise ValueError('ontology_id must be at most 128 characters')
         if len(ontology_prefix) > 128:
             raise ValueError('ontology_prefix must be at most 128 characters')
-        nodes = self._session_rows(cypher.ONTOLOGY_BUSINESS_SEARCH if business_only else cypher.ONTOLOGY_SEARCH_NODES, terms=terms, limit=safe_limit, candidate_limit=min(2000,max(200,safe_limit*10)), ontology_id=ontology_id, ontology_prefix=ontology_prefix)
-        legacy = self._session_rows(cypher.LEGACY_BUSINESS_SEARCH if business_only else cypher.LEGACY_SEARCH, terms=terms, limit=safe_limit, ontology_id=ontology_id, ontology_prefix=ontology_prefix)
-        legacy += self._session_rows(cypher.IMPORTED_INSTANCE_SEARCH, terms=terms, limit=safe_limit, ontology_id=ontology_id, ontology_prefix=ontology_prefix)
+        nodes = self._session_rows(cypher.ONTOLOGY_DECISION_SEARCH if decision_only else cypher.ONTOLOGY_BUSINESS_SEARCH if business_only else cypher.ONTOLOGY_SEARCH_NODES, terms=terms, limit=safe_limit, candidate_limit=min(2000,max(200,safe_limit*10)), ontology_id=ontology_id, ontology_prefix=ontology_prefix)
+        legacy = self._session_rows(cypher.LEGACY_DECISION_SEARCH if decision_only else cypher.LEGACY_BUSINESS_SEARCH if business_only else cypher.LEGACY_SEARCH, terms=terms, limit=safe_limit, ontology_id=ontology_id, ontology_prefix=ontology_prefix)
+        legacy += self._session_rows(cypher.IMPORTED_DECISION_SEARCH if decision_only else cypher.IMPORTED_INSTANCE_SEARCH, terms=terms, limit=safe_limit, ontology_id=ontology_id, ontology_prefix=ontology_prefix)
         if business_only:
             from backend.Services.graph_view_service import GraphViewService
             legacy=[node for node in legacy if GraphViewService._is_individual_node({'labels':[node.get('type')], 'properties':node}) and not GraphViewService._is_metadata_like_node({'labels':[node.get('type')], 'properties':node})]

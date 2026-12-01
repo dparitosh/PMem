@@ -506,7 +506,7 @@ def _route_group_services(api_routes: list[dict]) -> list[dict]:
 
 def _standalone_service_registry() -> list[dict]:
     """Expose the deployed service topology in the Admin UI, not only route groups."""
-    manifest_path = Path(__file__).resolve().parents[2] / "infra" / "deployment" / "services.json"
+    manifest_path = Path(__file__).resolve().parents[2] / "deploy" / "infra" / "deployment" / "services.json"
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
@@ -571,7 +571,7 @@ async def get_admin_registry(request: Request):
         "services": [
             {
                 "id": "frontend-ui",
-                "name": "DEPO Frontend Workspace",
+                "name": "EIF Frontend Workspace",
                 "type": "frontend",
                 "status": "configured",
                 "owner": "Digital Engineering",
@@ -583,7 +583,7 @@ async def get_admin_registry(request: Request):
             },
             {
                 "id": "backend-api",
-                "name": "DEPO FastAPI Service",
+                "name": "EIF FastAPI Service",
                 "type": "api",
                 "status": "online",
                 "owner": "Digital Engineering",
@@ -1036,7 +1036,7 @@ def preview_vanilla_reset():
 @_maintenance_worker
 @ontology_cleanup
 def reset_vanilla(body: VanillaResetRequest):
-    if body.confirm != 'RESET DEPO TO VANILLA':
+    if body.confirm != 'RESET EIF TO VANILLA':
         raise HTTPException(400, 'Typed reset confirmation is required')
     from backend.depo_platform.vanilla_reset import reset
     from backend.mesh_store import PostgresRegistry
@@ -1139,6 +1139,46 @@ class ApprovalMatrixRequest(BaseModel):
     distinct_stage_actors: bool
     stages: list[ApprovalMatrixStage] = Field(min_length=2,max_length=2)
     expected_revision: int = Field(ge=0)
+
+
+from backend.depo_platform.project_approval import ApprovalRole
+
+
+class ProjectApprovalMemberRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    subject: str = Field(min_length=1, max_length=200)
+    display_name: str = Field(min_length=1, max_length=200)
+    active: bool
+    roles: set[ApprovalRole]
+
+
+@router.get('/project-approval-members')
+@_maintenance_worker
+def project_approval_members(actor: str = Depends(require_admin_api_key)):
+    from backend.depo_platform.project_approval import directory, scope
+
+    organization, project = scope()
+    members = directory()
+    return {'organization_id': organization, 'project_id': project,
+            'configured': members is not None, 'members': members or []}
+
+
+@router.put('/project-approval-members')
+@_maintenance_worker
+def save_project_approval_member(payload: ProjectApprovalMemberRequest, actor: str = Depends(require_admin_api_key)):
+    from backend.depo_platform.project_approval import save_member
+
+    save_member(payload.subject, payload.display_name, payload.active, payload.roles, actor)
+    return project_approval_members.__wrapped__(actor)
+
+
+@router.post('/project-approval-members/{subject}/key')
+@_maintenance_worker
+def issue_project_approval_key(subject: str, actor: str = Depends(require_admin_api_key)):
+    from fastapi.responses import JSONResponse
+    from backend.depo_platform.project_approval import issue_key
+
+    return JSONResponse(issue_key(subject, actor), headers={'Cache-Control': 'no-store'})
 
 
 @router.get('/approval-matrix', dependencies=[Depends(graph_read_identity)])

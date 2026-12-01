@@ -12,7 +12,7 @@ def require_unreferenced(artifact_id, artifact_store):
         # This operator-only check is bounded; it is never in the RDF hot path.
         path = '$.** ? (@ == ' + json.dumps(artifact_id) + ')'
         with PostgresRegistry('artifact_retention')._connect() as db, db.cursor() as cursor:
-            cursor.execute("SELECT namespace FROM depo_registry WHERE namespace <> 'artifact_retention' AND value @? %s::jsonpath LIMIT 1", (path,))
+            cursor.execute("SELECT namespace FROM eif_registry WHERE namespace <> 'artifact_retention' AND value @? %s::jsonpath LIMIT 1", (path,))
             if cursor.fetchone():
                 raise ValueError('Artifact is referenced by retained application records; preserve or archive its consumers before purge')
     directory = artifact_store._directory(artifact_id[7:])

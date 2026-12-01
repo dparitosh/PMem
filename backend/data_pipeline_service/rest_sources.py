@@ -2,7 +2,7 @@
 
 Acquisition retains records; it does not assert semantic validity or publish.
 Outbound credentials are dedicated server environment references, never API keys
-from DEPO's one-way credential verification table.
+from EIF's one-way credential verification table.
 """
 import ipaddress
 import json
@@ -13,7 +13,7 @@ import time
 import subprocess
 import sys
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 from backend.mesh_store import PostgresRegistry
 from backend.artifact_store import ArtifactStore
@@ -21,6 +21,7 @@ from backend.artifact_store import ArtifactStore
 store = PostgresRegistry('rest_sources')
 MAX_BYTES = 2 * 1024 * 1024
 FETCH_TIMEOUT_SECONDS = 20
+MAX_ODATA_PAGES = 20
 
 
 def endpoint_url(value, *, enforce_policy=True):
@@ -174,14 +175,18 @@ def _fetch_in_process(source, *, preview=False):
     ingestor.session.trust_env = False
     deadline = time.monotonic() + 20
 
+    received_bytes = 0
+
     def bounded_response(response, *args, **kwargs):
+        nonlocal received_bytes
         try:
             if 300 <= response.status_code < 400:
                 raise ValueError('REST redirects are disabled; register the final endpoint')
             content = bytearray()
             for chunk in response.iter_content(65536):
                 content.extend(chunk)
-                if len(content) > MAX_BYTES or time.monotonic() > deadline:
+                received_bytes += len(chunk)
+                if received_bytes > MAX_BYTES or time.monotonic() > deadline:
                     raise ValueError('REST response exceeds the 2 MiB or time limit')
             response._content = bytes(content)
             response._content_consumed = True
@@ -193,15 +198,38 @@ def _fetch_in_process(source, *, preview=False):
         header = source.get('auth_header') or 'Authorization'
         if header not in {'Authorization', 'X-API-Key', 'api-key'}:
             raise ValueError('Invalid source authentication header')
-        result = ingestor.ingest_endpoint(endpoint, method='GET', stream=True,
-            headers={header: ('Bearer ' + secret) if header == 'Authorization' else secret} if secret else {}, hooks={'response': bounded_response})
-        records = result.data
-        for key in filter(None, source.get('records_path', '').split('.')):
-            if not isinstance(records, dict) or key not in records:
-                raise ValueError('Configured records path is absent from the response')
-            records = records[key]
-        if not isinstance(records, list) or len(records) > 1000 or any(not isinstance(row, dict) for row in records):
-            raise ValueError('Response must contain an array of at most 1000 record objects')
+        headers = {header: ('Bearer ' + secret) if header == 'Authorization' else secret} if secret else {}
+        registered = urlsplit(endpoint)
+        visited = set()
+        records = []
+        page_url = endpoint
+        while page_url:
+            if page_url in visited or len(visited) >= MAX_ODATA_PAGES:
+                raise ValueError('OData continuation repeated a page or exceeded the page limit')
+            if time.monotonic() >= deadline:
+                raise ValueError('REST response exceeds the 2 MiB or time limit')
+            visited.add(page_url)
+            result = ingestor.ingest_endpoint(page_url, method='GET', stream=True,
+                headers=headers, hooks={'response': bounded_response})
+            data = result.data
+            continuation = data.get('@odata.nextLink') if isinstance(data, dict) else None
+            page = data
+            for key in filter(None, source.get('records_path', '').split('.')):
+                if not isinstance(page, dict) or key not in page:
+                    raise ValueError('Configured records path is absent from the response')
+                page = page[key]
+            if not isinstance(page, list) or len(records) + len(page) > 1000 or any(not isinstance(row, dict) for row in page):
+                raise ValueError('Response must contain an array of at most 1000 record objects')
+            records.extend(page)
+            page_url = None
+            if continuation is not None:
+                if (not isinstance(continuation, str) or not continuation or len(continuation) > 4096
+                        or any(char.isspace() or ord(char) < 32 or char == chr(92) for char in continuation)):
+                    raise ValueError('Invalid OData continuation URL')
+                page_url = urljoin(endpoint, continuation)
+                target = urlsplit(page_url)
+                if (target.scheme, target.netloc, target.path) != (registered.scheme, registered.netloc, registered.path) or target.fragment:
+                    raise ValueError('OData continuation must stay on the registered API endpoint')
         return {'records': records[:10] if preview else records, 'record_count': len(records), 'preview_only': preview}
     except ValueError:
         raise

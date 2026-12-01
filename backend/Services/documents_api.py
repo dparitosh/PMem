@@ -11,7 +11,7 @@ import uuid
 from typing import Any, Dict, List, Optional
 from pathlib import Path
 from datetime import datetime, timezone
-from fastapi import APIRouter, File, UploadFile, HTTPException, Form
+from fastapi import APIRouter, File, UploadFile, HTTPException, Form, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
@@ -145,14 +145,6 @@ class DocumentPlanRequest(BaseModel):
     mime_type: Optional[str] = None
     metadata: Dict[str, Any] = Field(default_factory=dict)
 
-
-class DocumentJobResponse(BaseModel):
-    task_id: str
-    status: str
-    stage: str
-    progress: int = 0
-    status_url: str
-    artifacts_url: str
 
 # ========== Configuration ==========
 TEMP_UPLOAD_DIR = os.getenv("DOCUMENT_TEMP_DIR", "temp_uploads")
@@ -292,17 +284,6 @@ def _summarize_document_processing(processing_result: dict) -> dict:
     }
 
 
-def _job_response(state: dict[str, Any]) -> DocumentJobResponse:
-    task_id = str(state.get("task_id") or "")
-    return DocumentJobResponse(
-        task_id=task_id,
-        status=str(state.get("status") or "unknown"),
-        stage=str(state.get("stage") or "unknown"),
-        progress=int(state.get("progress") or 0),
-        status_url=f"/api/v1/documents/jobs/{task_id}",
-        artifacts_url=f"/api/v1/documents/jobs/{task_id}/artifacts",
-    )
-
 # ========== API Endpoints ==========
 
 
@@ -332,71 +313,108 @@ async def plan_document_pipeline(request: DocumentPlanRequest):
         raise HTTPException(status_code=500, detail="Document planning failed") from exc
 
 
-@router.post("/jobs", response_model=DocumentJobResponse, status_code=202)
+@router.post("/jobs", status_code=202, summary="Stage documents on a draft Change Request")
 async def submit_document_job(
-    files: List[UploadFile] = File(...),
-    index_name: Optional[str] = Form(None),
+    request: Request, files: List[UploadFile] = File(...),
+    index_name: Optional[str] = Form(None), change_id: str = Form("", max_length=36),
 ):
-    """Retain source documents and process them in a durable background job."""
-    if not files:
-        raise HTTPException(status_code=400, detail="No files provided")
-    if len(files) > MAX_FILES_PER_UPLOAD:
-        raise HTTPException(status_code=400, detail=f"Too many files: {len(files)} (max: {MAX_FILES_PER_UPLOAD})")
-    selected_index = _validated_index_name(index_name)
-    processor = _require_document_processor()
-    del processor  # Readiness is checked before retaining and accepting the job.
-    temp_dir = create_temp_upload_dir()
+    from backend.depo_platform.authorization import approval_identity
+
+    if not change_id:
+        raise HTTPException(409, "Create a draft Change Request before attaching documents")
+    actor = approval_identity(request, {}, token_env="INGESTION_WRITE_TOKEN")
     try:
-        from .document_job_service import DocumentJobService
-        from .workflow_artifact_service import WorkflowArtifactService
-        from backend.artifact_store import ArtifactStore
+        task_id = str(uuid.UUID(change_id))
+    except ValueError as exc:
+        raise HTTPException(422, "Select a valid Change Request") from exc
+    if not files or len(files) > MAX_FILES_PER_UPLOAD:
+        raise HTTPException(422, f"Provide between 1 and {MAX_FILES_PER_UPLOAD} documents")
+    return await run_in_threadpool(stage_documents, task_id, actor, files, _validated_index_name(index_name))
 
-        saved_uploads: list[tuple[UploadFile, str]] = []
-        for upload in files:
-            is_valid, error = validate_upload_size(upload, MAX_FILE_SIZE_MB)
-            if not is_valid:
-                raise HTTPException(status_code=400, detail=error)
-            saved_uploads.append((upload, save_uploaded_file(upload, temp_dir)))
 
-        task_id = str(uuid.uuid4())
-        WorkflowArtifactService.ensure_task(task_id, "document.unstructured")
-        retained_paths: list[str] = []
-        source_artifacts: list[dict[str, Any]] = []
-        canonical_store = ArtifactStore()
-        for position, (upload, temporary_path) in enumerate(saved_uploads, start=1):
-            artifact = WorkflowArtifactService.copy_file(
-                task_id,
-                f"source_{position:03d}",
-                _safe_upload_filename(upload.filename),
-                temporary_path,
-                "source_document",
-                {"original_filename": upload.filename or "", "position": position},
-            )
-            retained = WorkflowArtifactService.resolve_artifact_path(task_id, artifact["path"])
-            if retained is None:
-                raise RuntimeError("Retained source artifact could not be resolved")
-            retained_paths.append(str(retained))
-            canonical = canonical_store.ingest(
-                retained,
-                kind="unstructured-document",
-                media_type=str(upload.content_type or artifact.get("mime_type") or "application/octet-stream"),
-                provenance={"workflow_id": "document.unstructured", "task_id": task_id, "original_filename": upload.filename or "", "position": position},
-            )
-            source_artifacts.append({**artifact, "artifact_id": canonical["artifact_id"], "canonical_artifact": canonical})
-        state = DocumentJobService.submit(
-            retained_paths,
-            source_artifacts,
-            task_id=task_id,
-            index_name=selected_index,
+def stage_documents(task_id, actor, files, index_name):
+    from hashlib import file_digest
+    from backend.artifact_store import ArtifactStore
+    from backend.ingestion_service import import_change
+
+    storage = ArtifactStore()
+    with import_change.store.advisory_lock(task_id) as acquired:
+        if not acquired:
+            raise HTTPException(409, "Document change is busy")
+        change = import_change.load(task_id)["change_request"]
+        if change["requested_by"] != actor:
+            raise HTTPException(403, "This import request belongs to another requester")
+        if change["state"] != "draft":
+            raise HTTPException(409, "Select a draft import request")
+        temp_dir = create_temp_upload_dir()
+        try:
+            pending = []
+            for position, upload in enumerate(files, start=1):
+                is_valid, error = validate_upload_size(upload, MAX_FILE_SIZE_MB)
+                if not is_valid:
+                    raise HTTPException(422, error)
+                temporary = Path(save_uploaded_file(upload, temp_dir))
+                with temporary.open("rb") as stream:
+                    checksum = file_digest(stream, "sha256").hexdigest()
+                pending.append((temporary, {
+                    "filename": _safe_upload_filename(upload.filename),
+                    "artifact_id": "sha256:" + checksum, "position": position,
+                    "media_type": upload.content_type or "application/octet-stream",
+                }))
+
+            scope = {"members": [member for _, member in pending], "index_name": index_name}
+
+            def retain():
+                for path, member in pending:
+                    artifact = storage.ingest(path, kind="unstructured-document", media_type=member["media_type"],
+                                              provenance={"change_id": task_id, "filename": member["filename"]})
+                    if artifact["artifact_id"] != member["artifact_id"]:
+                        raise RuntimeError("Retained document identity did not match")
+
+            first = scope["members"][0]
+            import_change.bind_source(task_id, actor, first["filename"], first["artifact_id"][7:],
+                                      "", "", {}, document_scope=scope, retain_source=retain)
+        finally:
+            cleanup_temp_files(temp_dir)
+        change = import_change.load(task_id)["change_request"]
+    return {"status": "staged", "task_id": task_id, "request_number": change.get("request_number"),
+            "document_count": len(files)}
+
+
+def verified_document_paths(scope):
+    from backend.artifact_store import ArtifactStore
+
+    storage = ArtifactStore()
+    try:
+        return [storage.resolve(member["artifact_id"])[1] for member in scope["members"]]
+    except (ValueError, OSError) as exc:
+        raise HTTPException(409, "The retained document bundle could not be verified") from exc
+
+
+def queue_approved_documents(task_id, scope):
+    from .document_job_service import DocumentJobService
+    from .workflow_artifact_service import WorkflowArtifactService
+
+    existing = DocumentJobService.get_status(task_id)
+    if existing:
+        retained_ids = [member["artifact_id"] for member in existing.get("source_artifacts", [])]
+        if retained_ids != [member["artifact_id"] for member in scope["members"]]:
+            raise HTTPException(409, "The retained job does not match the approved document bundle")
+        return existing
+    _require_document_processor()
+    WorkflowArtifactService.ensure_task(task_id, "document.unstructured")
+    retained_paths, artifacts = [], []
+    for path, member in zip(verified_document_paths(scope), scope["members"]):
+        artifact = WorkflowArtifactService.copy_file(
+            task_id, f"source_{member['position']:03d}", member["filename"], path,
+            "source_document", {"original_filename": member["filename"], "position": member["position"]},
         )
-        return _job_response(state)
-    except HTTPException:
-        raise
-    except Exception as exc:
-        logger.error("Document job submission failed: %s", exc, exc_info=True)
-        raise HTTPException(status_code=500, detail="Document job submission failed") from exc
-    finally:
-        cleanup_temp_files(temp_dir)
+        retained = WorkflowArtifactService.resolve_artifact_path(task_id, artifact["path"])
+        if retained is None:
+            raise RuntimeError("Retained document could not be resolved")
+        retained_paths.append(str(retained))
+        artifacts.append({**artifact, "artifact_id": member["artifact_id"]})
+    return DocumentJobService.submit(retained_paths, artifacts, task_id=task_id, index_name=scope["index_name"])
 
 
 @router.get("/jobs/{task_id}")

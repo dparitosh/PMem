@@ -8,6 +8,7 @@ from backend.mesh_store import PostgresRegistry
 configuration=PostgresRegistry('approval_matrix_v1')
 
 STAGES=('accept','authorize')
+ROLES = {'accept': 'evidence_reviewer', 'authorize': 'release_authorizer'}
 DEFAULT={'revision':0,'name':'Credential-bound review','separate_requester':False,'distinct_stage_actors':False,
  'stages':[{'action':'accept','function':'Evidence reviewer','mode':'ANY','members':[]},
            {'action':'authorize','function':'Release authorizer','mode':'ANY','members':[]}]}
@@ -40,6 +41,13 @@ def validate(value):
 def update(value,actor):
     if not isinstance(actor,str) or not actor.strip():raise HTTPException(403,'Verified administrator required')
     clean=validate(value)
+    from .project_approval import directory
+    members = directory()
+    if members:
+        for row in clean['stages']:
+            eligible = {m['subject'] for m in members if m['active'] and ROLES[row['action']] in m['roles']}
+            if not set(row['members']).issubset(eligible):
+                raise ValueError('Select active project members assigned to the corresponding approval role')
     with configuration.advisory_lock('approval-matrix') as acquired:
         if not acquired:raise HTTPException(409,'Approval settings are busy; refresh')
         previous=current()
@@ -51,6 +59,15 @@ def update(value,actor):
 
 def snapshot(change):
     matrix=deepcopy(current())
+    from .project_approval import directory
+    members = directory()
+    if members:
+        for row in matrix['stages']:
+            eligible = [member for member in members if member['active'] and ROLES[row['action']] in member['roles']]
+            if matrix['revision']:
+                eligible = [member for member in eligible if member['subject'] in row['members']]
+            row['members'] = [member['subject'] for member in eligible]
+            row['member_names'] = {member['subject']: member['display_name'] for member in eligible}
     change['approval_matrix']={'policy':matrix,'digest':digest(matrix),'plan_digest':(change.get('plan_digest') or change.get('configuration_id')),'signoffs':[]}
 
 def verified(change):
@@ -60,17 +77,21 @@ def verified(change):
     return isinstance(matrix,dict) and isinstance(matrix.get('policy'),dict) and matrix.get('digest')==digest(matrix['policy']) and matrix.get('plan_digest')==(change.get('plan_digest') or change.get('configuration_id')) and isinstance(matrix.get('signoffs'),list)
 
 def decide(change,action,actor):
+    from .project_approval import require_role
     matrix=change.get('approval_matrix')
-    if matrix is None:return True
+    if matrix is None:
+        require_role(actor, ROLES[action])
+        return True
     if not verified(change):raise HTTPException(409,'Approval matrix or reviewed scope changed; prepare a new request')
     policy=matrix['policy']; row=next(r for r in policy['stages'] if r['action']==action)
-    if row['members'] and actor not in row['members']:raise HTTPException(403,'The authenticated principal is not assigned to this approval stage')
+    display_name = require_role(actor, ROLES[action], required='member_names' in row)
+    if (row['members'] or 'member_names' in row) and actor not in row['members']:raise HTTPException(403,'The authenticated principal is not assigned to this approval stage')
     if policy['separate_requester'] and actor==change.get('requested_by'):raise HTTPException(403,'The requester cannot approve this request')
     signs=matrix['signoffs']
     if policy['distinct_stage_actors'] and any(s['actor']==actor and s['action']!=action for s in signs):
         raise HTTPException(403,'Review and release authorization require different principals')
     if not any(s['actor']==actor and s['action']==action for s in signs):
-        signs.append({'actor':actor,'action':action,'at':datetime.now(timezone.utc).isoformat(),'plan_digest':(change.get('plan_digest') or change.get('configuration_id'))})
+        signs.append({'actor':actor, **({'display_name': display_name} if display_name else {}), 'action':action,'at':datetime.now(timezone.utc).isoformat(),'plan_digest':(change.get('plan_digest') or change.get('configuration_id'))})
     signed={s['actor'] for s in signs if s['action']==action and s.get('plan_digest')==(change.get('plan_digest') or change.get('configuration_id'))}
     complete=set(row['members']).issubset(signed) if row['mode']=='ALL' else bool(signed)
     if not complete:

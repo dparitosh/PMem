@@ -52,6 +52,17 @@ def _input_count(payload: dict[str, Any]) -> int:
 
 
 @ontology_writer
+def matches_submission(record: dict[str, Any], definition: dict[str, Any], payload: dict[str, Any], actor: str) -> bool:
+    raw_payload = {key: value for key, value in payload.items() if key not in {'execution_actor', 'replay_of'}}
+    return (
+        not record.get('replay_of')
+        and record.get('job_id') == definition['job_id']
+        and record.get('job_version') == definition['version']
+        and record.get('executed_by') == actor
+        and (record.get('input_manifest') or {}).get('payload_digest') == _digest(raw_payload)
+    )
+
+
 def start(definition: dict[str, Any], payload: dict[str, Any], *, correlation_id: str, status: str = "running", run_id: str | None = None) -> dict[str, Any]:
     run_id = run_id or str(uuid.uuid4())
     if definition['job_type'] == 'rdf-semantic-materialize':
@@ -108,7 +119,7 @@ def start(definition: dict[str, Any], payload: dict[str, Any], *, correlation_id
             "record_count": _input_count(payload),
             "artifact_ids": sorted(set([*supplied_artifact_ids, raw_artifact["artifact_id"]])),
             "raw_payload_artifact_id": raw_artifact["artifact_id"],
-            **({key:payload[key] for key in ('event_review_id','event_intent_digest') if key in payload}),
+            **({key:payload[key] for key in ('event_review_id','event_intent_digest','event_change_id','event_plan_digest','import_change_id','import_plan_digest') if key in payload}),
             **({'configuration_id': payload['configuration_id']} if payload.get('configuration_id') else {}),
         },
         "checkpoint": checkpoint,
@@ -203,8 +214,9 @@ def worker_identity() -> str:
     return os.getenv("DEPO_PIPELINE_WORKER_ID", "").strip() or f"{socket.gethostname()}:{os.getpid()}"
 
 
-def replay_payload(record: dict[str, Any]) -> dict[str, Any]:
-    """Load the exact retained input used by a prior run for deterministic replay."""
+def load_run_payload(record: dict[str, Any]) -> dict[str, Any]:
+    """Read the immutable inputs for an existing run."""
+    manifest = record.get('input_manifest') or {}
     artifact_id = str((record.get("input_manifest") or {}).get("raw_payload_artifact_id") or "")
     if not artifact_id:
         raise ValueError("Run does not retain a replayable input artifact")
@@ -215,8 +227,10 @@ def replay_payload(record: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("Retained run input is unreadable") from exc
     if not isinstance(payload, dict):
         raise ValueError("Retained run input must be an object")
+    if (manifest.get('import_change_id') or manifest.get('event_change_id')) and manifest.get('payload_digest') != _digest(payload):
+        raise ValueError('Retained run input does not match the governed import manifest')
     if record.get('job_type') == 'rdf-semantic-materialize':
-        identifier = (record.get('input_manifest') or {}).get('configuration_id')
+        identifier = manifest.get('configuration_id')
         identifier = identifier or (record.get('output_manifest') or {}).get('configuration_id')
         identifier = identifier or ((record.get('output_manifest') or {}).get('semantic_dataset') or {}).get('configuration_id')
         if payload.get('configuration_id') and identifier and payload['configuration_id'] != identifier:
@@ -226,7 +240,15 @@ def replay_payload(record: dict[str, Any]) -> dict[str, Any]:
             raise ValueError('This legacy preparation has no verified baseline binding; submit a new preparation after reviewing its sources')
         payload = {**payload, 'configuration_id': identifier}
         payload.pop('configuration_inputs', None)
-    return {**payload, "replay_of": record["run_id"]}
+    return payload
+
+
+def replay_payload(record: dict[str, Any]) -> dict[str, Any]:
+    """Build input for a new run from a previous run."""
+    manifest = record.get('input_manifest') or {}
+    if record.get('job_id') == 'semantic-source-validation' or manifest.get('import_change_id') or manifest.get('event_change_id') or manifest.get('file_references'):
+        raise ValueError('Start a new change to rerun an engineering source import')
+    return {**load_run_payload(record), "replay_of": record["run_id"]}
 
 
 def _retain_analytics_evidence_pending(record, result, *, expected_record=None):
@@ -317,7 +339,7 @@ def _complete_with_evidence(record: dict[str, Any], result: dict[str, Any], *, e
             "publication_requirements": list(draft.get("publication_requirements") or []),
             "sources": list(draft.get("sources") or []),
         }
-    retained_payload = replay_payload(record)
+    retained_payload = load_run_payload(record)
     next_checkpoint = retained_payload.get("next_checkpoint")
     if next_checkpoint is not None:
         output["checkpoint_candidate"] = next_checkpoint

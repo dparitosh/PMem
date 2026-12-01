@@ -24,7 +24,7 @@ async def graph_lifespan():
 
 # Neo4j serves graph projections while PostgreSQL holds governed federation
 # peer registrations. Both stores are part of the published API contract.
-app = create_service_app(title="DEPO Graph Service", version="1.0.0", dependencies=("neo4j", "postgres"), lifespan_hook=graph_lifespan)
+app = create_service_app(title="EIF Graph Service", version="1.0.0", dependencies=("neo4j", "postgres"), lifespan_hook=graph_lifespan)
 app.include_router(create_odata_catalog_router(
     service_name="DEPOGraph",
     capabilities=[

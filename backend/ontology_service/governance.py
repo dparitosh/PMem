@@ -13,6 +13,8 @@ from urllib.parse import quote
 from rdflib import Graph, Literal, URIRef, RDF, RDFS, OWL, Namespace
 from rdflib.namespace import SKOS, DCTERMS, XSD
 
+from backend.depo_platform.bridge_contract import bridge_findings as bridge_findings
+
 VERSION = 'steward-governance-v1'
 PROV = Namespace('http://www.w3.org/ns/prov#')
 KINDS = {OWL.Class, RDFS.Class, OWL.ObjectProperty, OWL.DatatypeProperty, OWL.AnnotationProperty, OWL.NamedIndividual}
@@ -203,18 +205,6 @@ def audit_ontology(record):
     for source in record.get('source_ontology_ids', []): provenance.add((entity, PROV.wasDerivedFrom, URIRef('urn:pmem:ontology:' + quote(source, safe=''))))
     report['provenance_turtle'] = provenance.serialize(format='turtle')
     return report
-
-
-def bridge_findings(row):
-    """Only declared identity predicates trigger identity adjudication.
-
-    Instance classification is not identity. Never fabricate ABox SHACL coverage
-    from a classification candidate or its heuristic similarity score.
-    """
-    predicate = row.get('predicate') or row.get('mapping_predicate') or row.get('mapping_type')
-    if predicate in {str(OWL.sameAs), 'owl:sameAs', 'sameAs'}:
-        return ['identity_requires_domain_review']
-    return []
 
 
 def audit_ontology_bounded(record):

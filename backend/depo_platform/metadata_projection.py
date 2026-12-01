@@ -19,8 +19,8 @@ def project_pending(limit=20):
             event_id = None
             try:
                 with store._connect() as db, db.transaction(), db.cursor() as cursor:
-                    cursor.execute('''SELECT o.event_id,e.asset_id,e.revision,e.value FROM depo_metadata_outbox o
-                        JOIN depo_metadata_events e USING(event_id) WHERE o.status='pending'
+                    cursor.execute('''SELECT o.event_id,e.asset_id,e.revision,e.value FROM eif_metadata_outbox o
+                        JOIN eif_metadata_events e USING(event_id) WHERE o.status='pending'
                         AND o.created_at <= now() AND NOT (o.event_id = ANY(%s::text[]))
                         ORDER BY o.created_at,o.event_id LIMIT 1 FOR UPDATE OF o SKIP LOCKED''', (visited,))
                     row = cursor.fetchone()
@@ -48,7 +48,7 @@ def project_pending(limit=20):
                                 'before_values':[str(before.get(key,'')) for key in fields],
                                 'after_values':[str(after.get(key,'')) for key in fields],
                                 'before':json.dumps(event['before']),'after':json.dumps(event['after'])})
-                    cursor.execute("UPDATE depo_metadata_outbox SET status='published' WHERE event_id=%s", (event_id,))
+                    cursor.execute("UPDATE eif_metadata_outbox SET status='published' WHERE event_id=%s", (event_id,))
                 completed += 1
             except Exception as exc:
                 if event_id is None:
@@ -56,6 +56,6 @@ def project_pending(limit=20):
                 # A response loss can leave the graph committed. Stable event IDs
                 # make redelivery safe; defer this event so other assets progress.
                 with store._connect() as db, db.cursor() as cursor:
-                    cursor.execute("UPDATE depo_metadata_outbox SET created_at=now()+interval '30 seconds' WHERE event_id=%s AND status='pending'", (event_id,))
+                    cursor.execute("UPDATE eif_metadata_outbox SET created_at=now()+interval '30 seconds' WHERE event_id=%s AND status='pending'", (event_id,))
                 logging.getLogger(__name__).error('Metadata projection deferred event_id=%s error_type=%s', event_id, type(exc).__name__)
     return completed

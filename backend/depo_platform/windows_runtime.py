@@ -18,7 +18,7 @@ def main():
     module, *arguments = sys.argv[1:]
     from .service_log_stream import RotatingServiceStream
     root=Path(__file__).resolve().parents[2]
-    manifest=json.loads((root/'infra/deployment/services.json').read_text(encoding='utf-8'))
+    manifest=json.loads((root/'deploy/infra/deployment/services.json').read_text(encoding='utf-8'))
     target=arguments[0] if module=='uvicorn' and arguments else module
     service=next((item['id'] for item in manifest['services']+manifest['workers'] if item['module']==target),None)
     if not service:

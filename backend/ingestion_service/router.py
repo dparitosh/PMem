@@ -19,7 +19,7 @@ from backend.depo_platform.upload_limits import ontology_upload_limit
 from .engineering_workflow import workflow as engineering_workflow, EngineeringDependencyFailure
 from .ap242_mbd import ap242_mbd
 from .ap242_reference import AP242ReferenceValidator
-from .governed_import import governed_import, profile_for_filename
+from .governed_import import profile_for_filename
 from .tabular import MAX_IMPORT_ROWS, MAX_UPLOAD_BYTES, constraint_query, index_query, load_table, node_query, records, relationship_query
 import json
 import httpx
@@ -45,11 +45,22 @@ def _policy_exceptions(raw: str) -> list[str]:
 def _ingestion_identity(request: Request) -> str:
     if request.method in {"GET", "HEAD", "OPTIONS"}:
         return "public-read"
-    token_env = "DATA_JOB_EXECUTION_TOKEN" if request.url.path.endswith(("/governed-import", "/sysml-v2/import-commit")) else "INGESTION_WRITE_TOKEN"
-    return service_write_identity(request, token_env=token_env, default_actor="ingestion-service")
+    return service_write_identity(request, token_env="INGESTION_WRITE_TOKEN", default_actor="ingestion-service")
 
 
 router = APIRouter(tags=["ingestion"], dependencies=[Depends(_ingestion_identity)])
+
+
+@router.post('/bridge/imports/{import_task_id}/metadata', summary='Private peer projection of retained instance metadata')
+def bridge_import_metadata(import_task_id: str) -> dict:
+    from .bridge_source import retained_instance_metadata
+
+    if not import_task_id or len(import_task_id) > 200:
+        raise HTTPException(422, 'Invalid import task identifier')
+    try:
+        return retained_instance_metadata(import_task_id)
+    except (ValueError, KeyError, FileNotFoundError) as exc:
+        raise HTTPException(422, 'Retained import evidence is unavailable or invalid') from exc
 
 
 @router.post('/bridge/source', summary='Private peer access to retained instance mapping sources')
@@ -128,22 +139,27 @@ def xsd_relational_report(request: Request, ontology_id: str = Query(..., min_le
         raise HTTPException(status_code=422, detail=f"XSD relational report could not be generated: {exc}") from exc
 
 
-@router.post("/sysml-v2/import-commit", summary="Import the configured SysML v2 commit into an approved data job")
+@router.post("/sysml-v2/import-commit", summary="Stage the configured SysML v2 commit on a draft change request")
 async def import_sysml_commit(request: Request, payload: SysmlCommitBody) -> dict:
     from backend.depo_platform.authorization import approval_identity
     from .sysml_repository import read_snapshot
-    approval_identity(request, payload, token_env="DATA_JOB_EXECUTION_TOKEN")
+    from .tracked_import import stage_governed_content
+
+    actor = approval_identity(request, payload, token_env="INGESTION_WRITE_TOKEN")
+    change_id = payload.get("change_id")
+    if not change_id:
+        raise HTTPException(409, "Create a draft Change Request before attaching the repository snapshot")
     try:
         snapshot = await read_snapshot()
         content = json.dumps(snapshot).encode("utf-8")
         if len(content) > MAX_UPLOAD_BYTES:
             raise HTTPException(413, "Repository snapshot exceeds ingestion upload limit")
-        result = await governed_import.run_job(
-            filename="sysml-v2-snapshot.json", content=content, profile="sysml-v2",
+        result = await stage_governed_content(
+            change_id, actor, "sysml-v2-snapshot.json", content, profile="sysml-v2",
             job_id=str(payload.get("job_id") or "semantic-source-validation"),
             job_version=str(payload.get("job_version") or "1.0.0"),
             source_system=f"sysml-v2:{snapshot['project_id']}:{snapshot['commit_id']}",
-            request_id=getattr(request.state, "request_id", ""),
+            configuration_id=payload.get("configuration_id", ""),
         )
         return {**result, "project_id": snapshot["project_id"], "commit_id": snapshot["commit_id"]}
     except ValueError as exc:
@@ -181,30 +197,25 @@ def governed_import_profile(filename: str) -> dict:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
-@router.post("/governed-import", summary="Retain, normalize, and run an approved semantic data job for an engineering instance")
+@router.post("/governed-import", summary="Stage an engineering source on a draft Change Request")
 async def run_governed_import(
-    request: Request, file: UploadFile = File(...), profile: str = Form("auto"),
+    request: Request, file: UploadFile = File(...), profile: str = Form("auto", max_length=64),
     job_id: str = Form("semantic-source-validation"), job_version: str = Form("1.0.0"),
-    source_system: str = Form(""),
+    source_system: str = Form("", max_length=240),
+    change_id: str = Form("", pattern=r'^(?:|[0-9a-f-]{36})$'),
+    configuration_id: str = Form("", max_length=64),
 ) -> dict:
-    """Route STEP/AP242, ReqIF, QIF, and PLMXML imports into Data Flow.
+    from backend.depo_platform.authorization import approval_identity
+    from .tracked_import import stage_governed_content
 
-    The selected job must already be approved.  Importing never publishes to
-    Neo4j; publication remains an explicit canonical approval action.
-    """
-    content = await _read_bounded_upload(file)
-    try:
-        return await governed_import.run_job(
-            filename=file.filename or "source", content=content, profile=profile,
-            job_id=job_id, job_version=job_version, source_system=source_system,
-            request_id=getattr(request.state, "request_id", ""),
-        )
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except httpx.HTTPError as exc:
-        raise HTTPException(status_code=503, detail="Data pipeline service is unavailable") from exc
-    except RuntimeError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    actor = approval_identity(request, {}, token_env="INGESTION_WRITE_TOKEN")
+    if not change_id:
+        raise HTTPException(409, "Create a draft Change Request before attaching the source")
+    return await stage_governed_content(
+        change_id, actor, file.filename or "source", await _read_bounded_upload(file),
+        profile=profile, job_id=job_id, job_version=job_version, source_system=source_system,
+        configuration_id=configuration_id,
+    )
 
 
 @router.get("/import/tasks", summary="List retained import tasks")
@@ -295,7 +306,7 @@ async def export_ap242_part28(file: UploadFile = File(...)) -> Response:
     return Response(content=exported, media_type="application/xml", headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
-@router.post("/engineering-workflows", summary="Convert and register an engineering ontology through service boundaries")
+@router.post("/engineering-workflows", summary="Stage engineering ontology sources on a draft change or preview conversion")
 async def run_engineering_workflow(
     request: Request,
     file: UploadFile = File(...),
@@ -309,7 +320,14 @@ async def run_engineering_workflow(
     dependencies: list[UploadFile] = File(default=[]),
     dependency_paths: str = Form('[]'),
     include_conversion: bool = Form(True),
+    change_id: str = Form("", max_length=36),
+    generation_type: str = Form("owl", max_length=12),
+    schema_type: str = Form("schema", max_length=12),
 ) -> dict:
+    if register_ontology and not change_id:
+        raise HTTPException(409, 'Create a draft Change Request before staging ontology sources')
+    if publish:
+        raise HTTPException(409, 'Request graph publication through the ontology release change')
     content = await _read_bounded_upload(file, ontology_upload_limit())
     try:
         paths = json.loads(dependency_paths)
@@ -327,10 +345,21 @@ async def run_engineering_workflow(
             if total > min(25 * 1024 * 1024, ontology_upload_limit()):
                 raise HTTPException(413, 'Schema dependency closure exceeds configured ontology/schema-set limit')
             schema_files[path] = data
+        if change_id:
+            from backend.depo_platform.authorization import approval_identity
+            from .tracked_import import stage_schema_set
+
+            if not register_ontology or policy_exception_ids or not enforce_quality:
+                raise HTTPException(422, 'Schema set staging requires the standard ontology registration and quality policy')
+            actor = approval_identity(request, {}, token_env='INGESTION_WRITE_TOKEN')
+            return await run_in_threadpool(
+                stage_schema_set, change_id, actor, file.filename or "source", content, schema_files,
+                name=ontology_name, prefix=prefix, description=description, publish=publish,
+                generation_type=generation_type, schema_type=schema_type,
+            )
         result = await engineering_workflow.run(
             filename=file.filename or "source", content=content, ontology_name=ontology_name, prefix=prefix,
-            description=description, register=register_ontology, request_id=getattr(request.state, "request_id", None),
-            publish=publish, enforce_quality=enforce_quality, policy_exception_ids=policy_exception_ids,
+            description=description, register=False, request_id=getattr(request.state, "request_id", None),
             **({'schema_files': schema_files} if schema_files else {}),
         )
         if not include_conversion:

@@ -35,7 +35,7 @@ def apply_values(values, replace=False):
     with connection() as db, db.transaction(), db.cursor() as cursor:
         cursor.execute("SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':depo-credentials-import',0))")
         for profile, key, actor, expiry in prepared:
-            cursor.execute('SELECT salt,digest,revoked,actor,expires_at FROM depo_api_credentials WHERE profile=%s FOR UPDATE', (profile,))
+            cursor.execute('SELECT salt,digest,revoked,actor,expires_at FROM eif_api_credentials WHERE profile=%s FOR UPDATE', (profile,))
             existing = cursor.fetchone()
             if existing:
                 reasons = []
@@ -52,14 +52,14 @@ def apply_values(values, replace=False):
             register_key(profile, key, actor, expiry, db=db, audit_actor='deployment-import', bootstrap=not replace)
             # Insert-only default also protects against writers that do not use
             # the application advisory lock. Never silently overwrite a key.
-            cursor.execute('SELECT salt,digest,revoked,actor,expires_at FROM depo_api_credentials WHERE profile=%s FOR UPDATE', (profile,))
+            cursor.execute('SELECT salt,digest,revoked,actor,expires_at FROM eif_api_credentials WHERE profile=%s FOR UPDATE', (profile,))
             actual = cursor.fetchone()
             if not actual or actual[2] or actual[3] != actor or actual[4] != expiry or not hmac.compare_digest(key_digest(actual[0], key), actual[1]):
                 raise ImportValidationError(f'{profile} changed concurrently. The batch was rolled back; retry after reviewing the central profile.')
             results.append({'profile': profile, 'status': 'replaced' if existing else 'created'})
         if conflicts:
             raise ImportValidationError('; '.join(conflicts) + '. Batch rolled back. Restore central values or use -ReplaceExisting for deliberate rotation.')
-        cursor.execute("SELECT profile FROM depo_api_credentials WHERE profile IN ('ADMIN_API_KEY','GRAPH_READ_TOKEN') AND revoked=false AND (expires_at IS NULL OR expires_at > now())")
+        cursor.execute("SELECT profile FROM eif_api_credentials WHERE profile IN ('ADMIN_API_KEY','GRAPH_READ_TOKEN') AND revoked=false AND (expires_at IS NULL OR expires_at > now())")
         if {row[0] for row in cursor.fetchall()} != {'ADMIN_API_KEY', 'GRAPH_READ_TOKEN'}:
             raise ImportValidationError('An active ADMIN_API_KEY and GRAPH_READ_TOKEN must exist after import. Add missing profiles to the selected file; no batch changes were applied.')
     return results

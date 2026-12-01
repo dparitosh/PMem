@@ -40,7 +40,7 @@ def verify_key(profile, supplied):
         raise HTTPException(403, 'Required API key is missing or invalid')
     try:
         with connection() as db, db.cursor() as cursor:
-            cursor.execute('SELECT salt, digest, actor, expires_at, revoked FROM depo_api_credentials WHERE profile=%s', (profile,))
+            cursor.execute('SELECT salt, digest, actor, expires_at, revoked FROM eif_api_credentials WHERE profile=%s', (profile,))
             row = cursor.fetchone()
     except Exception:
         raise HTTPException(503, 'Central credential authority is unavailable; check database migration and connectivity') from None
@@ -86,12 +86,12 @@ def register_key(profile, key, actor, expires_at=None, *, bootstrap=False, audit
     def write(connection):
         with connection.transaction(), connection.cursor() as cursor:
             cursor.execute("SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':depo-credentials-import',0))")
-            statement = ('INSERT INTO depo_api_credentials(profile,salt,digest,actor,expires_at) VALUES (%s,%s,%s,%s,%s) '
+            statement = ('INSERT INTO eif_api_credentials(profile,salt,digest,actor,expires_at) VALUES (%s,%s,%s,%s,%s) '
                          + ('ON CONFLICT(profile) DO NOTHING' if bootstrap else
                             'ON CONFLICT(profile) DO UPDATE SET salt=excluded.salt,digest=excluded.digest,actor=excluded.actor,expires_at=excluded.expires_at,revoked=false,updated_at=now()'))
             cursor.execute(statement, (profile, salt, key_digest(salt, key), actor, expires_at))
             if cursor.rowcount:
-                cursor.execute('INSERT INTO depo_api_credential_events(profile,action,actor) VALUES (%s,%s,%s)',
+                cursor.execute('INSERT INTO eif_api_credential_events(profile,action,actor) VALUES (%s,%s,%s)',
                                (profile, 'bootstrap' if bootstrap else 'rotate', audit_actor or actor))
     if db is not None:
         write(db)
@@ -105,7 +105,7 @@ def bootstrap_environment(db):
         return
     for profile in sorted(PROFILES):
         with db.cursor() as cursor:
-            cursor.execute('SELECT 1 FROM depo_api_credentials WHERE profile=%s', (profile,))
+            cursor.execute('SELECT 1 FROM eif_api_credentials WHERE profile=%s', (profile,))
             if cursor.fetchone():
                 continue  # Reinstall must not reset rotated, expired or revoked keys.
         key = os.getenv(profile, '').strip()
@@ -115,6 +115,6 @@ def bootstrap_environment(db):
         expiry = datetime.fromisoformat(expiry.replace('Z', '+00:00')) if expiry else None
         register_key(profile, key, os.getenv(profile + '_ACTOR') or 'deployment-bootstrap', expiry, bootstrap=True, db=db)
     with db.cursor() as cursor:
-        cursor.execute("SELECT profile FROM depo_api_credentials WHERE profile IN ('ADMIN_API_KEY','GRAPH_READ_TOKEN')")
+        cursor.execute("SELECT profile FROM eif_api_credentials WHERE profile IN ('ADMIN_API_KEY','GRAPH_READ_TOKEN')")
         if {row[0] for row in cursor.fetchall()} != {'ADMIN_API_KEY', 'GRAPH_READ_TOKEN'}:
             raise RuntimeError('Central credential bootstrap requires ADMIN_API_KEY and GRAPH_READ_TOKEN in the selected environment file')

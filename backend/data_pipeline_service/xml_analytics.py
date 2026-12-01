@@ -102,9 +102,9 @@ def prepare_xml_load(payload, artifacts=None):
     closure = {filename: hashlib.sha256(schema_content).hexdigest(),
                **{name: hashlib.sha256(content).hexdigest() for name, content in dependencies.items()}}
     digest = hashlib.sha256(json.dumps(closure, sort_keys=True).encode()).hexdigest()
-    prefix = str(payload.get('schema_prefix') or 'depo_analytics')
-    if not re.fullmatch(r'depo_analytics(?:_[a-z][a-z0-9_]{0,20})?', prefix):
-        raise ValueError('schema_prefix must be depo_analytics or depo_analytics_<project>')
+    prefix = str(payload.get('schema_prefix') or 'eif_analytics')
+    if not re.fullmatch(r'eif_analytics(?:_[a-z][a-z0-9_]{0,20})?', prefix):
+        raise ValueError('schema_prefix must be eif_analytics or eif_analytics_<project>')
     schema = prefix + '_' + digest[:16]
     plan = build_analytics_schema_plan(model, schema=schema)
     business = payload.get('business_views', [])
@@ -261,11 +261,11 @@ def materialize_xml(payload, *, correlation_id):
     ensure_execution_allowed()
     with registry._connect() as db, db.transaction(), db.cursor() as cursor:
         cursor.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,0))', (prepared['schema'],))
-        cursor.execute('SELECT value FROM depo_registry WHERE namespace=%s AND key=%s', (registry.namespace, key))
+        cursor.execute('SELECT value FROM eif_registry WHERE namespace=%s AND key=%s', (registry.namespace, key))
         previous = cursor.fetchone()
         if previous:
             return previous[0]
-        cursor.execute('SELECT value FROM depo_registry WHERE namespace=%s AND key=%s', ('xml_analytics_schemas', prepared['schema']))
+        cursor.execute('SELECT value FROM eif_registry WHERE namespace=%s AND key=%s', ('xml_analytics_schemas', prepared['schema']))
         known = cursor.fetchone()
         if not known:
             # The server-generated plan comes only from a compiled XSD with no blockers.
@@ -276,7 +276,7 @@ def materialize_xml(payload, *, correlation_id):
             for table in tables.values():
                 cursor.execute(sql.SQL('ALTER TABLE {}.{} ADD COLUMN source_document_sha256 TEXT NOT NULL REFERENCES {}.source_documents(sha256)').format(sql.Identifier(prepared['schema']), sql.Identifier(table['sql_name']), sql.Identifier(prepared['schema'])))
             for view in prepared['business_views']: cursor.execute(view['sql'])
-            cursor.execute('INSERT INTO depo_registry(namespace,key,value) VALUES (%s,%s,%s)',
+            cursor.execute('INSERT INTO eif_registry(namespace,key,value) VALUES (%s,%s,%s)',
                            ('xml_analytics_schemas', prepared['schema'], Jsonb({'schema_digest': prepared['schema_digest'], 'business_policy_digest': prepared['business_policy_digest'], 'model': prepared['model']})))
         elif known[0]['schema_digest'] != prepared['schema_digest'] or known[0].get('model') != prepared['model']:
             raise ValueError('Existing analytics schema differs; use a new versioned projection')
@@ -338,5 +338,5 @@ def materialize_xml(payload, *, correlation_id):
                 if not result or result[0]:
                     raise ValueError('Dimension keys are missing or map to conflicting attributes; use a reviewed history policy or a new projection')
         ensure_execution_allowed()
-        cursor.execute('INSERT INTO depo_registry(namespace,key,value) VALUES (%s,%s,%s)', (registry.namespace, key, Jsonb(receipt)))
+        cursor.execute('INSERT INTO eif_registry(namespace,key,value) VALUES (%s,%s,%s)', (registry.namespace, key, Jsonb(receipt)))
     return receipt

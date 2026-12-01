@@ -34,17 +34,17 @@ def reconcile_graph_reset():
     from backend.mesh_store import PostgresRegistry
     from psycopg.types.json import Jsonb
     with PostgresRegistry('maintenance_state')._connect() as db, db.transaction(), db.cursor() as cursor:
-        cursor.execute('UPDATE depo_registry SET value=value || %s, updated_at=now() WHERE namespace=%s',
+        cursor.execute('UPDATE eif_registry SET value=value || %s, updated_at=now() WHERE namespace=%s',
                        (Jsonb({'status': 'not_published', 'receipt': None,
                                'invalidated_at': datetime.now(timezone.utc).isoformat(),
                                'invalidation_reason': 'admin graph reset'}), 'ontology_graph_publications_v1'))
         count = cursor.rowcount
-        cursor.execute('UPDATE depo_registry SET value=value || %s, updated_at=now() WHERE namespace=%s AND value->>\'kind\'=\'publication\'',
+        cursor.execute('UPDATE eif_registry SET value=value || %s, updated_at=now() WHERE namespace=%s AND value->>\'kind\'=\'publication\'',
                        (Jsonb({'status': 'stale', 'receipt': None,
                                'error': 'Graph reset removed publication evidence. Create and approve a new preview.',
                                'invalidated_at': datetime.now(timezone.utc).isoformat()}), 'semantic_bridge_jobs_v1'))
         bridge_count = cursor.rowcount
-        cursor.execute("UPDATE depo_metadata_outbox SET status='pending', created_at=now()", ())
+        cursor.execute("UPDATE eif_metadata_outbox SET status='pending', created_at=now()", ())
         metadata_count = cursor.rowcount
     return {'status': 'success', 'invalidated_publications': count,
             'invalidated_bridge_publications': bridge_count,

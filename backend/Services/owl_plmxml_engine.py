@@ -749,7 +749,7 @@ def _write_graph(graph: Graph, out_path: Path) -> None:
 def copy_plmxml_reference_ontology(output_dir: str | Path) -> dict[str, Path]:
     """Copy shared PLMXML ontology artifacts beside generated individual TTLs.
 
-    This creates a reusable reference package for external tools/reasoners:
+    This creates a reusable reference package for external deploy/tools/reasoners:
       - plmxml_ontology.ttl
       - plmxml_ontology.owl
       - plmxml_shapes.ttl (if present)

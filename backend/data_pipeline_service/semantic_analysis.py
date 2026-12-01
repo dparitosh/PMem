@@ -27,15 +27,15 @@ def analyse(payload, *, preview=False):
     with registry._connect() as db,db.transaction(),db.cursor() as cursor:
         cursor.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
         cursor.execute("SET LOCAL statement_timeout='10s'")
-        cursor.execute('SELECT metadata FROM depo_semantic_datasets WHERE dataset_id=%s',(dataset,))
+        cursor.execute('SELECT metadata FROM eif_semantic_datasets WHERE dataset_id=%s',(dataset,))
         retained=cursor.fetchone()
         if not retained:raise ValueError('Semantic dataset not found')
         if payload.get('configuration_id') and retained[0].get('configuration_id')!=payload['configuration_id']:raise ValueError('Dataset does not belong to the selected configuration')
         scope="t.dataset_id=%s AND t.term_kind='individual' AND t.types @> ARRAY[%s]::text[]"
-        cursor.execute('SELECT count(*) FROM depo_semantic_terms t WHERE '+scope,(dataset,class_iri))
+        cursor.execute('SELECT count(*) FROM eif_semantic_terms t WHERE '+scope,(dataset,class_iri))
         total=cursor.fetchone()[0]
         if not total:raise ValueError('No typed business instances exist for this class in this snapshot')
-        join=' FROM depo_semantic_terms t JOIN depo_semantic_values v ON v.dataset_id=t.dataset_id AND v.subject_iri=t.iri WHERE '+scope
+        join=' FROM eif_semantic_terms t JOIN eif_semantic_values v ON v.dataset_id=t.dataset_id AND v.subject_iri=t.iri WHERE '+scope
         if properties:
             cursor.execute('SELECT DISTINCT v.property_iri'+join+' AND v.property_iri=ANY(%s)',(dataset,class_iri,properties))
             if {row[0] for row in cursor.fetchall()}!=set(properties):raise ValueError('Selected properties do not occur on these business instances')
@@ -55,9 +55,9 @@ def analyse(payload, *, preview=False):
             if cursor.fetchone():raise ValueError('Numeric analysis requires one numeric value per entity and selected property; review repeated/non-numeric values first')
             # Conflicting declared units must not be silently combined.
             unit_predicates=['http://qudt.org/schema/qudt/unit','http://www.ontology-of-units-of-measure.org/resource/om-2/hasUnit']
-            cursor.execute('SELECT 1 FROM depo_semantic_values WHERE dataset_id=%s AND subject_iri=ANY(%s) AND property_iri=ANY(%s) GROUP BY subject_iri HAVING count(DISTINCT lexical_value)>1 LIMIT 1',(dataset,properties,unit_predicates))
+            cursor.execute('SELECT 1 FROM eif_semantic_values WHERE dataset_id=%s AND subject_iri=ANY(%s) AND property_iri=ANY(%s) GROUP BY subject_iri HAVING count(DISTINCT lexical_value)>1 LIMIT 1',(dataset,properties,unit_predicates))
             if cursor.fetchone():raise ValueError('Declared units differ; an approved unit-normalization model is required')
-            cursor.execute('SELECT 1 FROM depo_semantic_terms t JOIN depo_semantic_values u ON u.dataset_id=t.dataset_id AND u.subject_iri=t.iri WHERE '+scope+' AND u.property_iri=ANY(%s) HAVING count(DISTINCT u.lexical_value)>1',(dataset,class_iri,unit_predicates))
+            cursor.execute('SELECT 1 FROM eif_semantic_terms t JOIN eif_semantic_values u ON u.dataset_id=t.dataset_id AND u.subject_iri=t.iri WHERE '+scope+' AND u.property_iri=ANY(%s) HAVING count(DISTINCT u.lexical_value)>1',(dataset,class_iri,unit_predicates))
             if cursor.fetchone():raise ValueError('Entity-level units differ; an approved unit-normalization model is required')
             if algorithm=='numeric-summary':
                 cursor.execute('SELECT count(v.numeric_value),min(v.numeric_value)::text,max(v.numeric_value)::text,avg(v.numeric_value)::text,stddev_samp(v.numeric_value)::text'+join+' AND v.property_iri=%s',(dataset,class_iri,properties[0]))
@@ -70,9 +70,9 @@ def analyse(payload, *, preview=False):
                 if coefficient is not None and not math.isfinite(coefficient):coefficient=None
                 rows=[{'paired_observations':pair_count,'pearson_correlation':coefficient,'interpretation':'Association only; not evidence of causation'}]
         else:
-            cursor.execute('SELECT iri,label FROM depo_semantic_terms t WHERE '+scope+' ORDER BY iri LIMIT 101',(dataset,class_iri))
+            cursor.execute('SELECT iri,label FROM eif_semantic_terms t WHERE '+scope+' ORDER BY iri LIMIT 101',(dataset,class_iri))
             entities=cursor.fetchall();limited=len(entities)>100;entities=entities[:100]
-            cursor.execute('SELECT subject_iri,property_iri,left(lexical_value,1000),datatype_iri,language FROM depo_semantic_values WHERE dataset_id=%s AND subject_iri=ANY(%s) AND property_iri=ANY(%s) ORDER BY subject_iri,property_iri,fact_id LIMIT 5001',(dataset,[iri for iri,_ in entities],properties))
+            cursor.execute('SELECT subject_iri,property_iri,left(lexical_value,1000),datatype_iri,language FROM eif_semantic_values WHERE dataset_id=%s AND subject_iri=ANY(%s) AND property_iri=ANY(%s) ORDER BY subject_iri,property_iri,fact_id LIMIT 5001',(dataset,[iri for iri,_ in entities],properties))
             values=cursor.fetchall();limited=limited or len(values)>5000
             by_entity={iri:{prop:[] for prop in properties} for iri,_ in entities}
             for iri,prop,value,datatype,language in values[:5000]:by_entity[iri][prop].append({'value':value,'datatype':datatype,'language':language})

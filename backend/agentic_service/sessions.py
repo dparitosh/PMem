@@ -71,5 +71,5 @@ def memory_id(record):
 def prune():
     """Remove expired session metadata; graph history has its own retention."""
     with store._connect() as connection, connection.cursor() as cursor:
-        cursor.execute("UPDATE depo_registry SET value=jsonb_set(value, '{status}', '\"idle\"'::jsonb) WHERE namespace=%s AND (value->>'last_seen_at')::timestamptz + %s * interval '1 second' <= now() AND value->>'status' IS DISTINCT FROM 'idle'", (store.namespace, int(bounded_timeout_seconds('AGENT_SESSION_IDLE_SECONDS', default=1800, maximum=86400))))
-        cursor.execute("DELETE FROM depo_registry WHERE namespace=%s AND (value->>'expires_at')::timestamptz <= now()", (store.namespace,))
+        cursor.execute("UPDATE eif_registry SET value=jsonb_set(value, '{status}', '\"idle\"'::jsonb) WHERE namespace=%s AND (value->>'last_seen_at')::timestamptz + %s * interval '1 second' <= now() AND value->>'status' IS DISTINCT FROM 'idle'", (store.namespace, int(bounded_timeout_seconds('AGENT_SESSION_IDLE_SECONDS', default=1800, maximum=86400))))
+        cursor.execute("DELETE FROM eif_registry WHERE namespace=%s AND (value->>'expires_at')::timestamptz <= now()", (store.namespace,))

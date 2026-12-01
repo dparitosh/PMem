@@ -1,4 +1,4 @@
-"""Durable Windows-compatible DEPO data-pipeline execution worker."""
+"""Durable Windows-compatible EIF data-pipeline execution worker."""
 from __future__ import annotations
 
 import os
@@ -83,7 +83,15 @@ def run() -> None:
                 log_run_event("pipeline_run_retry_exhausted", record, RuntimeError())
                 run_records.failed(record, "Retry limit exhausted after abandoned execution; inspect retained evidence before explicit replay")
                 continue
-            payload = run_records.replay_payload(record)
+            payload = run_records.load_run_payload(record)
+            if (record.get('input_manifest') or {}).get('import_change_id'):
+                from backend.ingestion_service.import_change import validate_governed_dispatch
+
+                validate_governed_dispatch(payload.get('import_change_id'), definition, payload, existing_run=True)
+            if (record.get('input_manifest') or {}).get('event_change_id'):
+                from .event_change import load, verify_retained_run
+
+                verify_retained_run(load(payload['event_change_id']), definition, payload, record)
             execute_claimed_job(definition, payload, record, lease_lost=lease_lost)
             log_run_event("pipeline_run_completed", record)
         except Exception as exc:

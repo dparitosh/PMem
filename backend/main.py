@@ -1,6 +1,6 @@
 """Legacy aggregate compatibility host, retained for tests and migrating callers.
 
-Customer deployment starts the ten modules in infra/deployment/services.json.
+Customer deployment starts the ten modules in deploy/infra/deployment/services.json.
 Do not launch this module as the customer production API.
 """
 
@@ -1303,7 +1303,7 @@ async def get_graph_view(limit: int = 750, scope: str = "all"):
 async def get_code_audit(refresh: bool = Query(default=False)):
     """Return the repository dependency graph, optionally rebuilding it first."""
     try:
-        from tools.code_graph_audit import OUTPUT, audit
+        from deploy.tools.code_graph_audit import OUTPUT, audit
 
         if refresh or not OUTPUT.exists():
             report = await run_in_threadpool(audit)

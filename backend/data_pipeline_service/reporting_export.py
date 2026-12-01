@@ -12,11 +12,11 @@ def execute(runner,payload,*,correlation_id):
         c.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
         feed=store.get(identifier,c);state=feed['state'];generation=state.get('active_generation')
         if feed['status']!='approved' or not generation:raise ValueError('Choose an initialized, approved reporting dataset')
-        c.execute('SELECT count(*) FROM depo_reporting_resources WHERE feed_id=%s AND generation=%s',(identifier,generation))
+        c.execute('SELECT count(*) FROM eif_reporting_resources WHERE feed_id=%s AND generation=%s',(identifier,generation))
         total=c.fetchone()[0]
         if not total:raise ValueError('No reporting records are available to export')
         if total>100000:raise ValueError('Partition this reporting selection before exporting more than 100000 resources')
-        c.execute('SELECT payload FROM depo_reporting_resources WHERE feed_id=%s AND generation=%s ORDER BY resource_key',(identifier,generation))
+        c.execute('SELECT payload FROM eif_reporting_resources WHERE feed_id=%s AND generation=%s ORDER BY resource_key',(identifier,generation))
         def flush():
             nonlocal buffer,buffer_size
             if not buffer:return
@@ -37,7 +37,7 @@ def execute(runner,payload,*,correlation_id):
     receipt={'feed_id':identifier,'generation':generation,'trs_after':state.get('trs_after'),'record_count':count,
              'source_definition':feed['definition'],'freshness_at_export':store.with_freshness(feed)['freshness'],
              'source_coverage':'Tracked events only; source publisher coverage remains partial.',
-             'artifacts':parts,'database_views':['depo_reporting_entities','depo_reporting_property_values','depo_reporting_relationships']}
+             'artifacts':parts,'database_views':['eif_reporting_entities','eif_reporting_property_values','eif_reporting_relationships']}
     return {'status':'completed','job_type':'trs-reporting-export','reporting_snapshot':receipt,'counts':{'records':count},
             'partition_artifacts':parts,'data_product_draft':{'contract':'reporting-snapshot-product-v1','name':feed['name']+' reporting snapshot',
              'product_kind':'pipeline-evidence','domain':'engineering-reporting','quality_status':'requires_review',

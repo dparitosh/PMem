@@ -38,7 +38,7 @@ def projection_access():
         cursor.execute('SELECT pg_try_advisory_xact_lock_shared(hashtextextended(%s, 0))', (_LOCK,))
         if not cursor.fetchone()[0]:
             raise RuntimeError('Graph publication activation is in progress; retry graph access shortly')
-        cursor.execute('SELECT value FROM depo_registry WHERE namespace=%s AND key=%s', (_NAMESPACE, _KEY))
+        cursor.execute('SELECT value FROM eif_registry WHERE namespace=%s AND key=%s', (_NAMESPACE, _KEY))
         row = cursor.fetchone()
         if row and row[0]:
             raise RuntimeError('Graph publication activation requires completion; resume the retained publication job')
@@ -70,7 +70,7 @@ def scoped_projection_access(ontology_id):
             cursor.execute('SELECT pg_try_advisory_xact_lock_shared(hashtextextended(%s, 0))', (key,))
             if not cursor.fetchone()[0]:
                 raise RuntimeError('Selected ontology publication or maintenance is active; retry shortly')
-        cursor.execute('SELECT value FROM depo_registry WHERE namespace=%s AND key=%s', (_NAMESPACE, _KEY))
+        cursor.execute('SELECT value FROM eif_registry WHERE namespace=%s AND key=%s', (_NAMESPACE, _KEY))
         row = cursor.fetchone()
         marker = row[0] if row else None
         if marker and (marker.get('ontology_id') == ontology_id or not marker.get('scope_isolated')):

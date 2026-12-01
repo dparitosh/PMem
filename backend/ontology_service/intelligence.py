@@ -229,7 +229,7 @@ class SemanticIntelligence:
         principal = str(author or '').strip()
         if not principal:
             raise ValueError('Version author is required')
-        # Semantica's changelog accepts email-shaped authors only. DEPO also
+        # Semantica's changelog accepts email-shaped authors only. EIF also
         # authenticates service principals; adapt their representation without
         # changing the actual approval identity or treating it as an email.
         is_email = re.fullmatch(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}', principal) is not None

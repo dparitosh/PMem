@@ -51,7 +51,7 @@ def save(jobs,job):
     job['updated_at']=history[-1]['at']
     from backend.mesh_store import PostgresRegistry
     if isinstance(jobs.store,PostgresRegistry):
-        from backend.oslc_service.notifications import retain_native_change
+        from backend.depo_platform.change_trs_outbox import retain_native_change
         return retain_native_change(jobs.store,job['job_id'],job,'bridges',job['job_id'])
     jobs.store.put(job['job_id'],job)
 

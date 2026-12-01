@@ -17,15 +17,15 @@ from datetime import datetime, timezone
 logger = logging.getLogger(__name__)
 PRESERVED = ('browser_credential_sessions', 'maintenance_state', 'admin_cleanup_runs_v1',
              'vanilla_reset_receipts_v1', 'resource_numbering_config_v1', 'approval_matrix_v1', 'sparql_federation_peers', 'ontology_semantic_policies')
-TABLES = ('depo_reporting_links','depo_reporting_values','depo_reporting_resources','depo_reporting_feeds','depo_analytics_fact_kpi','depo_analytics_fact_measure','depo_analytics_fact_link','depo_analytics_ods_value','depo_analytics_dim_entity','depo_analytics_marts','depo_analytics_models','depo_semantic_values', 'depo_semantic_terms', 'depo_semantic_namespaces', 'depo_semantic_datasets',
-          'depo_metadata_outbox', 'depo_metadata_events', 'depo_metadata_assets',
-          'depo_chat_messages', 'depo_runtime_state', 'depo_rate_limits')
+TABLES = ('eif_reporting_links','eif_reporting_values','eif_reporting_resources','eif_reporting_feeds','eif_analytics_fact_kpi','eif_analytics_fact_measure','eif_analytics_fact_link','eif_analytics_ods_value','eif_analytics_dim_entity','eif_analytics_marts','eif_analytics_models','eif_semantic_values', 'eif_semantic_terms', 'eif_semantic_namespaces', 'eif_semantic_datasets',
+          'eif_metadata_outbox', 'eif_metadata_events', 'eif_metadata_assets',
+          'eif_chat_messages', 'eif_runtime_state', 'eif_rate_limits')
 DATA_FOLDERS = ('artifacts', 'products', 'ontology_service', 'domain_models', 'business_object_models', 'parser_outputs')
 
 
 def assert_isolated(root):
     if os.getenv('DEPO_VANILLA_MAINTENANCE') != 'true':
-        raise ValueError('Enter isolated reset maintenance using infra/windows/open-vanilla-maintenance.ps1 first. Normal services must be stopped.')
+        raise ValueError('Enter isolated reset maintenance using deploy/infra/windows/open-vanilla-maintenance.ps1 first. Normal services must be stopped.')
     import psutil
     root = Path(root).resolve()
     for process in psutil.process_iter(['pid', 'name']):
@@ -127,12 +127,12 @@ def storage_paths(root):
 def inventory(db, root):
     paths = storage_paths(root)
     with db.cursor() as cursor:
-        cursor.execute('SELECT namespace,count(*) FROM depo_registry WHERE NOT(namespace=ANY(%s)) GROUP BY namespace ORDER BY namespace', (list(PRESERVED),))
+        cursor.execute('SELECT namespace,count(*) FROM eif_registry WHERE NOT(namespace=ANY(%s)) GROUP BY namespace ORDER BY namespace', (list(PRESERVED),))
         namespaces = dict(cursor.fetchall())
-        cursor.execute("SELECT count(*) FROM depo_registry WHERE NOT(namespace=ANY(%s)) AND lower(coalesce(value->>'legal_hold','false')) <> 'false'", (list(PRESERVED),))
+        cursor.execute("SELECT count(*) FROM eif_registry WHERE NOT(namespace=ANY(%s)) AND lower(coalesce(value->>'legal_hold','false')) <> 'false'", (list(PRESERVED),))
         if cursor.fetchone()[0]:
             raise ValueError('Records under legal hold prevent vanilla reset')
-        cursor.execute("SELECT count(*) FROM depo_metadata_assets WHERE lower(coalesce(value->>'legal_hold','false')) <> 'false'")
+        cursor.execute("SELECT count(*) FROM eif_metadata_assets WHERE lower(coalesce(value->>'legal_hold','false')) <> 'false'")
         if cursor.fetchone()[0]:
             raise ValueError('Metadata under legal hold prevents vanilla reset')
         tables = {}
@@ -186,7 +186,7 @@ def reset(db, root, *, expected_digest, graph_reset, isolation=assert_isolated):
         with db.transaction(), db.cursor() as cursor:
             for table in plan['table_rows']:
                 cursor.execute(f'DELETE FROM {table}')
-            cursor.execute('DELETE FROM depo_registry WHERE NOT(namespace=ANY(%s))', (list(PRESERVED),))
+            cursor.execute('DELETE FROM eif_registry WHERE NOT(namespace=ANY(%s))', (list(PRESERVED),))
         receipt['phases']['postgres'] = 'completed'
         save()
         for path in storage_paths(root):

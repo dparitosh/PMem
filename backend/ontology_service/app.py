@@ -13,7 +13,7 @@ from .modeling_router import _modeling_identity
 from fastapi import Depends
 from .publication_worker import publication_lifespan
 
-app = create_service_app(title="DEPO Ontology Service", version="1.0.0", lifespan_hook=publication_lifespan)
+app = create_service_app(title="EIF Ontology Service", version="1.0.0", lifespan_hook=publication_lifespan)
 app.include_router(create_odata_catalog_router(
     service_name="DEPOOntology",
     capabilities=[ServiceCapability("Ontology publication review", "/api/v1/ontologies/{ontology_id}/change", description="Inspect exact ontology artifact and release scope"), ServiceCapability("Ontology publication decision", "/api/v1/ontologies/{ontology_id}/change", "POST", "Submit, accept, authorize, queue or reconcile native graph publication"),

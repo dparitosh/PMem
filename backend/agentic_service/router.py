@@ -91,12 +91,12 @@ def _memory_report(owner, ontology_id='', job_id='', limit=25, summary=False):
     with store._connect() as db, db.transaction(), db.cursor() as cursor:
         cursor.execute('SET TRANSACTION READ ONLY')
         cursor.execute("SET LOCAL statement_timeout='5s'")
-        cursor.execute('SELECT ' + projection + ' FROM depo_registry WHERE ' + ' AND '.join(conditions) +
+        cursor.execute('SELECT ' + projection + ' FROM eif_registry WHERE ' + ' AND '.join(conditions) +
                        " ORDER BY value->>'finished_at' DESC,key DESC LIMIT %s", params)
         items = [row[0] for row in cursor.fetchall()]
     return {'records': [{key: item.get(key) for key in fields} for item in items],
             'limit': limit, 'scope': 'current_authenticated_owner', 'ontology_id': ontology_id,
-            'storage': {'conversation': 'PostgreSQL: semantic.depo_registry / agentic_companion_jobs',
+            'storage': {'conversation': 'PostgreSQL: semantic.eif_registry / agentic_companion_jobs',
                         'context': 'Selected ontology and business identity retained with each turn',
                         'knowledge': 'Published engineering graph; separate from conversation history'},
             'notice': 'Saved answers are historical evidence, not refreshed facts or approved lessons.'}
@@ -391,7 +391,7 @@ def _session_turns(session, limit=20, scope=None, successful_only=False):
     with companion_job_store._connect() as db, db.transaction(), db.cursor() as cursor:
         cursor.execute('SET TRANSACTION READ ONLY')
         cursor.execute("SET LOCAL statement_timeout='5s'")
-        cursor.execute("SELECT value FROM depo_registry WHERE " + where + " ORDER BY COALESCE(value->>'finished_at','') DESC,key DESC LIMIT %s", [*args, max(1,min(limit,50))])
+        cursor.execute("SELECT value FROM eif_registry WHERE " + where + " ORDER BY COALESCE(value->>'finished_at','') DESC,key DESC LIMIT %s", [*args, max(1,min(limit,50))])
         return [row[0] for row in cursor.fetchall()]
 
 
@@ -1439,35 +1439,55 @@ async def validate_openapi_catalog() -> dict:
     """Compare declarative HTTP tools with their live OpenAPI operations."""
     errors: list[dict[str, str]] = []
     documents: dict[str, dict] = {}
-    from backend.depo_platform.openapi_contract import contract_errors
+    invalid_services = set()
     unavailable = set()
-    try:
-        from backend.depo_platform.network import gateway_subscription_headers
-        async with httpx.AsyncClient(timeout=10, trust_env=False) as client:
-            for tool in catalog.read()["tools"]:
-                if tool.get("transport") != "openapi": continue
-                service = str(tool["service"])
-                if service in unavailable:
-                    continue
-                if service not in documents:
-                    try:
-                        endpoint = _base(service).removesuffix("/api/v1") + "/openapi.json"
-                        response = await client.get(endpoint, headers=gateway_subscription_headers(endpoint))
-                        response.raise_for_status()
-                        document = response.json()
-                        if not isinstance(document, dict):
-                            raise ValueError('OpenAPI document must be an object')
-                        documents[service] = document
-                        errors.extend({'service': service, 'error': issue} for issue in contract_errors(documents[service]))
-                    except (ValueError, httpx.HTTPError):
-                        unavailable.add(service)
-                        errors.append({'service': service, 'error': 'OpenAPI contract is unavailable or invalid JSON'})
-                        continue
-                operation = documents[service].get("paths", {}).get("/api/v1" + tool["path"], {}).get(str(tool["method"]).lower())
-                if not operation: errors.append({"tool_id": tool["id"], "error": "operation is absent from live OpenAPI"})
-    except (ValueError, httpx.HTTPError) as exc:
-        raise HTTPException(503, f"Unable to validate live OpenAPI contracts: {exc}") from exc
-    return {"valid": not errors, "errors": errors, "services": sorted(documents), "unavailable_services": sorted(unavailable)}
+    bindings = []
+    source = catalog.read()
+    from backend.depo_platform.openapi_contract import contract_errors
+    from backend.depo_platform.network import gateway_subscription_headers
+
+    async with httpx.AsyncClient(timeout=10, trust_env=False) as client:
+        for tool in source["tools"]:
+            binding = {
+                "tool_id": tool["id"], "transport": tool["transport"],
+                "requires_approval": bool(tool.get("mutates") or tool.get("approval_required")),
+            }
+            bindings.append(binding)
+            if tool["transport"] == "mcp":
+                binding.update(server_id=tool["server_id"], status="discovery_required")
+                continue
+            service = str(tool["service"])
+            binding["service"] = service
+            if service not in documents and service not in unavailable:
+                try:
+                    endpoint = _base(service).removesuffix("/api/v1") + "/openapi.json"
+                    response = await client.get(endpoint, headers=gateway_subscription_headers(endpoint))
+                    response.raise_for_status()
+                    document = response.json()
+                    if not isinstance(document, dict) or not isinstance(document.get("paths"), dict):
+                        raise ValueError("OpenAPI paths must be an object")
+                    documents[service] = document
+                    issues = contract_errors(document)
+                    if issues:
+                        invalid_services.add(service)
+                        errors.extend({"service": service, "error": issue} for issue in issues)
+                except (ValueError, httpx.HTTPError):
+                    unavailable.add(service)
+                    errors.append({"service": service, "error": "OpenAPI contract is unavailable or invalid JSON"})
+            if service in unavailable:
+                binding["status"] = "service_unavailable"
+                continue
+            path = documents[service]["paths"].get("/api/v1" + tool["path"])
+            operation = path.get(str(tool["method"]).lower()) if isinstance(path, dict) else None
+            if not isinstance(operation, dict):
+                binding["status"] = "operation_missing"
+                errors.append({"tool_id": tool["id"], "error": "operation is absent from live OpenAPI"})
+            else:
+                binding["status"] = "contract_invalid" if service in invalid_services else "contract_verified"
+
+    return {"valid": not errors, "errors": errors, "services": sorted(documents),
+            "unavailable_services": sorted(unavailable), "bindings": bindings,
+            "execution_verified": False}
 
 
 @router.get("/code-audit", dependencies=[Depends(graph_read_identity)], summary="Generate or read the bounded repository dependency graph")
@@ -1478,7 +1498,7 @@ async def code_audit(refresh: bool = False) -> dict:
     catalog rather than the retired aggregate application.
     """
     try:
-        from tools.code_graph_audit import OUTPUT, audit
+        from deploy.tools.code_graph_audit import OUTPUT, audit
 
         if refresh or not OUTPUT.exists():
             report = await run_in_threadpool(audit)

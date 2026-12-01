@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from starlette.concurrency import run_in_threadpool
 
 from .catalog import catalog, ontology_upload_limit
+from .decision_entailment import DecisionEntailmentRequest, check_option_links
 from .releases import OntologyReleases
 from backend.depo_platform.request_bodies import OntologyReleaseBody
 from .intelligence import SemanticIntelligence
@@ -21,6 +22,7 @@ from .merge_service import GovernedMergeService
 from .business_context import BusinessContextService
 from .semantica_adapter import semantica
 from backend.Services.ontology_upload_manager import OntologyUploadManager
+import re
 from backend.depo_platform.authorization import approval_identity, graph_read_identity
 from backend.depo_platform.network import service_bearer_headers
 from .vocabulary_service import vocabularies
@@ -294,7 +296,7 @@ def capabilities() -> dict:
     return semantica.capabilities()
 
 
-@router.get('/foundation', summary='Embedded IDO foundation and DEPO business vocabulary')
+@router.get('/foundation', summary='Embedded IDO foundation and EIF business vocabulary')
 def embedded_foundation(query: str = '', limit: int = 12) -> dict:
     from .foundation import foundation_summary
     from .owl_dl import capabilities as reasoner_capabilities
@@ -312,6 +314,14 @@ async def semantic_evidence(ontology_id: str) -> dict:
         return assessment(evidence)
     except (ValueError, OSError):
         raise HTTPException(422, 'Restore the retained source artifact before reviewing its semantic evidence') from None
+
+
+@router.post('/decisions/entailment', dependencies=[Depends(graph_read_identity)])
+def decision_entailment(payload: DecisionEntailmentRequest) -> dict:
+    try:
+        return check_option_links(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get('/{ontology_id}/consistency', summary='Check retained ontology with embedded foundation using OWL-DL')
@@ -799,9 +809,23 @@ def ontology_publication_change_status(ontology_id: str):
 @router.post('/{ontology_id}/change')
 @ontology_writer
 def ontology_publication_change_command(ontology_id: str,payload: MergeChangeCommand,request: Request):
-    actor=approval_identity(request,{},token_env='ONTOLOGY_APPROVAL_TOKEN')
+    from backend.depo_platform.project_approval import ontology_publication_actor
     from .publication_change import transition
+    actor = ontology_publication_actor(request, payload.action)
     return transition(ontology_id,payload.action,actor,payload.expected_revision,payload.expected_plan_digest,payload.reason)
+
+
+@router.get('/{ontology_id}/artifact-structure', dependencies=[Depends(graph_read_identity)],
+            summary='Inspect the structure of an exact retained ontology artifact')
+def artifact_structure(ontology_id: str, expected_standard: str | None = Query(None, pattern='^(qif|ap242)$')):
+    from .artifact_inspection import inspect_retained
+
+    if not re.fullmatch(r'[A-Za-z0-9_-]{1,200}', ontology_id):
+        raise HTTPException(422, 'Select a registered ontology by its ID')
+    try:
+        return inspect_retained(ontology_id, expected_standard)
+    except (ValueError, KeyError, OSError) as exc:
+        raise HTTPException(422, 'The selected ontology has no usable retained RDF artifact') from exc
 
 
 @router.get('/{ontology_id}/inspection-rules/assessment', dependencies=[Depends(graph_read_identity)],

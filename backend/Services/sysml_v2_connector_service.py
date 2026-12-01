@@ -116,14 +116,14 @@ class SysMLV2ConnectorService:
             "recommended_flow": [
                 "projects / branches / commits",
                 "roots / elements / relationships / query-results",
-                "normalized DEPO import model",
+                "normalized EIF import model",
                 "Semantic Bridge mapping",
                 "Neo4j instance graph",
                 "OSLC / GraphRAG / visualization / reports",
             ],
             "kerml_position": {
                 "status": "planned_not_implemented",
-                "role": "KerML is the semantic kernel foundation for SysML v2; current DEPO runtime does not parse .kerml files yet.",
+                "role": "KerML is the semantic kernel foundation for SysML v2; current EIF runtime does not parse .kerml files yet.",
                 "release_guidance": "Use XMI/MDXML for current MBSE file import. Use the configured commit import endpoint for repository JSON after validating customer API compatibility. Native SysML/KerML text parsing is not implemented.",
             },
             "normalization_contract": {

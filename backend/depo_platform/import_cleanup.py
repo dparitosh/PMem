@@ -141,7 +141,7 @@ def clear_import_workflows(*, dry_run=False, importer=None, artifacts=None):
             registry = artifacts._registry()
             if registry is not None:
                 with registry._connect() as db, db.cursor() as cursor:
-                    cursor.execute('DELETE FROM depo_registry WHERE namespace=%s AND key=%s',
+                    cursor.execute('DELETE FROM eif_registry WHERE namespace=%s AND key=%s',
                                    ('workflow_artifact_manifests_v1', identifier))
                 if registry.get(identifier) is not None:
                     raise RuntimeError('Import manifest deletion verification failed')

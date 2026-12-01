@@ -1,4 +1,4 @@
-"""Immutable, offline IDO foundation shipped with DEPO; no implicit mappings."""
+"""Immutable, offline IDO foundation shipped with EIF; no implicit mappings."""
 import hashlib
 import json
 from pathlib import Path
@@ -21,7 +21,7 @@ def foundation():
     local_path = ROOT / 'depo-business-core.ttl'
     local_content = local_path.read_bytes()
     if hashlib.sha256(local_content).hexdigest() != metadata['depo_module_sha256']:
-        raise ValueError('DEPO business foundation digest mismatch')
+        raise ValueError('EIF business foundation digest mismatch')
     local = Graph().parse(data=local_content,format='turtle')
     allowed = {URIRef(metadata['version_iri'])}
     if set(local.objects(None,OWL.imports)) - allowed: raise ValueError('Unapproved business foundation import')
@@ -102,7 +102,7 @@ if __name__ == '__main__':
         result = inspect_graph(Graph(),artifact_sha256=meta['bundle_sha256']) if engine['available'] else None
         valid = result is None or (result['status']=='consistent' and result.get('modeling_coherent') is True)
         print(json.dumps({'status':'ready' if result and valid else 'degraded' if valid else 'failed',
-            'foundation':'IDO 4.2 + Nexus business core 1.0.0 + DIN EN 61360 2.0.4','bundle_sha256':meta['bundle_sha256'],
+            'foundation':'IDO 4.2 + Engineering Intelligence Fabric business core 1.0.0 + DIN EN 61360 2.0.4','bundle_sha256':meta['bundle_sha256'],
             'owl_dl':engine,'foundation_consistency':result['status'] if result else 'not_checked',
             'iso_conformance_established':False}))
         if not valid: sys.exit(1)

@@ -29,7 +29,7 @@ with Neo4jConnection() as session:
 Run Python from the project root using `backend/.dt_venv/Scripts/python.exe`.
 Direct Python commands require injected environment settings; they do not
 implicitly load root `.env.local`. For a supported connection check, use
-`infra/windows/test-depo-neo4j.ps1 -EnvFile .env.local`.
+`deploy/infra/windows/test-depo-neo4j.ps1 -EnvFile .env.local`.
 
 ## Legacy compatibility
 

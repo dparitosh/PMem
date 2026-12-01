@@ -1,4 +1,4 @@
-"""Small read-only OData v4 catalog surface shared by DEPO services.
+"""Small read-only OData v4 catalog surface shared by EIF services.
 
 The domain operations remain available through their native OpenAPI contracts.
 This router provides an interoperable discovery surface that Azure API

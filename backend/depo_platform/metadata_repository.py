@@ -18,20 +18,20 @@ class MetadataRepository:
 
     def get(self, asset_id):
         with self.store._connect() as db, db.cursor() as cursor:
-            cursor.execute("SELECT a.revision,a.value,COALESCE((SELECT o.status FROM depo_metadata_events e JOIN depo_metadata_outbox o USING(event_id) WHERE e.asset_id=a.asset_id AND e.revision=a.revision),'pending') FROM depo_metadata_assets a WHERE a.asset_id=%s",(asset_id,))
+            cursor.execute("SELECT a.revision,a.value,COALESCE((SELECT o.status FROM eif_metadata_events e JOIN eif_metadata_outbox o USING(event_id) WHERE e.asset_id=a.asset_id AND e.revision=a.revision),'pending') FROM eif_metadata_assets a WHERE a.asset_id=%s",(asset_id,))
             row=cursor.fetchone()
             return {**row[1],'revision':row[0],'publication_status':row[2]} if row else None
 
     def page(self, *, status=None, domain=None, limit=100, offset=0):
         with self.store._connect() as db, db.cursor() as cursor:
-            cursor.execute("SELECT a.revision,a.value,COALESCE((SELECT o.status FROM depo_metadata_events e JOIN depo_metadata_outbox o USING(event_id) WHERE e.asset_id=a.asset_id AND e.revision=a.revision),'pending') FROM depo_metadata_assets a WHERE (%s::text IS NULL OR value->>'lifecycle_status'=%s) AND (%s::text IS NULL OR value->>'domain'=%s) ORDER BY value->>'name',asset_id LIMIT %s OFFSET %s",
+            cursor.execute("SELECT a.revision,a.value,COALESCE((SELECT o.status FROM eif_metadata_events e JOIN eif_metadata_outbox o USING(event_id) WHERE e.asset_id=a.asset_id AND e.revision=a.revision),'pending') FROM eif_metadata_assets a WHERE (%s::text IS NULL OR value->>'lifecycle_status'=%s) AND (%s::text IS NULL OR value->>'domain'=%s) ORDER BY value->>'name',asset_id LIMIT %s OFFSET %s",
                            (status,status,domain,domain,limit+1,offset))
             rows=cursor.fetchall()
             return {'assets':[{**row[1],'revision':row[0],'publication_status':row[2]} for row in rows[:limit]],'count':len(rows[:limit]),'limit':limit,'offset':offset,'has_more':len(rows)>limit}
 
     def history(self, asset_id, limit=100):
         with self.store._connect() as db, db.cursor() as cursor:
-            cursor.execute('SELECT event_id,revision,value,created_at FROM depo_metadata_events WHERE asset_id=%s ORDER BY revision DESC LIMIT %s',(asset_id,limit))
+            cursor.execute('SELECT event_id,revision,value,created_at FROM eif_metadata_events WHERE asset_id=%s ORDER BY revision DESC LIMIT %s',(asset_id,limit))
             events=[]
             for event_id,revision,value,created in cursor.fetchall():
                 before,after=value.get('before') or {},value.get('after') or {}
@@ -52,7 +52,7 @@ class MetadataRepository:
             raise ValueError('expected_revision must not be negative')
         with self.store._connect() as connection, connection.transaction(), connection.cursor() as cursor:
             cursor.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))', ('metadata:' + asset_id,))
-            cursor.execute('SELECT revision, value FROM depo_metadata_assets WHERE asset_id=%s FOR UPDATE', (asset_id,))
+            cursor.execute('SELECT revision, value FROM eif_metadata_assets WHERE asset_id=%s FOR UPDATE', (asset_id,))
             old = cursor.fetchone()
             if (old[0] if old else 0) != expected_revision:
                 raise MetadataConflict('Metadata revision changed; reload before updating')
@@ -61,10 +61,10 @@ class MetadataRepository:
             event = dict(actor=actor, before=old[1] if old else None, after=value, revision=revision,
                          comment=comment, created_at=datetime.now(timezone.utc).isoformat())
             if legacy_history is not None: event['legacy_history'] = legacy_history
-            cursor.execute('''INSERT INTO depo_metadata_assets(asset_id,revision,value) VALUES (%s,%s,%s)
+            cursor.execute('''INSERT INTO eif_metadata_assets(asset_id,revision,value) VALUES (%s,%s,%s)
                 ON CONFLICT(asset_id) DO UPDATE SET revision=excluded.revision,value=excluded.value,updated_at=now()''',
                 (asset_id, revision, Jsonb(value)))
-            cursor.execute('INSERT INTO depo_metadata_events(event_id,asset_id,revision,value) VALUES (%s,%s,%s,%s)',
+            cursor.execute('INSERT INTO eif_metadata_events(event_id,asset_id,revision,value) VALUES (%s,%s,%s,%s)',
                            (event_id, asset_id, revision, Jsonb(event)))
-            cursor.execute('INSERT INTO depo_metadata_outbox(event_id) VALUES (%s)', (event_id,))
+            cursor.execute('INSERT INTO eif_metadata_outbox(event_id) VALUES (%s)', (event_id,))
             return dict(asset=value, revision=revision, event_id=event_id, publication_status='pending')

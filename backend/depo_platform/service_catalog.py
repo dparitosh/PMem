@@ -22,7 +22,7 @@ def service_origin(service):
         host = os.getenv('DEPO_LOCAL_SERVICE_HOST') or os.getenv('DEPO_SERVICE_HOST') or '127.0.0.1'
         if not re.fullmatch(r'[A-Za-z0-9.-]+', host) or host in {'0.0.0.0', '*'}:
             raise ValueError('Configure a reachable DEPO_LOCAL_SERVICE_HOST')
-        endpoint, source = f'http://{host}:{service["port"]}', 'DEPO_LOCAL_SERVICE_HOST; infra/deployment/services.json'
+        endpoint, source = f'http://{host}:{service["port"]}', 'DEPO_LOCAL_SERVICE_HOST; deploy/infra/deployment/services.json'
     elif mode:
         raise ValueError('Invalid DEPO_ROUTING_MODE')
     else:

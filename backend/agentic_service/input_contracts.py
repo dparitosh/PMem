@@ -1,4 +1,4 @@
-"""Bounded validation of the OpenAPI 3 schema subset used by DEPO services."""
+"""Bounded validation of the OpenAPI 3 schema subset used by EIF services."""
 import re
 
 
@@ -168,6 +168,11 @@ def validate_operation(document, tool, inputs, *, deferred=False):
             validate(inputs['form'], {'type':'object'}, document, deferred=True)
             return operation
         values = dict(inputs.get('form', {})) if media == 'multipart/form-data' else dict(inputs)
+        if tool['id'] == 'engineering.publish':
+            if not isinstance(values.get('change_id'), str) or not values['change_id'].strip():
+                raise ValueError('Provide the draft Change Request ID in inputs.form.change_id')
+            if values.get('publish') or values.get('register_ontology') is False:
+                raise ValueError('Use this tool to stage a registration change; execute and release through Change Control')
         if media == 'multipart/form-data':
             values['artifact' if tool['id'] == 'ontology.register' else 'file'] = 'validated-upload'
         # Approval is verified on the agent envelope. Only model a downstream
