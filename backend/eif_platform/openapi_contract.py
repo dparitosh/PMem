@@ -257,3 +257,54 @@ if __name__ == '__main__':
     errors = contract_errors(json.loads(sys.stdin.buffer.read().decode('utf-8-sig')))
     print(json.dumps({'valid': not errors, 'errors': errors}))
     sys.exit(1 if errors else 0)
+
+
+PROBLEM_SCHEMA = {
+    'type': 'object', 'required': ['type', 'title', 'status', 'code', 'detail', 'retryable'],
+    'description': 'RFC 9457 problem details. Branch on `code`; retry only when `retryable` is true; '
+                   'fix the listed `errors` fields before resubmitting; quote `request_id` when reporting.',
+    'properties': {
+        'type': {'type': 'string'}, 'title': {'type': 'string'}, 'status': {'type': 'integer'},
+        'code': {'type': 'string', 'example': 'VALIDATION_ERROR'},
+        'detail': {'description': 'Human-readable explanation (string, or the former validation list).'},
+        'retryable': {'type': 'boolean'}, 'request_id': {'type': 'string', 'nullable': True},
+        'instance': {'type': 'string'},
+        'errors': {'type': 'array', 'items': {'type': 'object', 'properties': {
+            'field': {'type': 'string'}, 'reason': {'type': 'string'}, 'type': {'type': 'string'}}}},
+    },
+}
+IDEMPOTENCY_PARAMETER = {
+    'name': 'Idempotency-Key', 'in': 'header', 'required': False,
+    'schema': {'type': 'string', 'pattern': '^[A-Za-z0-9._:-]{8,128}$'},
+    'description': 'Recommended for agents and any client that retries. Reusing the key with the same body '
+                   'returns the original response (header Idempotent-Replayed: true) instead of acting twice; '
+                   'reusing it with a different body returns 422 IDEMPOTENCY_KEY_REUSED.',
+}
+STANDARD_ERRORS = {'400': 'Malformed request or invalid Idempotency-Key', '401': 'Credential missing',
+                   '403': 'Credential lacks the required scope', '404': 'Resource not found',
+                   '409': 'Conflicts with current state, or the same Idempotency-Key is still running',
+                   '422': 'Validation failed; see errors[]', '429': 'Rate limited; honour Retry-After',
+                   '503': 'Dependency unavailable; retryable'}
+
+
+def describe_agent_contract(document: dict) -> dict:
+    """Document the shared error contract and Idempotency-Key on every operation."""
+    schemas = document.setdefault('components', {}).setdefault('schemas', {})
+    schemas['Problem'] = PROBLEM_SCHEMA
+    ref = {'$ref': '#/components/schemas/Problem'}
+    for path, item in document.get('paths', {}).items():
+        for method, operation in item.items():
+            if method not in {'get', 'post', 'put', 'patch', 'delete'} or not isinstance(operation, dict):
+                continue
+            responses = operation.setdefault('responses', {})
+            for status, text in STANDARD_ERRORS.items():
+                if status == '422' and '422' in responses:
+                    responses['422'] = {'description': text, 'content': {'application/problem+json': {'schema': ref}}}
+                    continue
+                responses.setdefault(status, {'description': text, 'content': {'application/problem+json': {'schema': ref}}})
+            if method != 'get':
+                params = operation.setdefault('parameters', [])
+                if not any(isinstance(p, dict) and p.get('name', '').lower() == 'idempotency-key' for p in params):
+                    params.append(dict(IDEMPOTENCY_PARAMETER))
+                operation['x-eif-idempotency'] = 'Idempotency-Key header'
+    return document

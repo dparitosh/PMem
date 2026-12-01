@@ -36,7 +36,9 @@ def verify_key(profile, supplied):
     from fastapi import HTTPException
     if profile not in PROFILES:
         raise HTTPException(422, 'Unsupported credential profile')
-    if not isinstance(supplied, str) or not supplied or len(supplied) > 4096:
+    if not isinstance(supplied, str) or not supplied:
+        raise HTTPException(401, 'Required API key is missing', headers={'WWW-Authenticate': 'Bearer'})
+    if len(supplied) > 4096:
         raise HTTPException(403, 'Required API key is missing or invalid')
     try:
         with connection() as db, db.cursor() as cursor:

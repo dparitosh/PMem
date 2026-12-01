@@ -100,10 +100,8 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
             response = await call_next(request)
         except Exception:
             logging.getLogger(__name__).exception('Unhandled API failure; request_id=%s', request_id)
-            response = JSONResponse(status_code=500, content={
-                'detail': 'Internal service error; inspect service logs using the request ID',
-                'request_id': request_id,
-            })
+            from .api_errors import problem
+            response = problem(request, 500, 'Internal service error; inspect service logs using the request ID')
         response.headers["X-Request-ID"] = request_id
         elapsed_ms = round((time.monotonic() - started) * 1000, 2)
         # Use the route template, never raw URLs, query strings, bodies or headers.
@@ -222,7 +220,8 @@ def create_service_app(
                          or (request.method == 'GET' and path.startswith('/api/v1/admin/'))
                          or (request.method == 'POST' and path == '/api/v1/admin/reset-vanilla'))
             if not permitted:
-                return JSONResponse(status_code=503, content={'detail': 'Isolated reset maintenance is active. Application workflows are stopped.'})
+                from .api_errors import problem
+                return problem(request, 503, 'Isolated reset maintenance is active. Application workflows are stopped.', code='MAINTENANCE_ACTIVE')
             return await call_next(request)
     app.openapi_version = "3.0.3"
     from .openapi_contract import normalize_openapi, describe_security
@@ -243,11 +242,17 @@ def create_service_app(
         if renewal is not None:
             renewal['security'] = [{'BearerKey': []}]
             renewal['x-eif-authorization'] = {'credential_profiles': ['GRAPH_READ_TOKEN'], 'resolution': 'explicit', 'browser_session_only': True}
+        from .openapi_contract import describe_agent_contract
+        describe_agent_contract(app.openapi_schema)
         return app.openapi_schema
     app.openapi = compatible_openapi
+    from .api_errors import install_error_handlers
+    install_error_handlers(app)
     from .qos import QoSMiddleware, QoSState
     app.state.qos = QoSState()
     app.add_middleware(QoSMiddleware, state=app.state.qos)
+    from .idempotency import IdempotencyMiddleware
+    app.add_middleware(IdempotencyMiddleware)
     app.add_middleware(JsonBodyLimitMiddleware, max_bytes=JSON_BODY_LIMIT_BYTES)
     app.add_middleware(RequestIdMiddleware)
     app.add_middleware(
@@ -255,8 +260,8 @@ def create_service_app(
         allow_origins=allowed_origins(),
         allow_credentials=False,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Configuration-Context", "Content-Type", "Authorization", "X-API-Key", "X-Request-ID", "X-Session-ID", "Ocp-Apim-Subscription-Key"],
-        expose_headers=["Content-Disposition", "X-Request-ID", "X-Session-ID", "X-Session-Expires-At", "X-EIF-Run-ID", "X-EIF-Run-Kind", "X-EIF-Cleanup-ID", "OData-Version"],
+        allow_headers=["Configuration-Context", "Content-Type", "Authorization", "X-API-Key", "X-Request-ID", "X-Session-ID", "Ocp-Apim-Subscription-Key", "Idempotency-Key"],
+        expose_headers=["Content-Disposition", "X-Request-ID", "X-Session-ID", "X-Session-Expires-At", "X-EIF-Run-ID", "X-EIF-Run-Kind", "X-EIF-Cleanup-ID", "OData-Version", "Idempotent-Replayed", "Retry-After"],
     )
 
     from .authorization import graph_read_identity
