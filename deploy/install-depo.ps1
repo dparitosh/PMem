@@ -48,7 +48,7 @@ $windows = Join-Path $root 'deploy/infra/windows'
 Invoke-DepoLoggedAction -Root $root -Name 'install' -AuditEnvFile $EnvFile -Action {
 $envPath = if ([IO.Path]::IsPathRooted($EnvFile)) { $EnvFile } else { Join-Path $root $EnvFile }
 if (-not $SkipDependencyInstall) {
-  $dependencyInstaller = Join-Path $windows 'deploy/install-depo.ps1'
+  $dependencyInstaller = Join-Path $windows 'install-depo.ps1'
   if (-not (Test-Path -LiteralPath $dependencyInstaller -PathType Leaf)) {
     throw 'Incomplete release: deploy/infra/windows/install-depo.ps1 is missing. Restore the complete release with its folder structure.'
   }
@@ -130,10 +130,10 @@ if ($effectiveSpark) {
 
 if (-not $SkipDependencyInstall) {
   Invoke-DepoStage 'Prerequisites' {
-    & (Join-Path $windows 'deploy/install-depo.ps1') -Python $Python -SkipFrontend:$SkipFrontend -EnableOcr:$EnableOcr -CheckPrerequisites -EnvFile $envPath
+    & (Join-Path $windows 'install-depo.ps1') -Python $Python -SkipFrontend:$SkipFrontend -EnableOcr:$EnableOcr -CheckPrerequisites -EnvFile $envPath
   }
   Invoke-DepoStage 'Application dependencies and frontend build' {
-    & (Join-Path $windows 'deploy/install-depo.ps1') -Python $Python -SkipFrontend:$SkipFrontend -EnableOcr:$EnableOcr -EnvFile $envPath -ForceReinstall:$ForceReinstall
+    & (Join-Path $windows 'install-depo.ps1') -Python $Python -SkipFrontend:$SkipFrontend -EnableOcr:$EnableOcr -EnvFile $envPath -ForceReinstall:$ForceReinstall
   }
 }
 
