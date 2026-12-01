@@ -631,31 +631,37 @@ export const documentAPI = {
 };
 
 // ========== ADMIN ENDPOINTS ==========
+// Destructive admin operations need a single-use confirmation bound to their exact
+// parameters. It is requested only after the person confirms in the Admin dialog.
+const adminKeyHeaders = () => ({ 'X-API-Key': getCredentialProfile('ADMIN_API_KEY') });
+const confirmedAdminHeaders = async (operation, parameters) => {
+  const { data } = await apiClient.post(buildUrl('/api/v1/admin/confirmations'), { operation, parameters }, { headers: adminKeyHeaders() });
+  return { ...adminKeyHeaders(), 'X-EIF-Initiator': 'human', 'X-EIF-Confirmation': data.confirmation_token };
+};
+const deleteParameters = ({ label, prefix, property, value, batchSize = 10000 }) => ({
+  label: label || null, prefix: prefix || null, property: property || null, value: property ? value : null, batch_size: batchSize,
+});
+
 export const adminAPI = {
   previewVanillaReset: () => apiClient.get(buildUrl(API.admin.vanillaReset) + '/preview', { headers: { 'X-API-Key': getCredentialProfile('ADMIN_API_KEY') } }),
   resetVanilla: (previewDigest) => apiClient.post(buildUrl(API.admin.vanillaReset), { confirm: 'RESET EIF TO VANILLA', preview_digest: previewDigest }, { timeout: 300000, headers: { 'X-API-Key': getCredentialProfile('ADMIN_API_KEY') } }),
   health: (options = {}) => apiClient.get(buildUrl(API.admin.health), options),
   registry: (options = {}) => apiClient.get(buildUrl(API.admin.registry), options),
-  cleanSchema: () =>
-    apiClient.post(buildUrl(API.admin.cleanSchema), { confirm: 'CLEAN_NEO4J_SCHEMA' }, { timeout: 300000, headers: { 'X-API-Key': getCredentialProfile('ADMIN_API_KEY') } }),
+  cleanSchema: async () =>
+    apiClient.post(buildUrl(API.admin.cleanSchema), { confirm: 'CLEAN_NEO4J_SCHEMA' }, { timeout: 300000, headers: await confirmedAdminHeaders('clean-schema', {}) }),
   clearCache: () => apiClient.post(buildUrl(API.admin.clearCache), undefined, { headers: { 'X-API-Key': getCredentialProfile('ADMIN_API_KEY') } }),
-  clearImportWorkflows: () => apiClient.post(buildUrl(API.admin.clearImportWorkflows), { confirm: 'CLEAR_IMPORT_WORKFLOWS' }, { timeout: 300000, headers: { 'X-API-Key': getCredentialProfile('ADMIN_API_KEY') } }),
-  deleteData: ({ label, prefix, property, value, batchSize = 10000, dryRun = false }) =>
-    apiClient.post(buildUrl(API.admin.deleteData), {
-      label: label || null,
-      prefix: prefix || null,
-      property: property || null,
-      value: property ? value : null,
-      batch_size: batchSize,
-      dry_run: dryRun,
-      confirm: 'DELETE_NEO4J_DATA',
-    }, {
+  clearImportWorkflows: async () => apiClient.post(buildUrl(API.admin.clearImportWorkflows), { confirm: 'CLEAR_IMPORT_WORKFLOWS' }, { timeout: 300000, headers: await confirmedAdminHeaders('clear-import-workflows', {}) }),
+  deleteData: async (request) => {
+    const parameters = deleteParameters(request);
+    const dryRun = Boolean(request.dryRun);
+    return apiClient.post(buildUrl(API.admin.deleteData), { ...parameters, dry_run: dryRun, confirm: 'DELETE_NEO4J_DATA' }, {
       timeout: 300000,
-      headers: { 'X-API-Key': getCredentialProfile('ADMIN_API_KEY') },
-    }),
+      headers: dryRun ? adminKeyHeaders() : await confirmedAdminHeaders('delete-data', parameters),
+    });
+  },
   schemaStats: (options = {}) => apiClient.get(buildUrl(API.admin.schemaStats), options),
-  resetDatabase: (recreateIndexes = true) =>
-    apiClient.post(buildUrl(API.admin.resetDatabase), null, { params: { recreate_indexes: recreateIndexes }, timeout: 300000, headers: { 'X-API-Key': getCredentialProfile('ADMIN_API_KEY') } }),
+  resetDatabase: async (recreateIndexes = true) =>
+    apiClient.post(buildUrl(API.admin.resetDatabase), null, { params: { recreate_indexes: Boolean(recreateIndexes) }, timeout: 300000, headers: await confirmedAdminHeaders('reset-database', { recreate_indexes: Boolean(recreateIndexes) }) }),
 };
 
 export const metadataRegistryAPI = {

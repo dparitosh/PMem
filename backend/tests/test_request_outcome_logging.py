@@ -30,7 +30,7 @@ def test_write_outcome_logs_status_route_id_and_duration_without_secrets(caplog,
     messages = [r.getMessage() for r in caplog.records if r.name == 'backend.eif_platform.service_runtime']
     record = json.loads(messages[-1])
     assert record == {'event':'http_request_outcome','request_id':'audit-replay-1',
-        'method':'POST','route':'/runs/{run_id}/replay','status':status,'response_headers_ms':record['response_headers_ms']}
+        'initiator':'unspecified','agent_run':None,'method':'POST','route':'/runs/{run_id}/replay','status':status,'response_headers_ms':record['response_headers_ms']}
     assert record['response_headers_ms'] >= 0
     assert 'private-' not in ''.join(messages)
 

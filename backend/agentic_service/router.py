@@ -1149,7 +1149,8 @@ async def _execute_workflow(payload: dict[str, Any], request: Request, recovery=
                             record['pending_step']['progress'] = value
                             record['updated_at'] = _now()
                             await _persist_workflow(record)
-                        with operation_scope(OperationContext(run_id, record['deadline_at'], progress)):
+                        from backend.eif_platform.trace_context import agent_scope
+                        with agent_scope(run_id), operation_scope(OperationContext(run_id, record['deadline_at'], progress)):
                             result = await _dispatch(command, execution_request)
                         if step['tool_id'] == 'pipeline.run' and isinstance(result.get('result'), dict) and result['result'].get('status') == 'queued':
                             child_id = (result['result'].get('run_manifest') or {}).get('run_id')

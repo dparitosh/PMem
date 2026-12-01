@@ -52,7 +52,9 @@ def test_templates_and_code_use_only_eif_setting_names():
     tracked = subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).splitlines()
     allowed = {"deploy/infra/deployment/retired-files.json", "deploy/infra/deployment/migrate-eif-settings.py",
                "backend/eif_platform/settings_compat.py", "backend/tests/test_eif_setting_names.py",
-               "deploy/infra/windows/runtime-config.ps1", "deploy/infra/linux/common.sh"}
+               "deploy/infra/windows/runtime-config.ps1", "deploy/infra/linux/common.sh",
+               # Historical inventories record former file contents verbatim.
+               "docs/repository-cleanup-2026-10-10.json", "docs/customer-release-cleanup-2026-10-10.json"}
     offenders = []
     for name in tracked:
         path = ROOT / name

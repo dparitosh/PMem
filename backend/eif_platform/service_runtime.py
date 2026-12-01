@@ -95,9 +95,13 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
         supplied_id = request.headers.get("X-Request-ID", "")
         request_id = supplied_id if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}", supplied_id) else str(uuid.uuid4())
         request.state.request_id = request_id
+        from .trace_context import from_headers, trace_scope
+        trace = from_headers(request.headers, request_id)
+        request.state.initiator, request.state.agent_run = trace.initiator, trace.agent_run
         started = time.monotonic()
         try:
-            response = await call_next(request)
+            with trace_scope(trace):
+                response = await call_next(request)
         except Exception:
             logging.getLogger(__name__).exception('Unhandled API failure; request_id=%s', request_id)
             from .api_errors import problem
@@ -108,6 +112,7 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
         # Failures and writes are operational evidence; routine reads stay DEBUG.
         route = getattr(request.scope.get('route'), 'path', '<unmatched>')
         record = {'event': 'http_request_outcome', 'request_id': request_id,
+                  'initiator': trace.initiator, 'agent_run': trace.agent_run,
                   'method': request.method, 'route': route,
                   'status': response.status_code, 'response_headers_ms': elapsed_ms}
         level = (logging.ERROR if response.status_code >= 500 else logging.WARNING
@@ -253,6 +258,8 @@ def create_service_app(
     app.add_middleware(QoSMiddleware, state=app.state.qos)
     from .idempotency import IdempotencyMiddleware
     app.add_middleware(IdempotencyMiddleware)
+    from .rate_limits import RateLimitMiddleware
+    app.add_middleware(RateLimitMiddleware)
     app.add_middleware(JsonBodyLimitMiddleware, max_bytes=JSON_BODY_LIMIT_BYTES)
     app.add_middleware(RequestIdMiddleware)
     app.add_middleware(
@@ -260,7 +267,7 @@ def create_service_app(
         allow_origins=allowed_origins(),
         allow_credentials=False,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Configuration-Context", "Content-Type", "Authorization", "X-API-Key", "X-Request-ID", "X-Session-ID", "Ocp-Apim-Subscription-Key", "Idempotency-Key"],
+        allow_headers=["Configuration-Context", "Content-Type", "Authorization", "X-API-Key", "X-Request-ID", "X-Session-ID", "Ocp-Apim-Subscription-Key", "Idempotency-Key", "X-EIF-Initiator", "X-EIF-Agent-Run", "traceparent"],
         expose_headers=["Content-Disposition", "X-Request-ID", "X-Session-ID", "X-Session-Expires-At", "X-EIF-Run-ID", "X-EIF-Run-Kind", "X-EIF-Cleanup-ID", "OData-Version", "Idempotent-Replayed", "Retry-After"],
     )
 

@@ -99,6 +99,36 @@ def save_numbering_scheme(kind: str, payload: NumberingSchemeRequest, actor: str
     except RuntimeError as exc: raise HTTPException(409, 'Numbering is busy; refresh and retry.') from exc
 
 
+from backend.eif_platform.confirmations import require_confirmation, issue as issue_confirmation
+
+
+def _no_parameters(body, query):
+    return {}
+
+
+def _reset_parameters(body, query):
+    return {'recreate_indexes': str(query.get('recreate_indexes', 'true')).lower() in ('1', 'true', 'yes', 'on')}
+
+
+def _delete_parameters(body, query):
+    if body.get('dry_run'):
+        return None
+    return {key: body.get(key) for key in ('label', 'prefix', 'property', 'value')} | {'batch_size': body.get('batch_size', 10000)}
+
+
+class ConfirmationRequest(BaseModel):
+    operation: str
+    parameters: dict = {}
+
+
+@router.post('/confirmations', status_code=201, dependencies=[Depends(require_admin_api_key)],
+             summary='Issue a single-use human confirmation for a destructive admin operation',
+             description='Returns a token valid for a few minutes, bound to the operation and exact parameters. '
+                         'Send it once as X-EIF-Confirmation on the destructive request. Agent-initiated calls are refused.')
+def create_confirmation(body: ConfirmationRequest, request: Request):
+    return issue_confirmation(body.operation, body.parameters, request)
+
+
 class CleanSchemaRequest(BaseModel):
     confirm: str | None = None
 
@@ -631,7 +661,7 @@ except Exception as e:
         Neo4jSchemaCleaner = None
 
 
-@router.post("/clean-schema", dependencies=[Depends(require_admin_api_key)])
+@router.post("/clean-schema", dependencies=[Depends(require_admin_api_key), Depends(require_confirmation("clean-schema", _no_parameters))])
 @_maintenance_worker
 @ontology_cleanup
 def clean_neo4j_schema(body: CleanSchemaRequest | None = None):
@@ -756,7 +786,7 @@ def cleanup_run_status(run_id: str):
     return record
 
 
-@router.post("/delete-data", dependencies=[Depends(require_admin_api_key)])
+@router.post("/delete-data", dependencies=[Depends(require_admin_api_key), Depends(require_confirmation("delete-data", _delete_parameters))])
 @_maintenance_worker
 def delete_data_by_label(body: DeleteDataRequest):
     """
@@ -960,7 +990,7 @@ def ontology_duplicate_audit(limit: int = 100):
         raise HTTPException(status_code=500, detail="Unable to audit ontology duplicates") from e
 
 
-@router.post("/reset-database", dependencies=[Depends(require_admin_api_key)])
+@router.post("/reset-database", dependencies=[Depends(require_admin_api_key), Depends(require_confirmation("reset-database", _reset_parameters))])
 @_maintenance_worker
 def reset_database(recreate_indexes: bool = True):
     """
@@ -1055,7 +1085,7 @@ def reset_vanilla(body: VanillaResetRequest):
         raise HTTPException(500, 'Reset could not complete; inspect logs/vanilla-reset before recovery') from exc
 
 
-@router.post('/clear-import-workflows', dependencies=[Depends(require_admin_api_key)])
+@router.post('/clear-import-workflows', dependencies=[Depends(require_admin_api_key), Depends(require_confirmation('clear-import-workflows', _no_parameters))])
 @_maintenance_worker
 @ontology_cleanup
 def clear_import_workflow_history(body: ClearImportWorkflowsRequest):

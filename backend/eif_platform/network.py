@@ -161,5 +161,9 @@ def service_bearer_headers(token_env: str, *, service_name: str, endpoint: str =
 
 def operation_headers():
     from .operations import current_operation
+    from .trace_context import outbound_headers
     operation = current_operation()
-    return {'X-EIF-Deadline':operation.deadline_at} if operation else {}
+    headers = outbound_headers()
+    if operation:
+        headers['X-EIF-Deadline'] = operation.deadline_at
+    return headers

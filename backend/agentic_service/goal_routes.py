@@ -1096,7 +1096,8 @@ async def execute_candidate(record):
         if claimed['credential_fingerprints'] != credential_snapshot(claimed['credential_fingerprints'].keys()) or claimed['transport_fingerprint'] != transport_snapshot():
             raise HTTPException(403, 'Read goal authorization changed')
         from backend.eif_platform.operations import OperationContext, operation_scope
-        with operation_scope(OperationContext(claimed['run_id'], claimed['deadline_at'])):
+        from backend.eif_platform.trace_context import agent_scope
+        with agent_scope(claimed['run_id']), operation_scope(OperationContext(claimed['run_id'], claimed['deadline_at'])):
             result = await routes._dispatch({'agent_id': claimed['agent_id'], 'tool_id': tool_id, 'inputs': inputs}, request)
         return result.get('result', {})
     async with execution_heartbeat(heartbeats, f"{claimed['run_id']}:{claimed['execution_id']}"):
