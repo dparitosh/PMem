@@ -6,7 +6,7 @@ from unittest.mock import Mock
 
 class BrowserBoundsTests(unittest.TestCase):
  def test_paging_search_and_endpoint_integrity(self):
-    tree=ast.parse(Path('backend/ingestion_service/api/ontology_browser.py').read_text())
+    tree=ast.parse(Path('backend/ingestion_service/api/ontology_browser.py').read_text(encoding='utf-8'))
     fn=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='bounded_taxonomy')
     scope={};exec(compile(ast.Module(body=[fn],type_ignores=[]),'<bounds>','exec'),scope)
     payload={'nodes':[{'term_id':str(i),'label':f'Part {i}','kind':'class'} for i in range(12)],
@@ -28,7 +28,7 @@ class BrowserBoundsTests(unittest.TestCase):
     assert properties['edges']==[]  # Boundary declarations do not fabricate graph edges within the slice.
 
  def test_reason_endpoint_uses_catalog_aware_taxonomy_resolver(self):
-    tree=ast.parse(Path('backend/ingestion_service/api/ontology_browser.py').read_text())
+    tree=ast.parse(Path('backend/ingestion_service/api/ontology_browser.py').read_text(encoding='utf-8'))
     fn=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='reasoning')
     fn.decorator_list=[]
     service=SimpleNamespace(get_reasoning=Mock(return_value={'ontology_id':'native-catalog-id'}))
@@ -38,7 +38,7 @@ class BrowserBoundsTests(unittest.TestCase):
     service.get_reasoning.assert_called_once_with('native-catalog-id')
 
  def test_browser_slice_prioritizes_classes_preserves_totals_and_does_not_mutate_inventory(self):
-    tree=ast.parse(Path('backend/ingestion_service/api/ontology_browser.py').read_text())
+    tree=ast.parse(Path('backend/ingestion_service/api/ontology_browser.py').read_text(encoding='utf-8'))
     fn=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='bounded_taxonomy')
     scope={};exec(compile(ast.Module(body=[fn],type_ignores=[]),'<bounds>','exec'),scope)
     nodes=[{'term_id':'literal','kind':'literal'},{'term_id':'class','kind':'class'},{'term_id':'prop','kind':'property'}]
@@ -50,7 +50,7 @@ class BrowserBoundsTests(unittest.TestCase):
     assert 'truncated' not in payload['summary']
 
  def test_inventory_counts_do_not_depend_on_table_page_or_search(self):
-    tree=ast.parse(Path('backend/ingestion_service/api/ontology_browser.py').read_text())
+    tree=ast.parse(Path('backend/ingestion_service/api/ontology_browser.py').read_text(encoding='utf-8'))
     fn=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='bounded_taxonomy')
     scope={};exec(compile(ast.Module(body=[fn],type_ignores=[]),'<bounds>','exec'),scope)
     payload={'nodes':[{'term_id':'a','kind':'class'},{'term_id':'b','kind':'class'},{'term_id':'p','kind':'property'}], 'edges':[{'source_term':'a','target_term':'b'}]}

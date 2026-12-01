@@ -2,7 +2,7 @@
 
 Acquisition retains records; it does not assert semantic validity or publish.
 Outbound credentials are dedicated server environment references, never API keys
-from DEPO's one-way credential verification table.
+from EIF's one-way credential verification table.
 """
 import ipaddress
 import json
@@ -13,7 +13,7 @@ import time
 import subprocess
 import sys
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 from backend.mesh_store import PostgresRegistry
 from backend.artifact_store import ArtifactStore
@@ -21,6 +21,7 @@ from backend.artifact_store import ArtifactStore
 store = PostgresRegistry('rest_sources')
 MAX_BYTES = 2 * 1024 * 1024
 FETCH_TIMEOUT_SECONDS = 20
+MAX_ODATA_PAGES = 20
 
 
 def endpoint_url(value, *, enforce_policy=True):
@@ -29,9 +30,9 @@ def endpoint_url(value, *, enforce_policy=True):
         raise ValueError('Use an HTTP(S) endpoint without credentials, query string or fragment')
     if parts.port not in (None, 443 if parts.scheme == 'https' else 80):
         raise ValueError('REST sources use the standard HTTP or HTTPS port')
-    hosts = {host.strip().lower() for host in os.getenv('DEPO_REST_ALLOWED_HOSTS', '').split(',') if host.strip()}
+    hosts = {host.strip().lower() for host in os.getenv('EIF_REST_ALLOWED_HOSTS', '').split(',') if host.strip()}
     if enforce_policy and parts.hostname.lower() not in hosts:
-        raise ValueError('Endpoint host is not in server DEPO_REST_ALLOWED_HOSTS')
+        raise ValueError('Endpoint host is not in server EIF_REST_ALLOWED_HOSTS')
     return value
 
 
@@ -87,8 +88,8 @@ def register(payload, actor):
     if not record['name'] or any(len(value) > 500 for value in record.values()):
         raise ValueError('A source name is required; fields must be at most 500 characters')
     endpoint_url(record['endpoint'], enforce_policy=False)
-    if record['credential_ref'] and not re.fullmatch(r'DEPO_REST_SECRET_[A-Z0-9_]{1,64}', record['credential_ref']):
-        raise ValueError('Use a dedicated DEPO_REST_SECRET_ environment reference')
+    if record['credential_ref'] and not re.fullmatch(r'EIF_REST_SECRET_[A-Z0-9_]{1,64}', record['credential_ref']):
+        raise ValueError('Use a dedicated EIF_REST_SECRET_ environment reference')
     record['auth_header'] = payload.get('auth_header') or 'Authorization'
     if record['auth_header'] not in {'Authorization', 'X-API-Key', 'api-key'}:
         raise ValueError('Choose Authorization, X-API-Key or api-key authentication header')
@@ -102,7 +103,7 @@ def register(payload, actor):
         record['openapi']={**metadata,'artifact_id':artifact['artifact_id'],'sha256':artifact['sha256']}
     from .job_definitions import now
     if isinstance(store, PostgresRegistry):
-        from backend.depo_platform.resource_identity import identify
+        from backend.eif_platform.resource_identity import identify
         identity=identify('DS','rest',source_id,name=record['name'])
         record.update(source_uuid=identity['object_id'],source_number=identity['number'])
     return store.create(source_id, {**record, 'source_id': source_id, 'created_by': actor, 'created_at': now(), 'kind': 'rest'})
@@ -114,9 +115,9 @@ def fetch(source, *, preview=False):
 
 
 def _worker_command():
-    mode = os.getenv('DEPO_SERVICE_RUNTIME_MODE', 'shared').strip().lower() or 'shared'
+    mode = os.getenv('EIF_SERVICE_RUNTIME_MODE', 'shared').strip().lower() or 'shared'
     if mode not in {'shared', 'isolated'}:
-        raise ValueError('DEPO_SERVICE_RUNTIME_MODE must be shared or isolated')
+        raise ValueError('EIF_SERVICE_RUNTIME_MODE must be shared or isolated')
     executable = sys.executable
     if mode == 'isolated':
         # Reuse the already installed semantic dependency runtime. The pipeline
@@ -130,7 +131,7 @@ def _worker_command():
 
 
 def _isolated_fetch(source, *, preview=False):
-    from backend.depo_platform.operations import current_operation, remaining_seconds
+    from backend.eif_platform.operations import current_operation, remaining_seconds
     context = current_operation()
     timeout = min(FETCH_TIMEOUT_SECONDS, remaining_seconds(context.deadline_at)) if context else FETCH_TIMEOUT_SECONDS
     process = subprocess.Popen(_worker_command(), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -148,7 +149,7 @@ def _isolated_fetch(source, *, preview=False):
     if process.returncode == 124:
         raise ValueError('REST acquisition exceeded its absolute time limit')
     try:
-        message = json.loads(next(line[12:] for line in reversed(output.splitlines()) if line.startswith('DEPO_RESULT:')))
+        message = json.loads(next(line[len('EIF_RESULT:'):] for line in reversed(output.splitlines()) if line.startswith('EIF_RESULT:')))
     except (ValueError, StopIteration):
         raise ValueError('REST acquisition worker returned no usable result') from None
     if process.returncode or 'error' in message:
@@ -157,7 +158,7 @@ def _isolated_fetch(source, *, preview=False):
 
 
 def _fetch_in_process(source, *, preview=False):
-    from backend.depo_platform.semantica_ingestors import load_ingestor
+    from backend.eif_platform.semantica_ingestors import load_ingestor
     RESTIngestor = load_ingestor('REST')
     endpoint = endpoint_url(source['endpoint'])  # recheck operator policy on every run
     host = urlsplit(endpoint).hostname
@@ -174,14 +175,18 @@ def _fetch_in_process(source, *, preview=False):
     ingestor.session.trust_env = False
     deadline = time.monotonic() + 20
 
+    received_bytes = 0
+
     def bounded_response(response, *args, **kwargs):
+        nonlocal received_bytes
         try:
             if 300 <= response.status_code < 400:
                 raise ValueError('REST redirects are disabled; register the final endpoint')
             content = bytearray()
             for chunk in response.iter_content(65536):
                 content.extend(chunk)
-                if len(content) > MAX_BYTES or time.monotonic() > deadline:
+                received_bytes += len(chunk)
+                if received_bytes > MAX_BYTES or time.monotonic() > deadline:
                     raise ValueError('REST response exceeds the 2 MiB or time limit')
             response._content = bytes(content)
             response._content_consumed = True
@@ -193,15 +198,38 @@ def _fetch_in_process(source, *, preview=False):
         header = source.get('auth_header') or 'Authorization'
         if header not in {'Authorization', 'X-API-Key', 'api-key'}:
             raise ValueError('Invalid source authentication header')
-        result = ingestor.ingest_endpoint(endpoint, method='GET', stream=True,
-            headers={header: ('Bearer ' + secret) if header == 'Authorization' else secret} if secret else {}, hooks={'response': bounded_response})
-        records = result.data
-        for key in filter(None, source.get('records_path', '').split('.')):
-            if not isinstance(records, dict) or key not in records:
-                raise ValueError('Configured records path is absent from the response')
-            records = records[key]
-        if not isinstance(records, list) or len(records) > 1000 or any(not isinstance(row, dict) for row in records):
-            raise ValueError('Response must contain an array of at most 1000 record objects')
+        headers = {header: ('Bearer ' + secret) if header == 'Authorization' else secret} if secret else {}
+        registered = urlsplit(endpoint)
+        visited = set()
+        records = []
+        page_url = endpoint
+        while page_url:
+            if page_url in visited or len(visited) >= MAX_ODATA_PAGES:
+                raise ValueError('OData continuation repeated a page or exceeded the page limit')
+            if time.monotonic() >= deadline:
+                raise ValueError('REST response exceeds the 2 MiB or time limit')
+            visited.add(page_url)
+            result = ingestor.ingest_endpoint(page_url, method='GET', stream=True,
+                headers=headers, hooks={'response': bounded_response})
+            data = result.data
+            continuation = data.get('@odata.nextLink') if isinstance(data, dict) else None
+            page = data
+            for key in filter(None, source.get('records_path', '').split('.')):
+                if not isinstance(page, dict) or key not in page:
+                    raise ValueError('Configured records path is absent from the response')
+                page = page[key]
+            if not isinstance(page, list) or len(records) + len(page) > 1000 or any(not isinstance(row, dict) for row in page):
+                raise ValueError('Response must contain an array of at most 1000 record objects')
+            records.extend(page)
+            page_url = None
+            if continuation is not None:
+                if (not isinstance(continuation, str) or not continuation or len(continuation) > 4096
+                        or any(char.isspace() or ord(char) < 32 or char == chr(92) for char in continuation)):
+                    raise ValueError('Invalid OData continuation URL')
+                page_url = urljoin(endpoint, continuation)
+                target = urlsplit(page_url)
+                if (target.scheme, target.netloc, target.path) != (registered.scheme, registered.netloc, registered.path) or target.fragment:
+                    raise ValueError('OData continuation must stay on the registered API endpoint')
         return {'records': records[:10] if preview else records, 'record_count': len(records), 'preview_only': preview}
     except ValueError:
         raise

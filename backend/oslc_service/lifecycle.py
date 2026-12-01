@@ -10,7 +10,7 @@ from rdflib.namespace import RDF, DCTERMS
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from backend.mesh_store import PostgresRegistry
-from backend.depo_platform.authorization import graph_read_identity
+from backend.eif_platform.authorization import graph_read_identity
 from backend.Services.oslc_service import OSLCService
 from .access import authorize
 from .representation import represent

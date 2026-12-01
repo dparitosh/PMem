@@ -17,7 +17,7 @@ def test_approved_procedure_requires_version_review_identity_and_evaluation_dige
 
 @pytest.mark.parametrize('status',['proposed','retired'])
 def test_nonapproved_procedure_cannot_be_planned(monkeypatch,status):
-    monkeypatch.setattr(router,'catalog',SimpleNamespace(item=lambda *a:{'id':'procedure','governance':{'version':'1.0.0','status':status},'steps':[]}))
+    monkeypatch.setattr(router,'catalog',SimpleNamespace(read=lambda:{}, item=lambda *a, **kw:{'id':'procedure','governance':{'version':'1.0.0','status':status},'steps':[]}))
     with pytest.raises(HTTPException) as failure: router.workflow_plan({'workflow_id':'procedure'})
     assert failure.value.status_code==422
     assert 'proposed or retired' in failure.value.detail

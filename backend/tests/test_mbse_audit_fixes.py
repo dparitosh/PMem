@@ -84,7 +84,7 @@ class MbseFixes(unittest.TestCase):
         namespace = {'httpx': SimpleNamespace(AsyncClient=Client)}
         exec(compile(tree, '<actual snapshot reader>', 'exec'), namespace)
         cfg = SimpleNamespace(enabled=True, base_url='https://repo.example', project_id='p', commit_id='c', page_size=10, token='key', request_timeout_seconds=1)
-        with patch.dict(os.environ, {'SYSML_V2_MAX_SNAPSHOT_BYTES': '40', 'DEPO_MAX_INGEST_BYTES': '100'}), self.assertRaisesRegex(ValueError, 'aggregate'):
+        with patch.dict(os.environ, {'SYSML_V2_MAX_SNAPSHOT_BYTES': '40', 'EIF_MAX_INGEST_BYTES': '100'}), self.assertRaisesRegex(ValueError, 'aggregate'):
             asyncio.run(namespace['read_snapshot'](cfg))
 
 

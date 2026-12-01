@@ -12,7 +12,7 @@ def graph_reader(monkeypatch):
     monkeypatch.setattr("backend.graph_service.sparql_router.graph_read_identity", lambda request: "test-reader")
     monkeypatch.setattr("backend.graph_service.federation_router.graph_read_identity", lambda request: "test-reader")
     monkeypatch.setattr("backend.graph_service.federation_router.approval_identity", lambda *args, **kwargs: "test-approver")
-    from backend.depo_platform.authorization import graph_read_identity
+    from backend.eif_platform.authorization import graph_read_identity
     app.dependency_overrides[graph_read_identity] = lambda: "test-reader"
     yield
     app.dependency_overrides.clear()
@@ -143,7 +143,11 @@ def test_sparql_is_bounded_read_only_and_returns_projection_evidence(monkeypatch
         "nodes": [{"id": "urn:product", "label": "Product", "type": "class"}],
         "edges": [],
     })
-    client = TestClient(app)
+    # The SPARQL route checks read access itself (not via Depends), so exercise the real token check.
+    monkeypatch.setenv("AUTH_MODE", "token"); monkeypatch.setenv("EIF_CREDENTIAL_STORE", "environment")
+    monkeypatch.setenv("GRAPH_READ_TOKEN", "test-read-token")
+    monkeypatch.setattr("backend.eif_platform.authorization.require_active_token", lambda key: None)
+    client = TestClient(app, headers={"Authorization": "Bearer test-read-token"})
     response = client.post("/api/v1/sparql", json={"ontology_id": "engineering", "query": "SELECT ?s ?label WHERE { ?s <http://www.w3.org/2000/01/rdf-schema#label> ?label }", "limit": 5})
     assert response.status_code == 200
     assert response.json()["count"] == 1

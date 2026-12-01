@@ -2,8 +2,8 @@
 
 Run: python -m uvicorn backend.ontology_service.app:app --port 8011
 """
-from backend.depo_platform.service_runtime import create_service_app
-from backend.depo_platform.odata import ServiceCapability, create_odata_catalog_router
+from backend.eif_platform.service_runtime import create_service_app
+from backend.eif_platform.odata import ServiceCapability, create_odata_catalog_router
 from backend.routes.admin_routes import router as admin_router
 from backend.routes.metadata_registry_routes import router as metadata_registry_router
 from backend.routes.ontology_routes import router as legacy_ontology_router
@@ -13,9 +13,9 @@ from .modeling_router import _modeling_identity
 from fastapi import Depends
 from .publication_worker import publication_lifespan
 
-app = create_service_app(title="DEPO Ontology Service", version="1.0.0", lifespan_hook=publication_lifespan)
+app = create_service_app(title="EIF Ontology Service", version="1.0.0", lifespan_hook=publication_lifespan)
 app.include_router(create_odata_catalog_router(
-    service_name="DEPOOntology",
+    service_name="EIFOntology",
     capabilities=[ServiceCapability("Ontology publication review", "/api/v1/ontologies/{ontology_id}/change", description="Inspect exact ontology artifact and release scope"), ServiceCapability("Ontology publication decision", "/api/v1/ontologies/{ontology_id}/change", "POST", "Submit, accept, authorize, queue or reconcile native graph publication"),
         ServiceCapability("Health", "/api/v1/ontologies/health", description="Ontology service health"),
         ServiceCapability("Generate ontology", "/api/v1/ontologies/generate", "POST", "Generate and validate an ontology"),

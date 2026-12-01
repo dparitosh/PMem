@@ -9,7 +9,7 @@ from backend.agentic_service import bridge_change
 def test_mapping_request_survives_service_recreation_and_reconciles_without_republish(reporting_db):
     Registry=type(reporting_db)
     with reporting_db._connect() as db:
-        db.execute("CREATE TABLE depo_registry(namespace text NOT NULL,key text NOT NULL,value jsonb NOT NULL,updated_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(namespace,key))")
+        db.execute("CREATE TABLE eif_registry(namespace text NOT NULL,key text NOT NULL,value jsonb NOT NULL,updated_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(namespace,key))")
     graph=Graph();source=BaselineSource()
     def recreate():return BridgeJobs(Registry('semantic_bridge_jobs_v1'),source,graph,
         holds=Registry('semantic_bridge_holds_v1'),policy_evaluator=lambda *args,**kwargs:{'blocking':False})

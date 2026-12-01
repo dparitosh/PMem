@@ -153,9 +153,9 @@ class SemanticIntelligence:
                 if violations:
                     result.update(compliant=False, violations=violations)
                 checks.append({"policy_id": policy["policy_id"], "decision_index": index, "subject": str(decision.get("candidate_label") or decision.get("kind") or "Reviewed ontology artifact")[:500], **result})
-        from backend.depo_platform.bridge_contract import digest
+        from backend.eif_platform.bridge_contract import digest
         report = {"engine": "semantica.ContextGraph.enforce_decision_policy", "operation": operation,
-            "engineering_rules_engine": "depo.engineering-evidence-rules-v1",
+            "engineering_rules_engine": "eif.engineering-evidence-rules-v1",
             "status": "not_configured" if not policies else ("passed" if all(c["compliant"] for c in checks) else "blocked"),
             "compliant": all(c["compliant"] for c in checks) if policies else None,
             "blocking": any(not c["compliant"] for c in checks), "checks": checks[:200],
@@ -229,7 +229,7 @@ class SemanticIntelligence:
         principal = str(author or '').strip()
         if not principal:
             raise ValueError('Version author is required')
-        # Semantica's changelog accepts email-shaped authors only. DEPO also
+        # Semantica's changelog accepts email-shaped authors only. EIF also
         # authenticates service principals; adapt their representation without
         # changing the actual approval identity or treating it as an email.
         is_email = re.fullmatch(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}', principal) is not None

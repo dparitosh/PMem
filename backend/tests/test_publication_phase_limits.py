@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
-from backend.depo_platform.network import graph_dispatch_timeout_seconds, ontology_publication_timeout_seconds
+from backend.eif_platform.network import graph_dispatch_timeout_seconds, ontology_publication_timeout_seconds
 
 
 class PhaseTests(unittest.TestCase):
@@ -30,7 +30,7 @@ class PhaseTests(unittest.TestCase):
         self.assertEqual(queries, [10])
 
     def test_projection_rows_are_built_in_the_preparation_child(self):
-        tree = ast.parse(Path('backend/depo_platform/rdf_preparation.py').read_text(encoding='utf-8'))
+        tree = ast.parse(Path('backend/eif_platform/rdf_preparation.py').read_text(encoding='utf-8'))
         main = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == 'main')
         output = io.BytesIO()
         projection = ([{'iri':'urn:a'}], {'HAS_PART':[]}, {})
@@ -40,14 +40,14 @@ class PhaseTests(unittest.TestCase):
             pickle.dumps((b'ttl','turtle','projection')))), stdout=SimpleNamespace(buffer=output))}
         with patch.dict('sys.modules', {'rdflib':SimpleNamespace(Graph=lambda:SimpleNamespace(parse=lambda **kw:graph),BNode=type('BNode',(),{})),
                 'rdflib.compare':SimpleNamespace(to_canonical_graph=lambda value:value),
-                'backend.depo_platform.projection_preparation':SimpleNamespace(build_projection=build)}):
+                'backend.eif_platform.projection_preparation':SimpleNamespace(build_projection=build)}):
             exec(compile(ast.Module(body=[main], type_ignores=[]), '<preparation>', 'exec'), scope)
             scope['main']()
         build.assert_called_once_with(graph)
         self.assertEqual(pickle.loads(output.getvalue()), projection)
 
     def test_receipt_and_resource_constraints_are_required_before_activation(self):
-        from backend.depo_platform.neo4j_setup import CONSTRAINT_DEFINITIONS
+        from backend.eif_platform.neo4j_setup import CONSTRAINT_DEFINITIONS
         tree = ast.parse(Path('backend/graph_service/neo4j_publisher.py').read_text(encoding='utf-8'))
         method = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == '_publish_staged_initial')
         scope = {'Query': lambda text, **kwargs: text}

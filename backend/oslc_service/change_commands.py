@@ -3,10 +3,10 @@ from urllib.parse import quote
 import os
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
-from backend.depo_platform.request_bodies import MergeChangeCommand, BridgeChangeCommand, ProductChangeCommand, PipelineChangeCommand
-from backend.depo_platform.authorization import graph_read_identity, approval_identity
-from backend.depo_platform.service_urls import service_url
-from backend.depo_platform.network import gateway_subscription_headers
+from backend.eif_platform.request_bodies import MergeChangeCommand, BridgeChangeCommand, ProductChangeCommand, PipelineChangeCommand
+from backend.eif_platform.authorization import graph_read_identity, approval_identity
+from backend.eif_platform.service_urls import service_url
+from backend.eif_platform.network import gateway_subscription_headers
 
 router=APIRouter(tags=['Change request and native release commands'])
 
@@ -26,6 +26,9 @@ def native_request(request, preview_id, payload=None, source='merges'):
     elif source=='workflow_changes':
         root=service_url('DATA_PIPELINE_SERVICE_URL','http://127.0.0.1:8019/api/v1').rstrip('/')
         path='/pipeline/jobs/definition-changes/'
+    elif source=='event_changes':
+        root=service_url('DATA_PIPELINE_SERVICE_URL','http://127.0.0.1:8019/api/v1').rstrip('/')
+        path='/pipeline/speed/event-changes/'
     elif source=='import_changes':
         root=service_url('INGESTION_SERVICE_URL','http://127.0.0.1:8014/api/v1').rstrip('/')
         path='/import/'
@@ -42,6 +45,9 @@ def native_request(request, preview_id, payload=None, source='merges'):
         bearer=request.headers.get('authorization','')
         key=request.headers.get('x-api-key','')
         headers={**gateway_subscription_headers(endpoint),**({'Authorization':bearer} if bearer else {'X-API-Key':key})}
+        if (source == 'publications' and payload and payload.action in {'accept', 'reject', 'authorize'}
+                and bearer and key.startswith('eif_approval_')):
+            headers['X-API-Key'] = key
     try:
         with httpx.Client(timeout=180 if payload and payload.action=='execute' else 20,trust_env=False,follow_redirects=False) as client:
             response=client.request('POST' if payload else 'GET',endpoint,headers=headers,
@@ -113,7 +119,8 @@ def ontology_request_status(ontology_id: str,request: Request):
 
 @router.post('/api/v1/change-control/publications/{ontology_id}/request')
 def ontology_request_command(ontology_id: str,payload: MergeChangeCommand,request: Request):
-    approval_identity(request,{},token_env='ONTOLOGY_APPROVAL_TOKEN')
+    from backend.eif_platform.project_approval import ontology_publication_actor
+    ontology_publication_actor(request, payload.action)
     return native_request(request,ontology_id,payload,source='publications')
 
 
@@ -135,3 +142,19 @@ def import_change_status(identifier: str,request: Request):
 def import_change_command(identifier: str,payload: MergeChangeCommand,request: Request):
     approval_identity(request,{},token_env='INGESTION_WRITE_TOKEN')
     return native_request(request,identifier,payload,source='import_changes')
+
+
+@router.get('/api/v1/change-control/event_changes/{identifier}/request', dependencies=[Depends(graph_read_identity)])
+def event_change_status(identifier: str, request: Request):
+    return native_request(request, identifier, source='event_changes')
+
+
+@router.post('/api/v1/change-control/event_changes/{identifier}/request')
+def event_change_command(identifier: str, payload: MergeChangeCommand, request: Request):
+    from backend.eif_platform.project_approval import review_actor, EVENT_REVIEW_ROLES
+
+    if payload.action in EVENT_REVIEW_ROLES:
+        review_actor(request, 'DATA_JOB_EXECUTION_TOKEN', EVENT_REVIEW_ROLES[payload.action])
+    else:
+        approval_identity(request, {}, token_env='DATA_JOB_EXECUTION_TOKEN')
+    return native_request(request, identifier, payload, source='event_changes')

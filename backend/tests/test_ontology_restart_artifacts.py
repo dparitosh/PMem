@@ -12,7 +12,7 @@ from backend.ontology_service.catalog import OntologyCatalog
 
 @pytest.fixture
 def deployment(tmp_path, monkeypatch):
-    monkeypatch.delenv('DEPO_DATABASE_URL', raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL', raising=False)
     monkeypatch.delenv('DATABASE_URL', raising=False)
     store = ArtifactStore(tmp_path / 'artifacts')
     monkeypatch.setattr(module, 'artifact_store', store)

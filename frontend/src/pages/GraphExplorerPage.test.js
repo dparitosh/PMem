@@ -38,13 +38,13 @@ test.each([401, 403])('explains credential failures for HTTP %s', async status =
 test('successful access revalidation rechecks an unavailable graph without remounting the page',async()=>{
  health.mockReset();health.mockRejectedValueOnce({response:{status:403}}).mockResolvedValueOnce({data:{status:'ready'}});
  render(<GraphExplorerPage/>);await screen.findByText('Graph access required');
- fireEvent(window,new Event('depo:access-verified'));
+ fireEvent(window,new Event('eif:access-verified'));
  expect(await screen.findByText('Graph canvas')).toBeVisible();expect(health).toHaveBeenCalledTimes(2);
 });
 test('a revalidation aborts the previous probe and discards its late failure',async()=>{
  health.mockReset();let finish;health.mockReturnValueOnce(new Promise(resolve=>{finish=resolve;})).mockResolvedValueOnce({data:{status:'ready'}});
  render(<GraphExplorerPage/>);const signal=health.mock.calls[0][1].signal;
- fireEvent(window,new Event('depo:access-verified'));expect(signal.aborted).toBe(true);
+ fireEvent(window,new Event('eif:access-verified'));expect(signal.aborted).toBe(true);
  expect(await screen.findByText('Graph canvas')).toBeVisible();
  await act(async()=>finish({data:{status:'not_configured'}}));expect(screen.queryByText('Graph store setup required')).toBeNull();
 });

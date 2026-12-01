@@ -10,8 +10,8 @@ from types import SimpleNamespace
 from contextlib import nullcontext
 from contextlib import contextmanager
 from unittest.mock import patch
-from backend.depo_platform import network
-from backend.depo_platform.ontology_maintenance import ontology_writer
+from backend.eif_platform import network
+from backend.eif_platform.ontology_maintenance import ontology_writer
 from backend.core.sync_async import call_async, iterate_async
 from backend.core.ollama_limits import request_slot, _states
 
@@ -94,17 +94,17 @@ class BudgetTests(unittest.TestCase):
             self.assertEqual(scope['GuardedEmbeddings'](model, 'test-guard').embed_query('question'), 'async answer')
 
     def test_postgres_readiness_uses_probe_budget_not_registry_budget(self):
-        tree = ast.parse(Path('backend/depo_platform/service_runtime.py').read_text(encoding='utf-8'))
+        tree = ast.parse(Path('backend/eif_platform/service_runtime.py').read_text(encoding='utf-8'))
         node = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == 'configured_dependency_status')
         options = {}
         cursor = SimpleNamespace(execute=lambda sql: None)
         def connect(dsn, **kwargs):
             options.update(kwargs)
             return nullcontext(SimpleNamespace(cursor=lambda: nullcontext(cursor)))
-        scope = {'os': os, 'Collection': list, '__package__': 'backend.depo_platform'}
+        scope = {'os': os, 'Collection': list, '__package__': 'backend.eif_platform'}
         exec(compile(ast.Module(body=[node], type_ignores=[]), '<readiness>', 'exec'), scope)
-        with patch.dict(os.environ, {'DEPO_DATABASE_URL': 'test', 'DEPO_READINESS_TIMEOUT_SECONDS': '2',
-                'DEPO_POSTGRES_CONNECT_TIMEOUT_SECONDS': '60', 'DEPO_REGISTRY_STATEMENT_TIMEOUT_SECONDS': '300'}, clear=True), \
+        with patch.dict(os.environ, {'EIF_DATABASE_URL': 'test', 'EIF_READINESS_TIMEOUT_SECONDS': '2',
+                'EIF_POSTGRES_CONNECT_TIMEOUT_SECONDS': '60', 'EIF_REGISTRY_STATEMENT_TIMEOUT_SECONDS': '300'}, clear=True), \
                 patch.dict('sys.modules', {'psycopg': SimpleNamespace(connect=connect)}):
             self.assertEqual(scope['configured_dependency_status'](('postgres',))['postgres']['status'], 'ready')
         self.assertEqual(options['connect_timeout'], 2)
@@ -125,7 +125,7 @@ class AsyncLockTests(unittest.IsolatedAsyncioTestCase):
         @ontology_writer
         async def write():
             raise ValueError('failed write')
-        with patch('backend.depo_platform.ontology_maintenance.ontology_operation', operation):
+        with patch('backend.eif_platform.ontology_maintenance.ontology_operation', operation):
             task = asyncio.create_task(write())
             await asyncio.sleep(.01)
             self.assertFalse(task.done())
@@ -146,7 +146,7 @@ class AsyncLockTests(unittest.IsolatedAsyncioTestCase):
         @ontology_writer
         async def write():
             self.fail('Cancelled operation must not write')
-        with patch('backend.depo_platform.ontology_maintenance.ontology_operation', operation):
+        with patch('backend.eif_platform.ontology_maintenance.ontology_operation', operation):
             task = asyncio.create_task(write())
             await asyncio.sleep(.01)
             task.cancel()

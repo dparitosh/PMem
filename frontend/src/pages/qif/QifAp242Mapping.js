@@ -21,7 +21,7 @@ export default function QifAp242Mapping() {
   useEffect(() => { request.current?.abort(); setEvidence(null); setAgentReport(null); setError(''); setBusy(false); }, [qif, ap242]);
   useEffect(() => {
     const clear = () => { request.current?.abort(); setEvidence(null); setAgentReport(null); setError(''); setBusy(false); };
-    const events = ['depo:credentials-changed', 'depo:credentials-cleared', 'depo:session-expired'];
+    const events = ['eif:credentials-changed', 'eif:credentials-cleared', 'eif:session-expired'];
     events.forEach(event => window.addEventListener(event, clear));
     return () => { request.current?.abort(); events.forEach(event => window.removeEventListener(event, clear)); };
   }, []);
@@ -70,14 +70,14 @@ export default function QifAp242Mapping() {
   const choices = (value, change, label) => <label>{label}<select aria-label={label} value={value} onChange={event => change(event.target.value)} style={{ display: 'block', width: '100%', background: 'var(--ui-surface)', color: 'var(--ui-text)', padding: 8 }}>
     <option value="">Select registered ontology version</option>{ontologies.filter(item => { const text = `${item.label} ${item.prefix} ${item.namespace}`.toLowerCase(); return label.startsWith('QIF') ? text.includes('qif') : text.includes('ap242'); }).map(item => <option key={item.value} value={item.value} disabled={item.disabled}>{item.label} — {item.value}</option>)}
   </select></label>;
-  return <section className="depo-panel" style={{ marginTop: 16, padding: 16 }} aria-busy={busy}>
+  return <section className="eif-panel" style={{ marginTop: 16, padding: 16 }} aria-busy={busy}>
     <h3>QIF ↔ AP242 mapping and traceability</h3>
     <p>Select the exact registered versions. The mapping direction here is QIF inspection evidence to AP242 design context. Selection uses registry names/prefixes/namespaces to identify likely standards; verify the retained schema version. This inspector does not propose mapping candidates or convert files.</p>
     {registryError && <p role="alert">{String(registryError)}</p>}
-    <button type="button" className="depo-button" disabled={loading} onClick={() => fetchOntologies(true)}>Refresh ontology registry</button>
+    <button type="button" className="eif-button" disabled={loading} onClick={() => fetchOntologies(true)}>Refresh ontology registry</button>
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}>{choices(qif, setQif, 'QIF ontology')}{choices(ap242, setAp242, 'AP242 ontology')}</div>
-    <button type="button" className="depo-button" disabled={busy || !selectedAvailable(qif) || !selectedAvailable(ap242) || qif === ap242} onClick={inspect}>{busy ? 'Inspecting…' : 'Inspect selected schema inventories'}</button>
-    <button type="button" className="depo-button" disabled={busy || !selectedAvailable(qif) || !selectedAvailable(ap242) || qif === ap242 || !agenticAPI.isConfigured()} onClick={review}>Run QIF–AP242 agent review</button>
+    <button type="button" className="eif-button" disabled={busy || !selectedAvailable(qif) || !selectedAvailable(ap242) || qif === ap242} onClick={inspect}>{busy ? 'Inspecting…' : 'Inspect selected schema inventories'}</button>
+    <button type="button" className="eif-button" disabled={busy || !selectedAvailable(qif) || !selectedAvailable(ap242) || qif === ap242 || !agenticAPI.isConfigured()} onClick={review}>Run QIF–AP242 agent review</button>
     {agentReport && <div role="status"><p>{agentReport.scope}</p><p>Review required: {(agentReport.checks_required || []).join('; ')}</p>
       {agentReport.steps?.map(step => <div key={step.agent}><strong>{step.agent}</strong>{Array.isArray(step.result?.issues) && <p>{step.result.issues.length} structural issues</p>}</div>)}
       <p>{agentReport.steps?.at(-1)?.result?.unmatched_count ?? 'Unknown'} unmatched; {agentReport.steps?.at(-1)?.result?.ambiguous_count ?? 'Unknown'} ambiguous</p>
@@ -90,6 +90,6 @@ export default function QifAp242Mapping() {
     {evidence?.inventories.some(item => item.truncated) && <p>Inventory is bounded; these counts do not cover the complete ontology.</p>}
     <div style={{ overflowX: 'auto' }}><table style={{ width: '100%' }}><caption>Conceptual mapping checklist — not schema-field equivalences</caption><thead><tr><th scope="col">AP242 context</th><th scope="col">QIF context</th><th scope="col">Required evidence</th></tr></thead><tbody>{contexts.map(row => <tr key={row[0]}>{row.map(cell => <td key={cell}>{cell}</td>)}</tr>)}</tbody></table></div>
     <p>For instance linking, import QIF instance evidence first, then open Semantic Bridge in Ontology Junction, select AP242 as target and the corresponding import run. Review identity, units, revision, domain/range and provenance before approval. A verified AP242–QIF mapping profile is still required.</p>
-    <a className="depo-button" href={`#/ontology?target=${encodeURIComponent(ap242)}&qif=${encodeURIComponent(qif)}&view=alignment`}>Open Ontology Junction / Semantic Bridge</a>
+    <a className="eif-button" href={`#/ontology?target=${encodeURIComponent(ap242)}&qif=${encodeURIComponent(qif)}&view=alignment`}>Open Ontology Junction / Semantic Bridge</a>
   </section>;
 }

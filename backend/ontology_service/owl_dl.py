@@ -32,7 +32,7 @@ def _java_supported(executable, modified):
 
 
 def capabilities():
-    java = os.getenv('DEPO_REASONER_JAVA', '').strip() or shutil.which('java')
+    java = os.getenv('EIF_REASONER_JAVA', '').strip() or shutil.which('java')
     jar = RESOURCE / 'depo-owl-dl.jar'
     manifest = RESOURCE / 'manifest.json'
     ready = bool(java and jar.is_file() and manifest.is_file())
@@ -89,8 +89,8 @@ def inspect_graph(graph, *, artifact_sha256, include_foundation=True, target_iri
             for triple in base: merged.add(triple)
         content = merged.serialize(format='turtle',encoding='utf-8')
         if len(content) > 64*1024*1024: return {**result,'status':'unsupported','reason':'input_size_budget_exceeded'}
-        timeout = min(180,max(5,int(os.getenv('DEPO_REASONER_TIMEOUT_SECONDS','60'))))
-        java = os.getenv('DEPO_REASONER_JAVA','').strip() or shutil.which('java')
+        timeout = min(180,max(5,int(os.getenv('EIF_REASONER_TIMEOUT_SECONDS','60'))))
+        java = os.getenv('EIF_REASONER_JAVA','').strip() or shutil.which('java')
         with tempfile.TemporaryDirectory(prefix='depo-owl-dl-') as directory:
             source, output = Path(directory)/'input.ttl',Path(directory)/'result.json'
             source.write_bytes(content)

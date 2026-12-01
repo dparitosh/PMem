@@ -30,7 +30,7 @@ Manual mapping drafts in the older mapper controls are not submitted by this pan
 
 ## Deployment requirements
 
-- Use the root installation and runtime configuration described in [customer release instructions](../infra/deployment/CUSTOMER_RELEASE.md).
+- Use the root installation and runtime configuration described in [customer release instructions](../deploy/infra/deployment/CUSTOMER_RELEASE.md).
 - Agentic service needs the configured PostgreSQL registry and access to imported artifacts, ontology metadata, and graph reads. Job namespace: `semantic_bridge_jobs_v1`.
 - Set `GRAPH_SERVICE_URL` and a server-only `GRAPH_PUBLICATION_TOKEN` shared by agentic and graph services. Never compile this token into frontend environment variables. Restrict graph publication endpoints to the service network.
 - Graph service requires `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASS`, and `NEO4J_DATABASE`. Its database identity must be able to create the unique `DepoBridgePublication.publication_id` constraint and write mappings, receipts, and change records.

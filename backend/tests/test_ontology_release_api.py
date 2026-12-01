@@ -4,15 +4,15 @@ from pathlib import Path
 import pytest
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.testclient import TestClient
-from backend.depo_platform.authorization import approval_identity, graph_read_identity, service_write_identity
-from backend.depo_platform.ontology_maintenance import ontology_writer
-from backend.depo_platform.request_bodies import OntologyReleaseBody
+from backend.eif_platform.authorization import approval_identity, graph_read_identity, service_write_identity
+from backend.eif_platform.ontology_maintenance import ontology_writer
+from backend.eif_platform.request_bodies import OntologyReleaseBody
 from backend.tests.test_ontology_release_lineage import setup, payload
 
 
 @pytest.fixture
 def api(monkeypatch):
-    for key in ['DEPO_DATABASE_URL','DATABASE_URL','DEPO_CREDENTIAL_STORAGE','DEPO_REQUIRE_TOKEN_ACTOR']:
+    for key in ['EIF_DATABASE_URL','DATABASE_URL','EIF_CREDENTIAL_STORAGE','EIF_REQUIRE_TOKEN_ACTOR']:
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv('AUTH_MODE','token')
     monkeypatch.setenv('GRAPH_READ_TOKEN','test-reader-key')

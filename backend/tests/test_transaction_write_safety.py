@@ -3,7 +3,7 @@ from datetime import datetime,timezone
 import pytest
 from backend.mesh_store import InMemoryRegistry
 from backend.data_pipeline_service import run_records
-from backend.depo_platform import qos
+from backend.eif_platform import qos
 
 @pytest.mark.parametrize('path',[
  '/api/v1/pipeline/jobs/runs/run-1/replay',
@@ -11,12 +11,12 @@ from backend.depo_platform import qos
  '/api/v1/pipeline/jobs/definitions/job/1.0.0/run',
 ])
 def test_pipeline_execution_uses_pipeline_budget(path,monkeypatch):
-    monkeypatch.setenv('DEPO_PIPELINE_JOB_TIMEOUT_SECONDS','1200')
+    monkeypatch.setenv('EIF_PIPELINE_JOB_TIMEOUT_SECONDS','1200')
     monkeypatch.setenv('AGENTIC_RUN_TIMEOUT_SECONDS','30')
     assert qos.request_budget(path)==1230
 
 def test_read_and_agent_budgets_are_not_widened(monkeypatch):
-    monkeypatch.setenv('DEPO_REQUEST_TIMEOUT_SECONDS','90')
+    monkeypatch.setenv('EIF_REQUEST_TIMEOUT_SECONDS','90')
     monkeypatch.setenv('AGENTIC_RUN_TIMEOUT_SECONDS','30')
     assert qos.request_budget('/api/v1/pipeline/jobs/definitions')==90
     assert qos.request_budget('/api/v1/workflow-runs/run-1')==60

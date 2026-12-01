@@ -11,7 +11,7 @@ import subprocess
 from pathlib import Path
 from backend.mesh_store import PostgresRegistry
 from backend.artifact_store import ArtifactStore
-from backend.depo_platform.semantica_ingestors import INGESTORS
+from backend.eif_platform.semantica_ingestors import INGESTORS
 
 KINDS = tuple(k for k in INGESTORS if k not in {'File','XML','Ontology','REST'})
 store = PostgresRegistry('connector_sources')
@@ -24,9 +24,9 @@ ID = re.compile(r'[a-z][a-z0-9-]{2,62}$')
 
 def profiles():
     try:
-        raw = json.loads(os.getenv('DEPO_CONNECTOR_PROFILES', '{}'))
+        raw = json.loads(os.getenv('EIF_CONNECTOR_PROFILES', '{}'))
     except ValueError:
-        raise ValueError('DEPO_CONNECTOR_PROFILES must be a JSON object') from None
+        raise ValueError('EIF_CONNECTOR_PROFILES must be a JSON object') from None
     if not isinstance(raw, dict) or len(raw)>64:
         raise ValueError('Configure at most 64 connector profiles')
     for key, value in raw.items():
@@ -37,8 +37,8 @@ def profiles():
         resources=value.get('resources')
         if not isinstance(resources,dict) or not 1<=len(resources)<=100 or any(not ID.fullmatch(k) or not isinstance(v,str) or not 1<=len(v)<=2000 for k,v in resources.items()):
             raise ValueError('Connector resources must map safe aliases to server-owned locations')
-        if not isinstance(value.get('connection_ref'),str) or not re.fullmatch(r'DEPO_CONNECTOR_SECRET_[A-Z0-9_]{1,64}',value['connection_ref']):
-            raise ValueError('Configure a dedicated DEPO_CONNECTOR_SECRET_ reference')
+        if not isinstance(value.get('connection_ref'),str) or not re.fullmatch(r'EIF_CONNECTOR_SECRET_[A-Z0-9_]{1,64}',value['connection_ref']):
+            raise ValueError('Configure a dedicated EIF_CONNECTOR_SECRET_ reference')
     return raw
 
 
@@ -65,7 +65,7 @@ def register(payload,actor):
     record=({key:payload[key] for key in ('source_id','name','profile_id','resource')} |
         {'kind':profile['kind'],'profile_digest':profile_digest(profile),'created_by':actor,'created_at':now()})
     if isinstance(store, PostgresRegistry):
-        from backend.depo_platform.resource_identity import identify
+        from backend.eif_platform.resource_identity import identify
         identity=identify('DS','connector',record['source_id'],name=record['name'])
         record.update(source_uuid=identity['object_id'],source_number=identity['number'])
     try:return store.create(payload['source_id'],record)
@@ -92,7 +92,7 @@ def acquire(source):
     # Parent does not resolve secrets or load external SDKs. The existing semantic
     # child runtime owns acquisition; the durable pipeline worker owns persistence.
     from .rest_sources import _worker_command
-    from backend.depo_platform.operations import current_operation,remaining_seconds
+    from backend.eif_platform.operations import current_operation,remaining_seconds
     context=current_operation();budget=min(TIMEOUT,remaining_seconds(context.deadline_at)) if context else TIMEOUT
     command=_worker_command();command[-1]='backend.data_pipeline_service.connector_worker'
     try:
@@ -101,7 +101,7 @@ def acquire(source):
             creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
     except subprocess.TimeoutExpired:
         raise ValueError('Connector acquisition exceeded its absolute time limit') from None
-    messages=[line[12:] for line in result.stdout.splitlines() if line.startswith('DEPO_RESULT:')]
+    messages=[line[len('EIF_RESULT:'):] for line in result.stdout.splitlines() if line.startswith('EIF_RESULT:')]
     if result.returncode or not messages: raise ValueError('Connector acquisition failed; check profile, required SDK and source access')
     try: data=json.loads(messages[-1])
     except ValueError: raise ValueError('Connector returned invalid acquisition evidence') from None

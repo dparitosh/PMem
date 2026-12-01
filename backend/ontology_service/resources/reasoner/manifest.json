@@ -1,9 +1,9 @@
 {
-  "source_sha256": "ba39ff187ad0b12620d15b801e677b9375652b27f9f6218dd33776bd804ea027",
-  "worker_version": "1.0.0",
-  "version": "1.4.5.519",
-  "build": "infra/reasoner/build.ps1 -UseBundledDependencies",
+  "sha256": "e0da5089ca25e4efc9ca544db0abba646826046908a5b0bfb54f99f6a7b73aed",
+  "file": "depo-owl-dl.jar",
   "engine": "HermiT",
-  "sha256": "24e401fc172a4f1955626890fb3d83c5a29cf7ef4d0eb299a08dceaad8a734d8",
-  "file": "depo-owl-dl.jar"
+  "worker_version": "1.0.0",
+  "source_sha256": "462a165add0f9647d3ad3bb41cf18147a1f842979c538dfa5f1612f4e3a07063",
+  "build": "deploy/infra/reasoner/build.ps1 -UseBundledDependencies",
+  "version": "1.4.5.519"
 }

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 import os
 from pathlib import Path
 import re
-from typing import Any, Dict, List, Optional
+from typing import Iterable, Any, Dict, List, Optional
 from urllib.parse import quote, urlencode
 
 from rdflib import Graph
@@ -165,8 +165,8 @@ class OSLCService:
 
     @classmethod
     def config(cls) -> OSLCRuntimeConfig:
-        provider_id = _safe_path_token(os.getenv("OSLC_PROVIDER_ID", "depo"), "depo")
-        provider_title = str(os.getenv("OSLC_PROVIDER_TITLE", "DEPO Semantic Platform")).strip() or "DEPO Semantic Platform"
+        provider_id = _safe_path_token(os.getenv("OSLC_PROVIDER_ID", "eif"), "eif")
+        provider_title = str(os.getenv("OSLC_PROVIDER_TITLE", "EIF Semantic Platform")).strip() or "EIF Semantic Platform"
         base_url = str(os.getenv("OSLC_BASE_URL", "")).strip().rstrip("/")
         if not base_url:
             base_url = _default_base_url()
@@ -191,7 +191,7 @@ class OSLCService:
             "type": "oslc:ServiceProviderCatalog",
             "title": f"{cfg.provider_title} Catalog",
             "serviceProviders": [
-                {"uri": f"{cfg.base_url}/oslc/automation", "title": "Nexus workflow automation", "details": f"{cfg.base_url}/oslc/automation"},
+                {"uri": f"{cfg.base_url}/oslc/automation", "title": "Engineering Intelligence Fabric workflow automation", "details": f"{cfg.base_url}/oslc/automation"},
                 {
                     "uri": provider_uri,
                     "title": cfg.provider_title,
@@ -216,7 +216,7 @@ class OSLCService:
                 "id": f"ontology:{ontology_id}", "ontology_id": ontology_id, "prefix": prefix,
                 "title": metadata.get("ontology_name") or metadata.get("original_filename") or ontology_id,
                 "namespace": metadata.get("namespace") or metadata.get("ontology_uri") or f"urn:depo:ontology:{prefix}",
-                "description": metadata.get("description") or f"DEPO governed ontology domain '{prefix}'.",
+                "description": metadata.get("description") or f"EIF governed ontology domain '{prefix}'.",
                 "version": metadata.get("version", 1), "schema_type": metadata.get("schema_type", "schema"),
             })
         return domains
@@ -922,7 +922,7 @@ class OSLCService:
 
     @staticmethod
     def _ontology_export_uri(identifier, serialization):
-        from backend.depo_platform.service_urls import service_url
+        from backend.eif_platform.service_urls import service_url
         root = service_url('ONTOLOGY_SERVICE_URL', 'http://127.0.0.1:8011/api/v1').rstrip('/')
         return f'{root}/ontology/{quote(identifier, safe="")}/export?{urlencode({"format": serialization})}'
 
@@ -1274,7 +1274,8 @@ class OSLCService:
         return {"ontology_id": requested_id, "prefix": rows[0].get("prefix") or ''} if rows else None
 
     @classmethod
-    def get_resource(cls, element_id: str, ontology_id: str | None = None) -> Optional[Dict[str, Any]]:
+    def get_resource(cls, element_id: str, ontology_id: str | None = None,
+                     *, required_rdf_types: Iterable[str] = ()) -> Optional[Dict[str, Any]]:
         rows = GraphViewService._run(
             """
             MATCH (n)
@@ -1282,6 +1283,7 @@ class OSLCService:
                 OR ($resource_uri IS NOT NULL AND (n.uri = $resource_uri OR n.rdf_uri = $resource_uri OR n.iri = $resource_uri)))
               AND NOT (n:DatasheetChunk OR n:GraphChunk OR n:StagedOntologyResource OR n:OntologyPublication)
               AND ($ontology_id IS NULL OR n.ontology_id = $ontology_id)
+              AND all(rdf_type IN $required_rdf_types WHERE rdf_type IN coalesce(n.rdf_types, []))
             OPTIONAL MATCH (n)-[r]->(m)
             WHERE NOT (m:DatasheetChunk OR m:GraphChunk OR m:StagedOntologyResource OR m:OntologyPublication)
             RETURN
@@ -1307,7 +1309,9 @@ class OSLCService:
               }) AS outgoing
             LIMIT 2
             """,
-            {"ontology_id": ontology_id, "element_id": element_id, "resource_uri": element_id[4:] if element_id.startswith('uri:') else None},
+            {"ontology_id": ontology_id, "element_id": element_id,
+             "required_rdf_types": sorted(required_rdf_types),
+             "resource_uri": element_id[4:] if element_id.startswith('uri:') else None},
         )
         if not rows:
             return None

@@ -28,6 +28,8 @@ PURPOSES = {
     'dt-export': 'Export ontology evidence through the existing ingestion service.',
     'dt-self-learning-review': 'Review retained evidence; never automatically promote lessons or change models.',
     'dt-orchestrator': 'Discover runs, jobs and catalog evidence for supervised workflow composition.',
+    'kpi-decision-assistant': 'Compare options against approved business-mart KPI, measure and ODS evidence; advisory only.',
+    'knowledge-companion': 'Answer conversational questions from cited business, graph, document and OSLC evidence.',
 }
 
 

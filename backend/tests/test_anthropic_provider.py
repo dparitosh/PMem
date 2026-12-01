@@ -14,6 +14,7 @@ KEY = 'sk-ant-test-key-1234567890'
 @pytest.fixture
 def anthropic_env():
     with patch.dict(os.environ, {'ANTHROPIC_API_KEY': KEY, 'ANTHROPIC_MODEL': 'claude-haiku-5-5'}, clear=False):
+        os.environ.pop('ANTHROPIC_BASE_URL', None)  # isolate from the deployment's own setting
         yield
 
 
@@ -93,3 +94,12 @@ def test_langchain_adapter_converts_messages(anthropic_env):
     assert payload['system'] == 'Sys'
     assert [m['role'] for m in payload['messages']] == ['user', 'assistant', 'user']
     assert chat._llm_type == 'anthropic'
+
+
+def test_bare_api_root_is_versioned_and_reasoning_blocks_are_skipped(anthropic_env):
+    with patch.dict(os.environ, {'ANTHROPIC_BASE_URL': 'https://api.anthropic.com'}):
+        assert lp.cloud_settings('anthropic').base_url == 'https://api.anthropic.com/v1'
+    result = {'stop_reason': 'end_turn', 'content': [{'type': 'thinking', 'thinking': 'x'}, {'type': 'text', 'text': 'answer'}]}
+    assert lp._anthropic_text(result) == 'answer'
+    with pytest.raises(ValueError):
+        lp._anthropic_text({'stop_reason': 'end_turn', 'content': [{'type': 'tool_use', 'name': 'x'}]})

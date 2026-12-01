@@ -4,7 +4,7 @@ import {apiErrorMessage} from '../utils/apiErrorMessage';
 import './AvailableAnalytics.css';
 import SemanticDataWorkbench from './SemanticDataWorkbench';
 
-const EVENTS=['depo:session-replaced','depo:session-expired','depo:credentials-cleared','depo:credentials-changed'];
+const EVENTS=['eif:session-replaced','eif:session-expired','eif:credentials-cleared','eif:credentials-changed'];
 export default function AvailableAnalytics({drafts=[], onPrepare, refreshKey=0}) {
   const [offset,setOffset]=useState(0),[revision,setRevision]=useState(0);
   const [state,setState]=useState({loading:true}),[detail,setDetail]=useState(null),[preview,setPreview]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('');

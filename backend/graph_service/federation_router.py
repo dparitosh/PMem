@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from backend.depo_platform.request_bodies import ApprovalBody, FederationPeerBody, SparqlBody
+from backend.eif_platform.request_bodies import ApprovalBody, FederationPeerBody, SparqlBody
 
 from typing import Any
 from fastapi import APIRouter, HTTPException, Request
-from backend.depo_platform.authorization import approval_identity, graph_read_identity
+from backend.eif_platform.authorization import approval_identity, graph_read_identity
 from . import federation_service
 
 router = APIRouter(prefix="/api/v1/sparql/federation", tags=["sparql-federation"])

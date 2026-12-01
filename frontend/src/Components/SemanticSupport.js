@@ -3,7 +3,7 @@ import React from 'react';
 export default function SemanticSupport({ report }) {
   if (!report) return null;
   if (Array.isArray(report)) return <>{report.map((item, index) => <SemanticSupport key={item.ontology_id || index} report={item} />)}</>;
-  return <section aria-label="Semantic decision evidence" className="depo-alert">
+  return <section aria-label="Semantic decision evidence" className="eif-alert">
     <strong>Model check: {({not_checked:'Not run yet',consistent:'No conflicts found',inconsistent:'Conflicts found',unsupported:'Unsupported logical model',unknown:'Unverified',supports_review:'Ready for review'})[report.status] || 'Status unknown'}</strong>
     <p>{report.business_summary || 'No current reasoning assessment is available.'}</p>
     {report.next_action && <p>Next step: {report.next_action}.</p>}

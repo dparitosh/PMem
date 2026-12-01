@@ -57,7 +57,7 @@ const resolveDisplayProp = (props) => {
   return null;
 };
 
-const VIEW_STATE_KEY = 'depo.graph.view.v1';
+const VIEW_STATE_KEY = 'eif.graph.view.v1';
 const readViewState = () => {
   const defaults = { focusNodeId: null, focusDepth: 1, sliceNodeTypes: [], sliceRelationshipTypes: [] };
   try {
@@ -469,7 +469,7 @@ const GraphWorkspace = ({
   const recommendationRequest = useRef({generation: 0, controller: null});
   useEffect(() => {
     const cancel=()=>{recommendationRequest.current.controller?.abort();recommendationRequest.current.generation+=1;setRecPanel(prev=>({...prev,open:false,result:null,loading:false,error:''}));};
-    const events=['depo:credentials-changed','depo:credentials-cleared','depo:session-expired'];
+    const events=['eif:credentials-changed','eif:credentials-cleared','eif:session-expired'];
     events.forEach(event=>window.addEventListener(event,cancel));
     return()=>{events.forEach(event=>window.removeEventListener(event,cancel));recommendationRequest.current.controller?.abort();recommendationRequest.current.generation+=1;};
   }, []);
@@ -2350,8 +2350,8 @@ const getPrimaryNodeLabel = useCallback((d) => {
       const ids = Array.isArray(detail.ids) ? detail.ids.filter(id => available.has(id)) : [];
       setCompanionFocusIds(ids.includes(companionNodeId) && ids.length > 1 ? ids : null);
     };
-    window.addEventListener('nexus:companion-graph-evidence',handler);
-    return () => window.removeEventListener('nexus:companion-graph-evidence',handler);
+    window.addEventListener('eif:companion-graph-evidence',handler);
+    return () => window.removeEventListener('eif:companion-graph-evidence',handler);
   }, [companionNodeId,companionOntologyId,companionOntologyPrefix,unfocusedDisplayData]);
   useEffect(() => {
     if (typeof onBusinessSelection !== 'function') return undefined;

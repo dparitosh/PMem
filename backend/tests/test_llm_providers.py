@@ -254,7 +254,7 @@ class CloudAdmissionAuditTests(unittest.IsolatedAsyncioTestCase):
             raise AssertionError('Deadline should expire first')
         operation = unittest.mock.Mock()
         operation.timeout.return_value = .01
-        with patch.dict(os.environ, ENV, clear=True), patch('backend.depo_platform.operations.current_operation', return_value=operation):
+        with patch.dict(os.environ, ENV, clear=True), patch('backend.eif_platform.operations.current_operation', return_value=operation):
             async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
                 with self.assertRaises(TimeoutError):
                     await post_cloud_chat(client, 'openai', {'messages': []})

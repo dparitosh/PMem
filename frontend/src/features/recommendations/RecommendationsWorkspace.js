@@ -26,6 +26,12 @@ import { UI_COLORS as C } from "../../styles/uiTokens";
 // ============================================================
 // Main Component
 // ============================================================
+const recordContext = row => [
+  row.part_number, row.revision && `Rev ${row.revision}`,
+  row.record_role?.replace(/([a-z])([A-Z])/g, '$1 $2') || (row.business_type !== 'unclassified' ? row.business_type : ''),
+  row.bom_type,
+].filter(Boolean).join(' · ');
+
 const RecommendationsWorkspace = () => {
   const [activeService, setActiveService] = useState('change-impact');
   const serviceTabs=useRef([]);
@@ -33,6 +39,8 @@ const RecommendationsWorkspace = () => {
   const [inputValue, setInputValue] = useState('');
   const [objectContext, setObjectContext] = useState({});
   const [objectMatches, setObjectMatches] = useState(null);
+  const [selectedRecord, setSelectedRecord] = useState(null);
+  const [searchScope, setSearchScope] = useState({});
   const analysisGeneration = useRef(0);
   const analysisController = useRef(null);
 
@@ -119,23 +127,23 @@ const RecommendationsWorkspace = () => {
       setHealthLoading(true);
       setHealthRevision(value => value + 1);
     };
-    window.addEventListener('depo:credentials-changed', resetSession);
-    window.addEventListener('depo:credentials-cleared', resetSession);
-    window.addEventListener('depo:session-expired', resetSession);
-    window.addEventListener('depo:session-replaced', resetSession);
-    window.addEventListener('depo:ontologies-changed', resetSession);
+    window.addEventListener('eif:credentials-changed', resetSession);
+    window.addEventListener('eif:credentials-cleared', resetSession);
+    window.addEventListener('eif:session-expired', resetSession);
+    window.addEventListener('eif:session-replaced', resetSession);
+    window.addEventListener('eif:ontologies-changed', resetSession);
     const rejected=()=>{retainedResults.current.clear();setAccessRejected(true);analysisController.current?.abort();analysisGeneration.current+=1;setLoading(false);setResult(null);setAgentRun(null);setObjectMatches(null);};
     const verified=()=>{setAccessRejected(false);setHealthRevision(value=>value+1);};
-    window.addEventListener('depo:access-rejected',rejected);
-    window.addEventListener('depo:access-verified',verified);
+    window.addEventListener('eif:access-rejected',rejected);
+    window.addEventListener('eif:access-verified',verified);
     return () => {
-      window.removeEventListener('depo:credentials-changed', resetSession);
-      window.removeEventListener('depo:credentials-cleared', resetSession);
-      window.removeEventListener('depo:session-expired', resetSession);
-      window.removeEventListener('depo:session-replaced', resetSession);
-      window.removeEventListener('depo:ontologies-changed', resetSession);
-      window.removeEventListener('depo:access-rejected',rejected);
-      window.removeEventListener('depo:access-verified',verified);
+      window.removeEventListener('eif:credentials-changed', resetSession);
+      window.removeEventListener('eif:credentials-cleared', resetSession);
+      window.removeEventListener('eif:session-expired', resetSession);
+      window.removeEventListener('eif:session-replaced', resetSession);
+      window.removeEventListener('eif:ontologies-changed', resetSession);
+      window.removeEventListener('eif:access-rejected',rejected);
+      window.removeEventListener('eif:access-verified',verified);
       analysisController.current?.abort();
       analysisGeneration.current += 1;
     };
@@ -150,6 +158,8 @@ const RecommendationsWorkspace = () => {
         setActiveService(service);
         setInputValue(input);
         const context = {...(detail.scope || {}), ...detail};
+        setSelectedRecord(null);
+        setSearchScope(Object.fromEntries(['ontology_id', 'ontology_prefix'].map(key => [key, context[key] || (key === 'ontology_prefix' ? context.prefix : '')]).filter(([, value]) => typeof value === 'string' && value.length > 0 && value.length <= 128)));
         setObjectContext(Object.fromEntries(['node_id','ontology_id','ontology_prefix'].map(key => [key, context[key] || (key === 'node_id' ? context.elementId : key === 'ontology_prefix' ? context.prefix : '')]).filter(([,value]) => typeof value === 'string' && value.length > 0 && value.length <= 256)));
         setResult(null);
         setError('');
@@ -157,7 +167,8 @@ const RecommendationsWorkspace = () => {
     };
 
     const params=new URLSearchParams(window.location.hash.split('?')[1]||'');
-    if(params.get('node_id'))applyPrefill({service:params.get('service')||'change-impact',node_name:params.get('name')||'',node:params.get('name')||'',name:params.get('name')||'',node_id:params.get('node_id'),ontology_id:params.get('ontology_id')||'',ontology_prefix:params.get('ontology_prefix')||''});
+    if (params.get('service') === 'decision-alternatives') setActiveService('decision-alternatives');
+    else if(params.get('node_id'))applyPrefill({service:params.get('service')||'change-impact',node_name:params.get('name')||'',node:params.get('name')||'',name:params.get('name')||'',node_id:params.get('node_id'),ontology_id:params.get('ontology_id')||'',ontology_prefix:params.get('ontology_prefix')||''});
     const handler = (e) => applyPrefill(e.detail || {});
     window.addEventListener('dt-rec-prefill', handler);
     window.addEventListener('dt-recommendation-prefill', handler);
@@ -171,20 +182,25 @@ const RecommendationsWorkspace = () => {
     };
   }, []);
 
+  const selectRecord = row => {
+    setInputValue(row.name);
+    setObjectContext({node_id: row.node_id, ...row.scope});
+    setSelectedRecord(row);
+    setObjectMatches(null);
+    setError('');
+  };
+
   const loadObjectMatches = async (controller, generation) => {
-    const {data} = await API_METHODS.recommendations.resolve(inputValue.trim(), {}, {signal:controller.signal,timeout:30000,analysis:activeService});
+    const {data} = await API_METHODS.recommendations.resolve(inputValue.trim(), searchScope, {signal:controller.signal,timeout:30000,analysis:activeService});
     if ((data?.selection_scope !== undefined && (typeof data.selection_scope !== 'string' || data.selection_scope.length > 256)) ||
         (data?.filtered_out !== undefined && (!Number.isInteger(data.filtered_out) || data.filtered_out < 0 || data.filtered_out > 20)) ||
-        (Array.isArray(data?.matches) && data.matches.some(row => ['business_type','source','revision'].some(key => row?.[key] !== undefined && (typeof row[key] !== 'string' || row[key].length > 256))))) {
+        (Array.isArray(data?.matches) && data.matches.some(row => ['business_type','source','revision','part_number','record_role','bom_type'].some(key => row?.[key] !== undefined && (typeof row[key] !== 'string' || row[key].length > 256))))) {
       throw new Error('Business object search returned invalid selection evidence. Retry after checking the graph service.');
     }
     if (!Array.isArray(data?.matches) || data.matches.length > 20 || typeof data.truncated !== 'boolean' || data.matches.some(row => !row || typeof row.node_id !== 'string' || !row.node_id || typeof row.name !== 'string' || !row.scope || typeof row.scope !== 'object' || Array.isArray(row.scope) || Object.keys(row.scope).some(key => !['ontology_id','ontology_prefix'].includes(key)) || Object.values(row.scope).some(value => typeof value !== 'string' || value.length>256))) throw new Error('Business object search returned invalid results. Retry after checking the graph service.');
     if (!controller.signal.aborted && generation === analysisGeneration.current) {
       if (data.matches.length === 1 && !data.truncated) {
-        const row = data.matches[0];
-        setInputValue(row.name);
-        setObjectContext({node_id:row.node_id,...row.scope});
-        setObjectMatches(null); setError('');
+        selectRecord(data.matches[0]);
       } else setObjectMatches(data);
     }
   };
@@ -237,7 +253,7 @@ const RecommendationsWorkspace = () => {
     } finally {
       if (generation === analysisGeneration.current) setLoading(false);
     }
-  }, [activeService, inputValue, topN, objectContext, recommendationReady, activeServiceReadiness, inputValid, resultKey]);
+  }, [activeService, inputValue, topN, objectContext, recommendationReady, activeServiceReadiness, inputValid, resultKey, searchScope]);
 
   useEffect(() => () => { analysisGeneration.current += 1; }, []);
 
@@ -248,7 +264,7 @@ const RecommendationsWorkspace = () => {
   };
 
   const services = [
-    { id: 'decision-alternatives', Icon: Search, label: 'Decision alternatives', color: C.primaryText },
+    { id: 'decision-alternatives', Icon: Search, label: '8D evidence review', color: C.primaryText },
     { id: 'change-impact',  Icon: Zap,     label: 'Change Impact',        color: C.orange  },
     { id: 'similar-parts',  Icon: Search,  label: 'Similar Parts',        color: C.primaryText },
     { id: 'manufacturing',  Icon: Factory, label: 'Process Context', color: C.green   },
@@ -261,26 +277,30 @@ const RecommendationsWorkspace = () => {
     event.preventDefault();handleSelect(services[next].id);serviceTabs.current[next]?.focus();
   };
   return <section className="recommendation-cockpit" aria-label="Graph recommendations">
-    <header className="recommendation-heading"><div><span className="recommendation-eyebrow">Decision support</span><h2>Recommendations</h2><p>Choose an analysis, identify a graph object, then review the evidence before making a decision.</p></div><button type="button" disabled={healthLoading} onClick={()=>setHealthRevision(value=>value+1)}>{healthLoading?'Checking readiness…':'Retry recommendation readiness'}</button></header>
-    <div className="recommendation-readiness" role="status"><span className={`recommendation-readiness__badge ${recommendationReady?'is-ready':''}`}>{healthLoading?'Checking':recommendationReady?'Graph data available':'Needs attention'}</span><span>{readinessMessage}</span>{!healthLoading&&!recommendationReady&&<a href="#/import">Review source imports</a>}</div>
+    {healthLoading ? <p role="status">Checking graph access…</p> : !recommendationReady && (
+      <div className="recommendation-readiness" role="status">
+        <span>{readinessMessage}</span>
+        <button type="button" onClick={()=>setHealthRevision(value=>value+1)}>Retry recommendation readiness</button>
+      </div>
+    )}
     <div className="recommendation-services" role="tablist" aria-label="Recommendation analyses">{services.map((service,index)=><button key={service.id} type="button" role="tab" id={`${tabId}-${service.id}`} aria-controls={`${tabId}-analysis`} aria-selected={activeService===service.id} tabIndex={activeService===service.id?0:-1} ref={node=>{serviceTabs.current[index]=node;}} onClick={()=>handleSelect(service.id)} onKeyDown={event=>navigate(event,index)}><service.Icon size={17} aria-hidden="true"/>{service.label}</button>)}</div>
     <section role="tabpanel" id={`${tabId}-analysis`} aria-labelledby={`${tabId}-${activeService}`} tabIndex={0}>
-      {activeService==='decision-alternatives'?<DecisionAlternatives ready={recommendationReady}/>:<>
+      {activeService==='decision-alternatives'?<DecisionAlternatives ready={recommendationReady} allowLinkedCase/>:<>
       <p className="recommendation-purpose">{activeService==='change-impact'?'Review dependency paths across parts, assemblies, requirements and processes, including configuration and effectivity questions.':activeService==='similar-parts'?'Compare typed parts using engineering properties, units and name similarity. Inspect conflicts and missing evidence before deciding on reuse.':'Inspect process links and operational context around a part or assembly.'}</p>
       {recommendationReady&&(activeServiceReadiness===false||activeServiceReadiness?.ready===false)&&<p role="status" className="recommendation-notice">{activeServiceReadiness?.message||'This analysis is not ready. Review source graph data and retry readiness.'}</p>}
       <div className="recommendation-mode"><label>Analysis method<select value={executionMode} onChange={event=>{analysisController.current?.abort();analysisGeneration.current+=1;setLoading(false);setResult(null);setExecutionMode(event.target.value);}}><option value="agent">Agent investigation + policy review</option><option value="graph">Direct graph analysis</option></select></label><p>{executionMode==='agent'?'Graph Analyst plans reads and explains the evidence with the shared policy assessment.':'Run the bounded graph query directly, with the same shared decision-policy assessment.'}</p></div>
       <form className="recommendation-query" onSubmit={event=>{event.preventDefault();if(executionMode==='graph')handleAnalyse();else findObjects();}}>
-        <label>{activeService==='change-impact'?'Changed item':activeService==='similar-parts'?'Reference part':'Part or assembly'}<input value={inputValue} maxLength={500} onChange={event=>{setObjectContext({});setInputValue(event.target.value);}} placeholder="Enter an existing graph object name" autoComplete="off"/></label>
+        <label>{activeService==='change-impact'?'Changed item':activeService==='similar-parts'?'Reference part':'Part or assembly'}<input value={inputValue} maxLength={500} onChange={event=>{setObjectContext({});setSelectedRecord(null);setInputValue(event.target.value);}} placeholder="Enter a name or part number" autoComplete="off"/></label>
         {activeService==='similar-parts'&&<label className="recommendation-query__limit">Results<input type="number" min="1" max="50" step="1" value={topN} onChange={event=>setTopN(event.target.value===''?'':Number(event.target.value))}/></label>}
         {executionMode==='graph'&&<button type="submit" disabled={loading||!inputValid||!limitValid||!canAnalyse}>{loading?'Analysing…':'Analyse'}</button>}
         <button type="button" disabled={loading||!inputValid||!canAnalyse} onClick={findObjects}>Find business objects</button>
       </form>
-      {objectContext.node_id&&<p role="status">Selected object: {inputValue}. Identity and source scope will be used for both analysis methods. <button type="button" onClick={()=>{setObjectContext({});setObjectMatches(null);}}>Change selected object</button></p>}
+      {objectContext.node_id&&<p role="status"><strong>{inputValue}</strong>{selectedRecord && <> · {recordContext(selectedRecord)}{selectedRecord.source && <> · {selectedRecord.source}</>}</>} <button type="button" onClick={()=>{setObjectContext({});setSelectedRecord(null);setObjectMatches(null);}}>Change selected object</button></p>}
+      {searchScope.ontology_id || searchScope.ontology_prefix ? <button type="button" onClick={() => {setSearchScope({});setObjectMatches(null);}} disabled={loading}>Search all sources</button> : null}
       {objectMatches&&<section className="recommendation-object-matches" aria-label="Matching business objects">
         <h3>Select the business object to analyse</h3>
-        {objectMatches.selection_scope && <p>{objectMatches.selection_scope}. {objectMatches.filtered_out > 0 ? `${objectMatches.filtered_out} other or unverified record types were excluded from this selection.` : ''}</p>}
         <p>{objectMatches.matches.length?`Found ${objectMatches.matches.length} business objects. Select the intended record before analysing.`:'No matching business objects were found. Try a part number or a more specific name.'}{objectMatches.truncated?' More matches exist; refine the name if your object is not listed.':''}</p>
-        {objectMatches.matches.length>0&&<table><thead><tr><th>Business object</th><th>Type / revision</th><th>Source</th><th>Action</th></tr></thead><tbody>{objectMatches.matches.map(row=><tr key={row.node_id}><td>{row.name}<details><summary>Record identity</summary>{row.node_id}</details></td><td>{row.business_type || 'Type not supplied'}{row.revision && <div>Revision {row.revision}</div>}</td><td>{row.source || row.scope.ontology_id||row.scope.ontology_prefix||'Imported graph record'}<details><summary>Ontology scope</summary>{row.scope.ontology_id||row.scope.ontology_prefix||'Not recorded'}</details></td><td><button type="button" onClick={()=>{setInputValue(row.name);setObjectContext({node_id:row.node_id,...row.scope});setObjectMatches(null);setError('');}}>Use this object</button></td></tr>)}</tbody></table>}
+        {objectMatches.matches.length>0&&<table><thead><tr><th>Business object</th><th>Engineering identity</th><th>Source</th><th>Action</th></tr></thead><tbody>{objectMatches.matches.map(row=><tr key={row.node_id}><td>{row.name}<details><summary>Record identity</summary>{row.node_id}</details></td><td>{recordContext(row) || '—'}</td><td>{row.source || '—'}</td><td><button type="button" onClick={() => selectRecord(row)}>Select</button></td></tr>)}</tbody></table>}
       </section>}
       {!limitValid&&<p role="alert">Choose a whole number of results from 1 to 50.</p>}
       {inputValue.trim().length>500&&<p role="alert">Enter an object name of at most 500 characters.</p>}

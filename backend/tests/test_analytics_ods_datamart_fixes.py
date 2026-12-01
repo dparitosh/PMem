@@ -125,7 +125,7 @@ class AnalyticsFixes(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'Dimension keys'):
             self.load(prepared,database)
         self.assertEqual(database.end,'rollback')
-        self.assertFalse(any('INSERT INTO depo_registry' in query and args[0]=='xml_analytics_loads' for query,args in database.calls))
+        self.assertFalse(any('INSERT INTO eif_registry' in query and args[0]=='xml_analytics_loads' for query,args in database.calls))
 
 
 if __name__=='__main__':unittest.main()

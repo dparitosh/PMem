@@ -6,7 +6,7 @@ import hashlib
 import json
 from backend.artifact_store import ArtifactStore
 from backend.ceim.contract import contract
-from backend.depo_platform.execution_guard import ensure_execution_allowed
+from backend.eif_platform.execution_guard import ensure_execution_allowed
 from . import run_records
 from .connector_sources import MAX_BYTES,MAX_RECORDS
 

@@ -8,8 +8,8 @@ from backend.data_pipeline_service import postgres_jdbc
 def _configure(monkeypatch, tmp_path: Path, dsn: str) -> Path:
     jar = tmp_path / "postgresql-42.7.13.jar"
     jar.write_bytes(b"test")
-    monkeypatch.setenv("DEPO_DATABASE_URL", dsn)
-    monkeypatch.setenv("DEPO_SPARK_POSTGRES_DRIVER_JAR", str(jar.resolve()))
+    monkeypatch.setenv("EIF_DATABASE_URL", dsn)
+    monkeypatch.setenv("EIF_SPARK_POSTGRES_DRIVER_JAR", str(jar.resolve()))
     return jar
 
 
@@ -17,11 +17,11 @@ def test_configuration_builds_credential_free_jdbc_url(monkeypatch, tmp_path):
     jar = _configure(
         monkeypatch,
         tmp_path,
-        "postgresql://depo_user:p%40ss%2Fword@db.internal:5433/depo?sslmode=disable",
+        "postgresql://eif_user:p%40ss%2Fword@db.internal:5433/eif?sslmode=disable",
     )
     config = postgres_jdbc.configuration()
-    assert config["url"] == "jdbc:postgresql://db.internal:5433/depo?sslmode=disable"
-    assert config["user"] == "depo_user"
+    assert config["url"] == "jdbc:postgresql://db.internal:5433/eif?sslmode=disable"
+    assert config["user"] == "eif_user"
     assert config["password"] == "p@ss/word"
     assert config["driver"] == "org.postgresql.Driver"
     assert config["driver_jar"] == str(jar.resolve())
@@ -29,16 +29,16 @@ def test_configuration_builds_credential_free_jdbc_url(monkeypatch, tmp_path):
 
 
 def test_configuration_supports_ipv6_and_default_port(monkeypatch, tmp_path):
-    _configure(monkeypatch, tmp_path, "postgresql://depo:secret@[2001:db8::10]/depo")
-    assert postgres_jdbc.configuration()["url"] == "jdbc:postgresql://[2001:db8::10]:5432/depo"
+    _configure(monkeypatch, tmp_path, "postgresql://eif:secret@[2001:db8::10]/eif")
+    assert postgres_jdbc.configuration()["url"] == "jdbc:postgresql://[2001:db8::10]:5432/eif"
 
 
 @pytest.mark.parametrize(
     "dsn, message",
     [
-        ("postgresql://depo:secret@db.internal:not-a-port/depo", "invalid PostgreSQL port"),
-        ("postgresql://depo:secret@db.internal/depo#fragment", "must not contain a URL fragment"),
-        ("postgresql://depo:secret@db.internal/depo?password=secret", "not query parameters"),
+        ("postgresql://eif:secret@db.internal:not-a-port/eif", "invalid PostgreSQL port"),
+        ("postgresql://eif:secret@db.internal/eif#fragment", "must not contain a URL fragment"),
+        ("postgresql://eif:secret@db.internal/eif?password=secret", "not query parameters"),
     ],
 )
 def test_configuration_rejects_unsafe_or_invalid_urls(monkeypatch, tmp_path, dsn, message):
@@ -48,7 +48,7 @@ def test_configuration_rejects_unsafe_or_invalid_urls(monkeypatch, tmp_path, dsn
 
 
 def test_read_probe_uses_a_bounded_query(monkeypatch, tmp_path):
-    _configure(monkeypatch, tmp_path, "postgresql://depo:secret@db.internal/depo")
+    _configure(monkeypatch, tmp_path, "postgresql://eif:secret@db.internal/eif")
 
     class Reader:
         def __init__(self):

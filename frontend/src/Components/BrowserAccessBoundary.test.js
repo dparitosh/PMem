@@ -14,7 +14,7 @@ test('failed local bootstrap holds service-reading children until reconnect succ
   const fetch=vi.fn().mockResolvedValueOnce(response({mode:'local'}))
     .mockResolvedValueOnce({ok:false,json:async()=>({detail:'Local session authority is unavailable.'})})
     .mockResolvedValueOnce(response({mode:'local'}))
-    .mockResolvedValueOnce(response({token:'depo_session_recovered'}));
+    .mockResolvedValueOnce(response({token:'eif_session_recovered'}));
   vi.stubGlobal('fetch',fetch);
   render(<BrowserAccessBoundary><Workspace/></BrowserAccessBoundary>);
   const reconnect=await screen.findByRole('button',{name:'Reconnect local access'});
@@ -23,28 +23,28 @@ test('failed local bootstrap holds service-reading children until reconnect succ
   fireEvent.click(reconnect);
   await screen.findByText('Protected workspace');
   expect(mounted).toHaveBeenCalledTimes(1);
-  expect(installBrowserSession).toHaveBeenCalledWith({token:'depo_session_recovered'});
+  expect(installBrowserSession).toHaveBeenCalledWith({token:'eif_session_recovered'});
 });
 
 test('local credential expiry reconnects promptly without waiting for the interval',async()=>{
   const fetch=vi.fn().mockResolvedValueOnce(response({mode:'local'}))
-    .mockResolvedValueOnce(response({token:'depo_session_old'}))
-    .mockResolvedValueOnce(response({token:'depo_session_new'}));
+    .mockResolvedValueOnce(response({token:'eif_session_old'}))
+    .mockResolvedValueOnce(response({token:'eif_session_new'}));
   vi.stubGlobal('fetch',fetch);
   render(<BrowserAccessBoundary><div>Workspace</div></BrowserAccessBoundary>);
   await screen.findByText('Workspace');
-  fireEvent(window,new Event('depo:session-expired'));
-  await waitFor(()=>expect(installBrowserSession).toHaveBeenCalledWith({token:'depo_session_new'}));
+  fireEvent(window,new Event('eif:session-expired'));
+  await waitFor(()=>expect(installBrowserSession).toHaveBeenCalledWith({token:'eif_session_new'}));
   expect(fetch.mock.calls.map(([path])=>path)).toEqual(['/_pmem-local/config','/_pmem-local/session','/_pmem-local/session']);
 });
 
 test('expiry does not reconnect after explicit local sign-out',async()=>{
-  const fetch=vi.fn().mockResolvedValueOnce(response({mode:'local'})).mockResolvedValueOnce(response({token:'depo_session_old'}));
+  const fetch=vi.fn().mockResolvedValueOnce(response({mode:'local'})).mockResolvedValueOnce(response({token:'eif_session_old'}));
   vi.stubGlobal('fetch',fetch);
   render(<BrowserAccessBoundary><div>Workspace</div></BrowserAccessBoundary>);
   await screen.findByText('Workspace');
-  fireEvent(window,new Event('depo:credentials-cleared'));
-  fireEvent(window,new Event('depo:session-expired'));
+  fireEvent(window,new Event('eif:credentials-cleared'));
+  fireEvent(window,new Event('eif:session-expired'));
   await act(async()=>{await new Promise(resolve=>setTimeout(resolve,10));});
   expect(fetch).toHaveBeenCalledTimes(2);
   expect(screen.getByText('Local access is disconnected.')).toBeInTheDocument();
@@ -56,7 +56,7 @@ test('manual deployments do not bootstrap on startup or visibility changes',asyn
   expect(fetch).toHaveBeenCalledTimes(1);expect(installBrowserSession).not.toHaveBeenCalled();
 });
 test('local startup exchanges only same-origin cookies and installs a delegated session',async()=>{
-  const body={token:'depo_session_opaque',profiles:['GRAPH_READ_TOKEN']};
+  const body={token:'eif_session_opaque',profiles:['GRAPH_READ_TOKEN']};
   const fetch=vi.fn().mockResolvedValueOnce(response({mode:'local'})).mockResolvedValueOnce(response(body));vi.stubGlobal('fetch',fetch);
   render(<BrowserAccessBoundary><div>Workspace</div></BrowserAccessBoundary>);
   await screen.findByText('Workspace');expect(installBrowserSession).toHaveBeenCalledWith(body);
@@ -76,8 +76,8 @@ test('late bootstrap cannot undo sign-out',async()=>{
   vi.stubGlobal('fetch',vi.fn().mockResolvedValueOnce(response({mode:'local'})).mockReturnValueOnce(pending));
   render(<BrowserAccessBoundary><div>Workspace</div></BrowserAccessBoundary>);
   await waitFor(()=>expect(fetch).toHaveBeenCalledTimes(2));
-  fireEvent(window,new Event('depo:credentials-cleared'));
-  await act(async()=>{finish(response({token:'depo_session_late'}));});
+  fireEvent(window,new Event('eif:credentials-cleared'));
+  await act(async()=>{finish(response({token:'eif_session_late'}));});
   expect(installBrowserSession).not.toHaveBeenCalled();
 });
 test('only visible local tabs renew near-expiry delegates',async()=>{
@@ -85,14 +85,14 @@ test('only visible local tabs renew near-expiry delegates',async()=>{
   vi.spyOn(globalThis,'setInterval').mockImplementation(callback=>{tick=callback;return 1;});
   vi.spyOn(globalThis,'clearInterval').mockImplementation(()=>{});
   const visibility=vi.spyOn(document,'visibilityState','get').mockReturnValue('visible');
-  vi.stubGlobal('fetch',vi.fn().mockResolvedValueOnce(response({mode:'local'})).mockResolvedValueOnce(response({token:'depo_session_opaque'})));
+  vi.stubGlobal('fetch',vi.fn().mockResolvedValueOnce(response({mode:'local'})).mockResolvedValueOnce(response({token:'eif_session_opaque'})));
   render(<BrowserAccessBoundary><div>Workspace</div></BrowserAccessBoundary>);
   await screen.findByText('Workspace');
   getBrowserSessionStatus.mockReturnValue({expiresAt:new Date(Date.now()+60000).toISOString()});
   await act(async()=>{await tick();});expect(renewBrowserSession).toHaveBeenCalledTimes(1);
   visibility.mockReturnValue('hidden');await act(async()=>{await tick();});
   expect(renewBrowserSession).toHaveBeenCalledTimes(1);
-  fireEvent(window,new Event('depo:credentials-cleared'));visibility.mockReturnValue('visible');
+  fireEvent(window,new Event('eif:credentials-cleared'));visibility.mockReturnValue('visible');
   await act(async()=>{await tick();});expect(renewBrowserSession).toHaveBeenCalledTimes(1);
 });
 
@@ -118,13 +118,13 @@ test('late renewal failure preserves explicit disconnected status',async()=>{
   vi.spyOn(globalThis,'setInterval').mockImplementation(callback=>{tick=callback;return 1;});
   vi.spyOn(globalThis,'clearInterval').mockImplementation(()=>{});
   vi.spyOn(document,'visibilityState','get').mockReturnValue('visible');
-  vi.stubGlobal('fetch',vi.fn().mockResolvedValueOnce(response({mode:'local'})).mockResolvedValueOnce(response({token:'depo_session_opaque'})));
+  vi.stubGlobal('fetch',vi.fn().mockResolvedValueOnce(response({mode:'local'})).mockResolvedValueOnce(response({token:'eif_session_opaque'})));
   render(<BrowserAccessBoundary><div>Workspace</div></BrowserAccessBoundary>);
   await screen.findByText('Workspace');
   getBrowserSessionStatus.mockReturnValue({expiresAt:new Date(Date.now()+60000).toISOString()});
   renewBrowserSession.mockImplementationOnce(()=>new Promise((_resolve,reject)=>{fail=reject;}));
   let pending;act(()=>{pending=tick();});
-  fireEvent(window,new Event('depo:credentials-cleared'));
+  fireEvent(window,new Event('eif:credentials-cleared'));
   await act(async()=>{fail(new Error('authority unavailable'));await pending;});
   expect(screen.getByText('Local access is disconnected.')).toBeInTheDocument();
 });

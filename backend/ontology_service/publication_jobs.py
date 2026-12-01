@@ -5,8 +5,8 @@ import uuid
 import random
 import threading
 from backend.mesh_store import PostgresRegistry
-from backend.depo_platform.release_chain import ReleaseDependencyPending
-from backend.depo_platform.network import publication_job_timeout_seconds, bounded_timeout_seconds
+from backend.eif_platform.release_chain import ReleaseDependencyPending
+from backend.eif_platform.network import publication_job_timeout_seconds, bounded_timeout_seconds
 
 
 def now():

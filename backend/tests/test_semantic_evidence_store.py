@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from backend.ontology_service.intelligence import SemanticIntelligence
-from backend.depo_platform.decision_policy import decision
+from backend.eif_platform.decision_policy import decision
 
 
 class MemoryStore:

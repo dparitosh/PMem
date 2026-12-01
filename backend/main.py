@@ -1,10 +1,10 @@
 """Legacy aggregate compatibility host, retained for tests and migrating callers.
 
-Customer deployment starts the ten modules in infra/deployment/services.json.
+Customer deployment starts the ten modules in deploy/infra/deployment/services.json.
 Do not launch this module as the customer production API.
 """
 
-from backend.depo_platform.request_bodies import ContextBody, InferenceBody, ModelDecisionBody, ModelLinkBody, ModelNodeBody, ModelProposalBody, ModelSeedBody, ReportBody
+from backend.eif_platform.request_bodies import ContextBody, InferenceBody, ModelDecisionBody, ModelLinkBody, ModelNodeBody, ModelProposalBody, ModelSeedBody, ReportBody
 from typing import Any, Dict
 import os
 import sys
@@ -24,9 +24,9 @@ import re
 from pathlib import Path as FileSystemPath
 
 # Compatibility development defaults must not fill managed deployment settings.
-if os.getenv('DEPO_ENV_INJECTED', '').lower() != 'true' and not any(
+if os.getenv('EIF_ENV_INJECTED', '').lower() != 'true' and not any(
     os.getenv(key, '').lower() in {'prod', 'production'}
-    for key in ('DEPO_ENV', 'ENVIRONMENT', 'APP_ENV', 'DEPLOYMENT_ENV')
+    for key in ('EIF_ENV', 'ENVIRONMENT', 'APP_ENV', 'DEPLOYMENT_ENV')
 ):
     load_dotenv(override=False)
 
@@ -341,7 +341,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Depo Ontology API",
+    title="EIF Ontology API",
     version="1.0.0",
     lifespan=lifespan,
     description="OpenAPI 3.1.0 - Semantic data import pipeline with ontology management, file parsing, and Neo4j integration",
@@ -847,12 +847,12 @@ class TimeoutMiddleware:
                 logger.error(f"Error sending timeout response: {e}")
 
 app.add_middleware(TimeoutMiddleware)
-from backend.depo_platform.legacy_write_guard import LegacyWriteGuard
+from backend.eif_platform.legacy_write_guard import LegacyWriteGuard
 app.add_middleware(LegacyWriteGuard)
 
 # CORS is configured solely by the shared root environment.
 def _build_allowed_origins() -> list[str]:
-    from backend.depo_platform.service_runtime import allowed_origins
+    from backend.eif_platform.service_runtime import allowed_origins
     return allowed_origins()
 
 
@@ -1040,7 +1040,7 @@ logger.info("API v1 routing enabled. All clients must use /api/v1/* prefix for A
 @app.get("/health")
 def health():
     """Liveness probe - is the service running? (Kubernetes, load balancers use this)"""
-    return {"status": "alive", "service": "depo-onto-engine"}
+    return {"status": "alive", "service": "eif-onto-engine"}
 
 @app.get("/ready")
 def readiness():
@@ -1050,7 +1050,7 @@ def readiness():
         graph.query("RETURN 1 as test LIMIT 1")
         return {
             "status": "ready",
-            "service": "depo-onto-engine",
+            "service": "eif-onto-engine",
             "database": "connected"
         }
     except Exception as e:
@@ -1059,7 +1059,7 @@ def readiness():
             status_code=503,
             detail={
                 "status": "not_ready",
-                "service": "depo-onto-engine",
+                "service": "eif-onto-engine",
                 "database": "disconnected",
                 "message": "Service is starting up or database is unavailable"
             }
@@ -1087,7 +1087,7 @@ def schema():
 @app.get("/chat/jobs/{job_id}")
 async def chat_job_status(http_request: Request, job_id: str):
     """Read older retained results; never restart the retired executor."""
-    from backend.depo_platform.authorization import graph_read_identity
+    from backend.eif_platform.authorization import graph_read_identity
     graph_read_identity(http_request)
     await _cleanup_chat_jobs()
     async with _CHAT_JOBS_LOCK:
@@ -1303,7 +1303,7 @@ async def get_graph_view(limit: int = 750, scope: str = "all"):
 async def get_code_audit(refresh: bool = Query(default=False)):
     """Return the repository dependency graph, optionally rebuilding it first."""
     try:
-        from tools.code_graph_audit import OUTPUT, audit
+        from deploy.tools.code_graph_audit import OUTPUT, audit
 
         if refresh or not OUTPUT.exists():
             report = await run_in_threadpool(audit)
@@ -3508,7 +3508,7 @@ except ImportError:
     from Services.similar_parts_recommender import SimilarPartsRecommender
     from Services.manufacturing_process_recommender import ManufacturingProcessRecommender
 
-from backend.depo_platform.decision_policy import assess_recommendation
+from backend.eif_platform.decision_policy import assess_recommendation
 
 _change_impact = ChangeImpactRecommender(graph)
 _similar_parts = SimilarPartsRecommender(graph)
@@ -4579,8 +4579,8 @@ def pre_commit_check(task_id: str):
 @app.post("/data-import/commit/{task_id}")
 async def commit_import(task_id: str, request: Request):
     """Compatibility entry point delegates to the same retained CR/CO authority."""
-    from backend.depo_platform.authorization import approval_identity
-    from backend.depo_platform.request_bodies import MergeChangeCommand
+    from backend.eif_platform.authorization import approval_identity
+    from backend.eif_platform.request_bodies import MergeChangeCommand
     from backend.ingestion_service import import_change
     actor=approval_identity(request,{},token_env='INGESTION_WRITE_TOKEN')
     current=import_change.view(task_id)

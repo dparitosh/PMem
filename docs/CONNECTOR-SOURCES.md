@@ -5,8 +5,8 @@ Admin → Data sources shows the 17 Semantica ingestor classes. REST and 13 addi
 ## Operator setup
 
 1. Install PMem normally. Keep the existing semantic runtime; do not copy dependencies into every service environment.
-2. For optional SDKs, prepare an operator-reviewed lock containing exact `package==version --hash=sha256:<digest>` lines for the complete dependency closure. Stop PMem services and run `infra/windows/install-depo-connectors.ps1 -EnvFile .env.local -LockFile <reviewed-lock.txt>`. Use `-CheckOnly` to validate without installing. No unpinned vendor SDKs are installed automatically.
-3. Configure `DEPO_CONNECTOR_PROFILES` in the selected environment file. Profiles map resource aliases to server-owned locations. Configure the referenced `DEPO_CONNECTOR_SECRET_*` variable as JSON. Keep credentials out of Git, browser fields and job payloads.
+2. For optional SDKs, prepare an operator-reviewed lock containing exact `package==version --hash=sha256:<digest>` lines for the complete dependency closure. Stop PMem services and run `deploy/infra/windows/install-eif-connectors.ps1 -EnvFile .env.local -LockFile <reviewed-lock.txt>`. Use `-CheckOnly` to validate without installing. No unpinned vendor SDKs are installed automatically.
+3. Configure `EIF_CONNECTOR_PROFILES` in the selected environment file. Profiles map resource aliases to server-owned locations. Configure the referenced `EIF_CONNECTOR_SECRET_*` variable as JSON. Keep credentials out of Git, browser fields and job payloads.
 4. Restart using the normal lifecycle command. In Admin → Data sources choose a connection profile and resource, then register a named source using data-job approval access.
 5. Create and approve a Data Flow job definition with job type `registered-source-ingest`, input contract `registered-connector-source-v1` and output contract `connector-records-v1`. Select that approved job in Admin and acquire the source using data-job execution access.
 6. Follow the retained run to Data Flow. Acquisition retains source evidence; it does not validate business semantics, publish graph data or approve a product.
@@ -14,7 +14,7 @@ Admin → Data sources shows the 17 Semantica ingestor classes. REST and 13 addi
 Example non-secret profile (one JSON line in the environment file):
 
 ```json
-{"parts-profile":{"name":"Parts files","kind":"Parquet","resources":{"parts":"parts.parquet"},"connection_ref":"DEPO_CONNECTOR_SECRET_PARTS"}}
+{"parts-profile":{"name":"Parts files","kind":"Parquet","resources":{"parts":"parts.parquet"},"connection_ref":"EIF_CONNECTOR_SECRET_PARTS"}}
 ```
 
 The referenced variable can contain `{"root":"D:/approved-source-data"}` for local files. Actual credentials belong only in the deployment environment or the site's protected secret provisioning process. The browser sees profile names, kinds and aliases, never locations or connection settings. A changed profile invalidates its previous registered source; register a new version. Credential rotation at the same reference does not alter the source identity.
@@ -37,7 +37,7 @@ The referenced variable can contain `{"root":"D:/approved-source-data"}` for loc
 | CloudStorage | One object key | S3/GCS/Azure SDK; provider, bucket and dedicated credentials settings |
 | Stream | One Kafka topic snapshot | Kafka client; bootstrap_servers and allowed consumer security settings; no offset commits |
 
-Web, Feed, PublicAPI, Repo and MCP use the existing outbound endpoint policy (`DEPO_REST_ALLOWED_HOSTS` where applicable). Private/loopback URLs are not enabled by this UI. REST remains the adapter for authenticated HTTP(S) APIs. Other vendor connection settings are operator-owned and should use read-only source accounts and network restrictions.
+Web, Feed, PublicAPI, Repo and MCP use the existing outbound endpoint policy (`EIF_REST_ALLOWED_HOSTS` where applicable). Private/loopback URLs are not enabled by this UI. REST remains the adapter for authenticated HTTP(S) APIs. Other vendor connection settings are operator-owned and should use read-only source accounts and network restrictions.
 
 ## Limits, recovery and storage
 

@@ -3,7 +3,7 @@ import ErrorBoundary from '../Components/ErrorBoundary';
 import { resolvePage } from './pageRegistry';
 
 function PageLoadingState() {
-  return <div className="depo-page-loading" role="status" aria-live="polite" aria-busy="true"><span className="depo-page-loading__skeleton" aria-hidden="true" />Loading workspace…</div>;
+  return <div className="eif-page-loading" role="status" aria-live="polite" aria-busy="true"><span className="eif-page-loading__skeleton" aria-hidden="true" />Loading workspace…</div>;
 }
 
 export default function AppPageOutlet({ page, pageContext }) {

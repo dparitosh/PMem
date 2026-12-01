@@ -49,7 +49,7 @@ export default function SemanticBridgeJobs({ ontologyId, importTaskId, manualMap
   useEffect(() => setCandidateOffset(0), [ontologyId, importTaskId, mappingsKey]);
   useEffect(() => {
     const invalidate = () => setCredentialRevision(value => value + 1);
-    const events = ['depo:credentials-changed', 'depo:credentials-cleared', 'depo:session-expired','depo:session-replaced'];
+    const events = ['eif:credentials-changed', 'eif:credentials-cleared', 'eif:session-expired','eif:session-replaced'];
     events.forEach(event => window.addEventListener(event, invalidate));
     return () => events.forEach(event => window.removeEventListener(event, invalidate));
   }, []);
@@ -160,7 +160,7 @@ export default function SemanticBridgeJobs({ ontologyId, importTaskId, manualMap
     return () => { stopped = true; clearTimeout(timer); };
   }, [automationRun?.run_id, automationRun?.status, api, credentialRevision, workflowKey]);
   const hasAutomationAccess = Boolean(getCredentialProfile('AGENTIC_APPROVAL_TOKEN') && getCredentialProfile('GRAPH_READ_TOKEN'));
-  return <section className="depo-bridge-review" aria-label="Governed Semantic Bridge jobs">
+  return <section className="eif-bridge-review" aria-label="Governed Semantic Bridge jobs">
     <div className="bridge-primary">
     {(!ontologyId || !importTaskId) && <p role="status">Select both an imported instance and a target ontology to enable agent review and mapping.</p>}
     <PrimaryButton disabled={sourceUnavailable || busy || !!automationRun || !ontologyId || !importTaskId || !hasAutomationAccess} onClick={() => invoke(async current => {
@@ -205,7 +205,7 @@ export default function SemanticBridgeJobs({ ontologyId, importTaskId, manualMap
     </details>}
     <WorkflowTaskPanel concise workflowId="ontology-review-and-bridge-plan" inputs={{ ontology_id: ontologyId, import_task_id: importTaskId }} label="Run ontology agent review" disabled={sourceUnavailable || busy || !ontologyId || !importTaskId || !agenticAPI.isConfigured()} onResult={run => setAgentReport(bridgeReviewPayload({ steps: run.traces.map(trace => ({ result: trace.result })) }))} />
     {agentReport && <details><summary>View compatibility assessment</summary><BridgeDecisionReview report={agentReport} /></details>}
-    <details className="depo-saved-recommendation bridge-recovery"><summary>Recovery: resume a saved preview</summary>
+    <details className="eif-saved-recommendation bridge-recovery"><summary>Recovery: resume a saved preview</summary>
     <TextField label="Saved preview ID" value={resumeId} onValueChange={setResumeId} />
     <button type="button" className="bridge-action" disabled={busy || !resumeId.trim() || !ontologyId || !importTaskId} onClick={() => invoke(async current => {
       const result = await api.status(resumeId.trim(), getCredentialProfile('GRAPH_READ_TOKEN'));

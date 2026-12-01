@@ -11,7 +11,7 @@ STANDARDS = {
         "prefix": "ap242",
         "tokens": ("ap242", "step"),
         "reference_root": "",
-        "ontology_sources": ("AP242 Business Object Model XSD", "AP242 Domain Model XSD"),
+        "ontology_sources": ("AP242 ed. 5 Domain Model XSD", "AP242 MIM long-form EXPRESS"),
         "instance_sources": ("STEP Part 21 (.stp/.step)", "STEP Part 28 (.stpx)"),
         "schema_support": ("EXPRESS (.exp)",),
     },

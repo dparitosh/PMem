@@ -8,8 +8,8 @@ import re
 from fastapi import HTTPException
 from starlette.concurrency import run_in_threadpool
 from backend.artifact_store import ArtifactStore
-from backend.depo_platform.bridge_contract import digest
-from backend.depo_platform.change_requests import event, REVIEW_ACTIONS
+from backend.eif_platform.bridge_contract import digest
+from backend.eif_platform.change_requests import event, REVIEW_ACTIONS
 from . import run_records
 from .publication_scope import publication_scope
 
@@ -72,7 +72,7 @@ def prepare(record,parameters):
 def valid_order(record):
     change=record.get('change_request');order=change.get('order') if isinstance(change,dict) else None
     plan=change.get('plan_digest') if isinstance(change,dict) else None
-    from backend.depo_platform.approval_matrix import order_valid as matrix_order_valid
+    from backend.eif_platform.approval_matrix import order_valid as matrix_order_valid
     return (matrix_order_valid(change) and isinstance(order,dict) and isinstance(plan,str) and re.fullmatch('[0-9a-f]{64}',plan) is not None
         and change.get('request_id')==record.get('run_id') and digest(change.get('plan'))==plan
         and change.get('state') in {'authorized','executing','needs_recovery','executed'}
@@ -122,7 +122,7 @@ async def submit(run_id,parameters,reason,actor):
         return await view(run_id)
 
 
-from backend.depo_platform.release_chain import guarded as release_guard
+from backend.eif_platform.release_chain import guarded as release_guard
 
 @release_guard(lambda run_id,*args,**kwargs:('pipeline',run_id,run_records.store))
 async def execute_locked(run_id,parameters,request,actor):

@@ -4,7 +4,7 @@ import hashlib
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
-from backend.depo_platform.neo4j_setup import CONSTRAINT_DEFINITIONS, verify_constraints
+from backend.eif_platform.neo4j_setup import CONSTRAINT_DEFINITIONS, verify_constraints
 
 
 class AuditRegressions(unittest.TestCase):
@@ -21,7 +21,7 @@ class AuditRegressions(unittest.TestCase):
     def test_label_choice_is_independent_of_iteration_order(self):
         from rdflib import Graph, URIRef, Literal
         from rdflib.namespace import RDFS
-        from backend.depo_platform.projection_preparation import build_projection
+        from backend.eif_platform.projection_preparation import build_projection
         subject=URIRef('urn:a')
         triples=[(subject,RDFS.label,Literal('Zulu',lang='en')),
                  (subject,RDFS.label,Literal('Alpha',lang='en')),
@@ -34,7 +34,7 @@ class AuditRegressions(unittest.TestCase):
             self.assertEqual(next(row['label'] for row in rows if row['iri']=='urn:a'),'Alpha')
 
     def test_verifier_cannot_overwrite_newer_publication(self):
-        tree=ast.parse(Path('backend/ontology_service/router.py').read_text())
+        tree=ast.parse(Path('backend/ontology_service/router.py').read_text(encoding='utf-8'))
         fn=next(node for node in tree.body if isinstance(node,ast.AsyncFunctionDef) and node.name=='ontology_publication_status')
         fn.decorator_list=[]
         content=b'test'; digest=hashlib.sha256(content).hexdigest()

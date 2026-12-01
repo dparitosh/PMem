@@ -13,8 +13,8 @@
   },
   {
     "action": "move",
-    "source": "DEPO_Component_Interaction_Architecture.pptx",
-    "destination": "deliverables/DEPO_Component_Interaction_Architecture.pptx",
+    "source": "EIF_Component_Interaction_Architecture.pptx",
+    "destination": "deliverables/EIF_Component_Interaction_Architecture.pptx",
     "sha256": "0291AC9670494F3327DE726C1F7BF60A159E77DA18C93C076D2430AF0A3FD3FC"
   },
   {
@@ -61,7 +61,7 @@
   },
   {
     "action": "delete",
-    "source": "scripts/_cleanup_neo4j.py",
+    "source": "deploy/scripts/_cleanup_neo4j.py",
     "destination": null,
     "sha256": "6049A99E855A81E91B973AA2F949F793B61220BDD7E081569F44A410FF849DCE"
   },

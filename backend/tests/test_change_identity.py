@@ -2,7 +2,7 @@ from contextlib import contextmanager
 from concurrent.futures import ThreadPoolExecutor
 from threading import RLock
 from backend.mesh_store import InMemoryRegistry
-from backend.depo_platform.resource_identity import allocate, ensure
+from backend.eif_platform.resource_identity import allocate, ensure
 
 class CounterStore(InMemoryRegistry):
     def __init__(self): super().__init__(); self.lock=RLock()
@@ -33,7 +33,7 @@ def test_order_number_is_created_only_for_an_existing_authorization():
 
 def test_source_label_uses_original_artifact_not_the_generated_job_payload(tmp_path,monkeypatch):
     from backend.artifact_store import ArtifactStore
-    from backend.depo_platform.run_labels import present
+    from backend.eif_platform.run_labels import present
     monkeypatch.setenv('ARTIFACT_STORAGE',str(tmp_path))
     artifacts=ArtifactStore()
     raw=artifacts.ingest_bytes(b'{}',filename='internal-input.json',kind='data-job-input',media_type='application/json')
@@ -45,7 +45,7 @@ def test_source_label_uses_original_artifact_not_the_generated_job_payload(tmp_p
 
 
 def test_configured_numbering_preserves_existing_uuid_and_numbers(monkeypatch):
-    from backend.depo_platform import resource_identity as identities
+    from backend.eif_platform import resource_identity as identities
     store,config=CounterStore(),CounterStore()
     monkeypatch.setattr(identities,'registry',store);monkeypatch.setattr(identities,'configuration',config)
     old=identities.identify('WF','pipeline','existing',name='Validate CAD')
@@ -62,7 +62,7 @@ def test_configured_numbering_preserves_existing_uuid_and_numbers(monkeypatch):
 
 def test_file_events_have_distinct_identity_with_shared_content_provenance(monkeypatch):
     from uuid import uuid4
-    from backend.depo_platform import resource_identity as identities
+    from backend.eif_platform import resource_identity as identities
     monkeypatch.setattr(identities, 'registry', CounterStore())
     first_id, second_id = str(uuid4()), str(uuid4())
     links = {'content_sha256': 'a' * 64, 'artifact_id': 'sha256:retained', 'secret': 'must-not-retain'}
@@ -77,7 +77,7 @@ def test_file_events_have_distinct_identity_with_shared_content_provenance(monke
 
 def test_run_reuses_canonical_uuid_and_links_its_workflow(monkeypatch):
     from uuid import uuid4
-    from backend.depo_platform import resource_identity as identities
+    from backend.eif_platform import resource_identity as identities
     monkeypatch.setattr(identities, 'registry', CounterStore())
     run_id = str(uuid4())
     record = identities.identify('RUN', 'pipeline', run_id, name='Validate shaft', links={'workflow_id': 'validate-source'})
@@ -89,7 +89,7 @@ def test_ingested_file_uuid_is_accepted_by_the_native_job_input_contract():
     from pydantic import TypeAdapter, ValidationError
     from uuid import uuid4
     import pytest
-    from backend.depo_platform.request_bodies import JobInputBody
+    from backend.eif_platform.request_bodies import JobInputBody
     value=str(uuid4())
     assert TypeAdapter(JobInputBody).validate_python({'source_file_id':value})['source_file_id']==value
     with pytest.raises(ValidationError):TypeAdapter(JobInputBody).validate_python({'source_file_id':'not-a-file-uuid'})

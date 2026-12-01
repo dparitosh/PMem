@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from fastapi import HTTPException
 from backend.mesh_store import PostgresRegistry
-from backend.depo_platform.network import bounded_timeout_seconds
+from backend.eif_platform.network import bounded_timeout_seconds
 
 store = PostgresRegistry('agentic_sessions')
 
@@ -23,7 +23,7 @@ def owner(request, actor):
         authorization[7:].strip() if authorization.lower().startswith('bearer ') else request.headers.get('x-api-key', '').strip())
     # Delegations change on reconnect; authorization already validated the
     # server-assigned actor. Keep raw-key isolation for compatibility callers.
-    from backend.depo_platform.browser_credentials import PREFIX
+    from backend.eif_platform.browser_credentials import PREFIX
     if credential.startswith(PREFIX):
         return hashlib.sha256(f'browser-principal:{actor}'.encode()).hexdigest()
     return hashlib.sha256(f'{actor}:{credential}'.encode()).hexdigest()
@@ -44,7 +44,7 @@ def open_session(request, actor, session_id=None):
                 authorization = request.headers.get('authorization', '')
                 credential = authorization[7:].strip() if authorization.lower().startswith('bearer ') else ''
                 legacy_owner = hashlib.sha256(f'{actor}:{credential}'.encode()).hexdigest()
-                from backend.depo_platform.browser_credentials import PREFIX
+                from backend.eif_platform.browser_credentials import PREFIX
                 if not credential.startswith(PREFIX) or record['owner'] != legacy_owner:
                     raise HTTPException(403, 'Session belongs to another identity')
                 record['owner'] = identity
@@ -71,5 +71,5 @@ def memory_id(record):
 def prune():
     """Remove expired session metadata; graph history has its own retention."""
     with store._connect() as connection, connection.cursor() as cursor:
-        cursor.execute("UPDATE depo_registry SET value=jsonb_set(value, '{status}', '\"idle\"'::jsonb) WHERE namespace=%s AND (value->>'last_seen_at')::timestamptz + %s * interval '1 second' <= now() AND value->>'status' IS DISTINCT FROM 'idle'", (store.namespace, int(bounded_timeout_seconds('AGENT_SESSION_IDLE_SECONDS', default=1800, maximum=86400))))
-        cursor.execute("DELETE FROM depo_registry WHERE namespace=%s AND (value->>'expires_at')::timestamptz <= now()", (store.namespace,))
+        cursor.execute("UPDATE eif_registry SET value=jsonb_set(value, '{status}', '\"idle\"'::jsonb) WHERE namespace=%s AND (value->>'last_seen_at')::timestamptz + %s * interval '1 second' <= now() AND value->>'status' IS DISTINCT FROM 'idle'", (store.namespace, int(bounded_timeout_seconds('AGENT_SESSION_IDLE_SECONDS', default=1800, maximum=86400))))
+        cursor.execute("DELETE FROM eif_registry WHERE namespace=%s AND (value->>'expires_at')::timestamptz <= now()", (store.namespace,))

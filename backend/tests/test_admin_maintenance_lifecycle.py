@@ -10,7 +10,7 @@ import pytest
 def test_admin_cleanup_accepts_only_the_dedicated_maintenance_session_verifier():
     import asyncio
     from unittest.mock import patch, AsyncMock
-    from backend.depo_platform import credentials, browser_credentials
+    from backend.eif_platform import credentials, browser_credentials
     source = Path(__file__).parents[1] / 'routes' / 'admin_routes.py'
     tree = ast.parse(source.read_text(encoding='utf-8'))
     node = next(n for n in tree.body if isinstance(n, ast.AsyncFunctionDef) and n.name == 'require_admin_api_key')
@@ -20,8 +20,8 @@ def test_admin_cleanup_accepts_only_the_dedicated_maintenance_session_verifier()
     namespace = {'run_in_threadpool': worker}
     exec(compile(module, str(source), 'exec'), namespace)
     with patch.object(credentials, 'uses_postgres', return_value=True), patch.object(credentials, 'verify_key') as raw, patch.object(browser_credentials, 'verify_session') as maintenance:
-        asyncio.run(namespace['require_admin_api_key'](SimpleNamespace(headers={'X-API-Key':'depo_session_maintenance'})))
-        worker.assert_awaited_once_with(maintenance, 'ADMIN_API_KEY', 'depo_session_maintenance', None, maintenance=True)
+        asyncio.run(namespace['require_admin_api_key'](SimpleNamespace(headers={'X-API-Key':'eif_session_maintenance'})))
+        worker.assert_awaited_once_with(maintenance, 'ADMIN_API_KEY', 'eif_session_maintenance', None, maintenance=True)
         raw.assert_not_called()
 
 
@@ -110,7 +110,7 @@ def test_maintenance_handler_runs_off_event_loop():
 
 def test_graph_cache_rejects_other_process_invalidation(monkeypatch):
     from backend.core import graphvis_cache as cache
-    from backend.depo_platform import maintenance
+    from backend.eif_platform import maintenance
     generation = ['initial']
     monkeypatch.setattr(cache, 'GRAPHVIS_CACHE_ENABLED', True)
     monkeypatch.setattr(cache, 'graphvis_cache', {'data': None, 'ts': 0})
@@ -125,7 +125,7 @@ def test_graph_cache_rejects_other_process_invalidation(monkeypatch):
 
 
 def test_graph_reset_invalidates_receipts_without_deleting_governed_catalog(monkeypatch):
-    from backend.depo_platform import maintenance, credentials
+    from backend.eif_platform import maintenance, credentials
     from backend import mesh_store
     from contextlib import contextmanager
     statements = []
@@ -145,7 +145,7 @@ def test_graph_reset_invalidates_receipts_without_deleting_governed_catalog(monk
     result = maintenance.reconcile_graph_reset()
     assert result['invalidated_publications'] == 2
     query, params = statements[0]
-    assert query.startswith('UPDATE depo_registry')
+    assert query.startswith('UPDATE eif_registry')
     assert params[1] == 'ontology_graph_publications_v1'
     assert params[0].obj['status'] == 'not_published'
     assert params[0].obj['receipt'] is None

@@ -17,6 +17,17 @@ def build_dossier(kind, record, summary, uri):
     if kind=='publications' and record.get('change_request'):return ontology_publication_dossier(record,summary,uri)
     if kind=='product_changes':return product_dossier(record,summary,uri)
     if kind=='workflow_changes':return workflow_definition_dossier(record,summary,uri)
+    if kind=='event_changes':
+        change=record['change_request']; plan=change['plan']; receipt=record.get('receipt') or {}
+        return {'identifier':summary['record_key'],'uri':uri+'#dossier','type':'urn:depo:change-control:NativeChangeDossier','read_only':True,
+            'request':{'identifier':summary['identifier'],'resource_type':'oslc_cm:ChangeRequest','state':change['state'],'owner_service':'dataPipeline'},
+            'baseline':{'status':'Retained engineering events','members':[],'snapshot_digest':plan['scope_digest'],
+                        'currentness':'Retained event selection, workflow version and configuration',
+                        'configuration_conformance':'Reviewed configuration binding'},
+            'release':{'state':change['state'],'plan_digest':change['plan_digest'],'operation_identifier':summary['identifier'],
+                       'execution_state':summary['execution_state'],'delivery_state':summary['delivery_state']},
+            'execution_receipt_retained':bool(receipt.get('run_id')),'publication_receipt_retained':False,
+            'policy_assessment':summary['policy_assessment']}
     if kind=='import_changes':return import_load_dossier(record,summary,uri)
     if kind=='pipeline' and record.get('change_request'):return pipeline_dossier(record,summary,uri)
     if kind=='bridges' and record.get('change_request'):
@@ -172,16 +183,26 @@ def workflow_definition_dossier(record,summary,uri):
 
 
 def import_load_dossier(record,summary,uri):
-    from backend.ingestion_service.import_change import valid,SCHEMA
+    from backend.ingestion_service.import_change import document_scope, governed_scope, schema_scope, valid, SCHEMA
     change=record['change_request'];plan=change['plan'];order=change.get('order') or {}
+    scope = governed_scope(plan)
+    schema = schema_scope(plan)
+    documents = document_scope(plan)
+    receipt = record.get('receipt') or {}
     return {'identifier':summary['record_key'],'uri':uri+'#dossier','type':'urn:depo:change-control:NativeChangeDossier','read_only':True,
         'request':{'identifier':summary['identifier'],'resource_type':'oslc_cm:ChangeRequest','state':change['state'],'owner_service':'ingestion'},
-        'baseline':{'status':'Retained engineering rows and mapping configuration','members':[],
-            'snapshot_digest':plan.get('rows_sha256'),'currentness':'Native dispatch validates rows, source metadata and load configuration',
+        'baseline':{'status':'Retained document bundle' if documents else 'Retained schema set' if schema else 'Retained source and workflow configuration' if scope else 'Retained engineering rows and mapping configuration',
+            'members': [{'title': member['path'], 'identifier': member['artifact_id']} for member in schema['members']] if schema else [],
+            'snapshot_digest':change['plan_digest'] if scope or schema or documents else plan.get('rows_sha256'),
+            'currentness':'Data Flow validates the approved source, workflow and configuration' if scope else 'Native dispatch validates rows, source metadata and load configuration',
             'configuration_conformance':'Exact import load baseline; not full configuration-management conformance'},
         'release':{'state':summary['review_state'],'plan_schema':SCHEMA,'plan_digest':change['plan_digest'],
             'operation_identifier':summary['identifier'],'authorization_actor':summary.get('authorization_actor'),
             'execution_state':summary['execution_state'],'delivery_state':summary['delivery_state'],
             'order':{key:order.get(key) for key in ('order_id','plan_digest','operation','authorized_by')} if valid(record) else None,
             'authority':'Native importer receipt; uncertain or partial loads require reconciliation and are never automatically retried'},
-        'publication_receipt_retained':bool(record.get('receipt')),'policy_assessment':summary['policy_assessment']}
+        'publication_receipt_retained':bool(receipt) and not scope and not schema and not documents,
+        **({'execution_receipt_retained':bool(receipt.get('evidence_artifact_id'))} if documents else {}),
+        **({'registration_receipt_retained':bool(receipt.get('ontology_id'))} if schema else {}),
+        **({'execution_receipt_retained':bool(receipt.get('run_id')), 'run_status':receipt.get('status')} if scope else {}),
+        'policy_assessment':summary['policy_assessment']}

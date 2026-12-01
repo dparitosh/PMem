@@ -1,9 +1,9 @@
 """Bounded typed business reads for common product-development questions."""
 import hashlib
 import json
-from backend.depo_platform.graph_access import graph_projection_reader
+from backend.eif_platform.graph_access import graph_projection_reader
 from backend.graph_service.business_types import canonical_business_filter
-from backend.depo_platform.plm_questions import intent, business_subject
+from backend.eif_platform.plm_questions import intent, business_subject
 
 CEIM='https://depo.example.org/ceim/0.1/'
 

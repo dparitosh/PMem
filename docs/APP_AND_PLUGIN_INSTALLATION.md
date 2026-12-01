@@ -1,19 +1,19 @@
 # Application and plugin installation
 
-The DEPO application and optional MBSE plugin are independent processes. Install
-and configure them separately; start DEPO before using plugin imports.
+The EIF application and optional MBSE plugin are independent processes. Install
+and configure them separately; start EIF before using plugin imports.
 
-## DEPO application
+## EIF application
 
 Follow the [single installation sequence](../INSTALLATION.md)
-from the repository root. It is the only normative DEPO installation procedure.
-Use `Setup-DEPO.cmd` for guided setup, or root `install-depo.ps1` for advanced configuration. The root installer orchestrates the lifecycle and
+from the repository root. It is the only normative EIF installation procedure.
+Use `deploy/Setup-EIF.cmd` for guided setup, or root `deploy/install-eif.ps1` for advanced configuration. The root installer orchestrates the lifecycle and
 owns dependency installation, frontend build, database initialization,
 service startup, validation, and release preflight. PostgreSQL, Neo4j and
 optional Java/Spark runtimes must be provisioned before that command.
 
 The application has no GitHub Actions installation dependency. Optional plugins
-below have their own packages and are not installed by the DEPO installer.
+below have their own packages and are not installed by the EIF installer.
 
 ## Pipeline execution configuration
 
@@ -26,11 +26,11 @@ Verify vendor checksums/signatures before extracting; provision the Windows
 Hadoop helper from your approved runtime source, not an unverified executable.
 Merge needed settings from `config/spark.env.example` into `.env.local`; the example
 file is not loaded automatically. Preserve existing graph credentials and replace
-the runtime-path placeholders with approved installation paths. Set `DEPO_SPARK_HOME`, `DEPO_JAVA_HOME`,
-`DEPO_HADOOP_HOME`, `DEPO_SPARK_OUTPUT_ROOT`, and `DEPO_SPARK_MASTER` for the host.
+the runtime-path placeholders with approved installation paths. Set `EIF_SPARK_HOME`, `EIF_JAVA_HOME`,
+`EIF_HADOOP_HOME`, `EIF_SPARK_OUTPUT_ROOT`, and `EIF_SPARK_MASTER` for the host.
 
 The supported installer runs this smoke test itself. Enable it with
-`-EnableSpark` on root `install-depo.ps1`; add the connector
+`-EnableSpark` on root `deploy/install-eif.ps1`; add the connector
 and scheduler switches only when their customer capability has been approved.
 
 The connector switch requires Spark. Connector dependency resolution needs
@@ -61,16 +61,16 @@ Open `http://127.0.0.1:3000/#/data-flow` and verify health, definitions, run
 details, quality and lineage. Replay additionally requires an authorized
 execution identity through the gateway. This command is for local development;
 customer deployments serve `frontend/dist` with the supplied
-`infra/windows/start-depo-frontend.ps1` launcher or a customer-managed static web
+`deploy/infra/windows/start-eif-frontend.ps1` launcher or a customer-managed static web
 server. HTTP private-network token mode and gateway mode follow INSTALLATION.md. Stop the local web server
 with Ctrl+C. Do not expose Vite's development server as the customer web server.
 
 Enable Spark with `-EnableSpark` on the single Windows installer after installing
 the supported Spark/Java runtime. Use `-EnablePipelineScheduler` to enable
 scheduled replay; this is separate from HTTP job execution. Configure
-`DEPO_SPARK_MASTER` for the chosen runtime; its default is `local[2]`.
+`EIF_SPARK_MASTER` for the chosen runtime; its default is `local[2]`.
 
-Customer deployments use `DEPO_PIPELINE_EXECUTION_MODE=worker`. Job submissions
+Customer deployments use `EIF_PIPELINE_EXECUTION_MODE=worker`. Job submissions
 are persisted in PostgreSQL and executed by `data-pipeline-worker`; the HTTP API
 returns a run ID and clients poll its durable status. Inline execution is retained
 only for isolated developer compatibility. The outbox worker is a separate process
@@ -92,7 +92,7 @@ For outbound OSLC retrieval, set `OSLC_REMOTE_BASE_URL` to the gateway base befo
 
 ## MBSE plugin (MBSE, Teamcenter/SMW, Cameo preparation)
 
-Run from `plugins/mbse_plugin` within the project root:
+Run from `backend/plugins/mbse_plugin` within the project root:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\manage-plugin.ps1 -Action Install
@@ -129,4 +129,4 @@ compatibility or perform synchronization.
 
 ## Current environment configuration reference
 
-For current `.env.local` ownership, copy-and-paste update commands, central credential synchronization and Ollama REST settings, use the [environment configuration reference](../deliverables/DEPO_Environment_Configuration_Reference.md#applying-environment-configuration-in-sequence). Use the selected root server file consistently; never copy its secrets into public frontend variables. The [installation guide](../INSTALLATION.md) defines the complete deployment sequence.
+For current `.env.local` ownership, copy-and-paste update commands, central credential synchronization and Ollama REST settings, use the [environment configuration reference](../deliverables/EIF_Environment_Configuration_Reference.md#applying-environment-configuration-in-sequence). Use the selected root server file consistently; never copy its secrets into public frontend variables. The [installation guide](../INSTALLATION.md) defines the complete deployment sequence.

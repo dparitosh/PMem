@@ -22,6 +22,6 @@ test('an unrelated result is not presented as evidence',async()=>{
 test('a late result after session expiration cannot restore retained evidence',async()=>{
  let finish;apiClient.get.mockImplementation(url=>url.includes('/plans/')?Promise.resolve({data:plan}):new Promise(resolve=>{finish=resolve;}));
  render(<AutomationEvidence run={run}/>);fireEvent.click(screen.getByText('Verify automation evidence'));
- act(()=>window.dispatchEvent(new Event('depo:session-expired')));
+ act(()=>window.dispatchEvent(new Event('eif:session-expired')));
  await act(async()=>finish({data:result}));expect(screen.queryByText('passed')).toBeNull();expect(screen.getByText('Verify automation evidence')).not.toBeDisabled();
 });

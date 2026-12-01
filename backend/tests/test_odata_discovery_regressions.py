@@ -30,7 +30,7 @@ class URL:
 
 class OdataDiscoveryTests(unittest.TestCase):
     def setUp(self):
-        source = Path(__file__).resolve().parents[1] / 'depo_platform/odata.py'
+        source = Path(__file__).resolve().parents[1] / 'eif_platform/odata.py'
         tree = ast.parse(source.read_text(encoding='utf-8'))
         nodes = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))]
         scope = {'dataclass': dataclass, 'sha256': sha256, 'escape': escape, 'Iterable': Iterable,
@@ -48,7 +48,7 @@ class OdataDiscoveryTests(unittest.TestCase):
 
     def test_every_manifest_service_has_discovery_and_shared_runtime(self):
         root = Path(__file__).resolve().parents[2]
-        manifest = json.loads((root / 'infra/deployment/services.json').read_text(encoding='utf-8'))
+        manifest = json.loads((root / 'deploy/infra/deployment/services.json').read_text(encoding='utf-8'))
         self.assertEqual(len(manifest['services']), 10)
         for service in manifest['services']:
             module = service['module'].split(':')[0]

@@ -1,0 +1,129 @@
+{
+  "name": "Engineering decision - bearing selection",
+  "version": "1.1.0",
+  "scope": "Bearing redesign decision case: evaluated alternatives, their verification tests, governing requirements and the change that traces to them. Recorded values only; no thresholds or pass/fail are inferred.",
+  "profile": {
+    "vertical": "Engineering decision intelligence",
+    "industry": "Industrial machinery (electric motors)",
+    "ontology_id": "engineering_memory_ods_df7f16993027472c",
+    "dimensions": [
+      {
+        "role": "option",
+        "label": "Decision alternative",
+        "class_iri": "https://depo.example.org/ceim/0.1/Document",
+        "oslc_resource_type": "http://open-services.net/ns/am#Resource",
+        "select_by": {
+          "property_iri": "https://depo.example.org/ceim/0.1/verifiedBy",
+          "target_class_iri": "https://depo.example.org/ceim/0.1/Test"
+        }
+      },
+      {
+        "role": "evaluation",
+        "label": "Verification test result",
+        "class_iri": "https://depo.example.org/ceim/0.1/Test",
+        "oslc_resource_type": "http://open-services.net/ns/qm#TestResult"
+      },
+      {
+        "role": "requirement",
+        "label": "Governing requirement",
+        "class_iri": "https://depo.example.org/ceim/0.1/Requirement",
+        "oslc_resource_type": "http://open-services.net/ns/rm#Requirement"
+      },
+      {
+        "role": "change",
+        "label": "Engineering change",
+        "class_iri": "https://depo.example.org/ceim/0.1/Change",
+        "oslc_resource_type": "http://open-services.net/ns/cm#ChangeRequest"
+      }
+    ],
+    "relations": [
+      {
+        "name": "Alternative verified by test",
+        "property_iri": "https://depo.example.org/ceim/0.1/verifiedBy",
+        "from_role": "option",
+        "to_role": "evaluation"
+      },
+      {
+        "name": "Alternative considered",
+        "property_iri": "https://example.org/nexus/engineering-ods/vocabulary/v1/considersAlternative",
+        "from_role": "option",
+        "to_role": "option"
+      },
+      {
+        "name": "Change traces to alternative",
+        "property_iri": "https://depo.example.org/ceim/0.1/traceTo",
+        "from_role": "change",
+        "to_role": "option"
+      }
+    ],
+    "measures": [
+      {
+        "name": "Operating temperature",
+        "role": "evaluation",
+        "property": "https://example.org/nexus/engineering-ods/vocabulary/v1/temperature",
+        "unit": "degC",
+        "dictionary_term": "Operating temperature"
+      },
+      {
+        "name": "Vibration",
+        "role": "evaluation",
+        "property": "https://example.org/nexus/engineering-ods/vocabulary/v1/vibration",
+        "unit": "mm/s RMS",
+        "dictionary_term": "Vibration velocity (RMS)"
+      },
+      {
+        "name": "Test speed",
+        "role": "evaluation",
+        "property": "https://example.org/nexus/engineering-ods/vocabulary/v1/speed",
+        "unit": "rpm",
+        "dictionary_term": "Rotational speed"
+      },
+      {
+        "name": "Incremental cost",
+        "role": "option",
+        "property": "https://example.org/nexus/engineering-ods/vocabulary/v1/estimatedIncrementalCost",
+        "unit": "USD/unit",
+        "dictionary_term": "Estimated incremental cost"
+      },
+      {
+        "name": "Lead time",
+        "role": "option",
+        "property": "https://example.org/nexus/engineering-ods/vocabulary/v1/leadTime",
+        "unit": "day",
+        "dictionary_term": "Supply lead time"
+      }
+    ],
+    "kpis": [
+      {
+        "name": "Alternatives evaluated",
+        "op": "count",
+        "role": "option"
+      },
+      {
+        "name": "Verification tests",
+        "op": "count",
+        "role": "evaluation"
+      },
+      {
+        "name": "Highest test temperature",
+        "op": "maximum",
+        "measure": "Operating temperature"
+      },
+      {
+        "name": "Highest vibration",
+        "op": "maximum",
+        "measure": "Vibration"
+      },
+      {
+        "name": "Lowest incremental cost",
+        "op": "minimum",
+        "measure": "Incremental cost"
+      },
+      {
+        "name": "Shortest lead time",
+        "op": "minimum",
+        "measure": "Lead time"
+      }
+    ]
+  }
+}

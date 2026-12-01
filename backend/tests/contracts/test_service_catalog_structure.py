@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 def test_service_entrypoints_and_identifiers():
-    manifest = json.loads((ROOT / "infra/deployment/services.json").read_text())
+    manifest = json.loads((ROOT / "deploy/infra/deployment/services.json").read_text(encoding='utf-8'))
     services = manifest["services"]
     for field in ("id", "port", "apim_path"):
         assert len({item[field] for item in services}) == len(services)
@@ -22,7 +22,7 @@ def test_service_entrypoints_and_identifiers():
 
 
 def test_agent_tools_resolve_to_catalog_entries():
-    catalog = json.loads((ROOT / "backend/agentic_service/catalog.json").read_text())
+    catalog = json.loads((ROOT / "backend/agentic_service/catalog.json").read_text(encoding='utf-8'))
     tools = {item["id"]: item for item in catalog["tools"]}
     assert len(tools) == len(catalog["tools"])
     for agent in catalog["agents"]:
@@ -30,7 +30,7 @@ def test_agent_tools_resolve_to_catalog_entries():
 
 
 def test_documented_services_match_deployment_inventory():
-    manifest = json.loads((ROOT / "infra/deployment/services.json").read_text())
+    manifest = json.loads((ROOT / "deploy/infra/deployment/services.json").read_text(encoding='utf-8'))
     document = (ROOT / "docs/architecture/SERVICE_CATALOG.md").read_text(encoding="utf-8")
     for service in manifest["services"]:
         package = service["module"].split(":")[0].rsplit(".", 1)[0]

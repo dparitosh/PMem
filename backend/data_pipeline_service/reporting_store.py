@@ -5,7 +5,7 @@ from decimal import Decimal,InvalidOperation
 from urllib.parse import urlsplit
 from psycopg.types.json import Jsonb
 from backend.mesh_store import PostgresRegistry
-from backend.depo_platform.execution_guard import ensure_execution_allowed
+from backend.eif_platform.execution_guard import ensure_execution_allowed
 
 
 def registry():return PostgresRegistry('reporting_replica')
@@ -35,24 +35,24 @@ def create(name,definition,actor):
     if not isinstance(name,str) or not 1<=len(name.strip())<=200:raise ValueError('Reporting dataset name is required')
     identifier=digest({'name':name.strip(),'definition':definition})
     with registry()._connect() as db,db.transaction(),db.cursor() as c:
-        c.execute("INSERT INTO depo_reporting_feeds(feed_id,name,definition,status,created_by) VALUES(%s,%s,%s,'draft',%s) ON CONFLICT DO NOTHING",(identifier,name.strip(),Jsonb(definition),actor))
+        c.execute("INSERT INTO eif_reporting_feeds(feed_id,name,definition,status,created_by) VALUES(%s,%s,%s,'draft',%s) ON CONFLICT DO NOTHING",(identifier,name.strip(),Jsonb(definition),actor))
     return identifier
 
 
 def approve(identifier,actor):
     with registry()._connect() as db,db.transaction(),db.cursor() as c:
-        c.execute('SELECT definition FROM depo_reporting_feeds WHERE feed_id=%s FOR UPDATE',(identifier,));row=c.fetchone()
+        c.execute('SELECT definition FROM eif_reporting_feeds WHERE feed_id=%s FOR UPDATE',(identifier,));row=c.fetchone()
         if not row:raise ValueError('Reporting dataset not found')
         definition=validate_definition(row[0])
         # The approved selection is explicit; changing it creates a different identity.
-        c.execute("UPDATE depo_reporting_feeds SET status='approved',approved_by=COALESCE(approved_by,%s),updated_at=now() WHERE feed_id=%s",(actor,identifier))
+        c.execute("UPDATE eif_reporting_feeds SET status='approved',approved_by=COALESCE(approved_by,%s),updated_at=now() WHERE feed_id=%s",(actor,identifier))
 
 
 def get(identifier,cursor=None):
     if not isinstance(identifier,str) or not re.fullmatch("[0-9a-f]{64}",identifier):raise ValueError("Select a retained reporting dataset")
     if cursor is None:
         with registry()._connect() as db,db.cursor() as c:return get(identifier,c)
-    cursor.execute('SELECT feed_id,name,definition,status,created_by,approved_by,state FROM depo_reporting_feeds WHERE feed_id=%s',(identifier,))
+    cursor.execute('SELECT feed_id,name,definition,status,created_by,approved_by,state FROM eif_reporting_feeds WHERE feed_id=%s',(identifier,))
     row=cursor.fetchone()
     if not row:raise ValueError('Reporting dataset not found')
     return dict(zip(('feed_id','name','definition','status','created_by','approved_by','state'),row))
@@ -60,7 +60,7 @@ def get(identifier,cursor=None):
 
 def list_feeds():
     with registry()._connect() as db,db.cursor() as c:
-        c.execute('SELECT feed_id FROM depo_reporting_feeds ORDER BY updated_at DESC,feed_id LIMIT 101')
+        c.execute('SELECT feed_id FROM eif_reporting_feeds ORDER BY updated_at DESC,feed_id LIMIT 101')
         ids=[row[0] for row in c.fetchall()]
     return {'feeds':[with_freshness(get(i)) for i in ids[:100]],'limited':len(ids)>100}
 
@@ -110,25 +110,25 @@ def normalise(uri,payload,definition):
 def commit(identifier,expected,state,changes,*,promote=False):
     """A retry cannot advance its cursor without the exact corresponding rows."""
     with registry()._connect() as db,db.transaction(),db.cursor() as c:
-        c.execute('SELECT state,status FROM depo_reporting_feeds WHERE feed_id=%s FOR UPDATE',(identifier,));row=c.fetchone()
+        c.execute('SELECT state,status FROM eif_reporting_feeds WHERE feed_id=%s FOR UPDATE',(identifier,));row=c.fetchone()
         if not row or row[1]!='approved':raise ValueError('Reporting selection is not approved')
         if row[0]!=expected:raise RuntimeError('Reporting checkpoint changed; refresh and retry')
         generation=state.get('building_generation') or state.get('active_generation')
         for uri,resource in changes:
             ensure_execution_allowed();key=resource_key(uri)
-            c.execute('DELETE FROM depo_reporting_resources WHERE feed_id=%s AND generation=%s AND resource_key=%s',(identifier,generation,key))
-            c.execute('UPDATE depo_reporting_links SET target_deleted=%s WHERE feed_id=%s AND generation=%s AND target_key=%s',(resource is None,identifier,generation,key))
+            c.execute('DELETE FROM eif_reporting_resources WHERE feed_id=%s AND generation=%s AND resource_key=%s',(identifier,generation,key))
+            c.execute('UPDATE eif_reporting_links SET target_deleted=%s WHERE feed_id=%s AND generation=%s AND target_key=%s',(resource is None,identifier,generation,key))
             if resource is None:continue
-            c.execute('INSERT INTO depo_reporting_resources(feed_id,generation,resource_key,resource_uri,source_iri,ontology_id,name,description,types,payload,digest) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)',
+            c.execute('INSERT INTO eif_reporting_resources(feed_id,generation,resource_key,resource_uri,source_iri,ontology_id,name,description,types,payload,digest) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)',
                 (identifier,generation,key,uri,resource['iri'],resource['ontology_id'],resource['name'],resource['description'],resource['types'],Jsonb(resource['payload']),resource['digest']))
-            if resource['values']:c.executemany('INSERT INTO depo_reporting_values VALUES(%s,%s,%s,%s,%s,%s,%s,%s)',[(identifier,generation,key,*v[:3],Jsonb(v[3]),v[4]) for v in resource['values']])
-            if resource['links']:c.executemany('INSERT INTO depo_reporting_links(feed_id,generation,resource_key,predicate_key,predicate_iri,target_key,target_uri) VALUES(%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING',[(identifier,generation,key,*link) for link in resource['links']])
+            if resource['values']:c.executemany('INSERT INTO eif_reporting_values VALUES(%s,%s,%s,%s,%s,%s,%s,%s)',[(identifier,generation,key,*v[:3],Jsonb(v[3]),v[4]) for v in resource['values']])
+            if resource['links']:c.executemany('INSERT INTO eif_reporting_links(feed_id,generation,resource_key,predicate_key,predicate_iri,target_key,target_uri) VALUES(%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING',[(identifier,generation,key,*link) for link in resource['links']])
         if promote:
             state={**state,'previous_generation':expected.get('active_generation'),'active_generation':state['building_generation'],'building_generation':None}
             keep=[g for g in (state['active_generation'],state.get('previous_generation')) if g]
-            c.execute('DELETE FROM depo_reporting_resources WHERE feed_id=%s AND NOT(generation=ANY(%s))',(identifier,keep))
+            c.execute('DELETE FROM eif_reporting_resources WHERE feed_id=%s AND NOT(generation=ANY(%s))',(identifier,keep))
         ensure_execution_allowed()
-        c.execute('UPDATE depo_reporting_feeds SET state=%s,updated_at=now() WHERE feed_id=%s',(Jsonb(state),identifier))
+        c.execute('UPDATE eif_reporting_feeds SET state=%s,updated_at=now() WHERE feed_id=%s',(Jsonb(state),identifier))
     return state
 
 
@@ -137,10 +137,10 @@ def report(identifier,limit=50):
         c.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
         feed=with_freshness(get(identifier,c));generation=feed['state'].get('active_generation')
         args=(identifier,generation)
-        c.execute('SELECT count(*) FROM depo_reporting_resources WHERE feed_id=%s AND generation=%s',args);total=c.fetchone()[0]
-        c.execute('SELECT kind,count(*) FROM depo_reporting_resources r CROSS JOIN LATERAL unnest(r.types) kind WHERE feed_id=%s AND generation=%s GROUP BY kind ORDER BY count(*) DESC,kind LIMIT 50',args);types=[{'type':k,'records':n} for k,n in c.fetchall()]
-        c.execute('SELECT name,description,source_iri,resource_uri,ontology_id,types FROM depo_reporting_resources WHERE feed_id=%s AND generation=%s ORDER BY name,resource_key LIMIT %s',(*args,limit));rows=[dict(zip(('name','description','source_iri','resource_uri','ontology_id','types'),row)) for row in c.fetchall()]
-        c.execute('SELECT count(*) FROM depo_reporting_links WHERE feed_id=%s AND generation=%s AND NOT target_deleted',args);links=c.fetchone()[0]
+        c.execute('SELECT count(*) FROM eif_reporting_resources WHERE feed_id=%s AND generation=%s',args);total=c.fetchone()[0]
+        c.execute('SELECT kind,count(*) FROM eif_reporting_resources r CROSS JOIN LATERAL unnest(r.types) kind WHERE feed_id=%s AND generation=%s GROUP BY kind ORDER BY count(*) DESC,kind LIMIT 50',args);types=[{'type':k,'records':n} for k,n in c.fetchall()]
+        c.execute('SELECT name,description,source_iri,resource_uri,ontology_id,types FROM eif_reporting_resources WHERE feed_id=%s AND generation=%s ORDER BY name,resource_key LIMIT %s',(*args,limit));rows=[dict(zip(('name','description','source_iri','resource_uri','ontology_id','types'),row)) for row in c.fetchall()]
+        c.execute('SELECT count(*) FROM eif_reporting_links WHERE feed_id=%s AND generation=%s AND NOT target_deleted',args);links=c.fetchone()[0]
     return {'feed':feed,'resources':rows,'total_resources':total,'types':types,'recorded_links':links,
             'metrics_scope':'Observed resource/type/link counts, not approved engineering KPI formulas or unit-normalized measures.',
             'database':'PostgreSQL reporting replica','read_from_source_graph':False}
@@ -149,5 +149,5 @@ def report(identifier,limit=50):
 def record_failure(identifier,error_type,started):
     # Do not overwrite evidence of a later successful refresh.
     with registry()._connect() as db,db.transaction(),db.cursor() as c:
-        c.execute("UPDATE depo_reporting_feeds SET state=state || %s,updated_at=now() WHERE feed_id=%s AND COALESCE(state->>'last_assessed_at','') < %s",
+        c.execute("UPDATE eif_reporting_feeds SET state=state || %s,updated_at=now() WHERE feed_id=%s AND COALESCE(state->>'last_assessed_at','') < %s",
             (Jsonb({'last_error':{'type':error_type,'at':now()}}),identifier,started))

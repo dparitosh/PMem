@@ -3,6 +3,7 @@ from unittest.mock import Mock
 import pytest
 from backend.mesh_store import InMemoryRegistry
 from backend.agentic_service.bridge_jobs import BridgeJobs,BridgeConflict
+from backend.agentic_service import bridge_change
 from backend.agentic_service.learning_review import LearningReview,hints,index_key
 from backend.tests.test_bridge_automation_policy import Source
 from backend.tests.test_bridge_jobs import Graph
@@ -13,7 +14,13 @@ def setup():
     source.rows[0]['target_ontology_iri']='urn:Part'
     jobs=BridgeJobs(InMemoryRegistry(),source,graph,lambda *args:{'status':'not_configured','blocking':False,'checks':[]},learning_store=store)
     preview=jobs.preview('model','import','reader')
-    publication=jobs.publish(preview['job_id'],[preview['candidates'][0]['candidate_id']],'approver')
+    ids=[preview['candidates'][0]['candidate_id']]
+    # Mapping publication requires an authorized Change Control request (submit -> accept -> authorize).
+    for action in ('submit','accept','authorize'):
+        state=bridge_change.view(jobs,preview['job_id'])
+        bridge_change.transition(jobs,preview['job_id'],action,'approver',(state['change_request'] or {}).get('revision',0),
+                                 state['current_plan_digest'],'Review mapping for learning',ids if action=='submit' else [])
+    publication=jobs.publish(preview['job_id'],ids,'approver')
     return LearningReview(jobs,store),preview,publication
 
 
@@ -94,7 +101,7 @@ def test_tampered_outcome_or_approved_index_is_not_accepted():
     review.store.values[observed['outcome_id']]['result']='rejected'
     with pytest.raises(BridgeConflict,match='integrity'):
         review.prepare([observed['outcome_id']],'reviewer')
-    review.store.put(index_key('model','one'),{'lessons':[]})
+    review.store.put(index_key('model',review.jobs.source.snapshot('model','import')['ontology']),{'lessons':[]})  # the key support() reads
     with pytest.raises(BridgeConflict,match='integrity'):
         review.support('model','import')
     decision=review.jobs.evaluate_policy(preview['job_id'])
@@ -160,7 +167,7 @@ def test_learning_routes_reject_unauthorized_writes(monkeypatch):
     from fastapi.testclient import TestClient
     from backend.agentic_service import learning_router as routes
     monkeypatch.setenv('AUTH_MODE','token');monkeypatch.setenv('AGENTIC_APPROVAL_TOKEN','private-fixture')
-    monkeypatch.delenv('DEPO_DATABASE_URL',raising=False);monkeypatch.delenv('DATABASE_URL',raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL',raising=False);monkeypatch.delenv('DATABASE_URL',raising=False)
     app=FastAPI();app.include_router(routes.router)
     with TestClient(app) as client:
         response=client.post('/api/v1/learning/outcomes',json={'publication_id':'p','candidate_id':'c','result':'confirmed','note':'Reviewed','approved_by':'user'})
@@ -192,7 +199,7 @@ def test_api_full_review_flow_and_read_only_agent_boundary(monkeypatch):
 def test_review_router_preserves_parent_deadline_and_classifies_timeout():
     from datetime import datetime,timedelta,timezone
     from fastapi import HTTPException
-    from backend.depo_platform.operations import OperationContext,operation_scope,current_operation
+    from backend.eif_platform.operations import OperationContext,operation_scope,current_operation
     from backend.agentic_service.learning_router import invoke
     parent=OperationContext('parent',(datetime.now(timezone.utc)+timedelta(seconds=1)).isoformat())
     with operation_scope(parent):assert invoke(current_operation) is parent

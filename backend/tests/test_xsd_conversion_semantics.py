@@ -50,7 +50,7 @@ class ConversionSemanticsTests(unittest.TestCase):
                 identity = tree.find(X+'complexType').get('name')
                 identities.append(identity)
                 self.assertEqual(tree.find('.//'+X+'element').get('type'), identity)
-                self.assertIn('t:ClosureRuleType', path.read_text())
+                self.assertIn('t:ClosureRuleType', path.read_text(encoding='utf-8'))
             self.assertEqual(len(set(identities)), 2)
 
     def test_generic_user_datatype_does_not_shadow_xsd_primitive(self):

@@ -14,7 +14,7 @@ class ExistingSearchTests(unittest.TestCase):
         cls = next(n for n in tree.body if isinstance(n, ast.ClassDef))
         methods = [n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name in ('overview', 'search', '_explorer_payload', '_read_edges', '_legacy_traversal', '_bounded_walk')]
         cls.body = methods
-        from backend.depo_platform.graph_access import graph_projection_reader
+        from backend.eif_platform.graph_access import graph_projection_reader
         scope = {'__package__':'backend.graph_service','__name__':'backend.graph_service.neo4j_publisher','graph_projection_reader':graph_projection_reader,'re': re, 'Any': Any, 'cypher': cypher}
         exec(compile(ast.Module(body=[cls], type_ignores=[]), str(path), 'exec'), scope)
         self.publisher = scope['Neo4jPublisher']()
@@ -101,7 +101,7 @@ class ExistingSearchTests(unittest.TestCase):
         from unittest.mock import patch
         rows = [record('issue','Bearing noise','Change'), record('ref','Reference','ApplicationRef'), record('part','Bearing assembly','Assembly')]
         graph = Graph(rows,[('issue','ref','MASTERREF','reference')])
-        with patch.dict('os.environ', {'DEPO_DATABASE_URL':'','DATABASE_URL':''}):
+        with patch.dict('os.environ', {'EIF_DATABASE_URL':'','DATABASE_URL':''}):
             result = RecommendationEngine(graph).impact('issue')
             self.assertIsNone(result['impact_score'])
             self.assertEqual(result['evidence_status'], 'insufficient')
@@ -126,7 +126,7 @@ class ExistingSearchTests(unittest.TestCase):
             self.assertEqual(active,[True])
             return original(*args,**kwargs)
         self.publisher._session_rows=rows
-        with patch('backend.depo_platform.graph_access.projection_access',barrier):
+        with patch('backend.eif_platform.graph_access.projection_access',barrier):
             self.publisher.search(query='product')
         self.assertEqual(active,[])
         self.assertGreaterEqual(len(self.calls),3)

@@ -7,9 +7,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 from backend.mesh_store import PostgresRegistry
 from backend.Services.oslc_service import OSLCService
-from backend.depo_platform.authorization import graph_read_identity, approval_identity
-from backend.depo_platform.service_urls import service_url
-from backend.depo_platform.network import gateway_subscription_headers
+from backend.eif_platform.authorization import graph_read_identity, approval_identity
+from backend.eif_platform.service_urls import service_url
+from backend.eif_platform.network import gateway_subscription_headers
 from .representation import represent
 
 AUTO='http://open-services.net/ns/auto#'
@@ -50,6 +50,11 @@ def project(kind,record,root):
         validation=output.get('validation') or {}
         if isinstance(validation,dict) and validation.get('conforms') is False:verdict='failed'
     payload.update({'oslc_auto:state':'oslc_auto:'+state,'source_status':status,'workspace':'#/data-flow/'+quote(identifier,safe='')})
+    change_id = (record.get('input_manifest') or {}).get('import_change_id')
+    event_change_id = (record.get('input_manifest') or {}).get('event_change_id')
+    if change_id or event_change_id:
+        source = 'import_changes' if change_id else 'event_changes'
+        payload['change_request'] = root.removesuffix('/automation') + '/change-control/records/' + source + '/' + quote(change_id or event_change_id, safe='')
     plan_uri=root+'/plans/'+quote(plan_id,safe='')
     if kind=='requests':
         payload['oslc_auto:executesAutomationPlan']=plan_uri
@@ -64,7 +69,7 @@ def project(kind,record,root):
 @router.get('',dependencies=[Depends(graph_read_identity)])
 def discovery(request:Request):
     root=base()
-    return represent({'uri':root,'type':'oslc:ServiceProvider','title':'Nexus workflow automation',
+    return represent({'uri':root,'type':'oslc:ServiceProvider','title':'Engineering Intelligence Fabric workflow automation',
         'services':[{'oslc:domain':AUTO,'queryCapabilities':[{'queryBase':root+'/'+kind,'resourceTypeUri':'oslc_auto:'+value[1],'resourceShape':root+'/shapes/'+kind} for kind,value in KINDS.items()],
             'creationFactories':[{'creation':root+'/requests','resourceTypeUri':'oslc_auto:AutomationRequest'}]}],
         'conformance_scope':'Retained-input execution adapter; not a claim of complete OSLC Automation conformance. CR/CO and publication authority remain with the native services.'},request)

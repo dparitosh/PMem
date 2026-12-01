@@ -61,6 +61,12 @@ def verify_read_identity(tool_id, inputs, result, scope=None):
     if tool_id == 'learning.lessons' and (result.get('import_task_id') != inputs.get('import_task_id') or result.get('advisory_only') is not True):
         raise ValueError('Learning hints changed selected source or evidence role')
     version = (scope or {}).get('product_version')
+    if tool_id == 'data.product.evidence':
+        if (not isinstance(result, dict) or result.get('status') != 'published'
+                or result.get('product_id') != inputs.get('product_id')
+                or result.get('version') != inputs.get('version')
+                or (version and result.get('version') != version)):
+            raise ValueError('Owning-service response lacks the selected published product version')
     if tool_id == 'data.catalog.product' and version:
         versions = result.get('versions')
         matches = [row for row in versions if isinstance(row, dict) and row.get('version') == version] if isinstance(versions, list) else []
@@ -118,7 +124,7 @@ def graph_context_prompt(result, goal=""):
     """Compact business assertions; retain identity and predicate maps for citations."""
     if not isinstance(result, dict) or not isinstance(result.get('nodes'), list) or not isinstance(result.get('relationships'), list):
         return result
-    from backend.graph_service.search_evidence import search_properties
+    from backend.eif_platform.graph_evidence_contract import search_properties
     original_count = len(result['nodes'])
     comparison_projection = False
     if re.search(r'\b(compare|comparison|alternatives|options)\b', goal, re.I):
@@ -129,9 +135,21 @@ def graph_context_prompt(result, goal=""):
         alternatives = {edge['end'] for edge in result['relationships'] if edge.get('start') == root
                         and relation(edge) in {'considersalternative','hasalternative','hasoption'}}
         if alternatives:
-            keep = {root, *alternatives}
+            requirement_ids = {
+                edge['end'] for edge in result['relationships']
+                if edge.get('start') == root and relation(edge) in {'hasrequirement', 'evaluatedagainst', 'governedby'}
+            }
+            objective_nodes = {node['elementId'] for node in result['nodes']
+                               if search_properties(node.get('properties') or {}).get('objective')}
+            decision_ids = {
+                edge['start'] for edge in result['relationships']
+                if edge.get('end') == root and relation(edge) == 'basedon' and edge.get('start') in objective_nodes
+            }
+            finding_ids = {edge['end'] for edge in result['relationships']
+                           if edge.get('start') == root and relation(edge) == 'hasfinding'}
+            keep = {root, *alternatives, *requirement_ids, *decision_ids, *finding_ids}
             keep.update(edge['end'] for edge in result['relationships'] if edge.get('start') in alternatives
-                        and relation(edge) in {'verifiedby','validatedby','hastestresult','hasevidence'})
+                        and relation(edge) in {'verifiedby','validatedby','hastestresult','hasevidence','supportedby'})
             result = {**result, 'nodes':[node for node in result['nodes'] if node['elementId'] in keep],
                       'relationships':[edge for edge in result['relationships'] if edge.get('start') in keep and edge.get('end') in keep]}
             comparison_projection = True
@@ -139,9 +157,12 @@ def graph_context_prompt(result, goal=""):
     nodes = []
     for node in result['nodes']:
         props = node.get('properties') or {}
+        facts = search_properties(props)
+        if (result.get('view') or {}).get('type') == 'decision-evidence' and isinstance(props.get('comment'), str):
+            facts['comment'] = props['comment'][:1000]
         nodes.append({'ref':aliases[node['elementId']], 'id':node['elementId'],
                       'label':props.get('label') or props.get('name') or node['elementId'],
-                      'properties':search_properties(props)})
+                      'properties':facts})
     # Factor repeated provenance out without discarding it.
     shared = {}
     if nodes:
@@ -157,20 +178,34 @@ def graph_context_prompt(result, goal=""):
         if identity not in predicates:predicates[identity]='p'+str(len(predicates))
         edges.append([aliases[edge['start']],predicates[identity],aliases[edge['end']],edge.get('elementId')])
     comparison_rows = []
+    comparison_requirements = []
+    comparison_objectives = []
+    comparison_findings = []
     if comparison_projection:
         by_id = {node['elementId']: node for node in result['nodes']}
         projected_by_id = {node['id']: node for node in nodes}
-        for option in sorted(alternatives):
+        for decision_id in sorted(({root} | decision_ids) & by_id.keys()):
+            facts = {**shared, **projected_by_id[decision_id]['properties']}
+            if facts.get('objective'):
+                comparison_objectives.append(facts['objective'])
+        for finding_id in sorted(finding_ids & by_id.keys()):
+            finding = projected_by_id[finding_id]
+            comparison_findings.append({'label': finding['label'], 'values': {**shared, **finding['properties']}})
+        for requirement_id in sorted(requirement_ids & by_id.keys()):
+            facts = {**shared, **projected_by_id[requirement_id]['properties']}
+            comparison_requirements.append({'record_id': requirement_id, 'values': facts})
+        for option in sorted(alternatives & by_id.keys()):
             node = by_id[option]
-            facts = projected_by_id[option]['properties']
+            facts = {**shared, **projected_by_id[option]['properties']}
             tests = []
             for edge in result['relationships']:
-                if edge.get('start') == option and edge.get('end') in by_id and relation(edge) in {'verifiedby','validatedby','hastestresult','hasevidence'}:
-                    evidence = by_id[edge['end']]
-                    tests.append({'record_id':edge['end'], 'values':projected_by_id[edge['end']]['properties']})
+                if edge.get('start') == option and edge.get('end') in by_id and relation(edge) in {'verifiedby','validatedby','hastestresult','hasevidence','supportedby'}:
+                    tests.append({'record_id':edge['end'], 'label':projected_by_id[edge['end']]['label'], 'values':{**shared, **projected_by_id[edge['end']]['properties']}})
             comparison_rows.append({'option_record_id':option, 'option':(node.get('properties') or {}).get('label') or facts.get('name'), 'option_values':facts, 'evaluations':tests})
         nodes = [{**node, 'properties':{}} for node in nodes]
-    return {'comparison_rows':comparison_rows, 'root_node_id':result.get('root_node_id'), 'nodes':nodes, 'shared_properties':shared,
+        shared.pop('recommendation', None)
+        shared.pop('rationale', None)
+    return {'comparison_rows':comparison_rows, 'comparison_requirements':comparison_requirements, 'comparison_objectives':comparison_objectives, 'comparison_findings':comparison_findings, 'comparison_case': ({**shared, **projected_by_id[root]['properties']} if comparison_projection and root in projected_by_id else {}), 'root_node_id':result.get('root_node_id'), 'nodes':nodes, 'shared_properties':shared,
             'predicates':{alias:{'iri':key[0],'label':key[1]} for key,alias in predicates.items()},
             'relationships':edges,'relationship_columns':['source_ref','predicate_ref','target_ref','relationship_id'],
             'view':result.get('view',{}),'properties_projected':True,
@@ -275,6 +310,10 @@ def validate_action(record, proposal, tools):
             raise ValueError('Completion must cite completed, untruncated observations')
         completion_evidence(record.get('context', {}), record['observations'], inputs['evidence_steps'])
         cited = [item for item in record['observations'] if item['id'] in inputs['evidence_steps']]
+        if record.get('context', {}).get('plm_decision') is True:
+            required_reads = {'pipeline.reconciliation.evidence', 'pipeline.run.evidence'}
+            if not required_reads.issubset({item['tool_id'] for item in cited}):
+                raise ValueError('Cite the retained event review and its processing run before completing a PLM decision')
         if cited and all(item['tool_id'] == 'learning.lessons' for item in cited):
             raise ValueError('Advisory lessons alone cannot establish a business conclusion; read current source evidence')
         semantic_completion(record, inputs)
@@ -282,7 +321,7 @@ def validate_action(record, proposal, tools):
 
 
 def semantic_completion(record, inputs):
-    from backend.depo_platform.semantic_support import assessment
+    from backend.eif_platform.semantic_support import assessment
     rows = []
     for item in record['observations']:
         if item.get('id') not in inputs['evidence_steps'] or item.get('tool_id') not in {'ontology.consistency.check', 'ontology.semantic.evidence'}:
@@ -305,6 +344,17 @@ def semantic_completion(record, inputs):
 def completion_action(record):
     """Bind completion citations to retained observations, never graph predicates."""
     action = copy.deepcopy(COMPLETE)
+    if record.get('context', {}).get('plm_decision') is True:
+        schema = action['input_schema']
+        schema['required'].extend(['disposition', 'rationale', 'next_action'])
+        schema['properties']['summary'].update(maxLength=240, description='One sentence answering the PLM decision question.')
+        schema['properties'].update(
+            disposition={'type': 'string', 'enum': ['recommend_for_review', 'needs_evidence']},
+            rationale={'type': 'string', 'minLength': 1, 'maxLength': 320,
+                       'description': 'Key measured finding, requirement or evidence gap. Use business terms.'},
+            next_action={'type': 'string', 'minLength': 1, 'maxLength': 240,
+                         'description': 'One concrete engineering review or verification action.'},
+        )
     eligible = [item['id'] for item in record['observations']
                 if item.get('status') == 'completed' and item.get('result')
                 and not (isinstance(item['result'], dict) and item['result'].get('truncated')
@@ -372,8 +422,8 @@ async def drive(record, *, propose, dispatch, save, tools):
                         from .decision_comparison import evaluate
                         try:
                             comparison = evaluate(record['goal'], completed_context[-1]['result'])
-                        except ValueError:
-                            record.update(status='needs_input', missing_fields=['explicit criteria or complete alternative evidence'], completed_at=now())
+                        except ValueError as exc:
+                            record.update(status='needs_input', missing_fields=[str(exc)], completed_at=now())
                             await persist()
                             return record
                 proposal = ({'tool_id':COMPLETE['id'], 'inputs':{'summary':comparison['business_summary'][:4000], 'evidence_steps':[completed_context[-1]['id']]}}

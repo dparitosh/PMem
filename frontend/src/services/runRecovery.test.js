@@ -8,9 +8,9 @@ test.each([
   ['/api/v1/integrations/dt-requirements-design/runs/id', undefined, 'dt'],
 ])('retains the execution family for %s', (url, retainedKind, expected) => {
   const receive = vi.fn();
-  window.addEventListener('depo:run-recovery', receive);
+  window.addEventListener('eif:run-recovery', receive);
   try {
-    reportRunRecovery({ config: { url }, response: { headers: { 'x-depo-run-id': 'retained-run', 'x-depo-run-kind': retainedKind } } });
+    reportRunRecovery({ config: { url }, response: { headers: { 'x-eif-run-id': 'retained-run', 'x-eif-run-kind': retainedKind } } });
     expect(receive.mock.calls[0][0].detail).toEqual({ runId: 'retained-run', kind: expected });
-  } finally { window.removeEventListener('depo:run-recovery', receive); }
+  } finally { window.removeEventListener('eif:run-recovery', receive); }
 });

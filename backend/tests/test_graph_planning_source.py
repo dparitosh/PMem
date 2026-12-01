@@ -21,9 +21,9 @@ class GraphPlanningSource(unittest.TestCase):
     def setUp(self):
         self.client = Mock()
         self.client.mapping_terms.return_value = [{'kind': 'Class', 'iri': 'urn:Part', 'name': 'Part', 'element_id': 'node-1'}]
-        module = types.ModuleType('backend.depo_platform.graph_data_client')
+        module = types.ModuleType('backend.eif_platform.graph_data_client')
         module.graph_data_client = self.client
-        self.modules = patch.dict(sys.modules, {'backend.depo_platform.graph_data_client': module})
+        self.modules = patch.dict(sys.modules, {'backend.eif_platform.graph_data_client': module})
         self.modules.start()
         self.addCleanup(self.modules.stop)
         self.code = functions()
@@ -54,8 +54,7 @@ class GraphPlanningSource(unittest.TestCase):
         self.assertEqual(first, self.code['graph_planning_summary']('assembly')['graph_digest'])
 
     def test_artifact_bound_review_does_not_switch_to_graph(self):
-        self.code['_resolve_ontology_path'] = lambda *args: 'retained.ttl'
-        self.code['inspect_ontology'] = lambda path: {'artifact_digest':'retained-digest','term_index':[]}
+        self.code['_ontology_summary'] = lambda payload: {'artifact_digest':'retained-digest','term_index':[]}
         result = self.code['bridge_plan']({'ontology_id':'assembly','artifact_digest':'retained-digest'})
         self.assertEqual(result['data_source'], 'retained-rdf-artifact')
         self.client.mapping_terms.assert_not_called()

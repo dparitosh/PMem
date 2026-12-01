@@ -1,6 +1,6 @@
 """Run with: python -m uvicorn backend.ingestion_service.app:app --port 8014."""
-from backend.depo_platform.service_runtime import create_service_app
-from backend.depo_platform.odata import ServiceCapability, create_odata_catalog_router
+from backend.eif_platform.service_runtime import create_service_app
+from backend.eif_platform.odata import ServiceCapability, create_odata_catalog_router
 from .router import router
 from .api.ontology_browser import router as ontology_browser_router
 from backend.Services.unified_import_router import ontology_router as compatibility_ontology_router
@@ -9,9 +9,9 @@ from backend.Services.documents_api import router as documents_router
 from fastapi import Depends
 from .router import _ingestion_identity
 
-app = create_service_app(title="DEPO Ingestion Service", version="1.0.0")
+app = create_service_app(title="EIF Ingestion Service", version="1.0.0")
 app.include_router(create_odata_catalog_router(
-    service_name="DEPOIngestion",
+    service_name="EIFIngestion",
     capabilities=[
         ServiceCapability("Health", "/api/v1/ingestion/health", description="Ingestion service health"),
         ServiceCapability("Source profiles", "/api/v1/source-profiles", description="List reusable ingestion profiles"),
@@ -22,14 +22,14 @@ app.include_router(create_odata_catalog_router(
         ServiceCapability("AP242 reference validation", "/api/v1/ap242/reference/validation", description="Validate configured AP242 EXPRESS and XSD reference assets without publishing"),
         ServiceCapability("AP242 MBD extraction", "/api/v1/ap242/mbd/extract", "POST", "Extract traceable product, geometry, PMI, and presentation mappings"),
         ServiceCapability("AP242 Part-28 export", "/api/v1/ap242/mbd/export-part28", "POST", "Losslessly re-export an already supplied AP242 Part-28 XML source"),
-        ServiceCapability("Engineering workflow", "/api/v1/engineering-workflows", "POST", "Convert, govern, register and optionally publish an engineering ontology"),
+        ServiceCapability("Engineering workflow", "/api/v1/engineering-workflows", "POST", "Stage engineering ontology sources on a draft CR or preview conversion"),
         ServiceCapability("Execute profile", "/api/v1/source-profiles/{profile_id}/workflow", "POST", "Generate and register a governed ontology draft"),
         ServiceCapability("Import workflow", "/api/v1/import/upload", "POST", "Upload and run the existing tracked import workflow"),
-        ServiceCapability("Governed instance import", "/api/v1/governed-import", "POST", "Route STEP/AP242, ReqIF, QIF, or PLMXML into an approved semantic data job"),
+        ServiceCapability("Governed instance import", "/api/v1/governed-import", "POST", "Stage STEP/AP242, ReqIF, QIF, or PLMXML on a draft Change Request"),
         ServiceCapability("Import load change", "/api/v1/import/{task_id}/change", description="Read retained import CR/CO and native load receipt"),
         ServiceCapability("Import task", "/api/v1/import/status/{task_id}", description="Read tracked import workflow status"),
         ServiceCapability("Document evidence jobs", "/api/v1/documents/jobs", "POST", "Create a governed OCR and document-evidence job"),
-        ServiceCapability("Ontology upload compatibility", "/api/v1/ontology/upload", "POST", "Upload an ontology artifact through the ingestion boundary"),
+        ServiceCapability("Ontology upload compatibility", "/api/v1/ontology/upload", "POST", "Stage an ontology source on a draft change through the ingestion boundary"),
     ],
 ))
 app.include_router(router, prefix="/api/v1")

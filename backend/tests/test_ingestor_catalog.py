@@ -35,23 +35,23 @@ def test_inventory_does_not_import_optional_ingestors(monkeypatch):
 
 def test_isolated_acquisition_uses_fixed_existing_semantic_runtime(monkeypatch, tmp_path):
     from backend.data_pipeline_service import rest_sources
-    monkeypatch.setenv('DEPO_SERVICE_RUNTIME_MODE', 'isolated')
+    monkeypatch.setenv('EIF_SERVICE_RUNTIME_MODE', 'isolated')
     monkeypatch.setattr(rest_sources, '__file__', str(tmp_path / 'backend/data_pipeline_service/rest_sources.py'))
     with pytest.raises(ValueError, match='installed ontology service runtime'):
         rest_sources._worker_command()
     binary = tmp_path / 'backend/.dt_venv-ontology' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
     binary.parent.mkdir(parents=True); binary.touch()
     assert rest_sources._worker_command() == [str(binary), '-m', 'backend.data_pipeline_service.rest_fetch_worker']
-    monkeypatch.setenv('DEPO_SERVICE_RUNTIME_MODE', 'shared')
+    monkeypatch.setenv('EIF_SERVICE_RUNTIME_MODE', 'shared')
     assert rest_sources._worker_command()[0] == sys.executable
-    monkeypatch.setenv('DEPO_SERVICE_RUNTIME_MODE', 'arbitrary-command')
+    monkeypatch.setenv('EIF_SERVICE_RUNTIME_MODE', 'arbitrary-command')
     with pytest.raises(ValueError, match='shared or isolated'):
         rest_sources._worker_command()
 
 
 def test_actual_shared_acquisition_child_smoke(monkeypatch):
     from backend.data_pipeline_service.ingestor_catalog import check_acquisition_runtime
-    monkeypatch.setenv('DEPO_SERVICE_RUNTIME_MODE', 'shared')
+    monkeypatch.setenv('EIF_SERVICE_RUNTIME_MODE', 'shared')
     assert check_acquisition_runtime()['execution'] == 'bounded-child'
 
 
@@ -60,7 +60,7 @@ def test_capability_route_requires_read_authorization(monkeypatch):
     from fastapi.testclient import TestClient
     from backend.data_pipeline_service.rest_router import router
     monkeypatch.setenv('AUTH_MODE', 'token')
-    monkeypatch.setenv('DEPO_CREDENTIAL_STORE', 'environment')
+    monkeypatch.setenv('EIF_CREDENTIAL_STORE', 'environment')
     monkeypatch.setenv('GRAPH_READ_TOKEN', 'inventory-test-only')
     app = FastAPI(); app.include_router(router)
     with TestClient(app) as client:

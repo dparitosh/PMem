@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock, Mock
 import httpx
 import pytest
 
-from backend.depo_platform.plm_questions import intent, requirement_subject
+from backend.eif_platform.plm_questions import intent, requirement_subject
 from backend.agentic_service import companion, companion_context
 
 
@@ -25,7 +25,7 @@ def test_requirement_subject_handles_common_question_forms():
 
 def test_requirement_limit_applies_after_alternative_paths_are_grouped(monkeypatch):
     from backend.graph_service.plm_answers import retrieve
-    monkeypatch.delenv('DEPO_DATABASE_URL', raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL', raising=False)
     monkeypatch.delenv('DATABASE_URL', raising=False)
     publisher = Mock(_session_rows=Mock(return_value=[]))
     retrieve(publisher, query='Show requirements associated with Housing.')
@@ -37,7 +37,7 @@ def test_requirement_limit_applies_after_alternative_paths_are_grouped(monkeypat
 
 def test_named_pmi_question_binds_the_requested_business_subject(monkeypatch):
     from backend.graph_service.plm_answers import retrieve
-    monkeypatch.delenv('DEPO_DATABASE_URL', raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL', raising=False)
     monkeypatch.delenv('DATABASE_URL', raising=False)
     publisher = Mock(_session_rows=Mock(return_value=[]))
     retrieve(publisher, query='Which parts have PMI for Housing?')
@@ -108,7 +108,7 @@ def test_history_cannot_cross_selected_business_objects():
 
 def test_selected_node_identity_reaches_typed_business_query(monkeypatch):
     from backend.graph_service.plm_answers import retrieve
-    monkeypatch.delenv('DEPO_DATABASE_URL',raising=False);monkeypatch.delenv('DATABASE_URL',raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL',raising=False);monkeypatch.delenv('DATABASE_URL',raising=False)
     publisher=Mock(_session_rows=Mock(return_value=[]))
     retrieve(publisher,query='Which parts have PMI?',node_id='selected')
     assert publisher._session_rows.call_args.kwargs['node_id']=='selected'
@@ -135,7 +135,7 @@ def test_followup_reuses_business_subject_without_appending_old_question():
 
 def test_selected_object_pronoun_does_not_become_a_literal_name_filter(monkeypatch):
     from backend.graph_service.plm_answers import retrieve
-    monkeypatch.delenv('DEPO_DATABASE_URL',raising=False);monkeypatch.delenv('DATABASE_URL',raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL',raising=False);monkeypatch.delenv('DATABASE_URL',raising=False)
     publisher=Mock(_session_rows=Mock(return_value=[]))
     retrieve(publisher,query='Does it have PMI?',node_id='housing-id')
     assert publisher._session_rows.call_args.kwargs['node_id']=='housing-id'
@@ -321,7 +321,7 @@ def test_business_projection_preserves_direct_instance_values_and_excludes_secre
     ('Explain ontology mappings for Housing.', ''),
 ])
 def test_explicit_property_subject_does_not_include_instructions(question, expected):
-    from backend.depo_platform.plm_questions import property_subject
+    from backend.eif_platform.plm_questions import property_subject
     assert property_subject(question) == expected
 
 
@@ -477,7 +477,7 @@ def test_initial_pronoun_without_a_selected_or_retained_subject_requires_clarifi
     'Show details for the selected part and then recommend an alternative.',
 ])
 def test_decision_tasks_are_not_misread_as_exact_property_subjects(question):
-    from backend.depo_platform.plm_questions import property_subject
+    from backend.eif_platform.plm_questions import property_subject
     assert property_subject(question) == ''
 
 

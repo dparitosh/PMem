@@ -13,7 +13,7 @@
 .registry-dictionary__type{font-size:12px;border-radius:4px;background:var(--ui-surface-alt,#edf3f8);padding:3px 6px}
 .registry-dictionary__pagination{justify-content:flex-end;border-bottom:0}.registry-dictionary__pagination span{margin-right:auto}
 .registry-dictionary__pagination button{padding:6px 12px;border:1px solid var(--ui-border,#d9e2ec);background:var(--ui-surface,#fff);color:var(--ui-text,#243746);border-radius:4px}
-@media(max-width:700px){.registry-dictionary__table th,.registry-dictionary__table td{padding:10px 8px}.registry-dictionary__table .depo-button{font-size:12px;padding:6px;white-space:normal}}
+@media(max-width:700px){.registry-dictionary__table th,.registry-dictionary__table td{padding:10px 8px}.registry-dictionary__table .eif-button{font-size:12px;padding:6px;white-space:normal}}
 
 /* Page layout (replaces inline styles) */
 .metadata-registry{display:grid;gap:12px}

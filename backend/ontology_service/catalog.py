@@ -5,7 +5,7 @@ replacement persistence boundary for newly published ontology artifacts.
 """
 from __future__ import annotations
 
-from backend.depo_platform.ontology_maintenance import ontology_writer
+from backend.eif_platform.ontology_maintenance import ontology_writer
 
 from contextlib import nullcontext, contextmanager
 import json
@@ -26,7 +26,7 @@ from rdflib.namespace import OWL
 
 from backend.artifact_store import artifact_store
 from backend.mesh_store import PostgresRegistry
-from backend.depo_platform.upload_limits import ontology_upload_limit
+from backend.eif_platform.upload_limits import ontology_upload_limit
 
 
 def validate_rdf_input(content: bytes, rdf_format: str) -> None:
@@ -99,7 +99,7 @@ class OntologyCatalog:
 
     @property
     def _postgres_enabled(self) -> bool:
-        return bool(os.getenv("DEPO_DATABASE_URL") or os.getenv("DATABASE_URL"))
+        return bool(os.getenv("EIF_DATABASE_URL") or os.getenv("DATABASE_URL"))
 
     def _save_metadata(self, metadata: dict[str, Any]) -> dict[str, Any]:
         """PostgreSQL is authoritative; the local file is a recoverable artifact mirror."""
@@ -160,7 +160,7 @@ class OntologyCatalog:
                 graph.parse(data=content, format=rdf_format)
                 if not graph:
                     raise ValueError('Ontology artifact contains no RDF triples')
-                from backend.depo_platform.ontology_semantics import inventory
+                from backend.eif_platform.ontology_semantics import inventory
                 return {"rdf_format": rdf_format, "triple_count": len(graph), "semantic_inventory": inventory(graph),
                         **({'graph': graph} if include_graph else {})}
             except Exception as exc:  # try the other supported syntax
@@ -573,7 +573,7 @@ class OntologyCatalog:
                 mirror.unlink(missing_ok=True)
                 if self._postgres_enabled:
                     with self.registry._connect() as db, db.cursor() as cursor:
-                        cursor.execute('DELETE FROM depo_registry WHERE namespace=%s AND key=%s', ('ontology_catalog', identifier))
+                        cursor.execute('DELETE FROM eif_registry WHERE namespace=%s AND key=%s', ('ontology_catalog', identifier))
                 cleared += 1
             except Exception:
                 logging.getLogger(__name__).exception('Could not clear ontology registration %s', identifier)

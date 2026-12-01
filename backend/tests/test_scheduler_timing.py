@@ -22,7 +22,7 @@ def test_scan_revalidates_definition_after_acquiring_job_lock(monkeypatch,change
     monkeypatch.setattr(scheduler.run_records,'store',SimpleNamespace(latest_job_run=lambda *args:None))
     monkeypatch.setattr(scheduler.run_records,'get',lambda *args:{'run_id':'input-run','job_id':'review','job_version':'1.0.0'})
     monkeypatch.setattr(scheduler.run_records,'replay_payload',lambda *args:{'replay_of':'input-run'})
-    monkeypatch.setenv('DEPO_PIPELINE_EXECUTION_MODE','inline')
+    monkeypatch.setenv('EIF_PIPELINE_EXECUTION_MODE','inline')
     execute=Mock();scheduler.ScheduledJobSupervisor(execute).scan_once()
     execute.assert_not_called()
 
@@ -38,7 +38,7 @@ def test_retry_rechecks_definition_after_backoff(monkeypatch):
     monkeypatch.setattr(scheduler.run_records,'store',SimpleNamespace(latest_job_run=lambda *args:None))
     monkeypatch.setattr(scheduler.run_records,'get',lambda *args:{'run_id':'input-run','job_id':'review','job_version':'1.0.0'})
     monkeypatch.setattr(scheduler.run_records,'replay_payload',lambda *args:{'replay_of':'input-run'})
-    monkeypatch.setenv('DEPO_PIPELINE_EXECUTION_MODE','inline')
+    monkeypatch.setenv('EIF_PIPELINE_EXECUTION_MODE','inline')
     calls=[]
     def execute(*args):
         calls.append(args);current.update(lifecycle_state='disabled',enabled=False)

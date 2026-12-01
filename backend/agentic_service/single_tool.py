@@ -42,17 +42,17 @@ async def execute(payload, request):
                 break
             if datetime.now(timezone.utc) >= deadline:
                 raise HTTPException(504, 'Workflow remains incomplete; inspect its retained state before retrying',
-                    headers={'X-DEPO-Run-ID': result['run_id'], 'X-DEPO-Run-Kind': 'workflow'})
+                    headers={'X-EIF-Run-ID': result['run_id'], 'X-EIF-Run-Kind': 'workflow'})
             await asyncio.sleep(.25)
     else:
         try:
             result = await routes._keep_workflow_running(routes._execute_workflow(command, request))
         except HTTPException as exc:
-            exc.headers = {**(exc.headers or {}), 'X-DEPO-Run-Kind': 'workflow'}
+            exc.headers = {**(exc.headers or {}), 'X-EIF-Run-Kind': 'workflow'}
             raise
     if result.get('status') != 'completed':
         raise HTTPException(409, 'Workflow did not complete; inspect retained write intent before retrying',
-            headers={'X-DEPO-Run-ID': result['run_id'], 'X-DEPO-Run-Kind': 'workflow'})
+            headers={'X-EIF-Run-ID': result['run_id'], 'X-EIF-Run-Kind': 'workflow'})
     return {'agent_id': payload['agent_id'], 'tool_id': payload['tool_id'], 'result': result['traces'][0]['result'],
             'run_id': result['run_id'], 'workflow_run_id': result['run_id'], 'execution_kind': 'workflow',
             'status': 'completed', 'execution_mode': mode, 'telemetry_run_id': result.get('telemetry_run_id')}

@@ -1,8 +1,8 @@
-"""Durable Windows-compatible DEPO data-pipeline execution worker."""
+"""Durable Windows-compatible EIF data-pipeline execution worker."""
 from __future__ import annotations
 
 import os
-from backend.depo_platform.network import bounded_timeout_seconds
+from backend.eif_platform.network import bounded_timeout_seconds
 import logging
 import json
 import signal
@@ -25,8 +25,8 @@ def log_run_event(event, record, error=None):
 
 def run() -> None:
     worker_id = run_records.worker_identity()
-    lease_seconds = int(bounded_timeout_seconds('DEPO_PIPELINE_LEASE_SECONDS', default=300, minimum=30))
-    poll_seconds = int(bounded_timeout_seconds('DEPO_PIPELINE_POLL_SECONDS', default=5, maximum=60))
+    lease_seconds = int(bounded_timeout_seconds('EIF_PIPELINE_LEASE_SECONDS', default=300, minimum=30))
+    poll_seconds = int(bounded_timeout_seconds('EIF_PIPELINE_POLL_SECONDS', default=5, maximum=60))
     stop = threading.Event()
     for event in (signal.SIGINT, signal.SIGTERM):
         try:
@@ -57,7 +57,7 @@ def run() -> None:
         lease_lost = threading.Event()
         lease_record = [record]
         def renew_lease() -> None:
-            stale_seconds = int(bounded_timeout_seconds('DEPO_PIPELINE_WORKER_STALE_SECONDS', default=60, minimum=30))
+            stale_seconds = int(bounded_timeout_seconds('EIF_PIPELINE_WORKER_STALE_SECONDS', default=60, minimum=30))
             while not heartbeat_stop.wait(min(max(1, lease_seconds // 3), stale_seconds / 3)):
                 try:
                     lease_record[0] = run_records.heartbeat(lease_record[0], worker_id=worker_id, lease_seconds=lease_seconds)
@@ -69,7 +69,7 @@ def run() -> None:
                     worker_status.put(worker_id, status="busy", run_id=record["run_id"], spark=runner.health())
                 except Exception as exc:
                     logging.getLogger(__name__).warning("Worker telemetry deferred: %s", type(exc).__name__)
-        heartbeat_thread = threading.Thread(target=renew_lease, name="depo-pipeline-lease-heartbeat", daemon=True)
+        heartbeat_thread = threading.Thread(target=renew_lease, name="eif-pipeline-lease-heartbeat", daemon=True)
         heartbeat_thread.start()
         definition = None
         try:
@@ -83,7 +83,15 @@ def run() -> None:
                 log_run_event("pipeline_run_retry_exhausted", record, RuntimeError())
                 run_records.failed(record, "Retry limit exhausted after abandoned execution; inspect retained evidence before explicit replay")
                 continue
-            payload = run_records.replay_payload(record)
+            payload = run_records.load_run_payload(record)
+            if (record.get('input_manifest') or {}).get('import_change_id'):
+                from backend.ingestion_service.import_change import validate_governed_dispatch
+
+                validate_governed_dispatch(payload.get('import_change_id'), definition, payload, existing_run=True)
+            if (record.get('input_manifest') or {}).get('event_change_id'):
+                from .event_change import load, verify_retained_run
+
+                verify_retained_run(load(payload['event_change_id']), definition, payload, record)
             execute_claimed_job(definition, payload, record, lease_lost=lease_lost)
             log_run_event("pipeline_run_completed", record)
         except Exception as exc:

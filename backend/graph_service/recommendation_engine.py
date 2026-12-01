@@ -7,7 +7,7 @@ from urllib.parse import unquote
 from fastapi import HTTPException
 from neo4j.exceptions import DriverError, Neo4jError
 from .engineering_comparison import compare, declared_relation, kind, local, name_score, values
-from backend.depo_platform.graph_access import graph_projection_reader
+from backend.eif_platform.graph_access import graph_projection_reader
 
 EXCLUDED = ['StagedOntologyResource', 'RetainedOntologyIdentity', 'OntologyPublication',
             'GraphChunk', 'DatasheetChunk', 'OntologyClass', 'ObjectProperty', 'DatatypeProperty', 'AnnotationProperty']

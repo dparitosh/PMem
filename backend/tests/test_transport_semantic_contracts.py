@@ -2,7 +2,7 @@
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
-from backend.depo_platform.service_runtime import create_service_app
+from backend.eif_platform.service_runtime import create_service_app
 
 
 @pytest.fixture

@@ -29,11 +29,11 @@ with Neo4jConnection() as session:
 Run Python from the project root using `backend/.dt_venv/Scripts/python.exe`.
 Direct Python commands require injected environment settings; they do not
 implicitly load root `.env.local`. For a supported connection check, use
-`infra/windows/test-depo-neo4j.ps1 -EnvFile .env.local`.
+`deploy/infra/windows/test-eif-neo4j.ps1 -EnvFile .env.local`.
 
 ## Legacy compatibility
 
-Managed Windows launches mark the injected environment with `DEPO_ENV_INJECTED=true`.
+Managed Windows launches mark the injected environment with `EIF_ENV_INJECTED=true`.
 `core/db_config.py` skips legacy file discovery for those launches and for
 production profiles. Missing settings fail validation instead of being filled
 from an old `.env` file. Unmanaged, nonproduction compatibility callers retain
@@ -48,4 +48,4 @@ non-secret target summary, and requires destructive confirmation.
 
 ## Current environment configuration reference
 
-For current `.env.local` ownership, copy-and-paste update commands, central credential synchronization and Ollama REST settings, use the [environment configuration reference](../deliverables/DEPO_Environment_Configuration_Reference.md#applying-environment-configuration-in-sequence). Use the selected root server file consistently; never copy its secrets into public frontend variables. The [installation guide](../INSTALLATION.md) defines the complete deployment sequence.
+For current `.env.local` ownership, copy-and-paste update commands, central credential synchronization and Ollama REST settings, use the [environment configuration reference](../deliverables/EIF_Environment_Configuration_Reference.md#applying-environment-configuration-in-sequence). Use the selected root server file consistently; never copy its secrets into public frontend variables. The [installation guide](../INSTALLATION.md) defines the complete deployment sequence.

@@ -13,5 +13,5 @@ def publication_scope(payload, record, batch):
     documents=sorted({str((e.get('provenance') or {}).get('source_document_sha256')) for e in batch.get('entities',[]) if (e.get('provenance') or {}).get('source_document_sha256')})
     identity=documents or [(record.get('input_manifest') or {}).get('payload_digest') or record['run_id']]
     source=payload.get('source_system') or batch.get('source_system') or record.get('source_system') or ''
-    scope=hashlib.sha256(json.dumps([os.getenv('DEPO_TENANT_ID','default'),os.getenv('DEPO_PROJECT_ID','default'),source,identity],separators=(',',':')).encode()).hexdigest()[:24]
+    scope=hashlib.sha256(json.dumps([os.getenv('EIF_TENANT_ID','default'),os.getenv('EIF_PROJECT_ID','default'),source,identity],separators=(',',':')).encode()).hexdigest()[:24]
     return f'ceim-{standard}-{scope}'

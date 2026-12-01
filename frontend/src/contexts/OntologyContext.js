@@ -136,23 +136,23 @@ export const OntologyProvider = ({ children }) => {
     fetchOntologies();
     const refresh = () => { setOntologies([]); fetchOntologies(true); };
     const changed = () => fetchOntologies(true);
-    window.addEventListener('depo:credentials-changed', refresh);
-    window.addEventListener('depo:credentials-cleared', refresh);
-    window.addEventListener('depo:session-expired', refresh);
-    window.addEventListener('depo:session-replaced', refresh);
+    window.addEventListener('eif:credentials-changed', refresh);
+    window.addEventListener('eif:credentials-cleared', refresh);
+    window.addEventListener('eif:session-expired', refresh);
+    window.addEventListener('eif:session-replaced', refresh);
     // Rechecking the same access is a refresh, not a change of identity.
     // Retain the last registry until the new read succeeds; expiry, replacement
     // and cleanup still clear it immediately through their separate events.
-    window.addEventListener('depo:access-verified', changed);
-    window.addEventListener('depo:ontologies-changed', changed);
+    window.addEventListener('eif:access-verified', changed);
+    window.addEventListener('eif:ontologies-changed', changed);
     window.addEventListener('dt-schema-cleaned', refresh);
     return () => {
-      window.removeEventListener('depo:credentials-changed', refresh);
-      window.removeEventListener('depo:credentials-cleared', refresh);
-      window.removeEventListener('depo:session-expired', refresh);
-      window.removeEventListener('depo:session-replaced', refresh);
-      window.removeEventListener('depo:access-verified', changed);
-      window.removeEventListener('depo:ontologies-changed', changed);
+      window.removeEventListener('eif:credentials-changed', refresh);
+      window.removeEventListener('eif:credentials-cleared', refresh);
+      window.removeEventListener('eif:session-expired', refresh);
+      window.removeEventListener('eif:session-replaced', refresh);
+      window.removeEventListener('eif:access-verified', changed);
+      window.removeEventListener('eif:ontologies-changed', changed);
       window.removeEventListener('dt-schema-cleaned', refresh);
     };
   }, [fetchOntologies]);

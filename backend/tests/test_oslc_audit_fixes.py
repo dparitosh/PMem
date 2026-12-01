@@ -59,9 +59,9 @@ class OSLCAudit(unittest.TestCase):
             self.assertFalse(snapshot['complete'])
             self.assertNotIn('approval_token', store.get(snapshot['sync_id'])['parameters'])
             path = store._path(snapshot['sync_id'])
-            value = json.loads(path.read_text()); value['parameters']['approval_token'] = 'synthetic'; path.write_text(json.dumps(value))
+            value = json.loads(path.read_text(encoding='utf-8')); value['parameters']['approval_token'] = 'synthetic'; path.write_text(json.dumps(value))
             namespace['redact_legacy_snapshots'](store)
-            self.assertNotIn('synthetic', path.read_text())
+            self.assertNotIn('synthetic', path.read_text(encoding='utf-8'))
             with self.assertRaises(ValueError): store.create(resource_type='resources', parameters={}, payload={'members': 'invalid'})
 
     def test_trs_deletion_and_stable_complete_paging(self):

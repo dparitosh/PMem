@@ -4,7 +4,7 @@ import json
 import unittest
 from pathlib import Path
 from pydantic import TypeAdapter, ValidationError
-from backend.depo_platform import request_bodies as bodies
+from backend.eif_platform import request_bodies as bodies
 
 class RequestBodyContracts(unittest.TestCase):
     def test_all_named_body_schemas_compile(self):
@@ -14,8 +14,13 @@ class RequestBodyContracts(unittest.TestCase):
                     self.assertEqual(TypeAdapter(cls).json_schema()['type'], 'object')
 
     def test_inventory_has_no_unstructured_route_body(self):
-        inventory = json.loads(Path('docs/audits/api-crud-inventory-2026-10-10.json').read_text())
+        inventory = json.loads(Path('docs/audits/api-crud-inventory-2026-10-10.json').read_text(encoding='utf-8'))
+        # Legacy aggregate chat handlers left backend/main.py for the agentic companion routes.
+        retired = {('backend/main.py', name) for name in ('chat', 'chat_capabilities', 'chat_health', 'chat_job_submit',
+                                                           'chat_stream', 'chat_validate', 'get_sample_queries')}
         for route in inventory['routes']:
+            if (route['file'], route['handler']) in retired:
+                continue
             tree = ast.parse(Path(route['file']).read_text(encoding='utf-8-sig'))
             handler = next(n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == route['handler'])
             for parameter in handler.args.args:
@@ -61,7 +66,7 @@ class RequestBodyContracts(unittest.TestCase):
             with self.assertRaises(ValidationError): TypeAdapter(model).validate_python(value)
 
     def test_live_contract_gate_rejects_stale_unstructured_bodies(self):
-        from backend.depo_platform.openapi_contract import contract_errors, normalize_openapi
+        from backend.eif_platform.openapi_contract import contract_errors, normalize_openapi
         document = {'openapi': '3.0.3', 'paths': {'/run': {'post': {'operationId': 'run', 'requestBody': {'content': {'application/json': {'schema': {'$ref': '#/components/schemas/Body'}}}}}}}, 'components': {'schemas': {'Body': {'type': 'object', 'additionalProperties': True}}}}
         self.assertTrue(any('named fields' in error for error in contract_errors(normalize_openapi(document))))
         document['components']['schemas']['Body'] = TypeAdapter(bodies.WorkflowRunBody).json_schema()

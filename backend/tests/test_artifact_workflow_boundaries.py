@@ -51,7 +51,7 @@ class ArtifactWorkflowTests(unittest.IsolatedAsyncioTestCase):
                   "name": "Demo", "prefix": "demo", "base_uri": "urn:demo:", "publish": True}
         # Exercise the imported implementation and its decorator while isolating
         # the external maintenance lock and HTTP boundary in this unit test.
-        with patch('backend.depo_platform.ontology_maintenance.ontology_operation', side_effect=lambda: nullcontext()), \
+        with patch('backend.eif_platform.ontology_maintenance.ontology_operation', side_effect=lambda: nullcontext()), \
              patch('backend.ingestion_service.workflow.service_bearer_headers', return_value={}), \
              patch('backend.ingestion_service.workflow.httpx.AsyncClient', side_effect=lambda **kw: Client()):
             runner = SemanticIngestionWorkflow()
@@ -82,7 +82,7 @@ class ArtifactWorkflowTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["status"], "quality_warning")
 
     def test_express_upload_and_materialization_are_supported(self):
-        for relative, name in [("Services/unified_import_router.py", "upload_ontology_file"),
+        for relative, name in [("ingestion_service/tracked_import.py", "stage_schema_set"),
                                ("Services/ontology_upload_manager.py", "_materialize_semantic_artifacts")]:
             tree = ast.parse((ROOT / relative).read_text(encoding="utf-8"))
             fn = next(n for n in ast.walk(tree) if getattr(n, "name", None) == name)

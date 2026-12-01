@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 class MergeVersionRecoveryTests(unittest.TestCase):
     def method(self):
-        tree=ast.parse(Path('backend/ontology_service/intelligence.py').read_text())
+        tree=ast.parse(Path('backend/ontology_service/intelligence.py').read_text(encoding='utf-8'))
         cls=next(n for n in tree.body if isinstance(n,ast.ClassDef))
         method=next(n for n in cls.body if isinstance(n,ast.FunctionDef) and n.name=='create_merge_version')
         scope={'Any':object}
@@ -26,9 +26,9 @@ class MergeVersionRecoveryTests(unittest.TestCase):
         self.assertEqual(first,retry); self.assertEqual(len(calls),1)
         self.assertEqual(calls[0]['author'],'original')
     def test_merge_retry_keeps_original_approval_after_version_failure(self):
-        tree=ast.parse(Path('backend/ontology_service/merge_service.py').read_text())
+        tree=ast.parse(Path('backend/ontology_service/merge_service.py').read_text(encoding='utf-8'))
         cls=next(n for n in tree.body if isinstance(n,ast.ClassDef))
-        method=next(n for n in cls.body if isinstance(n,ast.FunctionDef) and n.name=='_apply')
+        method=next(n for n in cls.body if isinstance(n,ast.FunctionDef) and n.name=='_apply_native')
         class Graph:
             def parse(self,**kwargs):return self
             def __iter__(self):return iter([])
@@ -50,8 +50,8 @@ class MergeVersionRecoveryTests(unittest.TestCase):
             _decision_policy=lambda record:{"status":"not_configured","blocking":False,"checks":[]},
             catalog=SimpleNamespace(register=register,get=lambda key:{},read_artifact=lambda key:({},b'source')),intelligence=SimpleNamespace(create_merge_version=version))
         with patch('backend.ontology_service.merge_semantics.validate_merge',return_value=evidence):
-            with self.assertRaises(OSError):scope['_apply'](service,'p','first-steward')
-            result=scope['_apply'](service,'p','retry-steward')
+            with self.assertRaises(OSError):scope['_apply_native'](service,'p','first-steward')
+            result=scope['_apply_native'](service,'p','retry-steward')
         self.assertEqual(result['status'],'merged')
         self.assertEqual(actors,['first-steward','first-steward'])
         self.assertEqual(attempts,['first-steward','first-steward'])

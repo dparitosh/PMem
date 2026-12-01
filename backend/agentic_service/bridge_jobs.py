@@ -6,9 +6,9 @@ from contextlib import nullcontext
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from backend.depo_platform.network import bounded_timeout_seconds, gateway_subscription_headers
+from backend.eif_platform.network import bounded_timeout_seconds, gateway_subscription_headers
 from backend.mesh_store import PostgresRegistry
-from backend.depo_platform.bridge_contract import BridgeConflict, digest, canonical_lookup
+from backend.eif_platform.bridge_contract import BridgeConflict, bridge_findings, canonical_lookup, digest
 
 
 def now():
@@ -27,7 +27,7 @@ class BridgeJobs:
         self.learning_store = learning_store if learning_store is not None else (PostgresRegistry('agentic_learning_reviews_v1') if store is None else InMemoryRegistry())
         self.source = source or BridgeSource()
         self.graph = graph or GraphBridgeClient()
-        from backend.depo_platform.decision_policy import assess_decisions
+        from backend.eif_platform.decision_policy import assess_decisions
         self.policy_evaluator = policy_evaluator or assess_decisions
 
     def get(self, job_id):
@@ -124,7 +124,7 @@ class BridgeJobs:
         preview = self.get(preview_id)
         if preview.get('kind') != 'preview' or digest({k:v for k,v in preview.items() if k != 'preview_digest'}) != preview.get('preview_digest'):
             raise BridgeConflict('Preview integrity check failed. Create a new preview.')
-        from backend.depo_platform.decision_policy import decision
+        from backend.eif_platform.decision_policy import decision
         shared = self.policy_evaluator('instance_bridge', [decision(row.get('confidence'),
             candidate_id=row['candidate_id'], candidate_label=str(row.get('source_term') or '') + ' -> ' + str(row.get('ontology_term') or ''), preview_digest=preview['preview_digest'],
             ontology_id=preview['ontology_id'], import_task_id=preview['import_task_id']) for row in preview['candidates']]) if preview['candidates'] else {'status': 'not_applicable', 'blocking': False, 'checks': []}
@@ -138,9 +138,8 @@ class BridgeJobs:
                 sources[key] = sources.get(key, 0) + 1
         for row in preview['candidates']:
             key = (row.get('import_row_key'), row.get('source_term'), row.get('source_type'))
-            from backend.ontology_service.governance import bridge_findings
             checks = bridge_findings(row)
-            from backend.depo_platform.semantic_support import target_conflict
+            from backend.eif_platform.semantic_support import target_conflict
             if target_conflict(support, row): checks.append('target_ontology_logical_conflict')
             if not row.get('eligible'): checks.append('invalid_target_or_source')
             if row.get('validation_status') != 'auto_approved': checks.append('not_automatically_validated')
@@ -224,7 +223,6 @@ class BridgeJobs:
         by_id = {c['candidate_id']: c for c in preview['candidates']}
         if any(i not in by_id or not by_id[i]['eligible'] for i in approved_ids):
             raise ValueError('Approval contains an unknown or invalid candidate.')
-        from backend.ontology_service.governance import bridge_findings
         if any(bridge_findings(by_id[key]) for key in approved_ids):
             raise ValueError('Ontology Steward requires domain review for identity assertions; no automatic predicate downgrade was applied')
         selected = sorted(approved_ids)
@@ -262,7 +260,7 @@ class BridgeJobs:
             raise BridgeConflict('This preview was invalidated. Create a new preview.')
         reader = getattr(self.source, 'semantic_support', None)
         if callable(reader):
-            from backend.depo_platform.semantic_support import target_conflict
+            from backend.eif_platform.semantic_support import target_conflict
             support = self._semantic_support(preview, locked=True)
             job['semantic_support'] = support
             if any(target_conflict(support, by_id[key]) for key in selected):
@@ -270,7 +268,7 @@ class BridgeJobs:
                 self.store.put(job_id, job)
                 raise ValueError(job['error'])
         # Recheck current central policy for manual and automatic writes, after receipt reconciliation.
-        from backend.depo_platform.decision_policy import decision
+        from backend.eif_platform.decision_policy import decision
         shared = self.policy_evaluator('instance_bridge', [decision(by_id[i].get('confidence'),
             candidate_id=i, candidate_label=str(by_id[i].get('source_term') or '') + ' -> ' + str(by_id[i].get('ontology_term') or ''), preview_digest=preview['preview_digest'], ontology_id=preview['ontology_id'],
             import_task_id=preview['import_task_id'], approved_by=actor) for i in selected])
@@ -337,9 +335,9 @@ class BridgeJobs:
 class BridgeSource:
     def model_revision(self, ontology_id):
         from urllib.parse import quote
-        from backend.depo_platform.peer_http import peer_response
-        from backend.depo_platform.service_urls import service_url
-        from backend.depo_platform.network import service_bearer_headers
+        from backend.eif_platform.peer_http import peer_response
+        from backend.eif_platform.service_urls import service_url
+        from backend.eif_platform.network import service_bearer_headers
         import re
         base=service_url('ONTOLOGY_SERVICE_URL','http://127.0.0.1:8011/api/v1').rstrip('/')
         if not base.endswith('/api/v1'):base+='/api/v1'
@@ -355,14 +353,14 @@ class BridgeSource:
 
     def semantic_support(self, ontology_id):
         import os
-        from backend.depo_platform.semantic_support import read_support
+        from backend.eif_platform.semantic_support import read_support
         token = os.getenv('GRAPH_READ_TOKEN', '')
         return read_support(ontology_id, {'Authorization': 'Bearer ' + token} if token else {})
 
     def _request(self, action, ontology_id, import_id, mappings=None, candidate_offset=0):
-        from backend.depo_platform.peer_http import peer_response
-        from backend.depo_platform.service_urls import service_url
-        from backend.depo_platform.network import service_bearer_headers
+        from backend.eif_platform.peer_http import peer_response
+        from backend.eif_platform.service_urls import service_url
+        from backend.eif_platform.network import service_bearer_headers
         base = service_url('INGESTION_SERVICE_URL','http://127.0.0.1:8014/api/v1')
         if not base.endswith('/api/v1'): base += '/api/v1'
         endpoint = base + '/bridge/source'
@@ -373,6 +371,33 @@ class BridgeSource:
         response.raise_for_status()
         result = response.json()
         if not isinstance(result,dict): raise ValueError('Invalid bridge source response')
+        return result
+
+    def instance_metadata(self, import_id):
+        from urllib.parse import quote
+        from backend.eif_platform.network import service_bearer_headers
+        from backend.eif_platform.peer_http import peer_response
+        from backend.eif_platform.service_urls import service_url
+
+        if not import_id or len(import_id) > 200 or '/' in import_id or import_id in {'.', '..'}:
+            raise ValueError('Invalid import task identifier')
+        base = service_url('INGESTION_SERVICE_URL', 'http://127.0.0.1:8014/api/v1')
+        if not base.endswith('/api/v1'):
+            base += '/api/v1'
+        endpoint = base + '/bridge/imports/' + quote(import_id, safe='') + '/metadata'
+        response = peer_response(
+            'POST', endpoint, budget=bounded_timeout_seconds('BRIDGE_SOURCE_TIMEOUT_SECONDS', default=300, maximum=900),
+            headers=service_bearer_headers('INGESTION_WRITE_TOKEN', service_name='bridge source', endpoint=endpoint),
+        )
+        if response.status_code == 422:
+            raise ValueError('Retained import evidence is unavailable or invalid')
+        response.raise_for_status()
+        result = response.json()
+        fields = {'entities', 'attributes', 'relationships', 'metadata'}
+        if (not isinstance(result, dict) or set(result) != fields
+                or any(not isinstance(values, list) or any(not isinstance(value, str) for value in values)
+                       for values in result.values())):
+            raise ValueError('Invalid retained instance metadata response')
         return result
 
     def snapshot(self, ontology_id, import_id):
@@ -416,7 +441,7 @@ class GraphBridgeClient:
         if base.endswith('/api/v1'):
             base = base[:-7]
         endpoint = base + '/api/v1/graph/bridge/' + path
-        from backend.depo_platform.peer_http import peer_response
+        from backend.eif_platform.peer_http import peer_response
         response = peer_response(method, endpoint,
             budget=bounded_timeout_seconds('GRAPH_PUBLICATION_TIMEOUT_SECONDS', default=180),
             headers={**gateway_subscription_headers(endpoint), 'Authorization':'Bearer '+token}, **kwargs)

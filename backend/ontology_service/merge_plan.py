@@ -24,7 +24,7 @@ def valid_merge_order(change, preview_id, current_plan_digest=None):
         return False
     order = change.get('order')
     plan = change.get('plan_digest')
-    from backend.depo_platform.approval_matrix import order_valid as matrix_order_valid
+    from backend.eif_platform.approval_matrix import order_valid as matrix_order_valid
     return (matrix_order_valid(change) and change.get('request_id') == preview_id
         and change.get('state') in ('authorized','executing','executed','needs_recovery')
         and isinstance(plan,str) and re.fullmatch('[0-9a-f]{64}',plan) is not None

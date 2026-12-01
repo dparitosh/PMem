@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import patch
-from backend.depo_platform.ontology_namespace import ontology_prefix
+from backend.eif_platform.ontology_namespace import ontology_prefix
 from backend.Services.owl_generation_service import _derive_prefix_from_namespace
 from backend.Services.schema_upload_paths import validate_schema_upload
 

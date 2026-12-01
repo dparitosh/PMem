@@ -1,7 +1,7 @@
 """Bounded TRS consumer for the existing leased pipeline worker."""
 import copy,json,time,uuid
 from urllib.parse import urlsplit,parse_qs,unquote
-from backend.depo_platform.execution_guard import ensure_execution_allowed
+from backend.eif_platform.execution_guard import ensure_execution_allowed
 from . import reporting_store as store
 
 

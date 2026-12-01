@@ -29,15 +29,15 @@ test.each([
 
 test('pipeline errors preserve diagnostic and recovery identities', async () => {
   const receive = vi.fn();
-  window.addEventListener('depo:run-recovery', receive);
+  window.addEventListener('eif:run-recovery', receive);
   const failure = { message:'failed', config:{url:buildUrl('/api/v1/pipeline/jobs/runs/retained/reconcile-analytics'),method:'post'},
-    response:{status:503,headers:{'x-request-id':'request-123','x-depo-run-id':'retained','x-depo-run-kind':'pipeline'},data:{detail:'Storage unavailable'}} };
+    response:{status:503,headers:{'x-request-id':'request-123','x-eif-run-id':'retained','x-eif-run-kind':'pipeline'},data:{detail:'Storage unavailable'}} };
   try {
     await expect(apiClient.interceptors.response.handlers[0].rejected(failure)).rejects.toBe(failure);
     expect(failure.apiError.requestId).toBe('request-123');
     expect(failure.apiError.message).toBe('Storage unavailable Request ID: request-123');
     expect(receive.mock.calls[0][0].detail).toEqual({runId:'retained',kind:'pipeline'});
-  } finally { window.removeEventListener('depo:run-recovery', receive); }
+  } finally { window.removeEventListener('eif:run-recovery', receive); }
 });
 
 test.each([
@@ -69,7 +69,7 @@ test('chat sessions are server-issued and can be explicitly cleared', () => {
 
 test('conversation bookmarks cannot cross deployment scopes', () => {
   setClientSessionId('private-conversation');
-  sessionStorage.setItem('depo.sessionScope.v1', 'different-deployment');
+  sessionStorage.setItem('eif.sessionScope.v1', 'different-deployment');
   expect(getClientSessionId()).toBeNull();
 });
 
@@ -78,7 +78,7 @@ test('credential changes cancel pending requests and reject late session adoptio
   clearServiceAuthToken();
   clearClientSessionId();
   const request = apiClient.interceptors.request.handlers[0].fulfilled({url:'http://legacy/chat',method:'get',headers:{}});
-  window.dispatchEvent(new Event('depo:credentials-changed'));
+  window.dispatchEvent(new Event('eif:credentials-changed'));
   expect(request.signal.aborted).toBe(true);
   await expect(apiClient.interceptors.response.handlers[0].fulfilled({config:request,headers:{'x-session-id':'old-session'},data:{}})).rejects.toThrow(/previous credentials/);
   expect(getClientSessionId()).toBeNull();

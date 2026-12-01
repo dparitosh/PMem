@@ -27,7 +27,7 @@ test('confirmed submission rejection permits retry without an invented workflow 
 });
 
 test('server run identity takes precedence over an error response', async () => {
-  vi.spyOn(agenticAPI,'runWorkflow').mockRejectedValue({response:{status:422,headers:{'x-depo-run-id':'retained'}}});
+  vi.spyOn(agenticAPI,'runWorkflow').mockRejectedValue({response:{status:422,headers:{'x-eif-run-id':'retained'}}});
   vi.spyOn(agenticAPI,'getRun').mockResolvedValue({data:{run_id:'retained',workflow_id:'merge',status:'failed',traces:[]}});
   render(<WorkflowTaskPanel workflowId="merge" inputs={{}} label="Merge" />);
   fireEvent.click(screen.getByRole('button',{name:'Merge'}));

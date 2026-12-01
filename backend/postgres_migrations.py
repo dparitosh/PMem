@@ -8,7 +8,7 @@ import hashlib
 import os
 
 Migration = tuple[int, str, Sequence[str]]
-MIGRATIONS_DIR = Path(__file__).resolve().parents[1] / 'infra' / 'postgres' / 'migrations'
+MIGRATIONS_DIR = Path(__file__).resolve().parents[1] / 'deploy' / 'infra' / 'postgres' / 'migrations'
 
 
 _MIGRATION_FILE = re.compile(r'^(?P<version>\d{3})_(?P<name>[a-z][a-z0-9_]*)\.sql$')
@@ -73,10 +73,14 @@ def _execute_migration(cursor, statement, version, name, *, parameters=None, ope
 def apply_migrations(connection) -> None:
     """Apply each migration once and record its immutable version/name pair."""
     with connection.transaction(), connection.cursor() as cursor:
-        cursor.execute("SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':depo-migrations', 0))")
+        cursor.execute("SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':eif-migrations', 0))")
+        cursor.execute("SELECT pg_catalog.to_regclass(pg_catalog.format('%I.eif_schema_migrations', pg_catalog.current_schema()))")
+        legacy = cursor.fetchone()
+        if legacy and isinstance(legacy[0], str):
+            raise RuntimeError('Legacy PostgreSQL schema detected. Use a fresh EIF schema or the explicit EIF reset script.')
         _execute_migration(cursor, SCHEMA_MIGRATIONS_SQL, 0, 'schema_migrations', operation='bootstrap_history')
-        _execute_migration(cursor, "ALTER TABLE depo_schema_migrations ADD COLUMN IF NOT EXISTS checksum TEXT", 0, 'schema_migrations', operation='bootstrap_history')
-        cursor.execute("SELECT version, name, checksum FROM depo_schema_migrations")
+        _execute_migration(cursor, "ALTER TABLE eif_schema_migrations ADD COLUMN IF NOT EXISTS checksum TEXT", 0, 'schema_migrations', operation='bootstrap_history')
+        cursor.execute("SELECT version, name, checksum FROM eif_schema_migrations")
         applied = {int(version): (name, checksum) for version, name, checksum in cursor.fetchall()}
         known = {version: name for version, name, _ in MIGRATIONS}
         unknown = sorted(set(applied) - set(known))
@@ -98,14 +102,14 @@ def apply_migrations(connection) -> None:
             checksum = migration_checksum(statements)
             if existing:
                 if existing[1] is None:
-                    if os.getenv('DEPO_ACCEPT_LEGACY_MIGRATION_CHECKSUMS', 'false').lower() != 'true':
-                        raise RuntimeError('Legacy migration checksums require explicit DEPO_ACCEPT_LEGACY_MIGRATION_CHECKSUMS=true after reviewing this release SQL against the deployed schema')
-                    _execute_migration(cursor, 'UPDATE depo_schema_migrations SET checksum=%s WHERE version=%s', version, name,
+                    if os.getenv('EIF_ACCEPT_LEGACY_MIGRATION_CHECKSUMS', 'false').lower() != 'true':
+                        raise RuntimeError('Legacy migration checksums require explicit EIF_ACCEPT_LEGACY_MIGRATION_CHECKSUMS=true after reviewing this release SQL against the deployed schema')
+                    _execute_migration(cursor, 'UPDATE eif_schema_migrations SET checksum=%s WHERE version=%s', version, name,
                                        parameters=(checksum, version), operation='adopt_checksum')
                 elif existing[1] != checksum:
                     raise RuntimeError(f'PostgreSQL migration {version} checksum differs from this release; restore the matching immutable migration')
                 continue
             for statement in statements:
                 _execute_migration(cursor, statement, version, name)
-            _execute_migration(cursor, "INSERT INTO depo_schema_migrations(version, name, checksum) VALUES (%s, %s, %s)", version, name,
+            _execute_migration(cursor, "INSERT INTO eif_schema_migrations(version, name, checksum) VALUES (%s, %s, %s)", version, name,
                                parameters=(version, name, checksum), operation='record_history')

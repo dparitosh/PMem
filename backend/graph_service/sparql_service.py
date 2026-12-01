@@ -10,7 +10,7 @@ from rdflib import Graph, Literal, Namespace, RDF, RDFS, URIRef
 from .neo4j_publisher import publisher
 
 
-DEPO = Namespace("urn:depo:graph:")
+EIF = Namespace("urn:depo:graph:")
 _BLOCKED = re.compile(r"\b(insert|delete|load|clear|create|drop|copy|move|add|service|from)\b", re.IGNORECASE)
 
 
@@ -47,7 +47,7 @@ class BoundedSparqlService:
         for node in projection["nodes"]:
             iri = URIRef(str(node["id"])); graph.add((iri, RDFS.label, Literal(str(node.get("label") or node["id"]))))
             graph.add((iri, RDF.type, URIRef(f"urn:depo:kind:{quote(str(node.get('type') or 'resource'), safe='-._~')}")))
-            graph.add((iri, DEPO.ontologyId, Literal(ontology_id)))
+            graph.add((iri, EIF.ontologyId, Literal(ontology_id)))
         for edge in projection["edges"]:
             graph.add((URIRef(str(edge["source"])), self._predicate(str(edge.get("predicate") or edge.get("type") or "RELATED_TO")), URIRef(str(edge["target"]))))
         result = graph.query(document)

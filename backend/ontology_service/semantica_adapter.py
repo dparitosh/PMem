@@ -1,4 +1,4 @@
-"""Required Semantica implementation for the DEPO ontology service."""
+"""Required Semantica implementation for the EIF ontology service."""
 from __future__ import annotations
 
 import tempfile
@@ -19,7 +19,7 @@ try:
     from semantica.reasoning import Reasoner
 except ModuleNotFoundError as exc:  # pragma: no cover - startup guard
     raise RuntimeError(
-        "Semantica is required for the ontology service. Install backend/requirements.txt before starting DEPO."
+        "Semantica is required for the ontology service. Install backend/requirements.txt before starting EIF."
     ) from exc
 
 
@@ -59,7 +59,7 @@ class SemanticaAdapter:
             "owl_dl_consistency_supported": dl['available'],
             "semantica_builtin_owl_dl_supported": False,
             "external_owl_dl": dl,
-            "embedded_foundation": "IDO 4.2 + DEPO business core 1.0.0",
+            "embedded_foundation": "IDO 4.2 + EIF business core 1.0.0",
             "capabilities": ["knowledge_graph_to_ontology", "class_and_property_inference", "ontology_validation",
                              "shacl_generation_and_graph_validation", "owl_rdf_jsonld_export", "namespace_management",
                              "ontology_evaluation", "ontology_alignment", "llm_bootstrap_when_configured"],
@@ -74,7 +74,7 @@ class SemanticaAdapter:
         ontology = engine.from_data(data, name=name, build_hierarchy=True, validate=True)
         validation = _result_dict(engine.validate(ontology))
         evaluation = _result_dict(engine.evaluate(ontology))
-        with tempfile.TemporaryDirectory(prefix="depo_semantica_") as directory:
+        with tempfile.TemporaryDirectory(prefix="eif_semantica_") as directory:
             root = Path(directory)
             ttl_path, owl_path, jsonld_path, shacl_path = root / "ontology.ttl", root / "ontology.owl", root / "ontology.jsonld", root / "shapes.ttl"
             engine.export_owl(ontology, str(ttl_path), format="turtle")

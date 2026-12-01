@@ -3,8 +3,8 @@ import asyncio
 import json
 import re
 import httpx
-from backend.depo_platform.service_urls import service_url
-from backend.depo_platform.network import gateway_subscription_headers, bounded_timeout_seconds
+from backend.eif_platform.service_urls import service_url
+from backend.eif_platform.network import gateway_subscription_headers, bounded_timeout_seconds
 from .response_limits import read_bounded_response
 
 
@@ -97,7 +97,7 @@ def semantic_question(query):
 async def semantic_context(query, *, headers, ontology_id=''):
     """Explicit semantic questions use model evidence, never lexical business matches."""
     from urllib.parse import quote
-    from backend.depo_platform.semantic_support import assessment
+    from backend.eif_platform.semantic_support import assessment
     if not semantic_question(query): return None
     din_reference = din_reference_question(query)
     if din_reference or re.search(r'\b(embedded|foundation)\b', query, re.I):
@@ -116,7 +116,7 @@ async def semantic_context(query, *, headers, ontology_id=''):
                     'response': 'No definitions were retrieved for the requested foundation vocabulary. Retry the foundation check.',
                     'evidence': [], 'sources': [endpoint], 'generation': {'enabled': False, 'status': 'not_requested'}}
         from .business_answers import cell
-        from backend.depo_platform.vocabulary_labels import readable_term
+        from backend.eif_platform.vocabulary_labels import readable_term
         text = 'Embedded reference vocabulary; customer alignment and business facts require separate evidence.\n\n| Term | Meaning |\n|---|---|'
         for term in terms:
             label = (term.get('labels') or [readable_term(term.get('iri', ''))])[0]
@@ -186,7 +186,7 @@ async def plm_context(query, *, headers, ontology_id='', ontology_prefix='', nod
         {'query':query[:500],'ontology_id':ontology_id,'ontology_prefix':ontology_prefix, **({'node_id':node_id} if node_id else {})},headers)
     if body.get('evidence_type')!='business_answer' or body.get('source')!='graph-service:typed-business-read' or not isinstance(body.get('rows'),list) or len(body['rows'])>20 or not isinstance(body.get('resource_id'),str) or not body['resource_id'].startswith('business-answer:'):
         raise ValueError('Invalid PLM evidence')
-    from backend.depo_platform.plm_questions import intent
+    from backend.eif_platform.plm_questions import intent
     if not intent(query) or body.get('intent') != intent(query):
         raise ValueError('PLM evidence intent does not match the question')
     if any(not isinstance(row,dict) or (ontology_id and row.get('source')!=ontology_id) or (ontology_prefix and row.get('prefix')!=ontology_prefix) for row in body['rows']):

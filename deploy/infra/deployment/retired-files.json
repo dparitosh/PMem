@@ -1,0 +1,3001 @@
+{
+  "schema_version": 1,
+  "files": [
+    {
+      "path": "frontend/src/Components/PageTaskWorkspace.css",
+      "sha256": [
+        "2f6a7ea4e4cd388ae3b2ae86ed0419a0779f363efb9f9879f34fcbeb54d9f61e",
+        "c559c2a81503930cf0c3b9f2af6e252b906f54225248c8b5424ddd57116c1c31"
+      ]
+    },
+    {
+      "path": "frontend/src/Components/PageTaskWorkspace.js",
+      "sha256": [
+        "94343f03fc74f0f5a3f89e4c0fa15119319bd150d7af8ca79525c139c76aa15b",
+        "978677f9ae6178cc2aecb74a83cad9119a27e30e4513c81a9b10167bf3be4a14"
+      ]
+    },
+    {
+      "path": "frontend/src/Components/PageTaskWorkspace.test.js",
+      "sha256": [
+        "9a2d1ed7fddab824ea833b25ea4371d85843ab7178ea2de8a07353f0dbd721dd",
+        "bfaee0c7523a860d93321a3a1411895d67b7e4420c02ad12cd5a49af875d3aee"
+      ]
+    },
+    {
+      "path": "frontend/src/pages/SysmlRepositoryImport.js",
+      "sha256": [
+        "bae467208e1ccd6fdd94ac3c9c6d9ddb8f9b58d8fa410c3872b8b7ad9812bee2",
+        "bc067bab5e85331c43f6e742beeed0f091e54250ae5fa05f576fea859deca3ab"
+      ]
+    },
+    {
+      "path": "frontend/src/pages/SysmlRepositoryImport.test.js",
+      "sha256": [
+        "d5dd0e6d0dbe152a445d4e264d872ee768a55cca372a1cbac34bbde26e56b2c6",
+        "de1106a6e00353ed6598396ec5184be1d644e6d13bd4fa47c09bc89ae5b81f7d"
+      ]
+    },
+    {
+      "path": "infra/windows/repair-depo-xsd-release.ps1",
+      "sha256": [
+        "5ae47fb350c797977472eab5eb1b1d0db4fb25679ef761810fe7435b0e21a082",
+        "620ae94236a8de837098f7406144af08d056d7c0bfd5abc524d61682ea778336"
+      ]
+    },
+    {
+      "path": "infra/windows/start-zeppelin.ps1",
+      "sha256": [
+        "9652a137b731a6b5bae1700bdaf9881169111215c7206ddc88cddd3e0f7f8c89",
+        "f20b072e40b11587e9e21ee36c7712fb9eb67e2f55db8126c3b5d7a9223b2b6d"
+      ]
+    },
+    {
+      "path": "backend/tests/integration_test.py",
+      "sha256": [
+        "3e7f1fbc2a1ced596d4f2ba1db3415ce90c6b3282178b1b5194f90c7420e2551",
+        "5ae944c6a97c9926fe2a6dc72f2c83e84caf8cd0c1a7430e4005f4f4a13c2ac5"
+      ]
+    },
+    {
+      "path": "backend/tests/test_ontology_corrected.py",
+      "sha256": [
+        "726f1b0f8257cb3839ac09def2a0ade8126d53877ec35dc8b4f9c36c15bcf489",
+        "c3263385a098940864044d5eb2afac7b8975e300d393b1e2c28c44e6b1148396"
+      ]
+    },
+    {
+      "path": "backend/tests/test_ontology_creation.py",
+      "sha256": [
+        "16e767ac8a5546d22ccfd01f08b630eef3bdb2c6ac9cb51511bac4f6aa42a0b5",
+        "66f610b27654dd5c2ef1ac0cdc74ff784b0e4f4a21dbdb9bcbfade623ee6797d"
+      ]
+    },
+    {
+      "path": "backend/tests/test_ontology_e2e.py",
+      "sha256": [
+        "0def00efc081936ae528471526db3c38f6446c8d5c9ff330312d1e9c1fd3967e",
+        "346e698a9aa77bf66139800a9829d6b02e99aaaad091d07b8ec4b5873741783e"
+      ]
+    },
+    {
+      "path": "backend/tests/test_end_to_end_integration.py",
+      "sha256": [
+        "714175043c576dfdf4782f4459ee9401d2c74719e9725fc2da10d51e79b7d1ce",
+        "7e8b33c9787550dd19d494f2c697240be5b56cb69e466971b86b8486d0d7ccb9"
+      ]
+    },
+    {
+      "path": "Setup-DEPO.cmd",
+      "sha256": [
+        "12d97b997e83dca792b9d15b4e674617b1a9295a09aff56502897bff682a75a4",
+        "a8ef096bcfa140b1e146a69028e4f9653134a8e04efbb135626b4cb81ab9f269"
+      ]
+    },
+    {
+      "path": "certify-depo-release.ps1",
+      "sha256": [
+        "4252f77268c03661ea360464dd3514784c63d72393a01895b31de6fd6a097b4d",
+        "c90bf97440e9ae34bd3f076fb3c76cac89c6d34823ff9d190f142cd6e15c02ac"
+      ]
+    },
+    {
+      "path": "configure-depo.ps1",
+      "sha256": [
+        "55394436e22f3714463237da8231ea55ebaa5ff4772bb067453cc1801d1b59d7",
+        "7ac45b499cda004d0f16d0a7104ade7d73204a0193a380a0b3270515dd734b64"
+      ]
+    },
+    {
+      "path": "diagnose-depo.ps1",
+      "sha256": [
+        "8b860af73f4f1bc61b387716e752363059bf8b16186e975c4d14a21cf8506e14",
+        "c790ebb6fd1fd00ca1747da8a627c6e77ad08c196d849056424faae3cf40bc90"
+      ]
+    },
+    {
+      "path": "infra/azure-apim/README.md",
+      "sha256": [
+        "779af700b5638d75e1a7392837079447c8ed13a260513cab50978470d783a509",
+        "f9a93c153a23c529bb303785cda77bcc4d6b75fecdd7bfc1f86667fd029ecf2a"
+      ]
+    },
+    {
+      "path": "infra/azure-apim/ollama.openapi.json",
+      "sha256": [
+        "425d9baaffc45346f90db16c57ee167b283da40a2b4fe3200f02a9067296d891",
+        "d5a246d90fe37d54c9095f0a547cddb3a338cdfaff3b00eac502f611e6bae5c5"
+      ]
+    },
+    {
+      "path": "infra/azure-apim/register-depo-apis.ps1",
+      "sha256": [
+        "bf110a26657c30caaba5d679db89742872b8ebec073c33d79d707d1ef1ae052b",
+        "f120aa00322ef057bcd415f94abfc375b75260c00eeb843b430af55bf8fc190d"
+      ]
+    },
+    {
+      "path": "infra/azure-apim/register-depo-policies.ps1",
+      "sha256": [
+        "21369f03f89d95d5212c5acb1101c72c94c82c19b0ed384f45e504623cc3ad30",
+        "8b976a5d998b450a74734637b55c675cc29e442f6033b146c5a2c93ac4e367d0"
+      ]
+    },
+    {
+      "path": "infra/azure-apim/test-depo-service-contracts.ps1",
+      "sha256": [
+        "4456fd374f6e47fa1ad4a6a48eccb6c408610f02aa7a8c070976b16d36bd04fe",
+        "acb23c6e8adcd978ffb083c8372e65a652d08d833df6bf32c66d8443c9c0c292"
+      ]
+    },
+    {
+      "path": "infra/deployment/CUSTOMER_RELEASE.md",
+      "sha256": [
+        "44741fcaeed9d04ca6f89a3370ad81e61cdea48ac2d45ad749b41ec73b7a809b",
+        "dbe414d20412b7ac8ad2b8cfcfe1df21b32def19b9e25bcc81ff614b0ba269a0"
+      ]
+    },
+    {
+      "path": "infra/deployment/baseline-data-jobs.json",
+      "sha256": [
+        "90448a9deb1ec6a5badd2a0de64c0758edb5c42dc53dfcfe0b232388e7ed0d49",
+        "bbef46af710a19e827e3b94de8ac83d2a07e8803e299e9f7a18840ac96c0e786"
+      ]
+    },
+    {
+      "path": "infra/deployment/baseline-semantic-assets.json",
+      "sha256": [
+        "3298478d31124664523979e2cfbc030375cc1481d83a8302c41296b1e616b3de",
+        "ed5e7977e2631fe68359343a4761ef0bf9a23983bddc72e26b4dc14915933201"
+      ]
+    },
+    {
+      "path": "infra/deployment/build-release-package.py",
+      "sha256": [
+        "2c4de8d01ddd43074203160afb5d213ab458f234d8979bf646d80472a3a09c02",
+        "52b5c20e13c7c3233a10f2cd0796f1a7b5eb1f609019edca9e7853d9ea82f095"
+      ]
+    },
+    {
+      "path": "infra/deployment/build-service-locks.py",
+      "sha256": [
+        "c8acbd67d57333ef64a3d80652d45f7c79f477ff54b2bdd5d7ca37b5e042a262",
+        "fa86abdbbfafbe72337503979848a11810483e82a9bac5b314e0e43b4aa64a11"
+      ]
+    },
+    {
+      "path": "infra/deployment/clean-build-caches.py",
+      "sha256": [
+        "0a2524d81fe03bb06cf14e3ddbc6010eb28cb46be9581ff97b3a8d741019f07a",
+        "1acb2224a7966a48acc17563037735bb2972a6b6b732ba9c1e9119bcd199ecc9"
+      ]
+    },
+    {
+      "path": "infra/deployment/invoke-depo-lifecycle.ps1",
+      "sha256": [
+        "69aad882f5f70a3051be7273fdfb71113d0676efd069605b27097119a2fd1e01",
+        "f51dccc0e0b74a3b71a35f6937aa17285ecae9a000d4fcbac425f3fcc0cf72f1"
+      ]
+    },
+    {
+      "path": "infra/deployment/neo4j-publication-index.cypher",
+      "sha256": [
+        "88ce3a1ef47d13cdba33db4775e0401ec51e879b3d61b3c0eefb195d496f64a3",
+        "c2c157ef24eff12931e225ea9df65c1ca923bdcc00d0e4b7cfe9475f26e8f57d"
+      ]
+    },
+    {
+      "path": "infra/deployment/new-depo-deployment-config.ps1",
+      "sha256": [
+        "1c0b1092cba6f7e3c56fcff1af6fbdf48ae0034a735628480f71bade819323f0",
+        "b130993e61122f8f44ce370540926b71efef37d104997c66e590d52b7488957e"
+      ]
+    },
+    {
+      "path": "infra/deployment/retired-files.json",
+      "sha256": [
+        "4655057c82ad76282fb33ae34b47ff59b07acf28b51e10f3bd2949e332fd718b",
+        "fc7dfe1fadbddea6dcd98444113b7f8829e6e741ad8b43a1b4256e1bff67b208"
+      ]
+    },
+    {
+      "path": "infra/deployment/runtime-footprint.py",
+      "sha256": [
+        "7559268aad9e4d1ce859438c7c9c55de119fca9890af82eea0e8080071a37f67",
+        "958d2d9098e7a3388104f5fae92d1b17526d3b9e17049b504ea340f69750d261"
+      ]
+    },
+    {
+      "path": "infra/deployment/seed-depo-baseline-data-jobs.ps1",
+      "sha256": [
+        "7e801d4db49ae194b3a10f5929de42aea455122c41b72702b1ea581d83a9c887",
+        "fdc9663f2248822ca818a43c1fb382aa96eada75735cd6231a864c3087e02acd"
+      ]
+    },
+    {
+      "path": "infra/deployment/seed-depo-baseline-semantic-assets.ps1",
+      "sha256": [
+        "8ed4f53e86a38e79433b30847ec35bc774dda3628f5f61b8d8e560f691851cbf",
+        "f8727c4988e560b979a2588889d12afdd52d2c71f5b1bf5c74b0f5b786087c4f"
+      ]
+    },
+    {
+      "path": "infra/deployment/service-dependencies.py",
+      "sha256": [
+        "439acf8d934e6d1824e7d0a5d0595c51772477bea048ce1bb76ccd8523701ab9",
+        "efe0de32aa3dc8c605a9334720e966d205c3bd5695a857d56ace3078e5e6dfab"
+      ]
+    },
+    {
+      "path": "infra/deployment/services.json",
+      "sha256": [
+        "921ddceebb6e734d61c3b78b32e1cadfc936b388cf5bbb23f50fedca23c3b492",
+        "b15017a338811973f184ad2caab8a96b2e25916567ec20521f288c47ceb00d9f"
+      ]
+    },
+    {
+      "path": "infra/deployment/set-depo-admin-key.ps1",
+      "sha256": [
+        "b3cd424df672477f8abbdf3edc35f3c7471b40bf9516a14d5824aecff9f9ecf0",
+        "cdaa52c191072bf64e9dbbfa8188714170c1d649e91851f5503ac1801585012d"
+      ]
+    },
+    {
+      "path": "infra/deployment/test-api-key-production.ps1",
+      "sha256": [
+        "4d8fb34f9aa2e0c8ec840da074954136a0de1606bfb3ddec5cac7049879d1429",
+        "bf839ab8dd0a6167300d19f8e798f8b37970e516303295298acb0bb1838cb685"
+      ]
+    },
+    {
+      "path": "infra/deployment/test-browser-routing.mjs",
+      "sha256": [
+        "859c5719c37defb96f036e7177304389f670172295e3dc9663ec0c581a07cc8c",
+        "cdca810b7796fb33f5ff483cd07ad4129b74cf002a0f47742c598ff6b5589638"
+      ]
+    },
+    {
+      "path": "infra/deployment/test-config-generation.ps1",
+      "sha256": [
+        "91ff7c0b16935cb755bcfa5b8c1ac772ed17bbc4d7ac2e521040923d2c51601e",
+        "f878aa339b0875996c46e15819b98fafc2b80affcf4f77746f6199cf10d01f13"
+      ]
+    },
+    {
+      "path": "infra/deployment/test-depo-deployment.ps1",
+      "sha256": [
+        "937d3a79bd950365e24d64d508d9f48de817ef8d5884270f8b0587c14fd6cc69",
+        "c6c3b5e75679b6bb9fd3894aaab3a07cbb97ff295218611d01a954166f361185"
+      ]
+    },
+    {
+      "path": "infra/deployment/test-depo-frontend-config.ps1",
+      "sha256": [
+        "202d5f89bb96d5ff70b527addf2c6fe6992ece94edeba3a5b82a1c69a51d9746",
+        "70dd550fb6bc515402ceb75b50b548ac30bc999b2b68b142a88f941276e88592"
+      ]
+    },
+    {
+      "path": "infra/deployment/test-depo-gateway.ps1",
+      "sha256": [
+        "1f2836170f72a814c1a9dffd8bf5c55b5e7fbe623bb931027964d5bae4de759c",
+        "3baff34d35b24072e2bf781d5ee221b322818bab134e54f78e72ebafda867332"
+      ]
+    },
+    {
+      "path": "infra/deployment/test-depo-lifecycle.ps1",
+      "sha256": [
+        "2deec74f09c6a01b0e21c7d5e87babb6a48fc6104af1e093a8e2b58053316d22",
+        "4a2db754147752f6f8dfc67591e70be8ab7f04773b4b83682dcba0eaec8719ca"
+      ]
+    },
+    {
+      "path": "infra/deployment/test-existing-config-audit.ps1",
+      "sha256": [
+        "496a1ca6c662913380032c270953b38da29c435a68a3f6c89cb34bab622f3ad2",
+        "ee8390d4235af673242772d3e40ef5c85d40d447af01559d687ffa6eaca675e2"
+      ]
+    },
+    {
+      "path": "infra/deployment/test-frontend-config-validation.ps1",
+      "sha256": [
+        "09ed9b0958ca0f2ef252556bc6c403b87323f1f375d8207a1c93b87ef5da494d",
+        "614a1cd6df1f928836a60b97d4464b3c15154466627029e9cb08aede27c1248f"
+      ]
+    },
+    {
+      "path": "infra/deployment/test-gateway-diagnostic-contract.ps1",
+      "sha256": [
+        "0b99cfc805b3fad65b6cceef86af6b17402b57ab6dba4d432fb5157653730944",
+        "ff0528462541ddc55904404b3cf7fb9da487c048cb772248f9bb9488767ecfff"
+      ]
+    },
+    {
+      "path": "infra/deployment/test-graph-visualization.mjs",
+      "sha256": [
+        "3cdb5d80692d001a142192a6061b8e9147c87ae85ccd0e69a1f62f80154c7ba0",
+        "74e2ed06937adebc736271115515db1a6df0be193ef8ba6726a0a9a287cab822"
+      ]
+    },
+    {
+      "path": "infra/deployment/test-installation-package.ps1",
+      "sha256": [
+        "cfddd446187f33d86b584590a2e9d1f9d9ec87807c15b653f07676cb9b1928d6",
+        "d3f83f012ae20dc717b8b0adff79fd2ed466d359e61b8b1e3a0ada834b7f240d"
+      ]
+    },
+    {
+      "path": "infra/deployment/test-integration-release-blockers.ps1",
+      "sha256": [
+        "490a21356727987b732720d3c7451ae2e8e6062e3a40d7813c3faeb4a62b7ebb",
+        "e323bb09e61ce699b65b934bf31eff8a7e5066ec73cddf5e547885acc64b0352"
+      ]
+    },
+    {
+      "path": "infra/deployment/test-listener-inspection.ps1",
+      "sha256": [
+        "46a8ab5dc93431a39a0809c0fa3cd636f96fced187b0e174587994c1a081ab9d",
+        "a8795e0e6ead1202c5b2a2607bfa33dd54e95669250c4a6002c1981c884b08ad"
+      ]
+    },
+    {
+      "path": "infra/deployment/test-neo4j-preflight-config.ps1",
+      "sha256": [
+        "18562a711cb773d9ec647ab9521113ef1d65b26b12c9c65906e1e499a9a58fe2",
+        "4c0a9ad913417a551a094aad4be3b1e80498947178ed5ad4577d6e4548977fa1"
+      ]
+    },
+    {
+      "path": "infra/deployment/test-ollama-diagnostic.ps1",
+      "sha256": [
+        "459620d2634fbd152a0725d4d97d4384d86a5df4823ec1a081372d449bc60495",
+        "9b237f78536b11d27bda1cf401ed541731fee1689fd9e0611c23eb0b5dc9223c"
+      ]
+    },
+    {
+      "path": "infra/deployment/test-ontology-import-access.mjs",
+      "sha256": [
+        "3c24f282294e536678868ced3bcb4725ce9f7522a3d31e2fd5429d4b5f2ad630",
+        "de28ffb1af647b8533865c6d36008c4c01a842f0f9e1185ff574683305fe4daf"
+      ]
+    },
+    {
+      "path": "infra/deployment/test-readiness-probe-diagnostic.ps1",
+      "sha256": [
+        "195f735ba887f392b0b1e1e4a515785d75d7c4c22efec8e7687bc54de7ba6f3d",
+        "2e29553dab5f28f1d858261c2be821d5fbe3ed0572b86dd8d27cbe5d16923329"
+      ]
+    },
+    {
+      "path": "infra/deployment/test-run-tracking.mjs",
+      "sha256": [
+        "0ff5c31bb048ead02d8a8193f6a95a9e1cbac4752e2e3ccf7dea56f667bf5e42",
+        "2bddd9bcc4d9d3a89bd38d82cc73920158d96ebf94be3208690dfddbdefdc8e0"
+      ]
+    },
+    {
+      "path": "infra/deployment/test-service-discovery.mjs",
+      "sha256": [
+        "6062ec0cbe2755923f6bfdead9ec0c6179c2b93917e9b864492c42eea52ae4ea",
+        "6301ba68cc50d5034be6182fd497ceef1787bb5bd1c4223db1b3d3c0faf7a91b"
+      ]
+    },
+    {
+      "path": "infra/deployment/test-service-profile.py",
+      "sha256": [
+        "5d928c3fdccdcab0fe4b6f4bd973dad29f005f43e91ec7ed11bdcab1d1096123",
+        "ac7b0c513a89d4631ea9584dbf36a0e64a285c5dfe28f231cd43255890c2c4e2"
+      ]
+    },
+    {
+      "path": "infra/linux/browser-routing.py",
+      "sha256": [
+        "a77d157c9fbb27d3121ba974572da9124bb5115e1d6ff234982a629361657204",
+        "bd6251498ccce9a48813af2ee9ae279d6b33bb8f818ede295ece8daaccb9ad11"
+      ]
+    },
+    {
+      "path": "infra/linux/common.sh",
+      "sha256": [
+        "39a506c58e156c6315ff8cf8fc107e231726e07c5bf0f5e8834c18c94a343e34",
+        "669b7330b80bcc5531801993fb555152f4b264162b745d9437bf42071c0faa62"
+      ]
+    },
+    {
+      "path": "infra/linux/configure-depo-linux.sh",
+      "sha256": [
+        "52737db198d29b3ec31ca2fbb53af8b6c3f0f33f1478bc88122cd14f70ed985b",
+        "88287cd2377cccb6b2d255f06a060966c4a9a5fc0e5243567b41739940cf619b"
+      ]
+    },
+    {
+      "path": "infra/linux/diagnose-depo-linux.sh",
+      "sha256": [
+        "66427027f42c3488541b4e297e13d7eb8ba0668fb4a75ac3829aef68b64d1668",
+        "8bbd64aea3ab7ebda7e5b8603f86c339e38bc298d7486158706549f9470de6e3"
+      ]
+    },
+    {
+      "path": "infra/linux/generate-linux-lock.sh",
+      "sha256": [
+        "57d6bd85666814466d5ed304fd71d09cff11ec253ffb6cdd0b78bfc69b1f60e7",
+        "d0b6b4901a5063b369008a1ada81d82264cf3cde810a1213caf36b1c1d27deea"
+      ]
+    },
+    {
+      "path": "infra/linux/install-depo-linux.sh",
+      "sha256": [
+        "253dd20b0e28aaea46ae292b742f87cd3d3709c0d067b2bbfdf6aa3ae94647a2",
+        "3e2d1761904fc9c40660b11c9d47637e41843bbb435d22d85c1b79079f791daf"
+      ]
+    },
+    {
+      "path": "infra/linux/install-spark-linux.sh",
+      "sha256": [
+        "161879782a9f134e3f9712edb46ce3ec7a636ce8e01ec1383c2dab7a31044264",
+        "8ee80fd84be5518edf004c9f2adcc8d52117cc0437816a598c710534ea8822d4"
+      ]
+    },
+    {
+      "path": "infra/linux/install-systemd-service.sh",
+      "sha256": [
+        "2070d396a5fa913aaa09354d1093e0d08fe2cc4c435d1e0c12b84c34e83e1125",
+        "d7cbc97b4b0e17f1096627f3d3eb33f1c9a338557080d9f0732009d8fc85185b"
+      ]
+    },
+    {
+      "path": "infra/linux/start-depo-services.sh",
+      "sha256": [
+        "7109e355bddd325faaeb379934fbf7deeabd784985057aa870e11f1d98aafef2",
+        "7baea16c9e5ac7f6cd50a89d289ba22ea106af8245902ab428533bce99172391"
+      ]
+    },
+    {
+      "path": "infra/linux/stop-depo-services.sh",
+      "sha256": [
+        "0e5e177d8eebe135175a83e24181c14a38f6666b4bea4e6a72f176c62ba7e6c6",
+        "314493ef3821968eeae0e13e33be3bece6fa5e6a5446b276d20f1e1c0b3f1f51"
+      ]
+    },
+    {
+      "path": "infra/linux/systemd/depo.service.template",
+      "sha256": [
+        "704f8be906ed627ad53a845b68fee6af0c223793063c055efa4845a32ce2e473",
+        "76973e8cc66ee5e067d0229dc29fe8b10787228a8ee8b973261049d8c37ebc7f"
+      ]
+    },
+    {
+      "path": "infra/linux/test-depo-spark.sh",
+      "sha256": [
+        "b7cb1b8abc4a5d2ff4f29c4341924cc7148cf1ecb9068c43460305e814d07041",
+        "cab4fde8a59e444dc12d5b3f2ba5430ddb104762aba689088d88f5c14c24786c"
+      ]
+    },
+    {
+      "path": "infra/mcp/README.md",
+      "sha256": [
+        "0785f197b17d8280df5a2b1a4cc16580db88ed6a6d56f9443c6fe707d5b645dd",
+        "d5bd658a5e6dc1ca677316287d37cbe75a5e4cb3852bddc595b335ab9c8e8ba1"
+      ]
+    },
+    {
+      "path": "infra/mcp/semantica-mcp.json",
+      "sha256": [
+        "499a0b9e5aefb69d379d2792b9f607ea1469a2ccaebaddb6af045b3261db018e",
+        "6ee7ee401eac85410681e932c8af9f40710b912c206227f5f7b45b12da110aa9"
+      ]
+    },
+    {
+      "path": "infra/postgres/SCHEMA.md",
+      "sha256": [
+        "478d7400b77d8ddfb895b04d8ddedc7229c32b83b8817521283c4cbc43806292",
+        "c688490947d3c707c299c324465bb2ed161ee347ca1f9423285b71168d20f241"
+      ]
+    },
+    {
+      "path": "infra/postgres/create-depo-database.sql",
+      "sha256": [
+        "31308de56e85af33170539923652a0cb536a9951c8a9f52e5e1b9a49abd7db26",
+        "e40a11bb019c74a50056e9e265e022e9e7971f1fa2d788aaaf8eee8ecb021160"
+      ]
+    },
+    {
+      "path": "infra/postgres/create-depo-test-database.sql",
+      "sha256": [
+        "9fc88b832212e18fc077a4894834d969f768ebe79263acb9d0dde6943c7b0abd",
+        "c22778f47c276412f6227cfdb70160b7ca451160c0ffaa0b483a40058b57e76b"
+      ]
+    },
+    {
+      "path": "infra/postgres/enable-depo-analytics.sql",
+      "sha256": [
+        "0f07a0da538be2db289d1ded3b8e039580589311b6ddf84ab5a9784f8d10311c",
+        "7f2abf31fd3cd47a04c4a7e227d854683b284e48c50748bae2efd2d05f404fa7"
+      ]
+    },
+    {
+      "path": "infra/postgres/migrations/000_schema_migrations.sql",
+      "sha256": [
+        "40e8561e481126c1796ff4a9ae1b6f704802d974fc13471ebef1177212b0cb45",
+        "5d6662108479ac53648cbf62832c152533feb6c53e487a5532b7e677896b3396"
+      ]
+    },
+    {
+      "path": "infra/postgres/migrations/001_control_plane_registry.sql",
+      "sha256": [
+        "18045a977aeda974162d93191f6c26cc8e3f7a0bb89b557778e11c681f310114",
+        "b1365241d344e5da47c0b47b31ada0b89856457824d775e57b5e44d0a3794ca9"
+      ]
+    },
+    {
+      "path": "infra/postgres/migrations/002_runtime_state.sql",
+      "sha256": [
+        "9af301ac696e701978182c56510877e95f0f906cde3e009687e44d96f8922928",
+        "ca88431b0c9023b95feef8187272e895f4428445c539cc4960a392ad4c4571e9"
+      ]
+    },
+    {
+      "path": "infra/postgres/migrations/003_governance_metadata.sql",
+      "sha256": [
+        "8e04df3926911d5df5cfdde73d8318cca5e9f93a02d6ff9d2b613e4ed8fc1ef3",
+        "a42b59493a4100d88d86cdd7f43e30405d642c3f053c2ee76eb5287716fc113e"
+      ]
+    },
+    {
+      "path": "infra/postgres/migrations/004_ontology_analytics_view.sql",
+      "sha256": [
+        "a577d083497c54949ec2264f0bfed9b59b9c4ac2fd0ce8e94932f14fa6303bbc",
+        "e31c75a47e206a69129f778258d822558bf57aa7108e092c409c5db1c1335438"
+      ]
+    },
+    {
+      "path": "infra/postgres/migrations/005_metadata_revision_constraints.sql",
+      "sha256": [
+        "8351bdf4747b3e0bd2965814901d340383efbb3b3c8e3c1aee12f5e62ddfd3c4",
+        "c65955be7a3cdfcf0d72b1fccdc06c2c879ac1b498d9cf41c3c48284ca0db521"
+      ]
+    },
+    {
+      "path": "infra/postgres/migrations/006_pipeline_job_queue_index.sql",
+      "sha256": [
+        "a803b4f89ed131f781bc639cb9c37f5c879564c4adc7d7a77d03f9b8d9794925",
+        "ed15919c4d24c7ec7d3acf8573b53a4d4b0f0e9e314187fe77c04c94a53003d7"
+      ]
+    },
+    {
+      "path": "infra/postgres/migrations/007_registry_integrity_history.sql",
+      "sha256": [
+        "290a5b61d80b06634a94c7eb04704fd41211a29cdcdbc6e0024c7ba7569d9661",
+        "5660da1a389633fdfdea1ccdde4f235a6de36ab428813ebcb1b855740c0af879"
+      ]
+    },
+    {
+      "path": "infra/postgres/migrations/008_api_credentials.sql",
+      "sha256": [
+        "07eaeeb9fadc01d6519801d2d06346a881ad2729831c6f975a2f9018a90f4402",
+        "315b5093e0204cc30310252c4e7560f88694a1a8c5d4142ac06049bf108304e6"
+      ]
+    },
+    {
+      "path": "infra/postgres/migrations/009_analytics_registry_pagination.sql",
+      "sha256": [
+        "177ba6e47a10a3904fb0db2d1de9b6d9f0c3f0695b03ebf35608525124f08006",
+        "d15cfee5972fbad22148110499ad4745150f3fb64fb2ad28a9cf69c8e6bd0083"
+      ]
+    },
+    {
+      "path": "infra/postgres/migrations/010_credential_integrity.sql",
+      "sha256": [
+        "a3bedefd7357235cf4c32b2095a986d3bebb4b126e602492a8de11ebbb6d2cec",
+        "e2826a5b271c50eafc32100ccd6ff4157b8593e47e0da697be5d29638abdda12"
+      ]
+    },
+    {
+      "path": "infra/postgres/migrations/011_registry_source_lookup_index.sql",
+      "sha256": [
+        "03c03acf2a8ba38a531997b4b9b5a362b39df0f2f942cb0e0c437115c47b94ec",
+        "1ac20205a37648d69b6d163f62d63e586aacfec273c079933a6a352adc6216f2"
+      ]
+    },
+    {
+      "path": "infra/postgres/migrations/012_ontology_catalog_pagination.sql",
+      "sha256": [
+        "428e83f3fd0286c32b18014cb8a86dd610e5b9ca2f8cfb5a0fa28e0b31ec736d",
+        "dbdd44a9521dcdd67932e47314cdb9095ad65b671263a1cefb6dbaf704eeb91a"
+      ]
+    },
+    {
+      "path": "infra/postgres/migrations/013_registry_workflow_lookup.sql",
+      "sha256": [
+        "1d3e9c4c82d81096db11926e7f6af69ad9e2f3cdb82dc15909044f835087d88e",
+        "6d08a9e6f4ec353ca4a2464440ce8d6b9cf17de5ff8982c30cc60454acdc5d46"
+      ]
+    },
+    {
+      "path": "infra/postgres/migrations/014_analytics_discovery.sql",
+      "sha256": [
+        "78c7e732211c5146e7e15d3d214f8c034189275a59baf3bf7fbe754e29968a56",
+        "9c0d5cad66385cc2e575c6c356232264b11b56174ed96b36b9a03b82c6a3b6ed"
+      ]
+    },
+    {
+      "path": "infra/postgres/migrations/015_semantic_datasets.sql",
+      "sha256": [
+        "3aaf6fdd9f578aea1fe93331a085f963e8bb73ff8eafed03f331894ee5e57bbf",
+        "b8af14e0e97d79f7d10867f64ab9d5214e467c64174ad648e4387ba993e1c637"
+      ]
+    },
+    {
+      "path": "infra/postgres/migrations/016_business_marts.sql",
+      "sha256": [
+        "3a62aff8356ce0718166950f04606f66b0670b93fb36384f5f9ec85397636d93",
+        "fdd014c3313302879dfbd1f1331a19f989e3db04767014be00caada7aadbf654"
+      ]
+    },
+    {
+      "path": "infra/postgres/migrations/017_speed_event_pagination.sql",
+      "sha256": [
+        "11605915fd042eeb12ca1a6d1c4224d1bdd22e4e52f13fde7656f68e734af643",
+        "a96f463f812831987363cc781251a984790184f8e30cbe0d355b7531918e0021"
+      ]
+    },
+    {
+      "path": "infra/postgres/migrations/018_trs_reporting_replica.sql",
+      "sha256": [
+        "0eed47a7567aaa5a105c4aae20b192c3e5d5678a6fe127b924a7730efd508a88",
+        "9cc4f8e3d492485bd0f10ff5a63b0b704348d8cab4244a1a3aee8f494234d23c"
+      ]
+    },
+    {
+      "path": "infra/postgres/test-postgres-connectivity.ps1",
+      "sha256": [
+        "553daab54842be9bf0349e2c17267dd375fe7585ed4c211823ce13c94cc87386",
+        "b50df313f4fa421a4fafd7eed6237223eae2d581f67ba27d8b046d0abd2c8b09"
+      ]
+    },
+    {
+      "path": "infra/postgres/test-postgres-odbc.ps1",
+      "sha256": [
+        "2ed29a53c262f456d28aa09a76af61779934f6806c43011216d4002555258787",
+        "3bb6bdab3a8bfe9d495902bfce39734c7a0b82e7d66ba10de0558b908e81cae9"
+      ]
+    },
+    {
+      "path": "infra/postgres/test-postgres-schema.ps1",
+      "sha256": [
+        "4d846292c0b14571f2518348078cf43d05658e79fa1ea83aeb8f33943953f94d",
+        "960df23efa4a252233b44b0409e84f527b5d27d57dba6209999aeac8eda108a6"
+      ]
+    },
+    {
+      "path": "infra/postgres/update-postgres-schema.ps1",
+      "sha256": [
+        "1a72f3349b34361638936babeed6b96033a80203918771fd64021592f24fed95",
+        "fa87e03bf2305075aed0ecbc86173fac515aa41e09b657708f644f2b0d7fa71a"
+      ]
+    },
+    {
+      "path": "infra/prepare-xsd-upload.py",
+      "sha256": [
+        "59bab131ca1d89508bebbad5ad98f573e0c671ce78a8f0b6d32c32bc16385819",
+        "dc6d43cd9864b87d0415f904ba2725636751042fbfeb1005f15685937efd629a"
+      ]
+    },
+    {
+      "path": "infra/reasoner/THIRD_PARTY.md",
+      "sha256": [
+        "addf0d7a0c95b3495016a24037c9ee83b9554592e5ff077ecee8b429b2b89f43",
+        "ebe09c016f24fe5ffe0d636daefc85ed39bcddc0dac411c7d2068ca8f9336daf"
+      ]
+    },
+    {
+      "path": "infra/reasoner/build.ps1",
+      "sha256": [
+        "1b4b2a7722df0d8d7511612801c19417e257da4d39aa0d9dc430bc8e519435e0",
+        "b6b56ce6ff684cb3eca893a2ca3bfc7efc5308cbd9dc4b6ab7f8bad29e180f37"
+      ]
+    },
+    {
+      "path": "infra/reasoner/pom.xml",
+      "sha256": [
+        "2caf34bd6def846f73785b8890143fc5cd23eb8e3cabc59df142ca76d8aa24e0",
+        "db16d9df7ad86427a666b64cf0991fce9010fd922bf52c6b88951e58ce9cb71a"
+      ]
+    },
+    {
+      "path": "infra/reasoner/src/main/java/org/depo/reasoner/Main.java",
+      "sha256": [
+        "462a165add0f9647d3ad3bb41cf18147a1f842979c538dfa5f1612f4e3a07063",
+        "ba39ff187ad0b12620d15b801e677b9375652b27f9f6218dd33776bd804ea027"
+      ]
+    },
+    {
+      "path": "infra/spark/SparkSubmitShim.cs",
+      "sha256": [
+        "52cfd98a10ebdd62b48526e271ee7153da401d81f1a131cbb3f05ae28b49471d",
+        "641cddb0677b077ae5b6b74aaef32ac513cbc360e9c0d950703698cc21d2cadd"
+      ]
+    },
+    {
+      "path": "infra/spark/neo4j_connector_smoke.py",
+      "sha256": [
+        "07d35831a9650b84e2927ada28942cf2c372a0db5db19a0ec7323e439b61ef75",
+        "6beda973a9216ee1e3f265eb614a9e9262105a607e35dca7173a176a7c2c2556"
+      ]
+    },
+    {
+      "path": "infra/spark/postgres_connector_smoke.py",
+      "sha256": [
+        "3e5948e8a169daba106ccf66897e74bbd1738c5f7793e0c4877c46e003280707",
+        "e68671a39d5a32a87ffd9c68462105bb6cf401ce229d1b44665a42f752c49100"
+      ]
+    },
+    {
+      "path": "infra/spark/smoke_job.py",
+      "sha256": [
+        "76c3dd78843486d10b430ef85b682900d9eef819f06229402ab58d3ca4b2c3d3",
+        "b1d9f1f9743645d8b3c3623692008b8a0358113fd48d007c951130f972bf6f9f"
+      ]
+    },
+    {
+      "path": "infra/windows/apply-depo-service-credentials.ps1",
+      "sha256": [
+        "9213d6474a5528e3b4ecb823bff82443426568a041674eb804d98c7b37cb67cc",
+        "fb5801110b30ebe8ea7372a24703d04ed3a7166ba5d03b21115b1cbedd95f15f"
+      ]
+    },
+    {
+      "path": "infra/windows/build-depo-frontend.ps1",
+      "sha256": [
+        "93ac64175ef45e6a30ee8c846f14a53d1bc11a432b1c08feb13ad4796915c1df",
+        "c8115c2c9f64463647727f801826d4a4795ee32c4b50a0b7a2bbe794e5334827"
+      ]
+    },
+    {
+      "path": "infra/windows/build-depo-hadoop-windows.ps1",
+      "sha256": [
+        "32403c479b5e46bba24f2c23af22732ea9f4cb8e237e7760de9b45da93b41064",
+        "bd686839b84810298c549f21a56aa14829b482e0f9792d481a39c9562c2407a7"
+      ]
+    },
+    {
+      "path": "infra/windows/deployment-process-guards.ps1",
+      "sha256": [
+        "13f7614cce25bd12c5a6d40ac071bbf62ab71339837930d9f17244cee122e19c",
+        "caf2e58dd6e115fc8e5ad8169383d8a1d087fda7ad23122bc551d142c3e03877"
+      ]
+    },
+    {
+      "path": "infra/windows/initialize-depo-postgres.ps1",
+      "sha256": [
+        "be6b37a327b86fca60d75625ce060b899bb8bf4cd212e83ac8544f64c63ba77b",
+        "fcf2a25718afc19a1b25dcfec8aa1d6a4b7e3fd67593310ab23915aa5c39d8ec"
+      ]
+    },
+    {
+      "path": "infra/windows/initialize-depo-schema.ps1",
+      "sha256": [
+        "05c090a5dae8369b05b3fd4ad3faeddc3db1ce5c58d4b99a7e3996b9347555c5",
+        "979a01aa64d025e2af842dc40c1f0b3debfd5fff6441eedab22220d3f96fb515"
+      ]
+    },
+    {
+      "path": "infra/windows/install-checkpoints.ps1",
+      "sha256": [
+        "230f7681e92645d716cabdde03e2e03922e84c9043e7028e802639a3c3d63a36",
+        "ee95107ff8fc9a600feb49f7b6d9c654fca0aff98e653306b3551389c9669778"
+      ]
+    },
+    {
+      "path": "infra/windows/install-depo-connectors.ps1",
+      "sha256": [
+        "2e35376c971363da4639da0800d2edb5bf9d82b69f24ccf3a3921237fb07d44f",
+        "49ec86d51acba312b81a5a2b8148fb7f4abffbb5744f6ce80cae60c47fcc1ff3"
+      ]
+    },
+    {
+      "path": "infra/windows/install-depo-service.ps1",
+      "sha256": [
+        "72e10e9464908143927364b98e0120648ffd9ce87528dc9efc5e6c9e19e93000",
+        "8b1605ac1d4da4bc3ea7af13da5f85e8476607e6fcb3f936364b38d68f9e60a1"
+      ]
+    },
+    {
+      "path": "infra/windows/install-depo-winutils.ps1",
+      "sha256": [
+        "397c58b1e68e032242f5142780f609cdf1cf52623630432f37178f93ddbf339b",
+        "933706d3be8a138fc51ccb594360631ffaebd0a5cfd56799d24b8e7014bd0816"
+      ]
+    },
+    {
+      "path": "infra/windows/install-depo.ps1",
+      "sha256": [
+        "43073c47db591ecc9f2cb0e1f75d0b9b69b6d085f4e2da9ad2efd0d81bf635d3",
+        "f80fc0086991bbd14ebd28d2171d3deb9b5378a900c0a5e0134fa570946d17e8"
+      ]
+    },
+    {
+      "path": "infra/windows/native-install-command.ps1",
+      "sha256": [
+        "ad0716d812bbe8ffce3f2f2169704303245f1590d76d5c5e332af90e9e99f5cd",
+        "f59154933d9b4b1e0920f55f221351ca09d1325ec688fe133eb8a3946750de34"
+      ]
+    },
+    {
+      "path": "infra/windows/open-vanilla-maintenance.ps1",
+      "sha256": [
+        "3c8a93165c6cfe48a17ecce7f0a6d2b7506252006693b6f93bd130d9f85ddc4d",
+        "e8c6be5f91b31deef861318661eb659953bdf696a45a2004c5a0d7c9090f905b"
+      ]
+    },
+    {
+      "path": "infra/windows/process-control.ps1",
+      "sha256": [
+        "ade770b5e92128dee40790df8f47f7301752424b4799260853d2fa9130b5e039",
+        "c893fd01ad4403dd5f4d0c6156ae516b60749b9254f5feb436c5af126764c0ef"
+      ]
+    },
+    {
+      "path": "infra/windows/remove-retired-release-files.ps1",
+      "sha256": [
+        "af115737ae98d8c6e56480737610532f59c2cff58d7e66258cd4481be96c9143",
+        "cf27bd29ea59a86ba6f9a8c1db58c5bfa543a686640a149f30e0e622e197349c"
+      ]
+    },
+    {
+      "path": "infra/windows/rotate-depo-api-key.ps1",
+      "sha256": [
+        "6178a81240f48f95081aa016793a6d4e390bc39e12d3b21f58d0d3173af614e4",
+        "d834ae309b946db6a08ac79859faaf6371dedfef2f48439db98b74e9fe0d3b6e"
+      ]
+    },
+    {
+      "path": "infra/windows/runtime-config.ps1",
+      "sha256": [
+        "67ea7992897b22b46c36cbcc807b669b1be3f60d4e5521614b4b5c3deb0c75ea",
+        "9045a248ca838faf51a2ad3591ce06f8811c27c591f6ae0d637c4fa1568675c5"
+      ]
+    },
+    {
+      "path": "infra/windows/semantic-bridge/USAGE.txt",
+      "sha256": [
+        "616c2835869241c8a34bdcf9897723f2d3ecd51d71941d9a5734810c53859850",
+        "ce11d0b60b13b417e7af5bd364d39559fb37ddd44f0934d84d5d76ebf3ff911c"
+      ]
+    },
+    {
+      "path": "infra/windows/semantic-bridge/semantic-bridge-integration.ps1",
+      "sha256": [
+        "1c1dd816f5c5f29e41885af6a61cf66a8120f9c62e8b7dbfed9dc9b6383f1ac4",
+        "e60d0af9d4bb10e0c7ab3474ade466ee22f97b2f3844efe8663428e6485dab07"
+      ]
+    },
+    {
+      "path": "infra/windows/semantic-bridge/test-depo-semantic-bridge.ps1",
+      "sha256": [
+        "33440a6cacdbc04c0b84a1afdddaa4bf2bc993ee8f6d0f60b6e4fb41c045c6dc",
+        "c1a754f97f7350b24ee2d45c0c33a2e14ccc68423e23506c3409c3bf62432cf7"
+      ]
+    },
+    {
+      "path": "infra/windows/semantic-bridge/test-semantic-bridge-runner.ps1",
+      "sha256": [
+        "a64f22e2aabde073b657a76dcbc89ee2340365cae51f3f4a7fae98fb68b290f6",
+        "da46c68fcb5056af1faa957f18a05e1d0e32b759a01408c816630a5feab85f0e"
+      ]
+    },
+    {
+      "path": "infra/windows/semantic-bridge/validate-rdf-exports.py",
+      "sha256": [
+        "268664ac6abfa390000ae2a17bf7b6c2ae9b1ffb58b7a7cc518da472b12496d8",
+        "e61cf7187a7fdab96361daece26bce3918adffcb61343bba8fbe629b6c51b87d"
+      ]
+    },
+    {
+      "path": "infra/windows/service-runtimes.ps1",
+      "sha256": [
+        "4fe464cceabaffb756dddc1a05d46bbd0bd7a9f99de410862c26c99501530f92",
+        "e5c0ef53a6bf276afa0826a3972f6e65c0ad680d058fc672ab850e7a4e781279"
+      ]
+    },
+    {
+      "path": "infra/windows/setup-depo.ps1",
+      "sha256": [
+        "4ba245c6c3f85fba4f034a59632d7bf8fb46e72372e74cbc7d7404d6029b02ae",
+        "563c81d74bac34f327f0c417de22a404d462a8b3ae24e0f6c1fb784b33c4fba3"
+      ]
+    },
+    {
+      "path": "infra/windows/start-depo-frontend.ps1",
+      "sha256": [
+        "a9a630294402532874781e941cac55a71f3d91a1f6ac1b15d9c425ac6a79c201",
+        "ee0d98fc06b83d04e20943cc5452442fad27fb422faaa9fdff87d8aca0fdbbec"
+      ]
+    },
+    {
+      "path": "infra/windows/start-depo-postgres.ps1",
+      "sha256": [
+        "1387b0c600403b19e1cd273ff49ec846fbb3621225a657b4c2a97889c25c8b0c",
+        "b38adb6e66dc994160b77265374ddad3a98bf59cdbd4e392876e4aebe578030f"
+      ]
+    },
+    {
+      "path": "infra/windows/start-depo-services.ps1",
+      "sha256": [
+        "23dd39cb4751a8b002cd2371f31a87684bc7391793d18809da7442e96724dbd8",
+        "e2ece39796eb7c16e5c468d8476362ff19dc114b30759ccdc47c4444c3c2a6cb"
+      ]
+    },
+    {
+      "path": "infra/windows/stop-depo-frontend.ps1",
+      "sha256": [
+        "0fbcba3c0c398965c9f324daacff43301fe0c5079de3328292c4240d03698dc6",
+        "3756964cb57fc0a63eb3a0b5171acdbbe1f6c159d098eb493f9cb46ce03979f5"
+      ]
+    },
+    {
+      "path": "infra/windows/stop-depo-services.ps1",
+      "sha256": [
+        "0909a374a46fb98f9c97d20b1494fb27e7e23902d4c24833fd205ea425a2d861",
+        "0f9404c2d52e10d7e4015d51966c700d7dbbce22e9d63aad18dc29a263226e27"
+      ]
+    },
+    {
+      "path": "infra/windows/test-depo-analytics-services.ps1",
+      "sha256": [
+        "38aa9c1c43790339346ce2c6d4410c0742eb79a2ddf9cce8da06e9445025f9c0",
+        "3d64624c6f1ab4402d83905936604206d151f1cfe25c21646ac7eb89c5ba6bbc"
+      ]
+    },
+    {
+      "path": "infra/windows/test-depo-browser-session.ps1",
+      "sha256": [
+        "6b45e9ca3f32ea183c921b8ef4bfabb0a1a86f0ac4a632d0b47179d18a473e3d",
+        "9eef7b7d27aa914008034a585eefd82b531d712da01cd07d51495cd56c82a96f"
+      ]
+    },
+    {
+      "path": "infra/windows/test-depo-demo-readiness.ps1",
+      "sha256": [
+        "3c518ae3a045a5a919bcfc4dcf329403aac62f338eb0406432e718eafba58b39",
+        "5eaa953c2a7d0c552dbf0949c550c20c5decebe1217a896d092342f91652ff8a"
+      ]
+    },
+    {
+      "path": "infra/windows/test-depo-neo4j.ps1",
+      "sha256": [
+        "4f77805149f7f140e7927c6cda767a91debd41facbcd7c42a6cb494d704a26ce",
+        "91465af2a0268fad49ad14f01e86374ae400ee9b5a833fce40d0fe40d548d871"
+      ]
+    },
+    {
+      "path": "infra/windows/test-depo-ollama.ps1",
+      "sha256": [
+        "5788f8d6a458d7d0222f2fd2dc7d33628da049e31c30f7e731748031190d46cd",
+        "5f923db0ff96a6c002321c9d404bbe9848264ee2e89e3663a7d7021c01277fe7"
+      ]
+    },
+    {
+      "path": "infra/windows/test-depo-release.ps1",
+      "sha256": [
+        "8c3a92981089eb91355e08e5884bbe71be296e216f4146bc4a8c19b64bb67f90",
+        "cc04af62c0cbbb71540d6de2e135ff36097ac8b9ed01b6f6b455dc657a374caf"
+      ]
+    },
+    {
+      "path": "infra/windows/test-depo-routing.ps1",
+      "sha256": [
+        "15e7ae1928bc3aa8c93e93d5e3d62d9a3134bd53c31d87246baaefd0f2fc4321",
+        "6b024d94c553526bcdc03a123568b4f76366df2c9fc084f4740785e9c8394c55"
+      ]
+    },
+    {
+      "path": "infra/windows/test-depo-spark.ps1",
+      "sha256": [
+        "41af572bfb9ba18d1efb130ebaf6b7011205f794f745a02a1b8c975780dee10a",
+        "635431c2db24668afc9e3f521fc8cc239f366b40ff3a54513a14b2a766a57642"
+      ]
+    },
+    {
+      "path": "infra/windows/test-depo-update.ps1",
+      "sha256": [
+        "14af83e8a3a3b2e7d2d0d5e7f7721b66a6ace53d41ffa7234e50b4833a38f353",
+        "2f2704a948f3687c3161e886f8ed77122e598964608048dd0c4cc2905c46b03a"
+      ]
+    },
+    {
+      "path": "infra/windows/test-frontend-build-routing.ps1",
+      "sha256": [
+        "9d614004b0c734d664777f6c60053fedd30d4c10b8d569459cd4c0902aadf65c",
+        "fcc33b3339d7a7ab8097d61b2c66b5f85af506bde34b0ad8bf9da9bde536130e"
+      ]
+    },
+    {
+      "path": "infra/windows/test-gateway-installation.ps1",
+      "sha256": [
+        "99fcf459d72f3dd397c152e56edde611dd8de20707f6fbead9249b91be6e0686",
+        "d87855806d3a7c3cb7e037c68b0f79407a23e8d591a222f4c08887d0b2c8e1ae"
+      ]
+    },
+    {
+      "path": "infra/windows/test-install-checkpoints.ps1",
+      "sha256": [
+        "161f9841f5d249ffc33a186396fed60cc40dbcc4e5783987324048bd0277ce04",
+        "fb605318f7532ef4f58b9c65dec05a6ababe0fede9dd37c254c67761d2385f0c"
+      ]
+    },
+    {
+      "path": "infra/windows/test-install-prerequisites.ps1",
+      "sha256": [
+        "294fba451e3835e383ed5535e87d1bb50228c03add0a92cc5c9586072d96f403",
+        "c0fa91c14dd0b4326e6e2f5fe5060d323cb8008fbaae61a735c084b8c744c935"
+      ]
+    },
+    {
+      "path": "infra/windows/test-local-frontend-ownership.ps1",
+      "sha256": [
+        "992fd6eced4c667ce7ce9b3c8392d943057f0e99033b4bc4479ed837826b178a",
+        "a9b25e4332d73d5fc240118889301689dee79024f02c4552d968b4f07a4f4cfc"
+      ]
+    },
+    {
+      "path": "infra/windows/test-runtime-config.ps1",
+      "sha256": [
+        "263af5e12b407f2bc0f4ef6bba31a35092adcd67cdbb3eb3b43239b1089d5bd5",
+        "e8a9a2df7b11a229a71a19099e1fb6cdc0683c649ca4ee1a548a8ae0e3515134"
+      ]
+    },
+    {
+      "path": "infra/windows/test-service-runtime-profiles.ps1",
+      "sha256": [
+        "3e8993969f1e4fcc76ab41de58c6190c23321f9f85d38932bb94d760f8f59029",
+        "4cf9a1908dbdf34fb580aeedb0275a2d2d6e4dc9ebd6f75b711304e85387d04f"
+      ]
+    },
+    {
+      "path": "infra/windows/test-setup-config.ps1",
+      "sha256": [
+        "33b733cf338b1a5c67d80c48f22f569a95caa0e26d21b375f764fa2bcb25fd71",
+        "ad1fad796f9ac145677dc5958554e72399e5026e8414ed64b781ba66b7ac3265"
+      ]
+    },
+    {
+      "path": "infra/windows/test-setup-preflight.ps1",
+      "sha256": [
+        "1e7cf814dddd1a76e46db000a4ce333bd72b596fd02f4b84284de3fb52a7c4a6",
+        "8924a925283f37e89796d5b2d4c66fe85dc5efd4467ea5f50d89affd9c3c48e2"
+      ]
+    },
+    {
+      "path": "infra/windows/test-stale-tracking.ps1",
+      "sha256": [
+        "6ff59fefb07ff2bc7b22023449e0fd4d29b972650b96547b39de73757aa99b91",
+        "fc0bb75db4e48ae3fc7e2ee17cfbb48e48986308fb8a01748c2b48c9a4fe860d"
+      ]
+    },
+    {
+      "path": "infra/windows/test-startup-control.ps1",
+      "sha256": [
+        "3178ae9696f4734df39478066fff015469be7afe86403d9359a62ade44cc5850",
+        "b7234db14e9edeae48993a001546ff3f51ceed3cb43da230394f0751dba9a620"
+      ]
+    },
+    {
+      "path": "infra/windows/test-upgrade-flow.ps1",
+      "sha256": [
+        "23e9fb3102f4ac086a990603ea5cbc9a7d7051ef10d02f84f6a142f914d49541",
+        "b1dae7c9fde2ae748e6dc6b37354527e9d86e04b6c9b8447ca031868de536bc1"
+      ]
+    },
+    {
+      "path": "infra/windows/update-depo-runtime-timeouts.ps1",
+      "sha256": [
+        "5d20fda4b5d9cd9606e342fcf0f5171cfced388f17aad33fc6de161e6ed03517",
+        "94bf16736b6504476e8cde59f401263e917e9f17dfe4495c977cee222c35c623"
+      ]
+    },
+    {
+      "path": "infra/windows/update-depo-windows.ps1",
+      "sha256": [
+        "4bdcc648e4a052bf95e48fd740f71204784caaeddae900b17660b09344bca179",
+        "a55eaccd8b67a0a69def39afbf8d392037e63af47bf8d597dd7119636714c173"
+      ]
+    },
+    {
+      "path": "install-depo.ps1",
+      "sha256": [
+        "5f56201fcb5074c3debf969cf714b92ad1502c6e4847cf0ed6d58a9debb2afb4",
+        "e64e79308d87834b76d070a4667e844c297f4fe81ecfc84e3c91041025567375"
+      ]
+    },
+    {
+      "path": "integrations/iif/AgentsRegistry/AgentTools/eif_dt_graph_tools.py",
+      "sha256": [
+        "37e6e6bae4481acdb85d881dad10b83234289bcb6d944893d8ab6ac78bb393d8",
+        "557c9c3a0d0ba76baa08bfb35083bf5bf31a57156f492fc699d3819989910c9b"
+      ]
+    },
+    {
+      "path": "integrations/iif/AgentsRegistry/AgentTools/eif_dt_investigation_tools.py",
+      "sha256": [
+        "6a863d8c67f87488592979167cea99b8d1ed884925630c2d227b71d8e034fc0e",
+        "d6ed119d2b42a94812eece391683421526b531424b9c93060aefe6c8fbfe8bfa"
+      ]
+    },
+    {
+      "path": "integrations/iif/AgentsRegistry/AgentTools/eif_dt_service_read_tools.py",
+      "sha256": [
+        "bc226759801dc7056b97b035efa1af0935e20bbabc3645110e542519e90e3f11",
+        "fe0a8ba655dff932ec39ec4d715c1c5ea375459e2cf870a039d58fa81fa9b755"
+      ]
+    },
+    {
+      "path": "integrations/iif/AgentsRegistry/Agents/eif_dt_ceim_mapper.yaml",
+      "sha256": [
+        "71f120f3336afe8d5604ccf8907ea577fb79c68e87de81687f10779d57defb8f",
+        "d11ab58429c5ede3f6aad9e64690eeb6f186853c45409581d849bf3056a4848d"
+      ]
+    },
+    {
+      "path": "integrations/iif/AgentsRegistry/Agents/eif_dt_data_product_governor.yaml",
+      "sha256": [
+        "540c58ac85267bd5ff48e9e96a8f6e4875ed9a5f72aacbe25580a7fdefdc1c52",
+        "dbf70ff834d14b4ca8be2ed71d2c85b48586dc7be0dd63560548718e0de84b44"
+      ]
+    },
+    {
+      "path": "integrations/iif/AgentsRegistry/Agents/eif_dt_data_product_interaction.yaml",
+      "sha256": [
+        "5199658a2a68c9e22f2cc032e42d3eb7bcb83e15e14536681359f4dd8722e72c",
+        "97505590de07ff546754531f2c8c8afd4357733e4677ec3ddfeccd13688582c9"
+      ]
+    },
+    {
+      "path": "integrations/iif/AgentsRegistry/Agents/eif_dt_graph_analyst.yaml",
+      "sha256": [
+        "ba240c2036a36d44f57b8c15e8730bc08d817b579c03368e908bb0668a9816f8",
+        "bd55c367f0c36d97c6b259ea06a5e5263c1e76a7d8d031fb05a7476c92bac03d"
+      ]
+    },
+    {
+      "path": "integrations/iif/AgentsRegistry/Agents/eif_dt_investigation_analyst.yaml",
+      "sha256": [
+        "182a6c61ef82b646101ae55ebb78e73594cab9df508be80f2799ba53932a65e5",
+        "f186548aed95c9620eb30737d315406020e565d4a8255e19addd2d8c6f5b3306"
+      ]
+    },
+    {
+      "path": "integrations/iif/AgentsRegistry/CodedTools/eif_dt_graph.py",
+      "sha256": [
+        "5b3a46234f51ec9827cfd03a909d6329411846129aec6bd0b130b93fd606d503",
+        "de18073c5842105a1e0c39df85c378bb5c714aac548a626745b1baadc4c16d58"
+      ]
+    },
+    {
+      "path": "integrations/iif/AgentsRegistry/CodedTools/eif_dt_investigation.py",
+      "sha256": [
+        "485dcfa3ed9e50fcd5571e35b09f889b521e55736e6d0153ea4e64ff7a002451",
+        "afcf9ac10e155728b5d619a13f13631b9875b45d77f242b2342fef62faf12499"
+      ]
+    },
+    {
+      "path": "integrations/iif/AgentsRegistry/CodedTools/eif_dt_service_reads.py",
+      "sha256": [
+        "8c1bd27a3b06683d26b80d43c1c13090042ca765564f4534ba354a41e284664b",
+        "d91411b705811737d4c3d37dee1f3c9e6f0e3eb9b18dbba8ab54275f6cfadbd0"
+      ]
+    },
+    {
+      "path": "integrations/iif/AgentsRegistry/MCPTools/eif_dt_graph_mcp.py",
+      "sha256": [
+        "8892c8807cc1abca2801f522d2f7c69113d04a10d87e1e9e8efdfc37a864d1d1",
+        "b654805f3edb2c4e6726b282a11485de5ca991282d733077865497853c380863"
+      ]
+    },
+    {
+      "path": "integrations/iif/eif_dt_install.ps1",
+      "sha256": [
+        "5e37c4a2b000325ace477b1877f1f6a15070cf56e950cc150391de164af5854f",
+        "dff652ad2dec0a26b7293927002218a8a964bb2c7c4d33d690fd66899f6f31bc"
+      ]
+    },
+    {
+      "path": "integrations/iif/workflow_examples/eif_dt_investigation.json",
+      "sha256": [
+        "1730cf561af7ea679cf0a5b84efd26094243763e76bfc136d64f3cd4cf73c8da",
+        "98ddd370517c9fd1b9cb02e24f4d6b1538f7ff02373c43ac51ec30ab957c095e"
+      ]
+    },
+    {
+      "path": "manage-depo.ps1",
+      "sha256": [
+        "76f124cfd4dbf6e0dd24441516cd310be462afe716f1bf831e7b210aa82ca4e8",
+        "a9a0b77e5b46dbcd1ab5e8dc057280e24730be658a18add6d6683b4d176dc3c0"
+      ]
+    },
+    {
+      "path": "mapping/__init__.py",
+      "sha256": [
+        "674cd5ac1af5124d1eed60c55449ee72eff91fba035d8af7e1d3ead0d6e5efcc",
+        "f7482634db96d2312011acab35141a256b8edfab8d5753643c72775a2e04295c"
+      ]
+    },
+    {
+      "path": "mapping/semantic_mapper.py",
+      "sha256": [
+        "7409c7b7a97efc405c8b8c0bbcde35d8cf5a30378acd869d27001eb3dd1bf154",
+        "ea93a2e2f09f82b76fa65420c3a634a8d000a0160b068497354ebfb421fff7a3"
+      ]
+    },
+    {
+      "path": "parsers/__init__.py",
+      "sha256": [
+        "2671c7acc90eb13842f0134bd44388caa0ca39f046ce97ae874a9dffddb80924",
+        "cf99cfa4ebe2b4a66dcce4db90de0bea864ec572285e157e3966851085092976"
+      ]
+    },
+    {
+      "path": "parsers/xsd_parser.py",
+      "sha256": [
+        "39d56310bae0a6a9ef0688a30b150281ea2748b8984a6b02c500391768a37c3e",
+        "5516b2f8fd7458baa0eead230fd381ce83812aa287b026ee88f661fc5c594442"
+      ]
+    },
+    {
+      "path": "plugins/README.md",
+      "sha256": [
+        "55c8ab8ca4b8f9acc9fe038fcd035e0f175dd7b5b03c8c36bd0c6e5a65a6b509",
+        "92286565fca307e31e12d1d6bac64704727065411ce20be037eb8528fdc4d706"
+      ]
+    },
+    {
+      "path": "plugins/mbse_plugin/.gitignore",
+      "sha256": [
+        "e1c82d9df654be4c6e3fc31c9ff5bf7f14c209a25ab927e0ca7f61911d4f6f31",
+        "e73b8c424ac5014e555c9a92f2fbe08f1212252de19a3618efe41b09e6923410"
+      ]
+    },
+    {
+      "path": "plugins/mbse_plugin/AgentsRegistry/CodedTools/mbse_tools.py",
+      "sha256": [
+        "5c681e529b814579e6c1dd1d22fd8f9285df4cf3859a1f8b04648e693f891955",
+        "a69c6b8a09a05eec30b48e38baf7ebde353bbbbdde6c1844dd1e014e5e6e695d"
+      ]
+    },
+    {
+      "path": "plugins/mbse_plugin/README.md",
+      "sha256": [
+        "97b9b78ffb400f3e589ddc435a27db87f2ce9310f7de1a4d71c85c90ce541efb",
+        "b106e9b5228dd13e0c32d5a544d41b4e5aad0e2037ceeaf77cce13adf6634b78"
+      ]
+    },
+    {
+      "path": "plugins/mbse_plugin/agents/mbse_agent.yaml",
+      "sha256": [
+        "3a25b259b8ca7c38ab27f86a8c805670f53ba9d08a5315f2a5e5ae6981e3c351",
+        "51b0f91cd514d96658bad5adc6c1530a24bc84a0d833d0926c0900b9951eabc3"
+      ]
+    },
+    {
+      "path": "plugins/mbse_plugin/mbse_plugin/__init__.py",
+      "sha256": [
+        "307fe352e52ac6e38ee27ea73de75f3124e909755e488ea5c4b9f75cd5bc214a",
+        "5e5487ecc1039a2774ca42bfcce81027713a121a11b29ed443919deb1af2c6b1"
+      ]
+    },
+    {
+      "path": "plugins/mbse_plugin/mbse_plugin/app.py",
+      "sha256": [
+        "838d63a7ec009131437351b40833885352f56158f46a6399a16fb00bc274cfcb",
+        "959c5a8f56121ba40c710b4374decd47ab980c07d0b12be1cb618e0fa8b35505"
+      ]
+    },
+    {
+      "path": "plugins/mbse_plugin/mbse_plugin/cameo_mdk/__init__.py",
+      "sha256": [
+        "47c7158ce6be8e8338e66b58e52f559fb13b7b89834515b7b5f6ea9174cc4cd3",
+        "6ebb9b0958a42a982d072ad5269dfe64f2dd4382c4325275d9aede0c947d4d0f"
+      ]
+    },
+    {
+      "path": "plugins/mbse_plugin/mbse_plugin/cameo_mdk/__main__.py",
+      "sha256": [
+        "15eaf08b1e1b788965251ae0a2e3fd5989b9604205fc18f9902fa249d326f2bf",
+        "45364d7d6932646d94a330263e4a769c606de4bf5cb2ccc462c622e360e04a7d"
+      ]
+    },
+    {
+      "path": "plugins/mbse_plugin/mbse_plugin/cameo_mdk/config.py",
+      "sha256": [
+        "894decc3626504c18edc7a61f2fbeb6b57c09ca27fac854a94f8ee43de2af56e",
+        "f4e46d575576abb502a8e0e4280ebcc80d7ee62e034fc09eca3e6797ff6ad821"
+      ]
+    },
+    {
+      "path": "plugins/mbse_plugin/mbse_plugin/cameo_mdk/router.py",
+      "sha256": [
+        "35a1961cea5eb72962d0fab0e8d560590e87f36c81cac8b39b328c2e6c227ceb",
+        "d55f03df349eebd5e71ec088df8c38ea256113eca179fe381c80404cd1e79556"
+      ]
+    },
+    {
+      "path": "plugins/mbse_plugin/mbse_plugin/registration.py",
+      "sha256": [
+        "649b903a4252e053a41b0c3de0b8877e5550ced94e10d084b7fa85fe969969ba",
+        "682761effb757a024eb156cb725d77453f562834a6a2936f204e60bde774c586"
+      ]
+    },
+    {
+      "path": "plugins/mbse_plugin/mbse_plugin/teamcenter_smw/__init__.py",
+      "sha256": [
+        "607fc172f3abc7ddddc619f4aa2b59bb0dabc6dd7d5c221ecad379217f521f5e",
+        "64e8030c9a6b26279e079a1f00a790e8e0c482e8158fd24303972f33bb130c07"
+      ]
+    },
+    {
+      "path": "plugins/mbse_plugin/mbse_plugin/teamcenter_smw/mapping.example.json",
+      "sha256": [
+        "09968514fe6f5aee9d4930fc07f56494cc268b1069bf406de5d8e08fc3859ec6",
+        "974bcc7b97e6cd31202d26efdcf3dde2e8eeba2fbc3daafd0bc3322200bfed53"
+      ]
+    },
+    {
+      "path": "plugins/mbse_plugin/mbse_plugin/teamcenter_smw/mapping.py",
+      "sha256": [
+        "631abba0496b9bb20de9e95e096345e5d08cea608f997730047fa4ae9e33d04e",
+        "6679553634cf4117f720e3a4fc99225e67eebd435dd151415ad33aecae97c2da"
+      ]
+    },
+    {
+      "path": "plugins/mbse_plugin/mbse_plugin/teamcenter_smw/router.py",
+      "sha256": [
+        "631f75e806f4c96f2416b72df16a4043be95a5446674ee1a6765a008ebb08830",
+        "a6666a99626ba45c613bde2ab0b800c7151346cc407482ea2a42b9d1c765da65"
+      ]
+    },
+    {
+      "path": "plugins/mbse_plugin/mbse_plugin/upstream.py",
+      "sha256": [
+        "49255e249611a3c435501e1baaad34d8390262bdd681bb0af03a45f5a85cd83d",
+        "9470bc66071521b5f53ea50a9d4a878cf65c08a2cd8f4cace3ea1a6be81f6e35"
+      ]
+    },
+    {
+      "path": "plugins/mbse_plugin/mbse_plugin/viewer.html",
+      "sha256": [
+        "1b6510a664a8f9c6c76574592931453b6e1f3efce443937c3a6793224ccb90df",
+        "f7c67929d03212be6fe27f30ab8d19db8fb0b326b6c0a226f8d91455344da5d0"
+      ]
+    },
+    {
+      "path": "plugins/mbse_plugin/plugin.json",
+      "sha256": [
+        "165b547bb3b6f6f309c0b5ad7181a293474ffef105c2d9cb4b302d4ce405ec0d",
+        "2cb62f99dafb5bd47919614b407950be03550b99bfd7f835afa1d652362c615d"
+      ]
+    },
+    {
+      "path": "plugins/mbse_plugin/pyproject.toml",
+      "sha256": [
+        "4493a495adeed4f55793dcabd8283617039eb044abecb9ef1ef4532ddc769acb",
+        "c3077f18031dfd444307143ee13337495a64fd5f42d703d2f61fb3bb3d9561d3"
+      ]
+    },
+    {
+      "path": "plugins/mbse_plugin/scripts/manage-plugin.ps1",
+      "sha256": [
+        "e008ab1601afcfb6fbea93d9b790634d4ad8d85d96fbeeb53e6ab89cbb1f754d",
+        "e69d426b2bd9ac8e89cd54f0cf16e6a0d16d824ed5bfe771cee1a8078f607631"
+      ]
+    },
+    {
+      "path": "plugins/mbse_plugin/tests/test_api.py",
+      "sha256": [
+        "7e75df3a2b0c067a1de9b4d289f5c0fd818e5bc4b72980b4fda1d7ecd3db6ab3",
+        "f540f3ad20a2712a541c799311de8f31f5ab532bd66e7630151acccf38c40070"
+      ]
+    },
+    {
+      "path": "plugins/mbse_plugin/tests/test_cameo.py",
+      "sha256": [
+        "413b4d1a3fdf564003900e69da227bf5241ed50ce6a8fd8ffa5b41e322c2ad96",
+        "8dc44dfd77e587829c5f9dae3efa35ccea6609f8d6df529bbec1028e41c497bb"
+      ]
+    },
+    {
+      "path": "plugins/mbse_plugin/tests/test_smw.py",
+      "sha256": [
+        "a41d393b780287fce86c2b8867d6ca98168a5bd7abcfc935c2a67dcb0ba96572",
+        "df130978218cf3104e4f285d96f98df58e7e3bb11d79fe15d01b4ec1a5de061e"
+      ]
+    },
+    {
+      "path": "plugins/mbse_plugin/tests/test_upstream_contract.py",
+      "sha256": [
+        "03e28d72c5715f467a99f8aa868d74222ccb694c171b7e0e714bd10e4edbfd18",
+        "704f03ef5de79e21d3ac2e4b02068eaf78e6b2b71f8aaacb48782511ac58c7be"
+      ]
+    },
+    {
+      "path": "scripts/README_3dx.md",
+      "sha256": [
+        "563c55db306a67a3d6505eb14c3dc764c5450d1f5b2047be3b07f723673a6b42",
+        "f6992d8514626762394535cf3e7e0dbfac69d9bd8cdbeee1a8e3776aa7dfd7ff"
+      ]
+    },
+    {
+      "path": "scripts/SYNTHETIC_ANALYTICS.md",
+      "sha256": [
+        "b809b34090ab41e94e125d8b60578c3b2cc1c55f0e8103239288d5d4c3d278f4",
+        "d7e1e52fa4cb12a4afad0ead56fd35de64a448fa7b7ad547d9d13dec73220c77"
+      ]
+    },
+    {
+      "path": "scripts/Test-SyntheticAnalytics.ps1",
+      "sha256": [
+        "bff5687470132096f25bd64718d7f24e4a4fdb4717d41de1e9ccdbf41ce32efb",
+        "da12a2abf6c79f64fa895ee9a4af769cf0979e19316fd61fb98964491728b0de"
+      ]
+    },
+    {
+      "path": "scripts/build_3dx_ontology_from_xls.py",
+      "sha256": [
+        "23332897d6dc893d265a7a280e1078d8d5eebd5a38b2bf22a2b6d5dc17dff535",
+        "4dfc259ca8390b9caeb666c091f5b15799cf996ae1ab1f5c920133bf5aa2eec7"
+      ]
+    },
+    {
+      "path": "scripts/convert_3dx_schema.py",
+      "sha256": [
+        "3ab918ff1d26687e1b013f92d7af5908bb704649e2412b6e93425573151dedd7",
+        "c2ca71d3f046f12303c9b6ccbe3625cf18b3469001524215bdb4d3dc848877c1"
+      ]
+    },
+    {
+      "path": "scripts/convert_xpdmxml.py",
+      "sha256": [
+        "0252727039fc4624aa8b24a3f93c3e988255aa16fb1ab535e43df82c3debfe1a",
+        "be5ddc4e00d3ce4ff8bf8bf396cace7b16fbf7d274cadbf71fffbd1773b47b1a"
+      ]
+    },
+    {
+      "path": "scripts/export_service_openapi.py",
+      "sha256": [
+        "12f8c6122eab49cf6f06d85a59d128bc3179b43b097ed12e110d04c6ac6e3aa4",
+        "ae59ab005dcabf2aad47ae8014a65faa5ff910fe24c530d20b57748ca8a4f393"
+      ]
+    },
+    {
+      "path": "scripts/frontend_api_contract.py",
+      "sha256": [
+        "008bdaba0189b6ade4f81348f629806f608801bace07913b4beaf0d2be5ac2d7",
+        "6b07ae8db65bc6bc59df4a0f735e6e0f9f6a0367ca9570bf676b85564e4abd53"
+      ]
+    },
+    {
+      "path": "scripts/generate_lifecycle_demo.py",
+      "sha256": [
+        "9430f33a8e5c40e6c3b9ee1ee26d7236a622a9708ad7eef4dcfbc52e2de430b3",
+        "ed90d64bfd4d20407e3aaf9499589acbeade9ed41bad6503cfc9bbcd55d7da37"
+      ]
+    },
+    {
+      "path": "scripts/load_mbse_xmi_instances.py",
+      "sha256": [
+        "b2e12cd83c8028a2b8c8462cce098726377fbcd97ef1e965e5abb231450f03b3",
+        "bc0a9ba9fd21507d494d9dee8c48afd365d3650ac8ccd9f56b6f2bb9cbb950f3"
+      ]
+    },
+    {
+      "path": "scripts/load_ontology_to_neo4j.py",
+      "sha256": [
+        "d5d8b7b82f52f75fa5711cb3c56e04bf897e77bb01c261c08653732068b3df85",
+        "fe357f54c31fc5463aebc9da61454e3be6b7494373f920d688c20663b2278e4d"
+      ]
+    },
+    {
+      "path": "scripts/load_xpdmxml_instances.py",
+      "sha256": [
+        "b3b7cdc8ae873405a814482a60c135fc17120109689fedd0ea66735206d7a555",
+        "ee823a6459afe8ad6e58e925278a52f8db25f92c52ea239066467e1bc9e113eb"
+      ]
+    },
+    {
+      "path": "scripts/presentations/build_architecture.mjs",
+      "sha256": [
+        "5df9059d3d1793a5ad7c3d78e1db6390f80de21896484a4b1ff2b72c575583e2",
+        "c587c911c62788821c8ff40538665d694d9345c5904ba143a9249b87d7e98959"
+      ]
+    },
+    {
+      "path": "scripts/presentations/build_business_overview.mjs",
+      "sha256": [
+        "71d687453faba4ef05f96e182a80fb1942c92fddf3f030db5c904d29179691c1",
+        "f8dfb079cdf83aaa80201da4677355c503e67c76103f8b65229d10e262985b06"
+      ]
+    },
+    {
+      "path": "scripts/render_environment_reference.py",
+      "sha256": [
+        "0016926379b00ff736d97cd168a10ebfc22197ae8dea813e615d7a31a2923c8e",
+        "f455d76ac80223fec6a8ba379a74dde85b4716182577d82f4d5f07037c1a14cb"
+      ]
+    },
+    {
+      "path": "scripts/synthetic-kpis.example.json",
+      "sha256": [
+        "82cb77478794b3aa2a0b89ca7ff65b549399bfe5b80467210453b76199831e1a",
+        "e1f3b6f20e8708ab5844c9db8bc4e5fcb399db5256316da1cf5fc5a2c6b31636"
+      ]
+    },
+    {
+      "path": "scripts/synthetic_analytics.py",
+      "sha256": [
+        "a9fa7421868cd4c26227815b4d06a5f65202ee30c8030aa7c0481e11cd881bc3",
+        "e2aafcb46a3e0d892a6f33b16c47f04f0d505c85e48c4b2d3d47b40815de100a"
+      ]
+    },
+    {
+      "path": "standalone/data_product_package/README.md",
+      "sha256": [
+        "646ad4efbb69c9345c9253d4576ef7f84d412474efd24a368e8521a6c30264ec",
+        "b870d19d7fd67d6c2f17ea3e79b883dbb1ac680458160d270f18a1b8f227ffec"
+      ]
+    },
+    {
+      "path": "standalone/data_product_package/data_product_package/__init__.py",
+      "sha256": [
+        "022ad30c95c62ea4cb3439a05cd55e26b60f1e79fc5fd369871961a7cd966868",
+        "3b04f76edece529414e94a4095de1edc0e105dd5e3f3591b2a4784f2967fb2ef"
+      ]
+    },
+    {
+      "path": "standalone/data_product_package/data_product_package/__main__.py",
+      "sha256": [
+        "243a014b28531b9fe2b3169100e87e9ac1091b4c67562986128f87d25df75f5a",
+        "c7cd0d609a17da4a0e0ed14e0a8f5f7be5b648127761eaec6b54ddd335b9b850"
+      ]
+    },
+    {
+      "path": "standalone/data_product_package/data_product_package/builder.py",
+      "sha256": [
+        "37e66ad7d2214b6992d8879a45882d84ba2ec6a52560b18f2979a1f0896663d9",
+        "c9d55f2f5fd7b64a9735034fd66b53a8d15300547e0a18a181a8cb7b7c39c417"
+      ]
+    },
+    {
+      "path": "standalone/data_product_package/data_product_package/catalog.py",
+      "sha256": [
+        "05e9e562c21634349e89cf622fb4aaa7d7824b277f74dcf37d6a0c71251cb54c",
+        "4695354144dc427e3f7ecb1b7efebb7afbe01e99bca7817e29fad90961c7938b"
+      ]
+    },
+    {
+      "path": "standalone/data_product_package/data_product_package/integration.py",
+      "sha256": [
+        "b6e4bca6e96d667a93ae91995f6d2c78ad92799371cb58938c3a16f046c409f8",
+        "fbb528313eb8b096836234aedbe2f48d8474a20df73430d270ce48fd927def4a"
+      ]
+    },
+    {
+      "path": "standalone/data_product_package/data_product_package/models.py",
+      "sha256": [
+        "229263a3071158ed746747a9d5a3dd14ec3b6f5f4a9eaba8454ab22ec02778ad",
+        "e2de2cc63a6d187d809e99b933c75d55d218aa06c49cece4a1a258ae2f79294c"
+      ]
+    },
+    {
+      "path": "standalone/data_product_package/examples/ap242_product.json",
+      "sha256": [
+        "1ed143ae93556b6a98a355381c22c316368be54c493b04bae6602b986eb634fd",
+        "db67f6f9bed5c70a4bf86132e6f1ded0dab41a6cc3802f2e1cad4547d6794ade"
+      ]
+    },
+    {
+      "path": "standalone/data_product_package/pyproject.toml",
+      "sha256": [
+        "68295e58775bb111216678691d478231c93f82b95915e5060d02abe48b87ccc4",
+        "a55fb427c4aa3cba376647297e74bde0de0fa7a6cf289d0f19a5ac2fe9e4a927"
+      ]
+    },
+    {
+      "path": "standalone/data_product_package/run_catalog_demo.ps1",
+      "sha256": [
+        "42bb17d29caf6c549bd7e10f7f18588669d6cb0c918f82632bbd92cdfce614b2",
+        "50ae27ca19568ce67a3069b7abf30cf0a038866b9ae99c25dcddd8f637e5bb06"
+      ]
+    },
+    {
+      "path": "standalone/data_product_package/tests/test_integration.py",
+      "sha256": [
+        "4ec3832393d26f553655d91a8126cfc5129595ccf36b353b195abfd6aeefb8c6",
+        "9d3d0fbbd5c5810f93bc2aaaef204d81f98e22a55365f86f7df9cc99e5c22d0c"
+      ]
+    },
+    {
+      "path": "standalone/data_product_package/tests/test_package.py",
+      "sha256": [
+        "4324bbaa5d57986d338eb6f16de8041709c3475fe2a8f40d66848704184f36ee",
+        "84a18211b13840da9f41a7f2c2897b6e4541349c17b8d44d58e2adab0f31a514"
+      ]
+    },
+    {
+      "path": "standalone/engineering_ods/README.md",
+      "sha256": [
+        "06ac9e4e4c477cc46579cb4b50ea267649b0ce5a526dfbf4de98499bd662e9e2",
+        "c782494c1a608c51b716727e55a85084549aae9250a0f909c0bd8becbae9fafd"
+      ]
+    },
+    {
+      "path": "standalone/engineering_ods/acceptance-questions.txt",
+      "sha256": [
+        "58f15bef3a6e27db3c124ec32899a5185ee3a012f23712da7029502950d8882d",
+        "abd41470312eba979aa682c486babcdf8380bc22ac31ca9a39720662826604ab"
+      ]
+    },
+    {
+      "path": "standalone/engineering_ods/assets/schema.ttl",
+      "sha256": [
+        "16e19a7353bd02b06167daf366b4ed33867bf374e2f69b0d2f88c8008728d664",
+        "c9da64d680260fb78c1ba276ed3300e3586d66428fc8bc59f77133c42e33fddf"
+      ]
+    },
+    {
+      "path": "standalone/engineering_ods/assets/shapes.ttl",
+      "sha256": [
+        "56b59428e19b71706a2e1cdb94a9b05d09cc92e734bbd9e751cbe6e60cbd0939",
+        "a56a9285810aae2b6130e9e95c2dab30d5bf635ca4383b33ce366a2e54d5b6cd"
+      ]
+    },
+    {
+      "path": "standalone/engineering_ods/config.example.json",
+      "sha256": [
+        "62727ec4cfe45ddc935ef13f80af6533cebfbd8e79fa11f35334b5e142121448",
+        "9ff6983931877822d87086242421617de2e17c8a3fad0d4c28719c3b98520732"
+      ]
+    },
+    {
+      "path": "standalone/engineering_ods/nexus_ods.py",
+      "sha256": [
+        "41153efa9dc313daf198d9c4bed87d9ae4b143a9ecf543f9646e1900f02b58c3",
+        "82dd5e9fe9987ce95312fe7e872c4031b33caef64928648cabcee784642221de"
+      ]
+    },
+    {
+      "path": "standalone/engineering_ods/requirements.txt",
+      "sha256": [
+        "6510f997e1a9034391c3c7aa5c20fe76e32372fb3dd65dee16e504e02e681546",
+        "7331e7e554d5564fc5de8d94a33040495dd5794371671af70347e2c96eb16960"
+      ]
+    },
+    {
+      "path": "standalone/engineering_ods/sample-output/engineering-ods.ttl",
+      "sha256": [
+        "05687ef17c362e0e36a60ca846a3bda58edfe16c3a27367ba9b59d4baa04dc3a",
+        "292bec18214f5cad044824137e05d9d6a2c917b0b029a5852c66fd8ef0c6a165"
+      ]
+    },
+    {
+      "path": "standalone/engineering_ods/sample-output/identities.json",
+      "sha256": [
+        "a36ba14a8b5fa6e3d175699ff57f5efbe2a973a1c545fe3f4bc9d9127a5e8642",
+        "a73309127c081c22541222d431256ff7d89c12d67756da76339f92cb8aa1f8e7"
+      ]
+    },
+    {
+      "path": "standalone/engineering_ods/sample-output/manifest.json",
+      "sha256": [
+        "049711e7faec40670b68dff0806de4729cfd5e0a77448aa9df700a7ad6bdc330",
+        "e640718dc1dec9decd7097744529ee037da95643bab897b7fb4aeef557be550b"
+      ]
+    },
+    {
+      "path": "standalone/engineering_ods/sample-output/relationships.json",
+      "sha256": [
+        "5d4edaa68bfa470045116eef58aa06710574887a921efefcab1b45a209cfe9ac",
+        "f58f0cff26f72cdb8634a09882714c7025647e6be20b837541a907dd7f1fdade"
+      ]
+    },
+    {
+      "path": "standalone/engineering_ods/scenario.json",
+      "sha256": [
+        "2948f39192610a0befd5f59e443b1fb888db6151954d738421f7772edb23895a",
+        "4b09d5a92030f80942c5b6bb7536b9a62b540f29f451ceb476c23fe2359d0f3b"
+      ]
+    },
+    {
+      "path": "standalone/engineering_ods/test_toolkit.py",
+      "sha256": [
+        "5ab672475bbddf119331493fb9abe1ac4e72c21b995ed714e17cd11402eb4574",
+        "e0077d3f38ad1e19b3ad014b36ac8b0168e49ad8a8323381a5a242b610e36fb0"
+      ]
+    },
+    {
+      "path": "standalone/ontology_agentic_service/.env.example",
+      "sha256": [
+        "3e723ab3b1e4fffdea7763a56dadc286e914fb2d7399e108670032e7a80e4816",
+        "a80879fd8644946920c71b625c4ffa3996d806049290c46d3cf25796e0ca40ef"
+      ]
+    },
+    {
+      "path": "standalone/ontology_agentic_service/AgentsRegistry/Agents/ontology_alignment_agent.yaml",
+      "sha256": [
+        "2804df070688205cf1d26fa35ff98baae86dacbcaf30fdc7a96c877011736269",
+        "bf58d52fdfe62bdebf7412ef6f806aa7d8aa2319addbde21187a1be9374cb63c"
+      ]
+    },
+    {
+      "path": "standalone/ontology_agentic_service/AgentsRegistry/Agents/ontology_export_agent.yaml",
+      "sha256": [
+        "146577521c8c7228e67b99aa90766f6e672fd2d0212669be439ba7c5622c5dba",
+        "48038d929c030a62a1a9cecf60e7558d781eb70917d4729423b1184afed1aa3b"
+      ]
+    },
+    {
+      "path": "standalone/ontology_agentic_service/AgentsRegistry/Agents/ontology_intake_agent.yaml",
+      "sha256": [
+        "4c8420edfd3d9d82e51800228c97322c64a45c83ada5f51b3cfb98437be883b8",
+        "8bb53223881448dc99a78844f0829ef1a0175bc0765c97e03234cb422fefc1c6"
+      ]
+    },
+    {
+      "path": "standalone/ontology_agentic_service/AgentsRegistry/Agents/ontology_review_agent.yaml",
+      "sha256": [
+        "3131efcfdc8c29bddab8c24ab64c23893e66a0f04e9df91cc0b9260463494e6e",
+        "7c2168d1fd9aec0fafbe06e14368d30b92b07e519bd651dc3dcfd20de2a99510"
+      ]
+    },
+    {
+      "path": "standalone/ontology_agentic_service/AgentsRegistry/CodedTools/external_context_graph_search.py",
+      "sha256": [
+        "56583890c7d7c0acae84144567f6e3d46906e2d05fdea3f0a811c8cc1a23f204",
+        "6362d5f25b09796bc321ef9c48f603a3d0b548e15a0f7db5e7aff629478892dc"
+      ]
+    },
+    {
+      "path": "standalone/ontology_agentic_service/AgentsRegistry/CodedTools/external_registered_ontologies.py",
+      "sha256": [
+        "6c6373907590ea5afc4f9a2ef41deafe7a52f95662e3c701d2439d482b50406d",
+        "74ecead65e4ce09020226f0c9fe359599c488bf4372f825c69be79759721123c"
+      ]
+    },
+    {
+      "path": "standalone/ontology_agentic_service/AgentsRegistry/CodedTools/ontology_alignment_plan.py",
+      "sha256": [
+        "30c26b044ab14443e66b3394a4815b232c2ac1810e66a25962ddc509c654a232",
+        "6c64a9f0f0c1e305330e2481ce86b77ec1ddbbf19f46d9f16eca9669b63df260"
+      ]
+    },
+    {
+      "path": "standalone/ontology_agentic_service/AgentsRegistry/CodedTools/ontology_export.py",
+      "sha256": [
+        "45b6175fb344aedb823b8c80c152120eb4a2915f5ad2e80eeb736968c9052c96",
+        "c88be5f20642e0803b7574806062f44c169b38ab709c336a2d05e9c1d77ae11b"
+      ]
+    },
+    {
+      "path": "standalone/ontology_agentic_service/AgentsRegistry/CodedTools/ontology_inspect.py",
+      "sha256": [
+        "2c6a834af14b0450744f9d6a1c6638281c2b5ec25137168b7475ddbe29613fe8",
+        "987bde12e2314297068d0629a6a3da36f1637760b22155e9e6a9ca53ceaac570"
+      ]
+    },
+    {
+      "path": "standalone/ontology_agentic_service/AgentsRegistry/CodedTools/ontology_review.py",
+      "sha256": [
+        "251224326d2f5fdfd50b1da95a6a50f3fefdef6088b0d8fb5befc8cb2fc691a2",
+        "fe0a28e5f6daeee770ae1c0bcb4111d24c90264c2a038ae1ba919d2f5b2d37f2"
+      ]
+    },
+    {
+      "path": "standalone/ontology_agentic_service/AgentsRegistry/MCPTools/neo4j_mcp.py",
+      "sha256": [
+        "bc1530392c822e1d7fa4185846166c559cc35a497ff4f121584f12835a4552a1",
+        "cedfbb56fac63f4574b9897c59ef78881c17e22a97ef0fef148e07d527cc77aa"
+      ]
+    },
+    {
+      "path": "standalone/ontology_agentic_service/FastAPIAdapter/__init__.py",
+      "sha256": [
+        "1809652752d8997a07168bbe9b554c8e3111a13e1d4cbca6feecc63bd6d44755",
+        "fa78a7f680b49e6d4f345c86b3d8da87710280a58303b93021cce217e2eb54d9"
+      ]
+    },
+    {
+      "path": "standalone/ontology_agentic_service/FastAPIAdapter/depo_compat_router.py",
+      "sha256": [
+        "7c650e0dba2976c99f47f435fa10be6a4ce6ab226271199318389c68b0aa270b",
+        "ff65a5b3fc4a70f92a8c8549e6bd350b9934e722b7d97dbe5035e55df86edeb5"
+      ]
+    },
+    {
+      "path": "standalone/ontology_agentic_service/HOW_TO_BUILD_AND_TEST_WORKFLOWS.txt",
+      "sha256": [
+        "7a4b45ef738dcaf4a149ce9be888d8288ef7a360c244b2254655fc48f1bf668c",
+        "e02877b77f4f1298641ed48de35064bdabbeef714e7b4fcd0e47b0598f0ae65d"
+      ]
+    },
+    {
+      "path": "standalone/ontology_agentic_service/IIF_UI_CONFIGURATION.txt",
+      "sha256": [
+        "4e9ee8998ba3547bc6215934604d0eaa2393386561d07fdec924236c2e727c9b",
+        "563ce53e7502a534931ac19d246409bce6e433fe7fa1e243e230ba2f6605e6ed"
+      ]
+    },
+    {
+      "path": "standalone/ontology_agentic_service/README.md",
+      "sha256": [
+        "0b1a4c6813bae1910eda9a16c8d0d4819f64303bb41707cd79ab4d0b1b1a2847",
+        "3970b4abf2cd950722a5afe890d3420a8a0ae82ea347ab2f3c3f1b1ea933b97f"
+      ]
+    },
+    {
+      "path": "standalone/ontology_agentic_service/tests/test_depo_compat_router.py",
+      "sha256": [
+        "76e393814e50098eb1e6625faf54dbf3223f010319b84ed9a9d71bce243787a9",
+        "d6f027fec25b6a13e795624f3a0d3912ee6559bd9718bc0dbde18d85faed808f"
+      ]
+    },
+    {
+      "path": "standalone/ontology_agentic_service/tests/test_external_tools.py",
+      "sha256": [
+        "99f59f454e7e948ae86632d84cc611314b487a57c277014ba0ea86d263be63a7",
+        "db40cb670875ab9c414d967cbe701b880a5500a31e5eb7a830ae17130188d2c3"
+      ]
+    },
+    {
+      "path": "standalone/ontology_agentic_service/tests/test_local_tools.py",
+      "sha256": [
+        "42ff7b8fd7227cf17e8ef4e6206e7a018e69349f9802508634cf929b54b39d0d",
+        "f965a11387400a122f16197c1db1760b022ebf5cf19392bf1a6a65c25279195c"
+      ]
+    },
+    {
+      "path": "standalone/ontology_agentic_service/tests/test_neo4j_mcp.py",
+      "sha256": [
+        "0a35feae61c9d87aec1f4d66946ed2f13ccaa011610fbba5c6cdb344e30873dd",
+        "fd02830bf2e87448a5936a5e4a9b75b34290d634246c06bf65af176f9701bac5"
+      ]
+    },
+    {
+      "path": "standalone/ontology_agentic_service/tests/test_registry_contract.py",
+      "sha256": [
+        "0320835fb5fcd629c13007ea073e9c200617ed5c0606924619720f9741d58519",
+        "a701a61504e4d66ee16f3f826d7eb5899146b527c4b2d88658bbc946ce7d827c"
+      ]
+    },
+    {
+      "path": "tools/README.md",
+      "sha256": [
+        "1c649917c5c45c994ae10a26b6d5b311fbcbdccc307faba968e58b4fb5e27795",
+        "a17f18689e4f5e9d11d04745985a3eea5c3d2ccb8dd0e655a4e8cd7549173d44"
+      ]
+    },
+    {
+      "path": "tools/admin/cleanup_neo4j.py",
+      "sha256": [
+        "338a6511439ac8e77979ebe9713140b96fc545e500428e90326516cf8b39e196",
+        "dffbe24d7a6d2c23dcc79a8fcd78f85da654acac74d1b834e55b93737c11d49e"
+      ]
+    },
+    {
+      "path": "tools/build_customer_release.py",
+      "sha256": [
+        "7607cf9cb3cc31f9c031bcf6c723f16f81aa99bac3e112a927d8c31dafd13ce6",
+        "7a6c62869b1a9a0a0f02acfb077812fd442e9763c0f403cba28f863f4f2f08b1"
+      ]
+    },
+    {
+      "path": "tools/code_graph_audit.py",
+      "sha256": [
+        "77e8a8b6e8403407bfeb7d59afb744d38b1a43186f80d451c639ad9ec7bebcd3",
+        "a6afa46cc500a0e01f1e1335833c0a046a819ff5a41bb815c92151a88d051aae"
+      ]
+    },
+    {
+      "path": "tools/diagnostics/check_plmxml_registration.py",
+      "sha256": [
+        "4db6e845efd82a4649db266e53a1216e4dbec32869c2e8738e2c5d217acafc45",
+        "7b5dbbde7001ad4835da0528468d48f3c5db2c80d414e5958ee7372d1e6b679c"
+      ]
+    },
+    {
+      "path": "tools/diagnostics/import_tasks.py",
+      "sha256": [
+        "58d3fe9a7780e0e6083af0b9c0ff6e64145552cf122dc04a8da05839ee51ca66",
+        "a9f7d627e839c6b60cb8f7070af463ea125ef7d400a08a11f5cb9c6ee5f82597"
+      ]
+    },
+    {
+      "path": "tools/diagnostics/neo4j_diagnostics.py",
+      "sha256": [
+        "02c0255a345137e5f07665dedd3d1e4c957f26aefe0f0f9f51fd5860ac9c75c2",
+        "e1f21d3f1ad89f3497f47aaa4f28ad8a8c22cc0cd280a336657653ea48a844d6"
+      ]
+    },
+    {
+      "path": "tools/diagnostics/ollama_diagnostics.py",
+      "sha256": [
+        "524c8e28820aa475c7e3850fa9dae0e65513f514ea7b280f981733273ac2e084",
+        "e3c7ce7786e2c200ea9769844bd1af8ca058c1173b5b08289d0b86cbf9d0996d"
+      ]
+    },
+    {
+      "path": "tools/diagnostics/register_plmxml_draft.py",
+      "sha256": [
+        "0c2f655a28ab0179f3fa6acb92bdcbc615868f697d0efe05e7eb3aa7556f40c2",
+        "2fcaccdbd6f24c53443f107b0dff5177fd86ac0470d6bf1d4c776456ed4fcd5e"
+      ]
+    },
+    {
+      "path": "tools/diagnostics/run_plmxml_validation.py",
+      "sha256": [
+        "6c535ca68566eac722cc10a01175877b8ef0e62beb3dd48c03dfb00306bb6ef3",
+        "ee713bfc37305044bddbd1df542fe550f2a47f88f46760cfdae1caff675eb7fb"
+      ]
+    },
+    {
+      "path": "tools/diagnostics/validate_schema_set.py",
+      "sha256": [
+        "339bde7a2e127de26aac72d921e5fad6edc86ca658250db5858d11ace62a56de",
+        "ba2690ed77f47783c0f37d97bb246de10c0ce727c576b685bac20bd262f970b2"
+      ]
+    },
+    {
+      "path": "tools/documentation/build_env_reference.py",
+      "sha256": [
+        "9cb3277a0d2d2dd09b7f6fe2f8536f8107459e037983ce1be591c1f70ebe29b9",
+        "b18b2ce67964b33b3c76608962c29f61e66aad7a75cb663f3a38b6e0b1bb4e90"
+      ]
+    },
+    {
+      "path": "tools/documentation/expand_env_reference.py",
+      "sha256": [
+        "7966322b829bb33e73c6280e0bc8fbf28a0400cd19a125cc20b5596450d7f29a",
+        "bf862be052c8253f2583f2efa1f1835fa50439825866908c4275ed8e2be99d1f"
+      ]
+    },
+    {
+      "path": "tools/import/auto_commit_when_ready.py",
+      "sha256": [
+        "9cd13c52fcd4aae2665040293233eb8dfccea3b55830bd0b02e7be5935de4b48",
+        "eeeb8838633812dae0a254dcf6f857da43a05c25bf0afe781356e2747974928a"
+      ]
+    },
+    {
+      "path": "tools/import/auto_import_xsd.py",
+      "sha256": [
+        "1d1c6fd9749669af22132b285edd08c78aa225e685057d3c2f63565427bb22f1",
+        "5401f00754b37fbecef4ee729bcbad808e38776eeeefbe1f8bba226eb98d7ec7"
+      ]
+    },
+    {
+      "path": "tools/import/check_snapshot.py",
+      "sha256": [
+        "947a1325077e982c4e32b23cd15dbf7b695c860e2c62922e1eeee987d56aae7b",
+        "f6f86e200306c938032f2b15c28277871715d749fa48e37a09f38638886eb41d"
+      ]
+    },
+    {
+      "path": "tools/import/inspect_task.py",
+      "sha256": [
+        "0b4bb0e92e461d40aee48df855c3263b806fa9de367950449bdbcababb654a6f",
+        "cc63fdc55a9591bba5d5d7c6a26df4777325b7610ada49e19a690b8b19bc95fc"
+      ]
+    },
+    {
+      "path": "tools/import/one_off_upload.py",
+      "sha256": [
+        "e750b5fb8c13abb5f092b4248311eb0d48eb8519e2b008c5d962462636cd53a2",
+        "f7f6548e7382fb482243c4e41325f6e1172fd03cfa59c79f3c921ae14c005c3a"
+      ]
+    },
+    {
+      "path": "tools/import/poll_status.py",
+      "sha256": [
+        "4a4f53d4052ba6fe64d0a7b83ffb85b3b27ec19ca092a61c28f5b248703a4f6e",
+        "8e6e1436f3e4ee75774fa10c5b3101c347349f97719665dfe942a5aa0a86c641"
+      ]
+    },
+    {
+      "path": "tools/import/run_commit.py",
+      "sha256": [
+        "e529e54808d728348107885b53be65f8bac08c97b8b8855e0e0ee5b1c748d95e",
+        "e9b1af95b85c3f922329cf49c7990e6bde79dd3ac1ee703cafde64245c32ec4f"
+      ]
+    },
+    {
+      "path": "tools/import/run_parse_bom.py",
+      "sha256": [
+        "0e9df24d9a8b55294112631095f57fc8f504b4818cba29ac1a9549e98aedb332",
+        "df3fc97881e9e8fc1bf28dfd5f5d7469da6e9aa1bcb3bf7bb9e3c57878e488cc"
+      ]
+    },
+    {
+      "path": "tools/import/run_parse_file.py",
+      "sha256": [
+        "0afa71d00f882cb4a0fd250999629978d7edbf06e72a7586e9554c792b0d892b",
+        "e0f80818dd9fd59a202d777a276aa3c1ef56040cf1017d60718aa6e21fd8d1a2"
+      ]
+    },
+    {
+      "path": "tools/import/upload_only.py",
+      "sha256": [
+        "097f1d7363f59ef7d443253601069e2dd618904f6d421ca3b780720ac2d77835",
+        "6ac8b67aaa8b2b1f0bf2799fbde9827598acea16ad941c597172a791ff75c4af"
+      ]
+    },
+    {
+      "path": "tools/import/wait_for_parsed.py",
+      "sha256": [
+        "2a3de6d5e4b457eca31ec70a8a7a096c450357f340f3e01b492a64fbb70da7ed",
+        "be878e41cc900ac5b4f2267513a3ab2504a55a8cbd5ccc8aa9ae9ee6a54add6b"
+      ]
+    },
+    {
+      "path": "tools/package_engineering_ods.py",
+      "sha256": [
+        "4cfc25ec65f625fa7599ac99b593dca89a8debb869ba072a8f4f21f0c3a5f657",
+        "ad8b2b16edcddffa498932886aa62ec39546eb050b2aadce2ca39560dc5d8a93"
+      ]
+    },
+    {
+      "path": "tools/tests/run_test_shacl_integration.py",
+      "sha256": [
+        "2c2bcb21b987512734277c1015dec306f5abe8a2f3942055425120d3c852554e",
+        "d27c4e9777c5760345f2bee9ad4511a6bd9f3538b0afcb25a3fd522295fd209c"
+      ]
+    },
+    {
+      "path": "tools/tests/run_test_shacl_manual.py",
+      "sha256": [
+        "1f9865ed2dd1d40678021a7c76ac648253b6be23f3fc75979332d4f8b395536a",
+        "f4f98c435abb4761cd165b4a324d45f311860284a78d323b0b622ab1c0b0d592"
+      ]
+    },
+    {
+      "path": "tools/tests/test_persist_shacl.py",
+      "sha256": [
+        "03952b7f0304050bf207482c052aaa552198b208292902fee20669bf5ee1b1cb",
+        "79914b56cd9493b39ce661b2fa5887d1e6648897cc2d918a98b32743b8cd75f1"
+      ]
+    },
+    {
+      "path": "tools/tests/test_upload.py",
+      "sha256": [
+        "8053e2a0f2e97c8919aeafcf2a8115f5854594b590c811fda4965dde8e417086",
+        "e2d645e22c37c625015a6011de8cc78ef864823a5e4ee4272d9910bc8ecb1efb"
+      ]
+    },
+    {
+      "path": "update-depo.ps1",
+      "sha256": [
+        "23097e30e84796af11f38814357a724257aa5aa2777ab4e51061d2f964fca7c8",
+        "6bc958d688dce98d3b7a18fc5d1401d044394a86b3d444d1999933089807d15c"
+      ]
+    },
+    {
+      "path": "deploy/Setup-DEPO.cmd",
+      "sha256": [
+        "12d97b997e83dca792b9d15b4e674617b1a9295a09aff56502897bff682a75a4",
+        "a8ef096bcfa140b1e146a69028e4f9653134a8e04efbb135626b4cb81ab9f269"
+      ]
+    },
+    {
+      "path": "deploy/certify-depo-release.ps1",
+      "sha256": [
+        "0a794284e6f93c34c7944e8484948e0e922e33b8b3deaa6ae819f7d4e00a7427",
+        "b0d3eaa0673c1b72b5e2fa16cb492b7046c9b2b29827ed13da31ea03cc53e8e0"
+      ]
+    },
+    {
+      "path": "deploy/configure-depo.ps1",
+      "sha256": [
+        "0983f519b737ea84c2f7c9091875c54c679e4374e782e97290cdbefb8701442d",
+        "8f413b8f38b9464ddb3705deaca65ddd8a10d0f7dc3360d2aae2d0f4fde97e00"
+      ]
+    },
+    {
+      "path": "deploy/diagnose-depo.ps1",
+      "sha256": [
+        "84452a0660522cf2e6072715b54f3a82c73a000d8b3896b2c979c651fca9b185",
+        "8d58b3e76e6f5e526ad9d8802f17125f784a81a9e197d27d59a149f96882e39b"
+      ]
+    },
+    {
+      "path": "deploy/infra/azure-apim/register-depo-apis.ps1",
+      "sha256": [
+        "7eeb6c0b893507c27c1343edc16dcccf43d9bd7f8082a39f690aa8b697563e6e",
+        "cc4da8379b574110598cc19e3fb8c8c94478ae9d4e3b284bfa8ccfb56d3c4b88"
+      ]
+    },
+    {
+      "path": "deploy/infra/azure-apim/register-depo-policies.ps1",
+      "sha256": [
+        "09fc16fe5425284926efe66db7a182b23346d6841a4bc433d27222ab1fe3dce4",
+        "b1ea9ed378506b993e242750dbae8a218d6fea04e55c50f5b8e043ac9e42c17c"
+      ]
+    },
+    {
+      "path": "deploy/infra/azure-apim/test-depo-service-contracts.ps1",
+      "sha256": [
+        "c1b13520a8656a65891b58cd419b230bccdadcf6e6a084fdeb9077c75c74fae4",
+        "e926a9a28e265e644f3416681d37f9714f3f0e7cbf280a3a3f4b7659f45ae0c9"
+      ]
+    },
+    {
+      "path": "deploy/infra/deployment/invoke-depo-lifecycle.ps1",
+      "sha256": [
+        "4d0950eff67035ba540283e65c9dbbc9d85fdb276af2de7584c062c8b53339ce",
+        "63da95d2c9a77d0fe36714dcf428efa13d146f08bbe4c38ffd94689d55bb6bb1"
+      ]
+    },
+    {
+      "path": "deploy/infra/deployment/new-depo-deployment-config.ps1",
+      "sha256": [
+        "6d96c3c836c3b1e208ac330f83f7b56f8c6ac58f769ce577753c0429d6ef58e1",
+        "b1994ee823cf032331ee5146afa9d7dabb69462f14612379126add6e004bb4c3"
+      ]
+    },
+    {
+      "path": "deploy/infra/deployment/seed-depo-baseline-data-jobs.ps1",
+      "sha256": [
+        "09ab0dc67b04c6e46e1bab17ade283d53f0e81cd292894c2d448f390260e6af7",
+        "b6be4b5e26765e63f18e4aaf7a91f609789ce12e806dd3bf26eeb59d25e77ad0"
+      ]
+    },
+    {
+      "path": "deploy/infra/deployment/seed-depo-baseline-semantic-assets.ps1",
+      "sha256": [
+        "7c09f8aaea8cda6c9c56b7a71776313e7cf93e2f30b2ebaf0ac9026c20c42b83",
+        "93ef3d2b940deb9b5e31de0011552e17d2f67760925da6594112234c7f840773"
+      ]
+    },
+    {
+      "path": "deploy/infra/deployment/set-depo-admin-key.ps1",
+      "sha256": [
+        "1cb2e943887e2e9a29032bf120d5b7c4ae853412bd56de8306e87d66af1ec1d7",
+        "8d88b6a66e82962cbe78bdf96474e545000f1b1c74f1a7b5a151652f5e638d1b"
+      ]
+    },
+    {
+      "path": "deploy/infra/deployment/test-depo-deployment.ps1",
+      "sha256": [
+        "0b1436ba704d8dd2ce3d8cd84a62f0b496f289d05cf3425f1e14abc0b7e0463e",
+        "14e8450c1f3bfd3b841ad962f94c43b1d6301e5b412540375104a7bacf60fb10"
+      ]
+    },
+    {
+      "path": "deploy/infra/deployment/test-depo-frontend-config.ps1",
+      "sha256": [
+        "00e03be03495d193c628c8c3d0e51b530cb3c5cd91dd4719b916fa372d02de25",
+        "c5d7659273c8278f753c5ddbeaac724571f93c699a2b69945ac0be009a96322a"
+      ]
+    },
+    {
+      "path": "deploy/infra/deployment/test-depo-gateway.ps1",
+      "sha256": [
+        "814419e4e9d59dd114ee0552ca811e36e955e8c5eb55bfcb1b57eacb9e97b9b6",
+        "c673e6deaf7e51a89c3e4eaf212ecf798faecdf4ddd7676953375fecc30df041"
+      ]
+    },
+    {
+      "path": "deploy/infra/deployment/test-depo-lifecycle.ps1",
+      "sha256": [
+        "4d246a5d5bd1fee2d0b376c98adbdd350c38eed24b42e268ae43ba8c4f61ba48",
+        "aa1696eea0ae6faf5893d7e7a7dc75c8513c528441d012394e2329bef8b26179"
+      ]
+    },
+    {
+      "path": "deploy/infra/linux/configure-depo-linux.sh",
+      "sha256": [
+        "2e8cfdeb7fe088721a8044765cff4c1f2abb525d54ba324cf3c40855fe93f091",
+        "6b29f99b65eb84275c459d6d093909a15de8594d995987f16a03a64eb3311a8d"
+      ]
+    },
+    {
+      "path": "deploy/infra/linux/diagnose-depo-linux.sh",
+      "sha256": [
+        "66427027f42c3488541b4e297e13d7eb8ba0668fb4a75ac3829aef68b64d1668",
+        "8bbd64aea3ab7ebda7e5b8603f86c339e38bc298d7486158706549f9470de6e3"
+      ]
+    },
+    {
+      "path": "deploy/infra/linux/install-depo-linux.sh",
+      "sha256": [
+        "cd472afdacbc8c4867aed5b5b4c97ea2a45e469e3652841ff2289b4bb5d38588",
+        "e9e67394b8eb7ff130b282817545b346370c6a0bb7467d031389b2148c6d66b4"
+      ]
+    },
+    {
+      "path": "deploy/infra/linux/start-depo-services.sh",
+      "sha256": [
+        "41c80d24c2af2b2674ab0a970f7912e15c15dbdfa815bda07d26f1cd8fbccd6f",
+        "83a3101bec56b17753c0389e68ab001ef2fa29ae90aa0d6473f5683ea09d3815"
+      ]
+    },
+    {
+      "path": "deploy/infra/linux/stop-depo-services.sh",
+      "sha256": [
+        "947f4ae33e9fd1fd9b37787552c3cc9c94eafcb330620a33d28fb9c775f2f520",
+        "a38b41f473c9feef5629daaca2a63605a6a4338358a4e09719fc5ab2f93e3e7c"
+      ]
+    },
+    {
+      "path": "deploy/infra/linux/test-depo-spark.sh",
+      "sha256": [
+        "b7cb1b8abc4a5d2ff4f29c4341924cc7148cf1ecb9068c43460305e814d07041",
+        "cab4fde8a59e444dc12d5b3f2ba5430ddb104762aba689088d88f5c14c24786c"
+      ]
+    },
+    {
+      "path": "deploy/infra/postgres/create-depo-database.sql",
+      "sha256": [
+        "31308de56e85af33170539923652a0cb536a9951c8a9f52e5e1b9a49abd7db26",
+        "e40a11bb019c74a50056e9e265e022e9e7971f1fa2d788aaaf8eee8ecb021160"
+      ]
+    },
+    {
+      "path": "deploy/infra/postgres/create-depo-test-database.sql",
+      "sha256": [
+        "9fc88b832212e18fc077a4894834d969f768ebe79263acb9d0dde6943c7b0abd",
+        "c22778f47c276412f6227cfdb70160b7ca451160c0ffaa0b483a40058b57e76b"
+      ]
+    },
+    {
+      "path": "deploy/infra/postgres/enable-depo-analytics.sql",
+      "sha256": [
+        "0f07a0da538be2db289d1ded3b8e039580589311b6ddf84ab5a9784f8d10311c",
+        "7f2abf31fd3cd47a04c4a7e227d854683b284e48c50748bae2efd2d05f404fa7"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/apply-depo-service-credentials.ps1",
+      "sha256": [
+        "ca559231af33e859742ce85a8f8a89a622f7c28b3f1a1b37cc03e85d0c3993b9",
+        "d18b4da84fc1cc984d435724bd6623fabbdc8c3a243242dc324e4bd80c733073"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/build-depo-frontend.ps1",
+      "sha256": [
+        "60788f9a1d43f3daf1aaf74746bc03edf5499a7a4c57eb8404eb2505431e4e7f",
+        "d50b61c4686d991c038d0b35bfccb1777e7e9ed249b545426a1288d45a64484a"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/build-depo-hadoop-windows.ps1",
+      "sha256": [
+        "7036fc7e020436d696b572067d8f4e69d6f4eb25523dcc7e7476b370f564ee6a",
+        "f0f7cd50179386e24129150a90d9645cb2806d947dba3b510d9e56a85ca74f21"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/initialize-depo-postgres.ps1",
+      "sha256": [
+        "be6b37a327b86fca60d75625ce060b899bb8bf4cd212e83ac8544f64c63ba77b",
+        "fcf2a25718afc19a1b25dcfec8aa1d6a4b7e3fd67593310ab23915aa5c39d8ec"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/initialize-depo-schema.ps1",
+      "sha256": [
+        "6485d809dc4f530dfeb602ce2f4b5db82a3ad4677d1fb985e6fd71e32af60374",
+        "b9c3f69ce9d95892dfd85fabc2aecc92e56f57da45b972bd6c90dc0dd025ee38"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/install-depo-connectors.ps1",
+      "sha256": [
+        "452598df4ac689ac12d76c923a6b53a6397f0130ce7a706dc333975624abb173",
+        "950ad20c7bb8b56f5b81f23e5bb235125bfa9f26ab59cc5f9c430b4f5be992b7"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/install-depo-service.ps1",
+      "sha256": [
+        "9c1ad412ae6a4415206f732979b825f36f238425d81310d68d533587713ebe12",
+        "d5b008e5719bc6f830955dd4ddec8c4fe733450c8b9cf4cc5f871e26ec2599aa"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/install-depo-winutils.ps1",
+      "sha256": [
+        "397c58b1e68e032242f5142780f609cdf1cf52623630432f37178f93ddbf339b",
+        "933706d3be8a138fc51ccb594360631ffaebd0a5cfd56799d24b8e7014bd0816"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/install-depo.ps1",
+      "sha256": [
+        "3a6387ac0bd73730053f49b7431131224aac450ed99b0a8393af66a873e4e760",
+        "aacce977cd6ccac6c11473548db5609363600b8f89a794aebc05827d4bc78a68"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/rotate-depo-api-key.ps1",
+      "sha256": [
+        "0390f3f60bc69d5992b4a8a2d6532545ac6d4bb329d7554ca91c1b6bf3b076ec",
+        "4b2579209aa95b93e823676cd911469354676d829144a48847d2df023ee6cc7e"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/semantic-bridge/test-depo-semantic-bridge.ps1",
+      "sha256": [
+        "ed2ae832fd121c3683a3bedb58e737a7135b67fac6ceb3a0b74ef9fc1b10a645",
+        "f066e096de32aa1dd331f9eb5dc3aa371d9afed4fb24648baddb1ccd1e9fe697"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/setup-depo.ps1",
+      "sha256": [
+        "845c21ab00841a1727e7184042dfe92c47e98198f5279b2fed1edbdce79b26bd",
+        "faf09ff6bd99a5164c38f129a90c69a50ef5e8932c0cce2d71081587d88d111a"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/start-depo-frontend.ps1",
+      "sha256": [
+        "9bc69bd48c89ff4d7b3c71ab53fa279092e9055012ba4a61e85ae1ae6eeb6628",
+        "fb05180f77dad6593be8f7d9aeb8a0cef864a316a0832adf1cb38dd44fc88cbd"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/start-depo-postgres.ps1",
+      "sha256": [
+        "52e9ee59dbe67195b152c0c679755533a7cc575bfc87ea3790b65e567e92f987",
+        "b2f2c72b90df6cfa606b6e6e5fb0840b6e5694f2d17a95e81385bbd0c082872c"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/start-depo-services.ps1",
+      "sha256": [
+        "a28c0d99080f44db4ee39eb750a609d57f13b36a8d7239a6a9ee0548017f5b0c",
+        "eedb0aae35b186a71f5f2ea1968379ce026811367c3bb364efcebb5552d48110"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/stop-depo-frontend.ps1",
+      "sha256": [
+        "1ced4b4d964caaf1d256d82fd5f99ff2258f37585897de38cae63ebdb7443ea6",
+        "568c0ddbf4127d6bb425a60a3e5b0a1e09d01004a137e1eeea6513e86115d4a1"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/stop-depo-services.ps1",
+      "sha256": [
+        "8c5064d33a03559678f40caaaecb3afc3eb2dab873a32ccd6c2a82502654f3aa",
+        "b0bac01fa890f95e2910279f73a906716887ef5d89b4378bd4493be6ff358d9c"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/test-depo-analytics-services.ps1",
+      "sha256": [
+        "176967974b9922b7f33a45d19f164e2c28dbb4e5e4569ea192905046135c7b4a",
+        "4826822b5626c1305ddb08c4d038932ce470266be26f87d2619bafa4d2228532"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/test-depo-browser-session.ps1",
+      "sha256": [
+        "07cb865a885b7720e0284751bd4c54c95af47f76dbee25a7a15f39e641022c56",
+        "2378514f9608757adbb103ea315e37f93d98062864932a2b48f374fb2e3118d7"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/test-depo-demo-readiness.ps1",
+      "sha256": [
+        "2551769d04e339796303b14f9bc92355f41659381643a647bad9c7ae2baf1ad0",
+        "407d3056cc965ac31dd654467680354350b481f7fd01c6779797a26627ddf628"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/test-depo-neo4j.ps1",
+      "sha256": [
+        "4aa8af94c0353c043599770c4156fcdb0af7a969c1ed2937ff537a9dbff0b7d9",
+        "ed5078a437b1fddb13225b8c45ee20a732a708ef5d945925bc64fc7e79ab078a"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/test-depo-ollama.ps1",
+      "sha256": [
+        "582bdd2d32ad4ac3a652533ac2b22fbefbd6f586e6e2911b4e8f5b54bc4e35a5",
+        "d175b217fe3a0382cecae0cf7f8e919fea61573c32c1a2dd77dcbffbff869abf"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/test-depo-release.ps1",
+      "sha256": [
+        "16246fa588ddcadcf2f808287754fded95b3bb503e2e2c99f2c9d51a9f40ac22",
+        "31e25d944462180b0308dac1c6677727bc93ebb781e8ff07f251ac3168052d22"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/test-depo-routing.ps1",
+      "sha256": [
+        "15e7ae1928bc3aa8c93e93d5e3d62d9a3134bd53c31d87246baaefd0f2fc4321",
+        "6b024d94c553526bcdc03a123568b4f76366df2c9fc084f4740785e9c8394c55"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/test-depo-spark.ps1",
+      "sha256": [
+        "1d6ae170b6d2a3b4687aff37c9f1ae65df3ebe7a2e04d4958d6c53599e2f5278",
+        "551e0335d1dd673c5f1e9024ab220c1696da140c315f80685ff8f0264165c6b7"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/test-depo-update.ps1",
+      "sha256": [
+        "1917912534153ea8cb1e4231e7a3117fc99a0baf46a904652192cac8f8c9192e",
+        "de31ad1166d6ee021100ad1154ea782dd7b54e5fd1584b1101220d9ee1fe065e"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/update-depo-runtime-timeouts.ps1",
+      "sha256": [
+        "9523135759b28ee15c8776b257facbcbbbcae9e37af53398c42526d7e268e7dd",
+        "ca9e5ff18ee2d1d7ddabecbc5dd593e52d41fe136b21232c74ce23bc4613d342"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/update-depo-windows.ps1",
+      "sha256": [
+        "b0faff0ab9c053079f7eeb7c119eff7e88f76841c8b2e3f5dd3a54d3194e2ea6",
+        "ff1335e6f68ea261708f7df97ef55b1ad8fa6667e13dc8035614e4c8797869b6"
+      ]
+    },
+    {
+      "path": "deploy/install-depo.ps1",
+      "sha256": [
+        "3b6a41c5f455bf69910219b4b9d5db307768799f2299bac4b4486e4b1856e41b",
+        "41ec6802f661159ca19ef4c4d83be76cdbe2f917aed35a53c89823bc2ee5abcf"
+      ]
+    },
+    {
+      "path": "deploy/manage-depo.ps1",
+      "sha256": [
+        "1740ece0ccbcfef879bf36b243e44d19550f90137e0e296da9662e9762a1c46b",
+        "cfa073694cc3606176f16bd6e02ca3e6e2a2a3ec4fa511554831e219349427df"
+      ]
+    },
+    {
+      "path": "deploy/update-depo.ps1",
+      "sha256": [
+        "37ccf69631681ae3bdf9f03ef43adefccfbe2379d8bd52ef541c60c45e58c839",
+        "7328bf1bffe6d52903a8719d5855e2b29e9f3bf88bf7ae13dde85e60d0cdcb61"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/__init__.py",
+      "sha256": [
+        "5bc5942a18d1649a24e6e974043c0835fb4a09cabc80832849e75be28455b9f2",
+        "65b06fddfcdbbc7f5873a4010198055dff743d9b28de40220f0d19aa73e78afd"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/agent_memory_config.py",
+      "sha256": [
+        "a833a4b41d7ec5495ea1ffcc23472ec86aa25794e418d2451d6785e512b2f9a7",
+        "f57a79b25699daa2bbd4e043bf6e88d4e9103b87baf08ab5777eba2d006a4c56"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/approval_matrix.py",
+      "sha256": [
+        "29bd654d70503a139d19f42da97675a504bac673dda7f8cba0604c6b41061a77",
+        "540312cc48e4debcd254013bd49a79e77193bc901cee841749927c8bed800a92"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/artifact_references.py",
+      "sha256": [
+        "203261c99822d8dccea95641c33fe2d559b56e6792d714173f84d607c08f6695",
+        "35375bff4872e7e0d71377358f491242afa158890c507500cdc80ffa948910cc"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/authorization.py",
+      "sha256": [
+        "09fb9d2451b3f8362aab8344de5db79c11a960117a7a4ca49bff3d8a64667b2e",
+        "108736a65b2ef39f0fc099dff6cceea65d4b169ddd8b3e900a1afab990a2aa93"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/bridge_contract.py",
+      "sha256": [
+        "4a4d5d95e76f6edf580de1a327890f0d00c522a9c3c68c54bdedff1a1bd00020",
+        "c5086e68fdc9be98b0701057917a741bab6f21a0a178ef5f9c74429efee4c0fa"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/browser_credentials.py",
+      "sha256": [
+        "677ff736dc53bbae473bacfc61a52ed5b6db7ae8a84f72a2acbf43a5527fd174",
+        "921c9cbc263e57fc70462a3d4b768108a9c2fa038f43f7f131e83fb5066c3f0d"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/change_requests.py",
+      "sha256": [
+        "7d016e667d61867be1f2b602e03afd0ee7529f74afb9014a01a96da37f5cd080",
+        "bb08d60bc43334ad395fb2e411a13165e20d0283251d1cca6a24a989a8e27d73"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/change_trs_outbox.py",
+      "sha256": [
+        "8381fba247e428f0d35d82b73aa48e0f54fc3257f4476899fa188929394b7f55",
+        "fb6f17bba17499224f3b977f4f546eef665c3d1fc016da1664a74ce102bd73a8"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/cleanup_receipts.py",
+      "sha256": [
+        "14ad6adb63799bdec9dfe668624ea58d3d248baa54747d44888bcee1dc24d509",
+        "b7243324b64366153a90a6a5a7bd345a0bccaaf8b74562da76de055923334b79"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/credential_import.py",
+      "sha256": [
+        "227eea1a7cb8a2c41cc467def5a85a7e4734f0a5a2e3b8b5da51d79a24501d2d",
+        "6cb0cfa5aa1f371d96b237617fb89ccbb6902d97141c66589bdc38c5586e273a"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/credentials.py",
+      "sha256": [
+        "021052efa9e64824cd862f98a412ee26d00204383b4152a794e594e26b48ff09",
+        "412b3cf0ff521fa069867b2fd7d0aaa7b29881c78ad59b3edb8ba4d5bf049539"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/database_setup.py",
+      "sha256": [
+        "55344dbf7fb9ce7db87e59989ed4f38bb1d3348ccd85772e08f6e8ac5b87a4e3",
+        "eb2dea4262dc64ac62ed927d1a4a18423c8da817d349867a640a4ba6993bd63a"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/decision_policy.py",
+      "sha256": [
+        "3f58b2cc03dfa006e4f74b95746bc4aa676d51f26a7ac7e6473c90e8e0f08f28",
+        "fa7684a330574b4591e5dd389dd8c5ce13fe4188db55ab37c6f1b6a7af61f8b5"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/execution_guard.py",
+      "sha256": [
+        "aa8b7658e5aa49b6fe1896afd3d39b9bf59515df2574383f07e17b3212856424",
+        "d128f073bb689817c1b4f1d245ea51dcfc3e3292ea0336fded3f9bc5eab3de71"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/frontend_server.py",
+      "sha256": [
+        "653ee35a3f49ad729f8a2937ec5c0036c71cebb4e2e167a8fc85b2ce31cf5d7f",
+        "f73280beeb2312a63729d44a895d701a06fe76c5a058c3b700539e32f37961b5"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/graph_access.py",
+      "sha256": [
+        "2c6667e9edf9d5a22cbe964b232dc03c4d83c2b734563baee4a495ac10d5c0f5",
+        "f9b0af4103d771d1c1827d6b70621e5f9303be015b69919ec95084e64d41544d"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/graph_data_client.py",
+      "sha256": [
+        "1bf77a79053154a30719980498a9717e95a0b5e7db2e11a6fdc9ccc59bd78ebe",
+        "425eeff0052b0455f7a69fbd97fdca3e8ef12fb1e345ed149700412930286cd5"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/graph_evidence_contract.py",
+      "sha256": [
+        "6e31c290fd0beac61261da20fbb6895a48fb09ddb4f817f097cd0bef278c3a2a",
+        "a96d7c1757cc64239c6b1254dc2465a4c5a32ff73af6cd634b7d12448a535d3a"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/graph_publication_lock.py",
+      "sha256": [
+        "11f4654532b4326c244638fea1c4cf272097dd5c42f6928e30d4f698c7273247",
+        "aba5e2a95b0ed6a074817df0fdfd05d269a0a1d4f371b24a5b743d20789ea35c"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/graph_publication_transport.py",
+      "sha256": [
+        "79e7f0ab419a7df7c43fd9b22a5e93f1e9928a31f992ee94cfbddb798d363f9a",
+        "c4de936a2d9f3ced4b8d2d6b991be6a52a00a963f6fbf07a8f4000f303dd5cf9"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/import_cleanup.py",
+      "sha256": [
+        "5cb284a5cf9401062c2a82fee3fb63229eb1e65cf9a24db1a2fe1ae8577c8ba0",
+        "d0ed7e73ea4bda09dc262a7cfc32c971ca94e88987c8906f6fb78f66a0f32531"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/legacy_write_guard.py",
+      "sha256": [
+        "1d927e42edc3eb6fb84ac567fd62ef111d722ad71ae85fc386d0761e08c3d596",
+        "a7d39f2b2ec411632d559749f40b74f86a04ef6c9271e03c7673a6f4222a8b84"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/maintenance.py",
+      "sha256": [
+        "6899cdf427925ed9bc2e32b1c820d10ab35d669cace3d4a5eb181ad39cd06242",
+        "e370556a21f0d2aa83be39f385274596f0fdbf6b1db736ca80b1986ce239762b"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/metadata_projection.py",
+      "sha256": [
+        "5358e7f105652212f96e291a0314b1b2f1e2413f77cf90c71febb366e260d382",
+        "a5327634232b44d745e69b553e0d77debe28962acc304e38ce36b05a0feaf8b9"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/metadata_repository.py",
+      "sha256": [
+        "3737bf277e6675b6e1a8877044eb26fc50ab23ca017d7cd254d6945a7f74f0ed",
+        "ee45a0bd54a803e0dabf872e6069de71d2192dce5ee7086c072a6b8d5167c29e"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/metadata_service.py",
+      "sha256": [
+        "5f7c5584cb566c9fa4a79c25db5ff07a6bb332dba5fa8868719b47c08e6f7b8e",
+        "72f2c78d9a3b8cc33a2bcecc84dacb6851df2828fd7fbef8658d03c3601e2f6a"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/metadata_validation.py",
+      "sha256": [
+        "43f34d83b2dd8ab6d6bb20a96ecbc36b26775f2668333b4d2358f79aee00e91d",
+        "ddd3f24031cc9eac3851fa43146ef27634357037e2c92f2aee920a1135888a7f"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/neo4j_setup.py",
+      "sha256": [
+        "551ad0040237f601782518b962a02a66f855ddcdb290ce12c9e5945bc0169155",
+        "c8f7f303fafa8dc0c2f43b79cc6267d5bf6da3a5c4d8c9ac104835435c1bb905"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/network.py",
+      "sha256": [
+        "26ccefceb5171649321af32153cf0db13f5e78ace0c2ed1d789cd766b15cb964",
+        "75f58e1f87ed2126eff00f3646fd600f0be0d9f9203d959b48023687026af10f"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/odata.py",
+      "sha256": [
+        "3b28d9b14b037481ac2266b0463c00a736b58d4c75b8648815c1d3a228ecf60f",
+        "9c77c62057258753f367671af54072bfd5ad54ec5bef911d31d00640d5f276a5"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/ontology_cleanup.py",
+      "sha256": [
+        "0a52c708c790422225bdc3bc664bdee7194a12177ef60f2ca1e8382c32caadef",
+        "0d57dacd40f8a3ac4847f653bf3af13c08a9cf1338f8e3256b940b185ead5127"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/ontology_maintenance.py",
+      "sha256": [
+        "35736b132ed77d899dcecb6435dfdc209a1f7a5788812a2250e106cebe502cca",
+        "785e1d1eb7bfcee76dbd12c38104962401548c8f9e0c23fc9ac30e895562507f"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/ontology_namespace.py",
+      "sha256": [
+        "643c57127ec4fbfea44160e8b5f4ffedfe9be9f36744af5241bf745c1d6fc0c8",
+        "a25282ee73ed0b618e659d5bb11f2f4333b77b5078c6723ea90da24e7f2c9719"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/ontology_semantics.py",
+      "sha256": [
+        "6ceb33d0a24693ed3c2c968e0101755625177bc10066a5106144fd4067de758a",
+        "fed5812625f2428d8c733c95c0bfe541e19db4afd4adbb25bf993e07b88dba4e"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/ontology_upgrade.py",
+      "sha256": [
+        "c11c3b911608d27eec3ef741435edd446b6d25bf072fb643a043b46600539022",
+        "e692c96ddc297322abd508f98cf3dd52ce125266497d3070a010d8443e487a42"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/openapi_contract.py",
+      "sha256": [
+        "0427e74a8aa232108aef8d60bff56a4622711f630fadd57b2b7b930dd0a5653e",
+        "b5982c7bb73f2c95c4eb26e567da353aec35fb011da17f9686771bb1f0d09faf"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/operations.py",
+      "sha256": [
+        "455e602f7e75b8264b88a8b01f670d48889ba4cd7275ef67d16e6359128a7105",
+        "5a233f198228a01f3802122924d4397cb1f3cd38bc856271f2a3d91781446fa5"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/peer_http.py",
+      "sha256": [
+        "aff23210821b8f6dce12a50f0e1b9ca17c77f572b32d047d46f6f08de7b36da9",
+        "e67bee448f66af2e25b1f6a19c491caa43516cddd59b55a9bf4f952bc8b7c8b2"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/plm_questions.py",
+      "sha256": [
+        "494306ae1fa4d6ec861cd29e54353e79ce0c9b98093318ddad8346df090415c0",
+        "fbc5a2ea81b4555fc8211ddb6c4020a8bf310d4e149b474d894b894535c2d7e6"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/postgres_connectivity.py",
+      "sha256": [
+        "7c97b985cc8a0b59d29af031bc66c2ee658bdc5d40533271b0239a6c4b918838",
+        "d2df300b552c493e8926a85bd3112796a6be30d693db2fb775fca1da4ecc9740"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/postgres_pool.py",
+      "sha256": [
+        "6caba762893213dd0d5cf9e9e3a6138db9a5fd3e9e5fe7d0a6767400e3b388db",
+        "f230d06f4c1f0f20b37323c6ef46c4ca35c035128c7d2fe72a57fb848ca5979b"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/postgres_schema.py",
+      "sha256": [
+        "c057fd89e936fd3001c13feb6937f4be76d150d50ee0f97343dad7d21f9c2a7e",
+        "d9ba9974a489681c2d7dee70bd776e5e5d64339b9104a159c6e8e470aea72d5b"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/product_lineage.py",
+      "sha256": [
+        "1c57f3a028719233d821e8d7d85ed861f348725adf69266fddd1fcfb4849ad2a",
+        "3591f8bd48286aa57d1bba22329f3fa1e546c67b0ea0274f88d0fae7ee78155e"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/project_approval.py",
+      "sha256": [
+        "1db8e9f41c71735333175a85f5c0b6167e6123c33fea3c3552fae5cf6dbe2bea",
+        "edf597bc5028e3c81ba8f221ae36f0eb38d6afa3ae116536c642257dad8bb27d"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/projection_canonicalization.py",
+      "sha256": [
+        "64acdf272e381e43806525bfd3294ad6b14ba3d5b8c5485acbe4e7f3f57af117",
+        "e8a067d468313a753ea4903d54d6967a7937cf85b2a8e597c7eef5132816d4d4"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/projection_preparation.py",
+      "sha256": [
+        "83daa114acab796a97630836bf3f15d438cd8db879ccc88d079263a5734c75b0",
+        "c23c802cefb464a78943880264529439cad94b170aeb06779e6d3b888f7ffe80"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/publication_state.py",
+      "sha256": [
+        "0a4e7abde33db7327950d1ec3329655358d808f4c10afca51e5f6dc27a748a8a",
+        "7aa0f1ad8f12422e23ec5902f72582ec72c09b0ffc3efa8cf3c4fa6d116f3109"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/qos.py",
+      "sha256": [
+        "a6e988dd8a1df9ed2bf1107ea9a2982929a9c9b12cd9eb9755eea3e98631eadd",
+        "ff0ff4d51f79f4d91be992e6179dc369f5b25492c4a9527ef64f719151b9c9e3"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/rdf_preparation.py",
+      "sha256": [
+        "0a729d92af27f08e5959e4076e7c5891ebd0065be317a8eae7b7960ff80e9998",
+        "47c7ebbf1380610c188171363553d0e07b1c593dcd897c70257d466361a34fa2"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/release_chain.py",
+      "sha256": [
+        "114eecbd7700e47403834e8bd8b18c06df2c6a9a0d31c4a36388b058905304f6",
+        "87dbe34c710b6f9fc9e906ad509e414e93fb990e9263057b95510f59b053c24b"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/release_code_check.py",
+      "sha256": [
+        "36c3f5326f4b4748585a242d9e3ccfce1db1fe307037eb15692f00c1e6fd39b8",
+        "4daafd41611889b951e41be8c4b0308e359ca10281ab6af2066ce1d887fadd48"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/request_bodies.py",
+      "sha256": [
+        "05b609fe41a630b0f8b04dbe9d7d3487aee9ac214bd88c0b4e95354d7a676040",
+        "916a096665c5745bd724750e398a5babbcdf2c19f6677979833efc5dc9ec6241"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/reset_eif_schema.py",
+      "sha256": [
+        "a9016732c41888ce1fac6b852dc1be39097a34b2537940e511599525eca496c0",
+        "ba32ec34d837cbf0bcb38d126ef72f8e7de33e28624deade30955cd0ca13d725"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/resource_identity.py",
+      "sha256": [
+        "1e5c1085a30253fae3854f58928f1b74ffe52f6593e375c0c1e42dbb0e1df13b",
+        "4f19b9545d49d01fb036b82661e88565822f2d3d18955c3c1e636c4583bce281"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/run_labels.py",
+      "sha256": [
+        "7987ada6af57f413ee78fa7d0677e9ecbef18e06bd2ae2b6e5d2f2f5603039c8",
+        "a55353fa6f1f6628a61706562b9bc639b871170990b5caec07d2db1505a7179e"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/schema_contract.py",
+      "sha256": [
+        "150dfe45b9c049e56d8d996d65a9163fc41ecb9d76a3901149974209a687e92b",
+        "9572a423049576e2fce6fbbc4480bbf1b277aeba170730420eb88a8a014d7e3c"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/semantic_registry.py",
+      "sha256": [
+        "9785101a6f9269e98116f066296ae64b2a17aeade8c857c670ee7885c078c50f",
+        "d03ae8c433d621359ef44f2b9b5f98c6edc6e3d68fc75eac5eed45f83644a951"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/semantic_support.py",
+      "sha256": [
+        "30321621d0c50b9c062c0bb83fe1b5b76114a8eba1cbdf9d4573c84896ad1269",
+        "7daeda02f315f9bdc21634b9b533afa2535ec1794f5f8362da9e2ea8d5ef85aa"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/semantica_ingestors.py",
+      "sha256": [
+        "8172e4737b2ddff26a816fc764233433f7e4bbf89369fb794ee395094640214d",
+        "f30db70a5ea7008982ad9ff707bef48cd0662a7de24f139fab8295c9869e492d"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/service_catalog.py",
+      "sha256": [
+        "3c89ec920da5cb53e64de677ac5a390cb5b1638686ee0ce20891ede33842b9b8",
+        "bcf03429eb484c1bd46af2cabb30c890434d0f1340fb1b381b21ca2dd24ed0fb"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/service_log_stream.py",
+      "sha256": [
+        "40262c7634d4537aa1de127688633437f96684f0ceff1abc1eb86fb51b1e6681",
+        "b4e20c10e62c45d87867d47e8dd389371cadbad7b31e741df42cba8dd6abd9d7"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/service_runtime.py",
+      "sha256": [
+        "957ab14d00a29d25f0e6f4a7bb64a5282d5c6d0c33ab226be4be5f3b2b1ea8ba",
+        "d03b7825ecec5b584ffcf7d05b29803dc56f8b2626c810f281e941f5f20c6dcc"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/service_smoke.py",
+      "sha256": [
+        "3be282b77129c5745054d9639e32916c15897f4c3f77ea8636b1071cf528f6db",
+        "bee3c0e296ccc9c0a6fdf782a84c99edf1561f1345d99bd75077d2085f3a8c8b"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/service_urls.py",
+      "sha256": [
+        "113c9962d030388045c87d439d7e229096c35f738348509a073f9b06feeaa144",
+        "4b8a7a3e151757860eff0e62a92da6527140c4d7f3b07553e1c14a3333bcea3f"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/settings_compat.py",
+      "sha256": [
+        "23257c7534ca86dadde3102efb6b63be17660946abb3c36bed3e8b2c841052f7",
+        "26777e3eb1e6c86b6b32069c9e793bc56bd055b0bc10c0c71cdc57e6751bb884"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/shacl_core.py",
+      "sha256": [
+        "186c0501e836ac8b113af457fa373ea4fe4f06778268617ce8c2180abcd37389",
+        "d288e024d61ed2d1fb8fc681e97d1940fc96d6ddff32d4a5a4775df9ea8e10ac"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/upload_limits.py",
+      "sha256": [
+        "3ef7070f56b1def45e5d15d62f3a1ee6566159e4cb22a2a4f4ee9f6fda87794b",
+        "7b9bbd307c049cfcb2c304e561196ff604efaf77679efa5bebf9f7906256dc2c"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/vanilla_reset.py",
+      "sha256": [
+        "341836b2543d7760987c128717e3517959c45b2ead817b15e3c99ef69a41d9d6",
+        "5a96c7e37650571ca1a8c121f1061ffe8439545c504ea7b7f2a64f687ac68f85"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/vocabulary_labels.py",
+      "sha256": [
+        "90603c2fc391060ab8f85255f531c8309552ee37b0ab57ca725580f3cabc84a4",
+        "d58f54eb1d04ec55b95a225e044a3f95bab22aebd23fd7e96b2f7a501a40f50f"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/windows_runtime.py",
+      "sha256": [
+        "3d410567d71ec3dd8a6a7b2f00a1cf1f43c3a5d0e0aefd816130ce25bda795b9",
+        "fee8d0544a8be9a58f7b1edc10209e63c99bec62a653daea16628a8b87343222"
+      ]
+    },
+    {
+      "path": "frontend/public/depo-runtime-config.js",
+      "sha256": [
+        "76026ca98f729f488eb1549c543e3e96df03a3d94d73f2cbde89fc7b4735724d",
+        "9aa495a71891e6a61cb00ad364276706b49ce7491d2735dff58e9d6dcdb32883"
+      ]
+    },
+    {
+      "path": "deploy/infra/linux/systemd/depo.service.template",
+      "sha256": [
+        "9def2063b3ff36a13e1d5e0c8d7803e5576b3b24c2a4ca8a2a1a9219e9c3c7c4",
+        "f272abebefb70ac896363308b56e6284970d59a4a97ddebc9d331aa40e4e613d"
+      ]
+    }
+  ]
+}

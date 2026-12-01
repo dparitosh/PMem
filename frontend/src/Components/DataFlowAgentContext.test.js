@@ -19,7 +19,7 @@ test('foreign record response cannot activate controls',async()=>{
 });
 test('credential replacement discards a late prior-session response',async()=>{
  let finish;api.getRun.mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;})).mockRejectedValue(new Error('Reconnect required'));
- render(<DataFlowAgentContext/>);fireEvent(window,new Event('depo:session-replaced'));
+ render(<DataFlowAgentContext/>);fireEvent(window,new Event('eif:session-replaced'));
  finish({data:{run_id:'run-one',status:'completed'}});await waitFor(()=>expect(api.getRun).toHaveBeenCalledTimes(2));
  expect(await screen.findByRole('alert')).toHaveTextContent('Reconnect');expect(screen.queryByText('Central workflow controls')).toBeNull();
 });

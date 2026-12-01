@@ -50,7 +50,7 @@ def plmxml_to_ceim_batch(content: bytes, *, ceim: CEIMContract | None = None) ->
     active_contract = ceim or contract
     temporary_path = ""
     try:
-        with tempfile.NamedTemporaryFile(prefix="depo-plmxml-", suffix=".xml", delete=False) as handle:
+        with tempfile.NamedTemporaryFile(prefix="eif-plmxml-", suffix=".xml", delete=False) as handle:
             temporary_path = handle.name  # set before writing so a failed write is still cleaned up
             handle.write(content)
         parsed = DataImportService._parse_plmxml(temporary_path)

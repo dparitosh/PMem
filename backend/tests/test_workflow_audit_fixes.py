@@ -30,7 +30,7 @@ class WorkflowTests(TestCase):
             store.values[key] = {**snapshot, 'enabled':False, 'lifecycle_state':'disabled'}
             return snapshot
         store.get = get
-        scope = load('backend/data_pipeline_service/job_definitions.py', {'get','key','approve','_update'}, {'Any':object,'store':store,'now':lambda:'now'})
+        scope = load('backend/data_pipeline_service/job_definitions.py', {'get','key','approve','_update','_maintain','reviewed_update'}, {'Any':object,'store':store,'now':lambda:'now'})
         with self.assertRaises(ValueError): scope['approve']('example','1.0.0','steward')
         self.assertFalse(store.values['example:1.0.0']['enabled'])
 
@@ -77,41 +77,46 @@ class WorkflowTests(TestCase):
         self.assertEqual(scope['publication_succeeded'](record,receipt),record)
         with self.assertRaises(ValueError):scope['publication_succeeded'](record,{**receipt,'ontology_id':'other'})
 
-    def test_publication_route_reuses_receipt_and_rejects_destination_change(self):
-        class HttpError(Exception):
-            def __init__(self, status_code, detail):self.status_code=status_code;self.detail=detail
-        with TemporaryDirectory() as root:
-            artifact=Path(root)/'accepted.json';artifact.write_text(json.dumps({'standard':'qif'}))
-            store=InMemoryRegistry();receipt={'status':'published','ontology_id':'target'}
-            record={'run_id':'run','status':'completed','job_type':'normalize-ceim','output_manifest':{'partition_artifacts':{'accepted':'artifact'},'publication':receipt}}
-            store.put('run',record)
-            runs=SimpleNamespace(store=store,get=store.get,_digest=lambda v:'digest')
-            artifacts=SimpleNamespace(resolve=lambda _:({'kind':'accepted-semantic-partition'},artifact))
-            scope=load('backend/data_pipeline_service/router.py',{'publish_job_run'}, {'Any':object,'Request':object,'approval_identity':lambda *a,**kw:'steward','HTTPException':HttpError,'run_records':runs,'ArtifactStore':lambda:artifacts,'json':json,'httpx':SimpleNamespace(HTTPError=ConnectionError)})
-            request=SimpleNamespace(headers={})
-            result=asyncio.run(scope['publish_job_run']('run',{'ontology_id':'target'},request))
-            self.assertEqual(result,record)
-            with self.assertRaises(HttpError) as failure:asyncio.run(scope['publish_job_run']('run',{'ontology_id':'other'},request))
+    def test_publication_route_requires_authorized_change_and_never_replays(self):
+        """Publication runs only under an authorized Change Control order; refusals never write to the graph."""
+        from contextlib import contextmanager
+        from unittest.mock import patch, AsyncMock
+        from fastapi import HTTPException
+        from backend.data_pipeline_service import router as pipeline_router, publication_change
+        store=InMemoryRegistry();receipt={'status':'published','ontology_id':'target'}
+        record={'run_id':'run','status':'completed','job_type':'normalize-ceim','output_manifest':{'partition_artifacts':{'accepted':'artifact'},'publication':receipt}}
+        store.put('run',record)
+        runs=SimpleNamespace(store=store,get=store.get,_digest=lambda v:'digest')
+        graph_write=AsyncMock()
+        request=SimpleNamespace(headers={})
+        with patch.object(publication_change,'run_records',runs),              patch.object(pipeline_router,'approval_identity',lambda *a,**kw:'steward'),              patch.object(pipeline_router,'_publish_job_run_locked',graph_write):
+            with self.assertRaises(HTTPException) as failure:
+                asyncio.run(pipeline_router.publish_job_run('run',{'ontology_id':'other'},request))
             self.assertEqual(failure.exception.status_code,409)
-            self.assertEqual(store.get('run')['output_manifest']['publication'],receipt)
-            store.put('run',{**record,'output_manifest':{'partition_artifacts':{'accepted':'artifact'},'publication_intent':{'ontology_id':'first'}}})
-            with self.assertRaises(HttpError) as failure:asyncio.run(scope['publish_job_run']('run',{'ontology_id':'other'},request))
-            self.assertEqual(failure.exception.status_code,409)
+            self.assertIn('Change Control',failure.exception.detail)
+            @contextmanager
+            def busy(_key, **_kw):yield False
+            with patch.object(store,'advisory_lock',busy):
+                with self.assertRaises(HTTPException) as failure:
+                    asyncio.run(pipeline_router.publish_job_run('run',{'ontology_id':'target'},request))
+                self.assertEqual(failure.exception.status_code,409)
+        graph_write.assert_not_called()
+        self.assertEqual(store.get('run')['output_manifest']['publication'],receipt)
 
     def test_ingestion_routes_and_bridge_use_supported_contracts(self):
-        tree=ast.parse((ROOT/'backend/ingestion_service/tracked_import.py').read_text())
+        tree=ast.parse((ROOT/'backend/ingestion_service/tracked_import.py').read_text(encoding='utf-8'))
         routes={d.args[0].value for n in tree.body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) for d in n.decorator_list if isinstance(d,ast.Call)}
-        self.assertEqual(routes,{'/upload','/status/{task_id}','/preview/{task_id}','/pre-commit/{task_id}','/commit/{task_id}','/cancel/{task_id}', '/owl/{task_id}/export'})
-        app=(ROOT/'backend/ingestion_service/app.py').read_text();self.assertIn('app.include_router(tracked_import_router',app)
-        ui=(ROOT/'frontend/src/features/import/ImportWorkspace.js').read_text(encoding='utf-8')
-        self.assertIn('<SemanticBridgeJobs ',ui);self.assertIn('apply_links: false',ui);self.assertNotIn('workflowApplyLinks',ui)
+        self.assertEqual(routes,{'/upload','/status/{task_id}','/preview/{task_id}','/pre-commit/{task_id}','/commit/{task_id}','/cancel/{task_id}', '/owl/{task_id}/export','/changes','/{task_id}/change','/{task_id}/change/submit','/changes/{change_id}/governed-source'})
+        app=(ROOT/'backend/ingestion_service/app.py').read_text(encoding='utf-8');self.assertIn('app.include_router(tracked_import_router',app)
+        ui=(ROOT/'frontend/src/features/ontology/OntologyWorkspace.js').read_text(encoding='utf-8')
+        self.assertIn('<SemanticBridgeJobs ',ui);self.assertNotIn('workflowApplyLinks',ui)
 
     def test_cadence_is_below_stale_threshold_and_scheduler_is_job_scoped(self):
-        worker=(ROOT/'backend/data_pipeline_service/worker.py').read_text()
+        worker=(ROOT/'backend/data_pipeline_service/worker.py').read_text(encoding='utf-8')
         self.assertIn('stale_seconds / 3',worker)
         for lease in (30,300,3600):
             for stale in (30,60,3600):self.assertLess(min(max(1,lease//3),stale/3),stale)
-        scheduler=(ROOT/'backend/data_pipeline_service/scheduler.py').read_text()
+        scheduler=(ROOT/'backend/data_pipeline_service/scheduler.py').read_text(encoding='utf-8')
         self.assertIn('store.latest_job_run',scheduler);self.assertNotIn('list_runs(limit=1000)',scheduler)
 
 if __name__=='__main__': main()

@@ -37,9 +37,9 @@ class MergeValidationTests(unittest.TestCase):
         self.assertEqual(explicit_conflicts([('a',RDF+'type',OWL+'Nothing')])[0]['kind'],'instance_of_nothing')
         self.assertEqual(explicit_conflicts([('a',OWL+'differentFrom','a')])[0]['kind'],'self_difference')
     def test_unverified_legacy_preview_cannot_publish(self):
-        tree=ast.parse(Path('backend/ontology_service/merge_service.py').read_text())
+        tree=ast.parse(Path('backend/ontology_service/merge_service.py').read_text(encoding='utf-8'))
         cls=next(node for node in tree.body if isinstance(node,ast.ClassDef))
-        fn=next(node for node in cls.body if isinstance(node,ast.FunctionDef) and node.name=='_apply')
+        fn=next(node for node in cls.body if isinstance(node,ast.FunctionDef) and node.name=='_apply_native')
         class Graph:
             def parse(self, **kwargs): return self
             def __iter__(self): return iter([('a',RDF+'type',OWL+'Nothing')])
@@ -48,7 +48,7 @@ class MergeValidationTests(unittest.TestCase):
         writes=[]
         service=SimpleNamespace(registry=None,_load=lambda:{'preview':{'conflicts':[],'turtle':'retained'}},catalog=SimpleNamespace(register=lambda **kwargs:writes.append(kwargs)))
         with self.assertRaisesRegex(ValueError,'verified sources'):
-            scope['_apply'](service,'preview','steward')
+            scope['_apply_native'](service,'preview','steward')
         self.assertEqual(writes,[])
 
     def test_same_labels_or_distinct_iris_are_not_equivalence(self):

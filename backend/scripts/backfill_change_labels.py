@@ -13,11 +13,11 @@ def main():
     load_dotenv(args.env_file,override=True)
     root=Path(__file__).resolve().parents[2]
     if args.apply and any((root/'logs/windows-services').glob('*.pid')):
-        raise SystemExit('Stop application services with manage-depo before applying display metadata. No records changed.')
+        raise SystemExit('Stop application services with manage-eif before applying display metadata. No records changed.')
     from backend.mesh_store import PostgresRegistry
     from backend.oslc_service.change_control import SOURCES
-    from backend.depo_platform.resource_identity import ensure, identify
-    from backend.depo_platform.run_labels import source_name
+    from backend.eif_platform.resource_identity import ensure, identify
+    from backend.eif_platform.run_labels import source_name
     counts={'scanned':0,'eligible':0,'updated':0,'applied':args.apply}
     for source,(namespace,*_) in SOURCES.items():
         if source in {'products','learning'}:continue

@@ -4,7 +4,7 @@ from pathlib import Path
 
 def test_frontend_endpoint_defaults_match_published_service_contracts():
     root = Path(__file__).resolve().parents[2]
-    script = root / "scripts" / "frontend_api_contract.py"
+    script = root / "deploy" / "scripts" / "frontend_api_contract.py"
     spec = importlib.util.spec_from_file_location("frontend_api_contract", script)
     module = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
@@ -21,7 +21,7 @@ def test_frontend_endpoint_defaults_match_published_service_contracts():
 
 def test_static_classifier_does_not_confuse_service_aliases_and_runtime_paths():
     import runpy
-    module=runpy.run_path(str(Path(__file__).resolve().parents[2]/'scripts/frontend_api_contract.py'))
+    module=runpy.run_path(str(Path(__file__).resolve().parents[2]/'deploy/scripts/frontend_api_contract.py'))
     config=r"""const QIF_ENDPOINTS = {
  catalog: setting('QIF_CATALOG') || '/api/v1/qif/catalog'
 };

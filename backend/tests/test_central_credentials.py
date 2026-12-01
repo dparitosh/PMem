@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from types import ModuleType
 from unittest import TestCase, main
 from unittest.mock import Mock, patch
-from backend.depo_platform import credentials
+from backend.eif_platform import credentials
 
 
 class Rejected(Exception):
@@ -56,7 +56,7 @@ class CentralCredentialTests(TestCase):
     def test_bootstrap_never_overwrites_existing_records(self):
         self.cursor.fetchone.return_value=(1,)
         self.cursor.fetchall.return_value=[('ADMIN_API_KEY',),('GRAPH_READ_TOKEN',)]
-        with patch.dict(os.environ,{'DEPO_CREDENTIAL_STORE':'postgres','GRAPH_READ_TOKEN':'old-key'}):
+        with patch.dict(os.environ,{'EIF_CREDENTIAL_STORE':'postgres','GRAPH_READ_TOKEN':'old-key'}):
             credentials.bootstrap_environment(self.db)
         self.assertFalse(any('INSERT' in call.args[0] for call in self.cursor.execute.call_args_list))
 
@@ -64,7 +64,7 @@ class CentralCredentialTests(TestCase):
         with self.assertRaises(ValueError): credentials.validate_registration('GRAPH_READ_TOKEN','short','actor')
         with self.assertRaises(ValueError): credentials.validate_registration('GRAPH_READ_TOKEN',self.key,'')
         with self.assertRaises(ValueError): credentials.validate_registration('GRAPH_READ_TOKEN',self.key,'actor',datetime.now())
-        with patch.dict(os.environ,{'DEPO_CREDENTIAL_STORE':'unknown'}):
+        with patch.dict(os.environ,{'EIF_CREDENTIAL_STORE':'unknown'}):
             with self.assertRaises(RuntimeError): credentials.uses_postgres()
 
 

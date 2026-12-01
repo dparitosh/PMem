@@ -552,7 +552,7 @@ export default function ModelWorkbenchPage({ onNavigate, onBusinessSelection, to
           <h2><PanelsTopLeft size={22} /> Modeling Viewer</h2>
           <p>Explore an imported model as a tree or diagram, then select an element to see its properties and relationships.</p>
           <WorkspaceTabs label="Model viewer modes" tabs={VIEW_OPTIONS} value={activeView} onChange={setActiveView} />
-          <p className="depo-panel__meta">{VIEW_OPTIONS.find((option) => option.id === activeView)?.description}</p>
+          <p className="eif-panel__meta">{VIEW_OPTIONS.find((option) => option.id === activeView)?.description}</p>
         </div>
         <div className="model-viewer-actions">
           <SecondaryButton onClick={loadView} disabled={status.loading}><RefreshCw size={15} /> Refresh</SecondaryButton>

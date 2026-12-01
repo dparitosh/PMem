@@ -18,7 +18,7 @@ The ODS stores validated entity instances. Dimensions provide immutable business
 
 ## Existing deployments
 
-Run the normal repository-root `update-depo.ps1` with the selected `.env.local`. The migration runner applies `infra/postgres/migrations/014_analytics_discovery.sql` once to add the partial discovery index. Do not reset PostgreSQL or remove credentials. Existing completed XML-analytics run receipts become discoverable without reloading their data. Only receipt-backed, registered schemas are exposed; arbitrary database tables are excluded.
+Run the normal repository-root `deploy/update-eif.ps1` with the selected `.env.local`. The migration runner applies `deploy/infra/postgres/migrations/014_analytics_discovery.sql` once to add the partial discovery index. Do not reset PostgreSQL or remove credentials. Existing completed XML-analytics run receipts become discoverable without reloading their data. Only receipt-backed, registered schemas are exposed; arbitrary database tables are excluded.
 
 The new GET endpoints are `/api/v1/pipeline/analytics`, `/{run_id}` and `/{run_id}/data?relation=...`. They require existing graph-read authorization. Previews allow only retained model relations, quote SQL identifiers, use read-only transactions, enforce a five-second statement timeout and bound rows, columns and cell sizes. They never accept SQL or expose source XML bytes. Missing ownership or physical relations must be reconciled before consumption.
 

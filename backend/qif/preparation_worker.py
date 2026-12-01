@@ -7,9 +7,9 @@ import sys
 import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from backend.depo_platform.execution_guard import ensure_execution_allowed
-from backend.depo_platform.operations import current_operation
-from backend.depo_platform.network import bounded_timeout_seconds
+from backend.eif_platform.execution_guard import ensure_execution_allowed
+from backend.eif_platform.operations import current_operation
+from backend.eif_platform.network import bounded_timeout_seconds
 
 
 def run_stage(stage, **arguments):
@@ -19,7 +19,7 @@ def run_stage(stage, **arguments):
         budget = operation.timeout(budget)
     deadline = time.monotonic() + budget
     ensure_execution_allowed()
-    with TemporaryDirectory(prefix='depo-qif-stage-') as directory:
+    with TemporaryDirectory(prefix='eif-qif-stage-') as directory:
         result_path = Path(directory) / 'result.pickle'
         payload = pickle.dumps((stage, arguments, time.time() + budget), protocol=pickle.HIGHEST_PROTOCOL)
         process = subprocess.Popen([sys.executable, '-m', 'backend.qif.preparation_worker', str(result_path)],

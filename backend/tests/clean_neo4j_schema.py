@@ -16,7 +16,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 os.chdir(REPO_ROOT)
 
-from tools.admin.cleanup_neo4j import main
+from deploy.tools.admin.cleanup_neo4j import main
 
 
 if __name__ == "__main__":

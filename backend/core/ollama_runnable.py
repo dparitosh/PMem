@@ -15,7 +15,7 @@ from langchain_core.runnables import Runnable
 from .payload_limits import bounded_prompt_json, read_bounded_response
 from .ollama_auth import ollama_headers, ollama_timeout
 from .ollama_limits import request_slot
-from backend.depo_platform.operations import current_operation
+from backend.eif_platform.operations import current_operation
 
 
 async def read_native_frames(response):

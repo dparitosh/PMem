@@ -84,7 +84,7 @@ test('reconnect releases a stalled chat and ignores its late session-retry respo
  fireEvent.click(screen.getByRole('button',{name:'Send chat question'}));
  await waitFor(()=>expect(posts).toBe(2));
  setCredentialProfile('GRAPH_READ_TOKEN','new-key');
- fireEvent(window,new Event('depo:session-replaced'));
+ fireEvent(window,new Event('eif:session-replaced'));
  const current=getClientSessionId();
  fireEvent.change(screen.getByLabelText('Chat question'),{target:{value:'Find current part'}});
  expect(screen.getByRole('button',{name:'Send chat question'})).toBeEnabled();
@@ -99,7 +99,7 @@ test('late sample queries cannot adopt a conversation from previous credentials'
  global.fetch=vi.fn(()=>new Promise(resolve=>{resolveSamples=resolve;}));
  render(<Chatbot/>);
  setCredentialProfile('GRAPH_READ_TOKEN','samples-new');
- fireEvent(window,new Event('depo:credentials-changed'));
+ fireEvent(window,new Event('eif:credentials-changed'));
  await act(async()=>{resolveSamples({ok:true,headers:{get:()=> 'old-sample-session'},json:async()=>({queries:['Old identity prompt']})});});
  expect(getClientSessionId()).toBeNull();
  expect(screen.queryByText('Old identity prompt')).toBeNull();
@@ -192,7 +192,7 @@ test('scope changes abort old evidence and clear the previous server session', a
   rerender(<Chatbot setChatResults={results} ontologyId="second" graphData={graphData} />);
   await waitFor(() => expect(request.signal.aborted).toBe(true));
   expect(screen.queryByText('Old scope answer')).not.toBeInTheDocument();
-  expect(window.sessionStorage.getItem('depo.sessionId.v1')).toBe('old-session');
+  expect(window.sessionStorage.getItem('eif.sessionId.v1')).toBe('old-session');
   expect(screen.getByLabelText('Chat question')).not.toBeDisabled();
   expect(results).toHaveBeenLastCalledWith([]);
 });
@@ -223,8 +223,8 @@ test('read-key rotation discards the old credential-owned session', async () => 
   const results = jest.fn();
   render(<Chatbot setChatResults={results} />);
   setCredentialProfile('GRAPH_READ_TOKEN', 'new-key');
-  fireEvent(window, new Event('depo:credentials-changed'));
-  expect(window.sessionStorage.getItem('depo.sessionId.v1')).toBeNull();
+  fireEvent(window, new Event('eif:credentials-changed'));
+  expect(window.sessionStorage.getItem('eif.sessionId.v1')).toBeNull();
   expect(results).toHaveBeenCalledWith([]);
 });
 
@@ -253,7 +253,7 @@ test('expired chat session retries retrieval once without its old identifier', a
   const requests = global.fetch.mock.calls.filter(([, options]) => options.method === 'POST');
   expect(JSON.parse(requests[0][1].body).session_id).toBe('expired-session');
   expect(JSON.parse(requests[1][1].body).session_id).toBeNull();
-  await waitFor(() => expect(window.sessionStorage.getItem('depo.sessionId.v1')).toBe('new-session'));
+  await waitFor(() => expect(window.sessionStorage.getItem('eif.sessionId.v1')).toBe('new-session'));
 });
 
 test('keeps chat input locked until the SSE stream completes and clears the server session', async () => {
@@ -306,10 +306,10 @@ test('keeps chat input locked until the SSE stream completes and clears the serv
   releaseDone({ done: false, value: bytes('data: {"evidence":[],"sources":[],"answerable":false}\n\ndata: {"done":true}\n\n') });
   await waitFor(() => expect(input).not.toBeDisabled());
   expect(setChatResults).toHaveBeenCalledWith([expect.objectContaining({ response: 'Hello' })]);
-  expect(window.sessionStorage.getItem('depo.sessionId.v1')).toBe('server-session');
+  expect(window.sessionStorage.getItem('eif.sessionId.v1')).toBe('server-session');
 
   fireEvent.click(screen.getByTitle('Clear conversation'));
-  expect(window.sessionStorage.getItem('depo.sessionId.v1')).toBeNull();
+  expect(window.sessionStorage.getItem('eif.sessionId.v1')).toBeNull();
   expect(setChatResults).toHaveBeenLastCalledWith([]);
 });
 
@@ -416,7 +416,7 @@ test('navigation restores only the selected page history without losing the conv
  expect(await screen.findByText('Retained motor evidence')).toBeVisible();
  rerender(<Chatbot pageId="graph"/>);
  await waitFor(()=>expect(screen.queryByText('Retained motor evidence')).toBeNull());
- expect(window.sessionStorage.getItem('depo.sessionId.v1')).toBe('retained-navigation');
+ expect(window.sessionStorage.getItem('eif.sessionId.v1')).toBe('retained-navigation');
  rerender(<Chatbot pageId="home"/>);
  expect(await screen.findByText('Retained motor evidence')).toBeVisible();
  expect(fetcher.mock.calls.some(([url])=>String(url).includes('page=graph'))).toBe(true);
@@ -425,7 +425,7 @@ test('navigation restores only the selected page history without losing the conv
 
 test('completed graph answers focus retained identities in the selected scope', async () => {
  setCredentialProfile('GRAPH_READ_TOKEN','focus-fixture');
- const observed=vi.fn();window.addEventListener('nexus:companion-graph-evidence',observed);
+ const observed=vi.fn();window.addEventListener('eif:companion-graph-evidence',observed);
  let sent=false;
  global.fetch=vi.fn((_url,options={})=>{
   if(options.method!=='POST')return Promise.resolve({ok:true,headers:{get:()=>null},json:async()=>({queries:[]})});
@@ -438,5 +438,5 @@ test('completed graph answers focus retained identities in the selected scope', 
  fireEvent.click(screen.getByLabelText('Send chat question'));
  await waitFor(()=>expect(observed).toHaveBeenCalledTimes(1));
  expect(observed.mock.calls[0][0].detail).toEqual({ids:['part','req'],rootId:'part',ontologyId:'ontology-A',ontologyPrefix:'demo'});
- window.removeEventListener('nexus:companion-graph-evidence',observed);
+ window.removeEventListener('eif:companion-graph-evidence',observed);
 });

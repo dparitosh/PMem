@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Any
 import unittest
 from fastapi import APIRouter, FastAPI, Request
-from backend.depo_platform.request_bodies import ApprovalBody
+from backend.eif_platform.request_bodies import ApprovalBody
 from backend.ontology_service.publication_contracts import PublicationJobResponse
 
 

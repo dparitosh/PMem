@@ -14,9 +14,9 @@ try:
 except ImportError:
     from core.graph import graph
 
-from backend.depo_platform.authorization import service_write_identity, graph_read_identity
-from backend.depo_platform import metadata_service as metadata_backend
-from backend.depo_platform.request_bodies import MetadataMigrationBody
+from backend.eif_platform.authorization import service_write_identity, graph_read_identity
+from backend.eif_platform import metadata_service as metadata_backend
+from backend.eif_platform.request_bodies import MetadataMigrationBody
 
 
 def _metadata_registry_identity(request: Request) -> str:
@@ -236,7 +236,7 @@ def _migration_identity(request: Request):
 @router.post('/migrations/postgres', summary='Adopt selected Neo4j metadata assets and preserve their legacy audit history',
              dependencies=[Depends(_migration_identity)])
 def adopt_metadata_postgres(payload: MetadataMigrationBody, actor: str = Depends(_migration_identity)) -> dict:
-    from backend.depo_platform.metadata_repository import MetadataConflict
+    from backend.eif_platform.metadata_repository import MetadataConflict
     identifiers=payload['asset_ids']
     if not identifiers or len(identifiers)>100 or len(set(identifiers))!=len(identifiers):
         raise HTTPException(422,'Select 1-100 unique metadata asset IDs')
@@ -258,7 +258,7 @@ def adopt_metadata_postgres(payload: MetadataMigrationBody, actor: str = Depends
         except MetadataConflict as exc:
             raise HTTPException(409,'Metadata adoption raced with another writer; verify before retrying') from exc
         results.append({'asset_id':identity,'status':'adopted'})
-    return {'assets':results,'count':len(results),'storage_changed':False,'next_action':'Freeze legacy writes, verify all required assets, then set DEPO_METADATA_STORAGE=postgres and restart ontology services'}
+    return {'assets':results,'count':len(results),'storage_changed':False,'next_action':'Freeze legacy writes, verify all required assets, then set EIF_METADATA_STORAGE=postgres and restart ontology services'}
 
 
 @router.get("/assets")

@@ -5,10 +5,10 @@ import pytest
 from fastapi import Depends
 from fastapi.testclient import TestClient
 
-from backend.depo_platform.odata import ServiceCapability, create_odata_catalog_router
-from backend.depo_platform.service_runtime import create_service_app
-from backend.depo_platform.authorization import graph_read_identity
-from backend.depo_platform.openapi_contract import contract_errors
+from backend.eif_platform.odata import ServiceCapability, create_odata_catalog_router
+from backend.eif_platform.service_runtime import create_service_app
+from backend.eif_platform.authorization import graph_read_identity
+from backend.eif_platform.openapi_contract import contract_errors
 from backend.qif.models import QifTaskResponse
 
 
@@ -57,7 +57,9 @@ def test_each_service_declared_catalog_has_unique_keys(module):
     assert len(rows) == len({row['Id'] for row in rows})
 
 
-def test_nullable_schema_and_security_are_valid_openapi_30():
+def test_nullable_schema_and_security_are_valid_openapi_30(monkeypatch):
+    monkeypatch.setenv('AUTH_MODE', 'token'); monkeypatch.setenv('EIF_CREDENTIAL_STORE', 'environment')
+    monkeypatch.setenv('GRAPH_READ_TOKEN', 'configured-read-token')  # configured service, unauthenticated caller
     from openapi_spec_validator import validate
     app = make_app()
     @app.get('/typed', response_model=QifTaskResponse, dependencies=[Depends(graph_read_identity)])

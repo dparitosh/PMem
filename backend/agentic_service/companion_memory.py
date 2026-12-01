@@ -11,7 +11,7 @@ def retrieval_query(message, turns, scope):
     # A selected model identity already resolves its own requirement attributes.
     if scope.get('page') == 'modeling' and scope.get('node_id') and re.search(r'\brequirement\s+(?:value|text|number|details?|description)\b', message, re.I):
         return message
-    from backend.depo_platform.plm_questions import requirement_subject
+    from backend.eif_platform.plm_questions import requirement_subject
     explicit_subject = requirement_subject(message)
     if (explicit_subject and not re.search(r'\b(it|its|they|them|their|this|that|these|those|same|above)\b', explicit_subject, re.I)) or re.search(r'\b(?:more|details?)\s+(?:about|on)\s+(?!it\b|them\b|that\b|these\b|those\b)\S+', message, re.I):
         return message
@@ -26,7 +26,7 @@ def retrieval_query(message, turns, scope):
             return 'Show PMI for it'
         text=turn.get('resolved_query') or turn.get('user_request')
         if isinstance(text,str) and text.strip():
-            from backend.depo_platform.plm_questions import requirement_subject
+            from backend.eif_platform.plm_questions import requirement_subject
             subject = requirement_subject(text)
             reference = r'\b(?:(?:this|that|the selected)\s+(?:part|product|component|assembly|object|record)|it|its|them|their)\b'
             if subject and re.search(reference, message, re.I):
@@ -56,7 +56,7 @@ def active_turns(turns, scope):
 def unselected_reference(message, scope):
     if any(scope.get(key) for key in ('node_id','run_id','product_id','reconciliation_id')): return False
     if not re.search(r'\b(it|its|this part|that part|this component|that component)\b', message, re.I): return False
-    from backend.depo_platform.plm_questions import requirement_subject
+    from backend.eif_platform.plm_questions import requirement_subject
     subject = requirement_subject(message)
     return not subject or bool(re.fullmatch(r'(?:it|its|this|that|(?:this|that|the selected) (?:part|component|record|object))', subject, re.I))
 

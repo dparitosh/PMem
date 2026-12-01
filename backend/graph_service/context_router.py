@@ -1,8 +1,8 @@
 """Read-only context endpoints backed by the configured Neo4j graph."""
 from __future__ import annotations
 
-from backend.depo_platform.request_bodies import ContextBody
-from backend.depo_platform.decision_policy import assess_recommendation
+from backend.eif_platform.request_bodies import ContextBody
+from backend.eif_platform.decision_policy import assess_recommendation
 
 from typing import Any
 import re
@@ -10,7 +10,7 @@ import re
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from starlette.concurrency import run_in_threadpool
 
-from backend.depo_platform.authorization import graph_read_identity
+from backend.eif_platform.authorization import graph_read_identity
 from .neo4j_publisher import publisher
 
 router = APIRouter(tags=["graph-context"], dependencies=[Depends(graph_read_identity)])
@@ -77,9 +77,10 @@ def resolve_recommendation_object(payload: ContextBody) -> dict:
         raise HTTPException(422, 'Enter a business object name of at most 500 characters')
     scope = payload.get('scope') or {}
     analysis = payload.get('analysis')
-    if analysis is not None and (not isinstance(analysis, str) or analysis not in {'change-impact', 'similar-parts', 'manufacturing'}):
+    if analysis is not None and (not isinstance(analysis, str) or analysis not in {'change-impact', 'similar-parts', 'manufacturing', 'decision-alternatives'}):
         raise HTTPException(422, 'Choose a supported recommendation analysis')
-    graph = publisher.search(query=query, limit=20, business_only=True,
+    search_options = {'decision_only': True} if analysis == 'decision-alternatives' else {}
+    graph = publisher.search(query=query, limit=20, business_only=True, **search_options,
                              ontology_id=str(scope.get('ontology_id') or ''),
                              ontology_prefix=str(scope.get('ontology_prefix') or scope.get('prefix') or ''))
     from .engineering_comparison import kind
@@ -114,11 +115,28 @@ def resolve_recommendation_object(payload: ContextBody) -> dict:
                         'scope': selected_scope}
         if analysis:
             match['business_type'] = business_type
-            for field, value in {'source': properties.get('source_file') or properties.get('filename'),
-                                 'revision': properties.get('source_revision') or properties.get('revision')}.items():
+            for field, value in {
+                'source': properties.get('source_filename') or properties.get('source_file') or properties.get('filename') or properties.get('fileName'),
+                'revision': properties.get('source_revision') or properties.get('revision'),
+                'part_number': properties.get('part_number') or properties.get('partNumber'),
+                'record_role': properties.get('source_element_name'),
+                'bom_type': properties.get('bomType'),
+            }.items():
                 if isinstance(value, (str, int)) and not isinstance(value, bool):
                     match[field] = str(value)[:256]
+        if analysis == 'decision-alternatives':
+            from .search_evidence import search_properties
+            facts = search_properties(properties)
+            match.update({key: facts[field] for key, field in {
+                'external_id': 'externalId', 'document_type': 'documentType', 'decision_method': 'decisionMethod', 'root_cause_status': 'rootCauseStatus',
+                'revision': 'revision', 'finding': 'finding',
+            }.items() if field in facts})
         matches.append(match)
+    if analysis:
+        matches.sort(key=lambda row: not any(
+            str(row.get(field, '')).casefold() == query.casefold()
+            for field in ('name', 'part_number', 'external_id')
+        ))
     result = {'matches': matches, 'truncated': bool((graph.get('view') or {}).get('truncated'))}
     if analysis:
         result.update(filtered_out=excluded, selection_scope='Declared parts and assemblies within bounded name matches' if analysis == 'similar-parts' else 'Business objects within bounded name matches')
@@ -179,10 +197,10 @@ def _neighbors(node_id: str, *, limit: int = 100, scope: dict | None = None) -> 
 @router.get('/api/v1/graph/business-context', summary='Retrieve connected business instances with inclusion evidence')
 async def business_context(node_id: str = Query(max_length=256), ontology_id: str = Query(default='',max_length=128),
                            ontology_prefix: str = Query(default='',max_length=128), depth: int = Query(default=1,ge=1,le=2),
-                           limit: int = Query(default=60,ge=20,le=100)):
+                           limit: int = Query(default=60,ge=20,le=100), decision_evidence: bool = Query(default=False)):
     from .business_context import retrieve
     try:
-        return await run_in_threadpool(retrieve,publisher,node_id=node_id,ontology_id=ontology_id,ontology_prefix=ontology_prefix,depth=depth,limit=limit)
+        return await run_in_threadpool(retrieve,publisher,node_id=node_id,ontology_id=ontology_id,ontology_prefix=ontology_prefix,depth=depth,limit=limit,decision_evidence=decision_evidence)
     except LookupError as exc:
         raise HTTPException(404,str(exc)) from exc
     except ValueError as exc:
@@ -327,7 +345,7 @@ def manufacturing_context(payload: ContextBody, request: Request = None) -> dict
 
 
 def _semantic_recommendation(result, payload, request):
-    from backend.depo_platform.semantic_support import read_support
+    from backend.eif_platform.semantic_support import read_support
     support = read_support((payload.get('scope') or {}).get('ontology_id'), dict(request.headers) if request else {})
     return {**result, 'semantic_support': support,
             'engineering_action_authorized': False}

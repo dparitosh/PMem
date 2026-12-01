@@ -1,7 +1,7 @@
 import React from 'react';
 
 export default function FirstProductGuide({ catalog = false }) {
-  return <section aria-label="First product setup" className="depo-first-product-guide">
+  return <section aria-label="First product setup" className="eif-first-product-guide">
     <h3>Turn available data into a reusable product</h3>
     <p>Imports, analytics datasets and product packages are different stages. An empty product list does not mean your data is missing.</p>
     <ol>

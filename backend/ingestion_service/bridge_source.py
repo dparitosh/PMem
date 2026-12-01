@@ -1,5 +1,5 @@
 """Ingestion-owned mapping source access; accessed through its private peer API."""
-from backend.depo_platform.bridge_contract import digest, canonical_lookup, BridgeConflict
+from backend.eif_platform.bridge_contract import digest, canonical_lookup, BridgeConflict
 
 
 class LocalBridgeSource:
@@ -107,3 +107,33 @@ class LocalBridgeSource:
             candidates = sorted(candidates, key=digest)[candidate_offset:candidate_offset + 2000]
         return snapshot, candidates, {'offset':candidate_offset, 'total_candidates':total,
             'next_offset':candidate_offset + 2000 if candidate_offset + 2000 < total else None}
+
+
+def retained_instance_metadata(import_task_id):
+    from backend.Services.unified_data_import import UnifiedDataImportService
+    task = UnifiedDataImportService._restore_task(import_task_id)
+    if not task:
+        raise ValueError("The selected import task was not found")
+    from backend.Services.import_task_persistence import retained_rows
+    rows=retained_rows(task,UnifiedDataImportService._task_snapshot_path(import_task_id))
+    entities: list[str] = []
+    attributes: list[str] = []
+    relationships: list[str] = []
+    internal_fields = {'import_id', 'import_row_key', 'identity_origin', 'uuid', 'iri',
+                       'source_element_name', 'source_element_namespace', 'semantic_role',
+                       'entity_type', 'element_type', 'metadata_tag', 'related_count'}
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        for key, value in row.items():
+            key_text = str(key)
+            if key_text.casefold() in internal_fields or key_text.startswith('_'):
+                continue
+            if any(marker in key_text.lower() for marker in ("ref", "href", "parent", "child", "source", "target")):
+                relationships.append(key_text)
+            elif value not in (None, ""):
+                attributes.append(key_text)
+        label = row.get("entity_type") or row.get("element_type") or row.get("type")
+        if label:
+            entities.append(str(label))
+    return {"entities": sorted(set(entities)), "attributes": sorted(set(attributes)), "relationships": sorted(set(relationships)), "metadata": []}

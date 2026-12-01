@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic JEP30 PartModel instance written for this demonstration module. All identifiers, names and
+     dates are invented. Element names follow the JEP30-10v10-0-0 schema structure; no JEDEC content is copied. -->
+<jep:PartModel xmlns:jep="http://JEDEC.org/PartModel">
+  <PartDataChangedTimestamp>2026-11-25T09:30:00Z</PartDataChangedTimestamp>
+  <Manufacturer-Array>
+    <Manufacturer>
+      <ID>MFR-BETA</ID>
+      <ManufacturerCode>SYN-BETA</ManufacturerCode>
+      <ManufacturerIdentity>
+        <Name>Supplier Beta (synthetic)</Name>
+      </ManufacturerIdentity>
+    </Manufacturer>
+  </Manufacturer-Array>
+  <ManufacturerPartNumber-Array>
+    <ManufacturerPartNumbers>
+      <ID>MPN-BETA-NV1T</ID>
+      <OrderablePartNumber>
+        <ID>OPN-BETA-NV1T-A</ID>
+        <Version>A</Version>
+        <EffectiveDateCode>2026-01-15</EffectiveDateCode>
+        <PartDescription>NVMe SSD 1 TB M.2 2280 (synthetic)</PartDescription>
+        <PartNumber>SYN-BETA-NV1T-A</PartNumber>
+        <PartIdentifiers>
+          <OrderableSKU>SYN-BETA-NV1T-A-TR</OrderableSKU>
+        </PartIdentifiers>
+      </OrderablePartNumber>
+      <ManufacturerID>MFR-BETA</ManufacturerID>
+    </ManufacturerPartNumbers>
+  </ManufacturerPartNumber-Array>
+  <PartDetails-Array/>
+  <SupplyChainSection>
+    <SupplyChain-Array>
+      <ProductDiscontinuance>
+        <ID>PDN-BETA-2026-0412</ID>
+        <PDN-DocumentID>DOC-PDN-0412</PDN-DocumentID>
+        <PDN-TrackingNumber>SN-2026-0412</PDN-TrackingNumber>
+        <PDN-Title>Discontinuation of NV1T revision A (synthetic)</PDN-Title>
+        <PDN-Revision>1</PDN-Revision>
+        <AffectedPartNumbersDocumentID>OPN-BETA-NV1T-A</AffectedPartNumbersDocumentID>
+        <Comments>Synthetic notice for demonstration.</Comments>
+        <LastOrderDate>2027-02-28</LastOrderDate>
+        <LastShipmentDate>2027-06-30</LastShipmentDate>
+        <ReasonForDiscontinuance>Controller end of life (synthetic)</ReasonForDiscontinuance>
+      </ProductDiscontinuance>
+      <AlternativePart-Array>
+        <AlternativePart>
+          <ID>ALT-0412-1</ID>
+          <AlternativeManufacturerID>MFR-GAMMA</AlternativeManufacturerID>
+          <AlternativeManufacturerPartNumberSeries>
+            <ID>SER-GAMMA-NV1T</ID>
+          </AlternativeManufacturerPartNumberSeries>
+          <AlternativeManufacturerPartNumber>
+            <ID>OPN-GAMMA-NV1T-A</ID>
+            <Version>A</Version>
+            <EffectiveDateCode>2026-10-01</EffectiveDateCode>
+            <PartNumber>SYN-GAMMA-NV1T-A</PartNumber>
+            <PartIdentifiers>
+              <OrderableSKU>SYN-GAMMA-NV1T-A</OrderableSKU>
+            </PartIdentifiers>
+          </AlternativeManufacturerPartNumber>
+        </AlternativePart>
+      </AlternativePart-Array>
+    </SupplyChain-Array>
+  </SupplyChainSection>
+</jep:PartModel>

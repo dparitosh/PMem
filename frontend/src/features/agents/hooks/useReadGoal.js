@@ -42,11 +42,11 @@ export default function useReadGoal({ agent, task, context, storageKey, initialR
   }, [bookmark, initialRunId]);
   useEffect(() => {
     const reset = event => {
-      const expired=event.type==='depo:session-expired'||wasBrowserSessionExpired();
+      const expired=event.type==='eif:session-expired'||wasBrowserSessionExpired();
       setPollPaused(false);
       setAccessRejected(expired); request.current?.abort(); request.current=null; polling.current?.abort();setRun(null);setBusy(false);
       setError(expired?'Access expired. Reconnect to recover the retained investigation.':'');
-      if(event.type==='depo:credentials-cleared'){
+      if(event.type==='eif:credentials-cleared'){
         setRunId('');setPending('');
         try{sessionStorage.removeItem(bookmark);sessionStorage.removeItem(pendingKey);}catch{/* optional bookmark */}
       }
@@ -55,10 +55,10 @@ export default function useReadGoal({ agent, task, context, storageKey, initialR
     };
     const rejected = () => { setAccessRejected(true); request.current?.abort(); request.current=null; polling.current?.abort(); setRun(null); setBusy(false); setError('API access was rejected. Revalidate access before continuing; the submitted investigation is retained.'); };
     const verified = () => { setAccessRejected(false); setError(''); setPollPaused(false); setPollRevision(value => value + 1); };
-    const events = ['depo:credentials-cleared', 'depo:credentials-changed', 'depo:session-expired','depo:session-replaced'];
+    const events = ['eif:credentials-cleared', 'eif:credentials-changed', 'eif:session-expired','eif:session-replaced'];
     events.forEach(event => window.addEventListener(event, reset));
-    window.addEventListener('depo:access-rejected',rejected);window.addEventListener('depo:access-verified',verified);
-    return () => { request.current?.abort(); polling.current?.abort(); events.forEach(event => window.removeEventListener(event, reset));window.removeEventListener('depo:access-rejected',rejected);window.removeEventListener('depo:access-verified',verified); };
+    window.addEventListener('eif:access-rejected',rejected);window.addEventListener('eif:access-verified',verified);
+    return () => { request.current?.abort(); polling.current?.abort(); events.forEach(event => window.removeEventListener(event, reset));window.removeEventListener('eif:access-rejected',rejected);window.removeEventListener('eif:access-verified',verified); };
   }, [bookmark]);
   useEffect(() => {
     if (accessRejected || pollPaused || busy || !runId || (run && !['queued', 'running', 'interrupted'].includes(run.status))) return;
@@ -101,7 +101,7 @@ export default function useReadGoal({ agent, task, context, storageKey, initialR
         try { sessionStorage.setItem(pendingKey, submission); } catch { /* memory still retains the submission */ }
         const response = await agenticClient.post(url(`agents/${encodeURIComponent(agent)}/goals`), { task: task.trim(), context: selectedContext, submission_id: submission }, { signal: controller.signal });
         checkedGoal(response.data);
-        if (!controller.signal.aborted) { setRun(response.data); setRunId(response.data.run_id); try { sessionStorage.setItem(bookmark, response.data.run_id); sessionStorage.removeItem(pendingKey); setPending(''); window.dispatchEvent(new CustomEvent('depo:page-task-updated')); } catch { /* optional bookmark */ } }
+        if (!controller.signal.aborted) { setRun(response.data); setRunId(response.data.run_id); try { sessionStorage.setItem(bookmark, response.data.run_id); sessionStorage.removeItem(pendingKey); setPending(''); window.dispatchEvent(new CustomEvent('eif:page-task-updated')); } catch { /* optional bookmark */ } }
       } catch (failure) { if (!controller.signal.aborted) setError(apiErrorMessage(failure)); }
       finally { if (request.current === controller) { request.current = null; if (!controller.signal.aborted) setBusy(false); } }
   };

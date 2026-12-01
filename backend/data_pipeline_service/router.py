@@ -1,16 +1,16 @@
-"""OpenAPI contract for Spark-backed DEPO data jobs."""
+"""OpenAPI contract for Spark-backed EIF data jobs."""
 from __future__ import annotations
 
-from backend.depo_platform.request_bodies import DocumentWorkflowBody, JobInputBody
+from backend.eif_platform.request_bodies import DocumentWorkflowBody, JobInputBody
 
-from backend.depo_platform.request_bodies import ApprovalBody, JobDefinitionBody, JobPublicationBody, ScheduleBody
-from backend.depo_platform.request_bodies import ReplayBody
+from backend.eif_platform.request_bodies import ApprovalBody, JobDefinitionBody, JobPublicationBody, ScheduleBody
+from backend.eif_platform.request_bodies import ReplayBody
 from contextlib import nullcontext
 import uuid
 
 import json
 import os
-from backend.depo_platform.service_urls import service_url
+from backend.eif_platform.service_urls import service_url
 from typing import Any
 
 import httpx
@@ -19,9 +19,9 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from backend.artifact_store import ArtifactStore
-from backend.depo_platform.ontology_maintenance import ontology_writer
-from backend.depo_platform.authorization import approval_identity, graph_read_identity, service_write_identity
-from backend.depo_platform.network import bounded_timeout_seconds, service_bearer_headers, gateway_subscription_headers
+from backend.eif_platform.ontology_maintenance import ontology_writer
+from backend.eif_platform.authorization import approval_identity, graph_read_identity, service_write_identity
+from backend.eif_platform.network import bounded_timeout_seconds, service_bearer_headers, gateway_subscription_headers
 
 from . import definition_changes
 from . import job_definitions
@@ -43,7 +43,7 @@ def execution_identity(request: Request, profile: str = 'DATA_JOB_EXECUTION_TOKE
 
 
 def _worker_execution_enabled() -> bool:
-    return os.getenv("DEPO_PIPELINE_EXECUTION_MODE", "worker").strip().lower() == "worker"
+    return os.getenv("EIF_PIPELINE_EXECUTION_MODE", "worker").strip().lower() == "worker"
 
 
 def _authorize_execution(request: Request, payload: dict[str, Any]) -> tuple[str, dict[str, Any]]:
@@ -155,18 +155,18 @@ def execute_configured_job(definition: dict[str, Any], payload: dict[str, Any], 
         if standard not in definition.get("allowed_standards", []):
             run_records.failed(run, "The request standard is not allowed by this data-job definition")
             error = ValueError("The request standard is not allowed by this data-job definition")
-            error.depo_run_id = run["run_id"]
+            error.eif_run_id = run["run_id"]
             raise error
     try:
         from .execution import execute_immediate_job
         result, persisted = execute_immediate_job(definition, payload, run)
     except Exception as exc:
-        exc.depo_run_id = run['run_id']
+        exc.eif_run_id = run['run_id']
         try:
             # Record the failure after leaving the expired execution context.
             run_records.failed(run, str(exc))
         except Exception as persistence_error:
-            persistence_error.depo_run_id = run['run_id']
+            persistence_error.eif_run_id = run['run_id']
             raise
         raise
     from .analytics_evidence import run_result
@@ -334,15 +334,37 @@ def disable_job_schedule(job_id: str, version: str, payload: ApprovalBody, reque
 
 
 def _run_identity_headers(exc):
-    run_id = getattr(exc, 'depo_run_id', None)
-    return {'X-DEPO-Run-ID': run_id, 'X-DEPO-Run-Kind': 'pipeline'} if run_id else None
+    run_id = getattr(exc, 'eif_run_id', None)
+    return {'X-EIF-Run-ID': run_id, 'X-EIF-Run-Kind': 'pipeline'} if run_id else None
 
 
 @router.post("/jobs/definitions/{job_id}/{version}/run", summary="Run an approved, enabled configured data job")
-def run_configured_job(job_id: str, version: str, payload: JobInputBody, request: Request) -> dict[str, Any]:
+def run_configured_job(job_id: str, version: str, payload: JobInputBody, request: Request, receipt_only: bool = False) -> dict[str, Any]:
     actor, payload = _authorize_execution(request, payload)
+    key = payload.get('idempotency_key') if payload.get('representation') == 'normalized-ceim-v1' else None
+    run_id = str(uuid.uuid5(uuid.NAMESPACE_URL, json.dumps(['governed-input', actor, key]))) if key else None
+    from .semantic_configuration import bind_context
+
     try:
+        if receipt_only and run_id:
+            with run_records.store.advisory_lock('submit:' + run_id) as acquired:
+                if acquired is False:
+                    raise HTTPException(409, 'Submission is active. Retry with the same reference.')
+                existing = run_records.get(run_id)
+        else:
+            existing = run_records.get(run_id) if run_id else None
+        if existing:
+            payload = bind_context(payload, request.headers.get('configuration-context'), existing['job_type'])
+            if not run_records.matches_submission(existing, {'job_id': job_id, 'version': version}, payload, actor):
+                raise HTTPException(409, 'Submission reference is already bound to different inputs')
+            return {'status': existing['status'], 'run': existing, 'run_manifest': existing, 'idempotent': True}
+        if receipt_only:
+            raise HTTPException(404, 'No retained run matches this submission')
+        if (job_id == 'semantic-source-validation' or payload.get('source_file_id')) and not payload.get('import_change_id'):
+            raise HTTPException(409, 'An authorized governed import CO is required')
         definition = job_definitions.get(job_id, version)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
     except RuntimeError as exc:
         raise HTTPException(503, 'Data-job execution unavailable; check its retained run.', headers=_run_identity_headers(exc)) from exc
     if not definition:
@@ -350,7 +372,6 @@ def run_configured_job(job_id: str, version: str, payload: JobInputBody, request
     if definition.get("lifecycle_state") != "approved" or not definition.get("enabled"):
         raise HTTPException(status_code=409, detail="Only an approved and enabled data-job definition can run")
     try:
-        from .semantic_configuration import bind_context
         payload = bind_context(payload, request.headers.get('configuration-context'), definition['job_type'])
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
@@ -370,10 +391,22 @@ def run_configured_job(job_id: str, version: str, payload: JobInputBody, request
             from . import connector_sources
             return submit(definition,payload,actor,correlation_id,source_store=connector_sources.store,
                           receipt_store=connector_sources.submissions,kind='connector')
-        if _worker_execution_enabled():
-            queued = run_records.enqueue(definition, payload, correlation_id=correlation_id)
-            return {"status": "queued", "run": queued, "run_manifest": queued}
-        return execute_configured_job(definition, payload, correlation_id)
+        with (run_records.store.advisory_lock('submit:' + run_id) if run_id else nullcontext(True)) as acquired:
+            if acquired is False:
+                raise HTTPException(409, 'Submission is active. Retry with the same reference.')
+            existing = run_records.get(run_id) if run_id else None
+            if existing:
+                if not run_records.matches_submission(existing, definition, payload, actor):
+                    raise HTTPException(409, 'Submission reference is already bound to different inputs')
+                return {'status': existing['status'], 'run': existing, 'run_manifest': existing, 'idempotent': True}
+            if payload.get('import_change_id') or payload.get('import_plan_digest'):
+                from backend.ingestion_service.import_change import validate_governed_dispatch
+
+                validate_governed_dispatch(payload.get('import_change_id'), definition, payload)
+            if _worker_execution_enabled():
+                queued = run_records.enqueue(definition, payload, correlation_id=correlation_id, run_id=run_id)
+                return {"status": "queued", "run": queued, "run_manifest": queued}
+            return execute_configured_job(definition, payload, correlation_id, run_id=run_id)
     except HTTPException:
         raise
     except SparkUnavailable as exc:
@@ -386,6 +419,34 @@ def run_configured_job(job_id: str, version: str, payload: JobInputBody, request
         raise HTTPException(503, 'Data-job execution failed; inspect the retained run before retrying', headers=_run_identity_headers(exc)) from exc
 
 
+def _with_import_origin(record, origins):
+    manifest = record.get('input_manifest') or {}
+    change_id = manifest.get('import_change_id')
+    if not change_id:
+        return record
+    if change_id not in origins:
+        from backend.ingestion_service.import_change import load
+        try:
+            origins[change_id] = load(change_id)
+        except HTTPException as exc:
+            if exc.status_code != 404:
+                raise
+            origins[change_id] = {}
+    source = origins[change_id]
+    change = source.get('change_request') or {}
+    order = change.get('order') or {}
+    if (
+        not change.get('plan_digest')
+        or change['plan_digest'] != manifest.get('import_plan_digest')
+        or (source.get('receipt') or {}).get('run_id') != record.get('run_id')
+    ):
+        return record
+    return {**record, 'import_origin': {
+        'id': change_id, 'request_number': change.get('request_number'),
+        'order_number': order.get('order_number'),
+    }}
+
+
 @router.get("/jobs/runs", dependencies=[Depends(graph_read_identity)], summary="List durable data-job run manifests")
 def list_job_runs(limit: int = 100, offset: int = 0) -> dict[str, Any]:
     try:
@@ -394,9 +455,11 @@ def list_job_runs(limit: int = 100, offset: int = 0) -> dict[str, Any]:
         if hasattr(run_records.store, 'page'):
             bounded = max(1, min(limit, 1000))
             total, runs = run_records.store.page(limit=bounded, offset=offset, order_field='started_at')
-            return {'runs': runs, 'total': total, 'limit': bounded, 'offset': offset,
+            origins = {}
+            return {'runs': [_with_import_origin(run, origins) for run in runs], 'total': total, 'limit': bounded, 'offset': offset,
                     'next_offset': offset + bounded if offset + bounded < total else None}
-        return {"runs": run_records.list_runs(limit=limit)}
+        origins = {}
+        return {"runs": [_with_import_origin(run, origins) for run in run_records.list_runs(limit=limit)]}
     except RuntimeError as exc:
         raise _registry_error(exc) from exc
 
@@ -412,14 +475,14 @@ def get_job_run(run_id: str, request: Request = None) -> dict[str, Any]:
     analytics_inputs = None
     if record.get('job_type') == 'xml-analytics-materialize':
         try:
-            retained = run_records.replay_payload(record)
+            retained = run_records.load_run_payload(record)
             analytics_inputs = {key: retained.get(key) for key in ('schema_artifact_id', 'xml_artifact_id', 'schema_dependencies')}
         except (RuntimeError, ValueError, OSError):
             pass  # Retained status remains readable if the original payload is unavailable.
-    from backend.depo_platform.semantic_support import read_support
+    from backend.eif_platform.semantic_support import read_support
     intent = (record.get('output_manifest') or {}).get('publication_intent') or {}
     ontology_id = intent.get('ontology_id') or ((record.get('output_manifest') or {}).get('publication') or {}).get('ontology_id')
-    return {**record, 'analytics_inputs': analytics_inputs, 'semantic_support': read_support(ontology_id, dict(request.headers) if request else {}),
+    return {**_with_import_origin(record, {}), 'analytics_inputs': analytics_inputs, 'semantic_support': read_support(ontology_id, dict(request.headers) if request else {}),
             'semantic_support_scope': 'Current publication model; pipeline validation and graph delivery receipts remain separate'}
 
 
@@ -474,7 +537,7 @@ async def _publish_job_run_locked(run_id, payload, request, actor):
         ceim_root = ceim_url if ceim_url.endswith("/api/v1") else f"{ceim_url}/api/v1"
         forwarded_headers = {
             key: value for key, value in request.headers.items()
-            if key.lower() in {"x-ms-client-principal", "x-depo-principal-id", "x-depo-roles"}
+            if key.lower() in {"x-ms-client-principal", "x-eif-principal-id", "x-eif-roles", "x-depo-principal-id", "x-depo-roles"}
         }
         forwarded_headers.update(service_bearer_headers(
             "CEIM_PUBLISH_APPROVAL_TOKEN", service_name="CEIM", endpoint=ceim_root,
@@ -592,7 +655,7 @@ def reconcile_analytics_evidence(run_id: str, request: Request, payload: Approva
             receipt = output.get('ods_receipt')
             if output.get('evidence_status') != 'pending' or not receipt:
                 raise HTTPException(409, 'No retained analytics receipt is available for reconciliation')
-            inputs = run_records.replay_payload(record)
+            inputs = run_records.load_run_payload(record)
             result = build_analytics_evidence(inputs, receipt)
             # This run is terminal: no worker can own it during evidence recovery.
             updated = {**record, 'worker_id': None, 'lease': None, 'evidence_reconciled_by': actor}
@@ -600,10 +663,10 @@ def reconcile_analytics_evidence(run_id: str, request: Request, payload: Approva
             from .analytics_evidence import run_result
             return run_result(result, persisted)
     except (ValueError, OSError, RuntimeError) as exc:
-        raise HTTPException(503, 'Analytics evidence recovery unavailable; inspect the retained run before retrying', headers={'X-DEPO-Run-ID': run_id, 'X-DEPO-Run-Kind': 'pipeline'}) from exc
+        raise HTTPException(503, 'Analytics evidence recovery unavailable; inspect the retained run before retrying', headers={'X-EIF-Run-ID': run_id, 'X-EIF-Run-Kind': 'pipeline'}) from exc
 
 
-from backend.depo_platform.request_bodies import PipelineChangeSubmission,PipelineChangeCommand
+from backend.eif_platform.request_bodies import PipelineChangeSubmission,PipelineChangeCommand
 
 
 def _pipeline_release_actor(request: Request):
@@ -630,7 +693,7 @@ async def pipeline_change_command(run_id: str,payload: PipelineChangeCommand,req
     return await command(run_id,payload,request,actor)
 
 
-from backend.depo_platform.request_bodies import DefinitionChangeSubmission, MergeChangeCommand
+from backend.eif_platform.request_bodies import DefinitionChangeSubmission, MergeChangeCommand
 
 @router.post('/jobs/definition-changes',status_code=201,summary='Submit a retained workflow maintenance CR')
 def submit_definition_change(payload: DefinitionChangeSubmission,request: Request):

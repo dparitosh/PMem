@@ -54,7 +54,7 @@ def test_real_consistency_api_is_read_authenticated_and_retains_hash_bound_evide
     from backend.ontology_service.app import app
     from backend.ontology_service.modeling_router import _modeling_identity
     from backend.ontology_service import router
-    from backend.depo_platform import ontology_maintenance
+    from backend.eif_platform import ontology_maintenance
     assert owl_dl.capabilities()['available'], 'Verified local Java reasoner is required for this review'
     store = InMemoryRegistry()
     content = b'@prefix owl:<http://www.w3.org/2002/07/owl#> . <urn:review:A> a owl:Class .'

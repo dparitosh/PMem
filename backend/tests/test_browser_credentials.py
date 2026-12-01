@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from types import ModuleType
 import unittest
 from unittest.mock import Mock, patch
-from backend.depo_platform import browser_credentials as sessions, credentials
+from backend.eif_platform import browser_credentials as sessions, credentials
 
 
 class Rejected(Exception):
@@ -39,7 +39,7 @@ class BrowserCredentialTests(unittest.TestCase):
     def verify(self, record, profile='GRAPH_READ_TOKEN', digest='read-digest', admin=None):
         self.cursor.fetchone.side_effect = [(record,), admin or (self.admin_digest, None, False)]
         with patch.dict(sys.modules, {'fastapi': self.api}), patch.object(credentials, 'connection', return_value=nullcontext(self.db)):
-            return sessions.verify_session(profile, 'depo_session_fixture', digest)
+            return sessions.verify_session(profile, 'eif_session_fixture', digest)
 
     def test_read_only_default_and_no_plaintext_persistence(self):
         result, record = self.create()
@@ -105,7 +105,7 @@ class BrowserCredentialTests(unittest.TestCase):
     def test_authority_outage_fails_closed(self):
         with patch.dict(sys.modules, {'fastapi': self.api}), patch.object(credentials, 'connection', side_effect=RuntimeError('private-dsn')):
             with self.assertRaises(Rejected) as error:
-                sessions.verify_session('GRAPH_READ_TOKEN', 'depo_session_fixture', 'digest')
+                sessions.verify_session('GRAPH_READ_TOKEN', 'eif_session_fixture', 'digest')
         self.assertEqual(error.exception.status_code, 503)
         self.assertNotIn('private-dsn', error.exception.detail)
 
@@ -113,21 +113,21 @@ class BrowserCredentialTests(unittest.TestCase):
         self.cursor.fetchone.side_effect = None
         self.cursor.fetchone.return_value = (self.salt, 'read-digest', 'reader', None, False)
         with patch.dict(sys.modules, {'fastapi': self.api}), patch.object(credentials, 'connection', return_value=nullcontext(self.db)), patch.object(sessions, 'verify_session', return_value='delegated-admin') as verify:
-            self.assertEqual(credentials.verify_key('GRAPH_READ_TOKEN', 'depo_session_fixture'), 'delegated-admin')
-            verify.assert_called_once_with('GRAPH_READ_TOKEN', 'depo_session_fixture', 'read-digest')
+            self.assertEqual(credentials.verify_key('GRAPH_READ_TOKEN', 'eif_session_fixture'), 'delegated-admin')
+            verify.assert_called_once_with('GRAPH_READ_TOKEN', 'eif_session_fixture', 'read-digest')
             self.cursor.fetchone.return_value = (self.salt, 'read-digest', 'reader', None, True)
             with self.assertRaises(Rejected):
-                credentials.verify_key('GRAPH_READ_TOKEN', 'depo_session_fixture')
+                credentials.verify_key('GRAPH_READ_TOKEN', 'eif_session_fixture')
 
     def test_raw_api_keys_cannot_use_reserved_session_prefix(self):
         with self.assertRaises(ValueError):
-            credentials.validate_registration('GRAPH_READ_TOKEN', 'depo_session_' + 'x' * 40, 'actor')
+            credentials.validate_registration('GRAPH_READ_TOKEN', 'eif_session_' + 'x' * 40, 'actor')
 
     def renew(self, record, rows=None):
         self.cursor.fetchone.side_effect = [(record,)]
         self.cursor.fetchall.return_value = rows or [(row[0], row[2], row[3], row[4]) for row in self.rows]
         with patch.dict(sys.modules, {'fastapi': self.api}), patch.object(credentials, 'connection', return_value=nullcontext(self.db)):
-            return sessions.renew_session('depo_session_fixture')
+            return sessions.renew_session('eif_session_fixture')
 
     def test_renewal_preserves_scopes_and_absolute_deadline(self):
         _, record = self.create()
@@ -142,7 +142,7 @@ class BrowserCredentialTests(unittest.TestCase):
     def test_renewal_database_failure_has_safe_retryable_response(self):
         with patch.dict(sys.modules, {'fastapi': self.api}), patch.object(credentials, 'connection', side_effect=RuntimeError('private-dsn')):
             with self.assertRaises(Rejected) as error:
-                sessions.renew_session('depo_session_fixture')
+                sessions.renew_session('eif_session_fixture')
         self.assertEqual(error.exception.status_code, 503)
         self.assertNotIn('private-dsn', error.exception.detail)
 

@@ -2,7 +2,7 @@
 import logging
 from uuid import uuid4
 from neo4j import Query
-from backend.depo_platform.operations import current_operation
+from backend.eif_platform.operations import current_operation
 
 
 def pagerank(publisher, request, nodes):
@@ -14,7 +14,7 @@ def pagerank(publisher, request, nodes):
         available=run("SHOW FUNCTIONS YIELD name WHERE name='gds.version' RETURN name")
         if not available: return None
         version=run('RETURN gds.version() AS version')[0]['version']
-        name='nexus_read_'+uuid4().hex
+        name='eif_read_'+uuid4().hex
         ids=[node['id'] for node in nodes]
         parameters={'ids':ids,'predicates':request.predicates}
         try:

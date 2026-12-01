@@ -3,7 +3,7 @@ import unittest
 from backend.agentic_service.bridge_jobs import BridgeJobs, BridgeConflict
 from backend.mesh_store import InMemoryRegistry
 from backend.tests.test_bridge_jobs import Graph
-from backend.depo_platform.bridge_contract import digest
+from backend.eif_platform.bridge_contract import digest
 from backend.agentic_service import bridge_change
 
 
@@ -21,7 +21,7 @@ class Source:
 class AutomatedBridgeTests(unittest.TestCase):
     def setUp(self):
         from unittest.mock import patch
-        policy = patch("backend.depo_platform.decision_policy.assess_decisions", return_value={"status":"not_configured", "blocking":False, "checks":[]})
+        policy = patch("backend.eif_platform.decision_policy.assess_decisions", return_value={"status":"not_configured", "blocking":False, "checks":[]})
         policy.start(); self.addCleanup(policy.stop)
         self.source, self.graph = Source(), Graph()
         self.jobs = BridgeJobs(InMemoryRegistry(), self.source, self.graph)

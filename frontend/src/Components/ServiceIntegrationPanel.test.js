@@ -13,7 +13,7 @@ test('integration cards display collection totals and all controls in content-dr
   await waitFor(() => expect(screen.getAllByText('250')).toHaveLength(2));
   expect(screen.getByText('Not configured')).toBeVisible();
   expect(screen.getByRole('button', { name: 'Refresh integrations' })).toBeEnabled();
-  expect(screen.getByText('Data Catalog').closest('article')).toHaveClass('depo-service-card');
+  expect(screen.getByText('Data Catalog').closest('article')).toHaveClass('eif-service-card');
 });
 
 test('denied reads show service-specific errors without zero counts', async () => {
@@ -76,7 +76,7 @@ test('reconnect ignores previous generation late responses', async () => {
   render(<ServiceIntegrationPanel />);
   await screen.findByText('ok');
   generation = 1;
-  act(() => window.dispatchEvent(new Event('depo:credentials-changed')));
+  act(() => window.dispatchEvent(new Event('eif:credentials-changed')));
   await waitFor(() => expect(screen.getAllByText('0')).toHaveLength(2));
   await act(async () => old.resolve({data:{total:99,products:[{}]}}));
   expect(screen.queryByText('99')).not.toBeInTheDocument();

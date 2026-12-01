@@ -10,23 +10,23 @@ from backend.artifact_store import ArtifactStore
 from backend.data_pipeline_service import semantic_datasets, semantic_analysis, semantic_configuration
 from backend.tests.test_semantic_datasets import DATA
 
-@unittest.skipUnless(os.getenv('DEPO_TEST_DATABASE_URL'), 'Requires isolated PostgreSQL test database')
+@unittest.skipUnless(os.getenv('EIF_TEST_DATABASE_URL'), 'Requires isolated PostgreSQL test database')
 class SemanticPostgres(unittest.TestCase):
     def test_atomic_projection_idempotency_and_analysis(self):
         import psycopg
         from psycopg import sql
-        dsn=os.environ['DEPO_TEST_DATABASE_URL']
-        schema='depo_semantic_test_'+uuid.uuid4().hex[:12]
+        dsn=os.environ['EIF_TEST_DATABASE_URL']
+        schema='eif_semantic_test_'+uuid.uuid4().hex[:12]
         with psycopg.connect(dsn,autocommit=True) as control, tempfile.TemporaryDirectory() as temporary:
-            self.assertEqual(control.info.dbname, 'depo_acceptance_test', 'Never target a customer application database')
+            self.assertEqual(control.info.dbname, 'eif_acceptance_test', 'Never target a customer application database')
             control.execute(sql.SQL('CREATE SCHEMA {}').format(sql.Identifier(schema)))
             try:
                 control.execute(sql.SQL('SET search_path TO {}').format(sql.Identifier(schema)))
-                control.execute(Path('infra/postgres/migrations/015_semantic_datasets.sql').read_text(encoding='utf-8'))
+                control.execute(Path('deploy/infra/postgres/migrations/015_semantic_datasets.sql').read_text(encoding='utf-8'))
                 store=ArtifactStore(Path(temporary))
                 artifact=store.ingest_bytes(DATA,filename='parts.ttl')
                 from backend.mesh_store import PostgresRegistry
-                control.execute('CREATE TABLE depo_registry(namespace TEXT NOT NULL,key TEXT NOT NULL,value JSONB NOT NULL,updated_at TIMESTAMPTZ DEFAULT now(),PRIMARY KEY(namespace,key))')
+                control.execute('CREATE TABLE eif_registry(namespace TEXT NOT NULL,key TEXT NOT NULL,value JSONB NOT NULL,updated_at TIMESTAMPTZ DEFAULT now(),PRIMARY KEY(namespace,key))')
                 class Registry(PostgresRegistry):
                     def __init__(self,namespace):self.namespace=namespace
                     @contextmanager
@@ -68,7 +68,7 @@ class SemanticPostgres(unittest.TestCase):
                         semantic_analysis.analyse({**query,'class_iri':'urn:b:Part','algorithm':'numeric-summary','property_iris':['urn:a:mass']})
                     with patch.object(semantic_datasets,'VERSION','failure-test'), patch.object(semantic_datasets,'ensure_execution_allowed',side_effect=RuntimeError('Lease lost')):
                         with self.assertRaisesRegex(RuntimeError,'Lease lost'):semantic_datasets.materialize(payload,'failed')
-                    self.assertEqual(control.execute('SELECT count(*) FROM depo_semantic_datasets').fetchone()[0],1)
+                    self.assertEqual(control.execute('SELECT count(*) FROM eif_semantic_datasets').fetchone()[0],1)
             finally:
                 control.execute(sql.SQL('DROP SCHEMA {} CASCADE').format(sql.Identifier(schema)))
             self.assertFalse(control.execute('SELECT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname=%s)',(schema,)).fetchone()[0])

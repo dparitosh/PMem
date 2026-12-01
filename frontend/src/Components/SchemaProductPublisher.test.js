@@ -15,7 +15,7 @@ beforeEach(() => { sessionStorage.clear(); recovery.scope = 'deployment-a'; });
 const draft={name:'Retained evidence'};
 function retainPending(value=draft){
  const payload={product_id:'a',version:'1.0.0',idempotency_key:'retained-original'};
- sessionStorage.setItem(`depo:pending-publication:${JSON.stringify(['deployment-a',value])}`,JSON.stringify({scope:'deployment-a',payload,draft:value,fields:{name:value.name}}));
+ sessionStorage.setItem(`eif:pending-publication:${JSON.stringify(['deployment-a',value])}`,JSON.stringify({scope:'deployment-a',payload,draft:value,fields:{name:value.name}}));
  return payload;
 }
 test('new publication has one CR/CO submission route and no manual approver',async()=>{
@@ -46,7 +46,7 @@ for(const refresh of ['session','unmount','draft'])test(`legacy uncertain outcom
  const payload=retainPending();apiClient.post.mockReset();apiClient.post.mockRejectedValue(new Error('Lost response'));
  let view=render(<SchemaProductPublisher draft={draft}/>);
  fireEvent.click(await screen.findByText('Retry same publication'));await screen.findByText('Lost response');
- if(refresh==='session')fireEvent(window,new Event('depo:session-expired'));
+ if(refresh==='session')fireEvent(window,new Event('eif:session-expired'));
  if(refresh==='unmount'){view.unmount();view=render(<SchemaProductPublisher draft={draft}/>);}
  if(refresh==='draft')view.rerender(<SchemaProductPublisher draft={{name:'Changed draft'}}/>);
  fireEvent.click(await screen.findByText('Retry same publication'));

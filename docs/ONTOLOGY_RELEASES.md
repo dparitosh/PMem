@@ -32,7 +32,7 @@ Example successor body; supply credentials through the existing secure access me
 }
 ```
 
-`backend/ontology_service/releases.py` uses the existing PostgreSQL `depo_registry`, namespace `ontology_releases_v1`; no new table/destructive schema migration is required. Ontology/family advisory locks and transactional `put_many` prevent conflicting assignments and partial history. The catalog lifecycle lock protects artifact inspection.
+`backend/ontology_service/releases.py` uses the existing PostgreSQL `eif_registry`, namespace `ontology_releases_v1`; no new table/destructive schema migration is required. Ontology/family advisory locks and transactional `put_many` prevent conflicting assignments and partial history. The catalog lifecycle lock protects artifact inspection.
 
 Publication checks a declared artifact hash before queueing and again before dispatch. Changed bytes cannot reuse that declaration. Publication records include declared family/version/predecessor/hash when present. Unversioned registrations retain their existing lifecycle behavior.
 
@@ -40,4 +40,4 @@ Semantica `/ontologies/versions` snapshot/compare APIs remain separate analysis 
 
 ## Recovery
 
-Back up release records together with catalog records, immutable files, publication receipts and graph data. PostgreSQL restore alone cannot recover missing files or graph state. See [recovery qualification](audits/recovery-qualification-2026-10-29.md).
+Back up release records together with catalog records, immutable files, publication receipts and graph data. PostgreSQL restore alone cannot recover missing files or graph state. See recovery qualification.

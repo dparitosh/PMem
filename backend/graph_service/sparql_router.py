@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from backend.depo_platform.request_bodies import SparqlBody
+from backend.eif_platform.request_bodies import SparqlBody
 
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 
-from backend.depo_platform.authorization import graph_read_identity
+from backend.eif_platform.authorization import graph_read_identity
 from .sparql_service import sparql
 
 

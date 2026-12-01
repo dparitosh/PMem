@@ -3,8 +3,9 @@ from urllib.parse import quote
 import hashlib
 import logging
 from backend.mesh_store import PostgresRegistry
+from backend.mesh_store import PostgresRegistry as _PostgresRegistryType  # type check stays valid if the factory name is replaced
 
-NAMESPACE='oslc_trs_outbox'
+from backend.eif_platform.change_trs_outbox import NAMESPACE, retain_native_change
 
 
 def retain_publication(store,ontology_id,record):
@@ -20,8 +21,8 @@ def retain_merge_change(store, preview_id, record):
     """Commit native CR state and a coalesced freshness notice atomically."""
     from urllib.parse import quote
     change=record['change_request']
-    if isinstance(store, PostgresRegistry):
-        from backend.depo_platform.resource_identity import ensure
+    if isinstance(store, _PostgresRegistryType):
+        from backend.eif_platform.resource_identity import ensure
         ensure(change, 'merges', preview_id)
     key='merge-change:'+hashlib.sha256(preview_id.encode()).hexdigest()
     delivery_id=key+':'+str(change['revision'])+':'+change['plan_digest']
@@ -35,22 +36,6 @@ def retain_merge_change(store, preview_id, record):
         related_key=key,related_value=event)
 
 
-def retain_native_change(store,key,record,source,identifier):
-    """Atomically retain any managed native state and its coalesced TRS notice."""
-    from urllib.parse import quote
-    change=record['change_request']
-    if isinstance(store, PostgresRegistry):
-        from backend.depo_platform.resource_identity import ensure
-        ensure(change, source, identifier)
-    notice='native-change:'+source+':'+hashlib.sha256(identifier.encode()).hexdigest()
-    event={'outbox_key':notice,'delivery_id':notice+':'+str(change['revision'])+':'+change['plan_digest'],
-        'status':'pending','resource_uri':'/oslc/change-control/records/'+source+'/'+quote(identifier,safe=''),
-        'event_type':'Modification','title':'Release operation state updated',
-        'metadata':{'source_kind':source,'storage_namespace':store.namespace,'storage_key':key,
-            'identifier':identifier,'revision':change['revision'],'plan_digest':change['plan_digest'],'state':change['state']}}
-    return store.put_with_related(key,record,related_namespace=NAMESPACE,related_key=notice,related_value=event)
-
-
 def repair_workflow_change_notices(store, limit):
     """Discover committed definition changes after a crash before TRS enqueue.
 
@@ -58,8 +43,8 @@ def repair_workflow_change_notices(store, limit):
     """
     if not hasattr(store,'_connect'):return
     with store._connect() as db,db.cursor() as cursor:
-        cursor.execute("""SELECT r.key,r.value FROM depo_registry r WHERE r.namespace=%s
-          AND NOT EXISTS (SELECT 1 FROM depo_registry n WHERE n.namespace=%s
+        cursor.execute("""SELECT r.key,r.value FROM eif_registry r WHERE r.namespace=%s
+          AND NOT EXISTS (SELECT 1 FROM eif_registry n WHERE n.namespace=%s
             AND n.value->'metadata'->>'source_kind'='workflow_changes'
             AND n.value->'metadata'->>'storage_key'=r.key
             AND (n.value->'metadata'->>'revision')::integer >= (r.value->'change_request'->>'revision')::integer)
@@ -99,10 +84,10 @@ def missing_merge_events(store, limit):
     """Bounded indexed anti-join; do not scan every completed delivery in Python."""
     if not hasattr(store,'_connect'):return []  # Explicit in-memory test doubles.
     with store._connect() as db, db.cursor() as cursor:
-        cursor.execute("""SELECT o.value FROM depo_registry o
+        cursor.execute("""SELECT o.value FROM eif_registry o
             WHERE o.namespace=%s AND left(o.key,13)='merge-change:'
               AND o.value->>'status'='completed' AND o.value->>'event_type'='Modification'
-              AND NOT EXISTS (SELECT 1 FROM depo_registry n
+              AND NOT EXISTS (SELECT 1 FROM eif_registry n
                 WHERE n.namespace=%s AND n.key=o.value->'metadata'->>'preview_id')
             ORDER BY o.key LIMIT %s""",(NAMESPACE,'ontology_merge_previews',limit))
         return [row[0] for row in cursor.fetchall()]
@@ -111,9 +96,9 @@ def missing_merge_events(store, limit):
 def missing_native_events(store,limit):
     if not hasattr(store,'_connect'):return []
     with store._connect() as db,db.cursor() as cursor:
-        cursor.execute("""SELECT o.value FROM depo_registry o WHERE o.namespace=%s AND left(o.key,14)='native-change:'
+        cursor.execute("""SELECT o.value FROM eif_registry o WHERE o.namespace=%s AND left(o.key,14)='native-change:'
             AND o.value->>'status'='completed' AND o.value->>'event_type'='Modification'
-            AND NOT EXISTS (SELECT 1 FROM depo_registry n WHERE n.namespace=o.value->'metadata'->>'storage_namespace'
+            AND NOT EXISTS (SELECT 1 FROM eif_registry n WHERE n.namespace=o.value->'metadata'->>'storage_namespace'
                 AND n.key=o.value->'metadata'->>'storage_key') ORDER BY o.key LIMIT %s""",(NAMESPACE,limit))
         return [row[0] for row in cursor.fetchall()]
 
@@ -124,9 +109,9 @@ def release_notices(limit):
     _,events=store.page(limit=limit,field='status',value='pending')
     if hasattr(store,'_connect'):
         with store._connect() as db,db.cursor() as cursor:
-            cursor.execute("""SELECT o.value FROM depo_registry o WHERE o.namespace=%s AND o.value->>'kind'='release-notice'
+            cursor.execute("""SELECT o.value FROM eif_registry o WHERE o.namespace=%s AND o.value->>'kind'='release-notice'
                 AND o.value->>'status'='completed' AND o.value->>'event_type' IN ('Creation','Modification')
-                AND NOT EXISTS (SELECT 1 FROM depo_registry n WHERE n.namespace=%s AND n.key=o.value->'metadata'->>'storage_key')
+                AND NOT EXISTS (SELECT 1 FROM eif_registry n WHERE n.namespace=%s AND n.key=o.value->'metadata'->>'storage_key')
                 ORDER BY o.key LIMIT %s""",('release_changes','release_changes',limit))
             events += [row[0] for row in cursor.fetchall()]
     for event in events:

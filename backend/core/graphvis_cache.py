@@ -11,7 +11,7 @@ from typing import Any
 
 
 logger = logging.getLogger(__name__)
-from backend.depo_platform.network import bounded_timeout_seconds
+from backend.eif_platform.network import bounded_timeout_seconds
 GRAPHVIS_CACHE_TTL = bounded_timeout_seconds('GRAPHVIS_CACHE_TTL_SECONDS', default=60, maximum=3600)
 _lock = threading.RLock()
 GRAPHVIS_CACHE_ENABLED = os.getenv("GRAPHVIS_CACHE_ENABLED", "false").lower() == "true"
@@ -27,7 +27,7 @@ def invalidate_graphvis_cache(reason: str = "explicit invalidation") -> None:
 def get_cached_graph() -> Any | None:
     if not GRAPHVIS_CACHE_ENABLED or graphvis_cache["data"] is None:
         return None
-    from backend.depo_platform.maintenance import cache_generation
+    from backend.eif_platform.maintenance import cache_generation
     generation = cache_generation()
     with _lock:
         if generation is None or generation != graphvis_cache.get('generation'):
@@ -41,7 +41,7 @@ def get_cached_graph() -> Any | None:
 
 def store_cached_graph(data: Any) -> None:
     if GRAPHVIS_CACHE_ENABLED:
-        from backend.depo_platform.maintenance import cache_generation
+        from backend.eif_platform.maintenance import cache_generation
         generation = cache_generation()
         with _lock:
             graphvis_cache.update(generation=generation, data=copy.deepcopy(data), ts=time.monotonic())

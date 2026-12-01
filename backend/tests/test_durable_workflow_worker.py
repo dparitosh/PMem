@@ -28,7 +28,7 @@ class DurableWorkerTests(unittest.TestCase):
     def test_submission_retains_authorized_command_and_returns_a_pollable_identity(self):
         with patch.dict(os.environ,{'GRAPH_READ_TOKEN':'server-read','AGENTIC_APPROVAL_TOKEN':'server-supervisor'},clear=True):
             _,store,routes,modules=self.fixture()
-            auth=modules['backend.depo_platform.authorization']
+            auth=modules['backend.eif_platform.authorization']
             auth.graph_read_identity=lambda request:'reader'
             auth.approval_identity=lambda *args,**kwargs:'supervisor'
             sessions=ModuleType('backend.agentic_service.sessions'); sessions.owner=lambda *args:'original-owner'
@@ -68,8 +68,8 @@ class DurableWorkerTests(unittest.TestCase):
         routes.workflow_plan=lambda payload:{'steps':steps}
         routes._agent_io=io
         routes._execute_workflow=AsyncMock()
-        auth = ModuleType('backend.depo_platform.authorization'); auth.require_active_token=lambda name:None
-        credentials = ModuleType('backend.depo_platform.credentials'); credentials.uses_postgres=lambda:False; credentials.verify_key=lambda *args:None
+        auth = ModuleType('backend.eif_platform.authorization'); auth.require_active_token=lambda name:None
+        credentials = ModuleType('backend.eif_platform.credentials'); credentials.uses_postgres=lambda:False; credentials.verify_key=lambda *args:None
         requests = ModuleType('starlette.requests')
         requests.Request=lambda scope:SimpleNamespace(scope=scope,state=SimpleNamespace())
         modules = {routes.__name__:routes, auth.__name__:auth, credentials.__name__:credentials,requests.__name__:requests}

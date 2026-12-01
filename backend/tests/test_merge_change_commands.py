@@ -4,7 +4,7 @@ import pytest
 from fastapi import FastAPI,HTTPException
 from fastapi.testclient import TestClient
 from backend.oslc_service import change_commands as module
-from backend.depo_platform.authorization import graph_read_identity
+from backend.eif_platform.authorization import graph_read_identity
 
 @pytest.fixture
 def setup(monkeypatch):
@@ -48,10 +48,10 @@ def test_read_uses_native_owner_without_creating_or_accepting_a_request(setup):
     auth.assert_not_called()
 
 def test_openapi_resolves_central_write_profile_without_duplicate_credentials():
-    from backend.depo_platform.service_runtime import create_service_app
+    from backend.eif_platform.service_runtime import create_service_app
     app=create_service_app(title='Contract',version='1',dependencies=());app.include_router(module.router)
     operation=app.openapi()['paths']['/api/v1/change-control/merges/{preview_id}/request']['post']
-    assert operation['x-depo-authorization']['credential_profiles']==['ONTOLOGY_APPROVAL_TOKEN']
+    assert operation['x-eif-authorization']['credential_profiles']==['ONTOLOGY_APPROVAL_TOKEN']
 
 
 @pytest.mark.parametrize('status',[401,403,404,409,422,502])
@@ -81,9 +81,11 @@ def test_pipeline_command_uses_native_owner_and_publication_credential(setup,mon
     assert len(seen)==1
 
 
-def test_ontology_publication_review_uses_native_scope_and_credential(setup):
+def test_ontology_publication_review_uses_native_scope_and_personal_approval(setup,monkeypatch):
     client,auth,seen=setup
+    from backend.eif_platform import project_approval
+    actor=Mock(return_value='verified-reviewer');monkeypatch.setattr(project_approval,'ontology_publication_actor',actor)
     response=client.post('/api/v1/change-control/publications/p/request',json=command(action='authorize'),headers={'Authorization':'Bearer ontology-fixture'})
     assert response.status_code==200 and len(seen)==1
     assert str(seen[0].url)=='http://native.test/api/v1/ontologies/p/change'
-    assert auth.call_args.kwargs['token_env']=='ONTOLOGY_APPROVAL_TOKEN'
+    assert actor.call_args.args[1]=='authorize'  # personal project approval role, not a shared service token

@@ -16,24 +16,24 @@ def test_staged_frontend_preserves_open_tab_assets_and_failed_build(tmp_path, fa
     shell = shutil.which('pwsh') or shutil.which('powershell')
     if not shell:
         pytest.skip('PowerShell unavailable')
-    windows = tmp_path / 'infra/windows'
+    windows = tmp_path / 'deploy/infra/windows'
     windows.mkdir(parents=True)
-    script = windows / 'build-depo-frontend.ps1'
-    shutil.copy2(ROOT / 'infra/windows/build-depo-frontend.ps1', script)
+    script = windows / 'build-eif-frontend.ps1'
+    shutil.copy2(ROOT / 'deploy/infra/windows/build-eif-frontend.ps1', script)
     (windows / 'runtime-config.ps1').write_text('''
-function Read-DepoEnvironment { return @{} }
-function Resolve-DepoRouting { return @{} }
-function Get-DepoNodeRuntime { return @{ Directory=$PSHOME; Node='unused'; Npm='unused'; Version='fixture' } }
-function Write-DepoBrowserRouting { param($Root,$EnvFile) Set-Content -LiteralPath (Join-Path $Root 'frontend/dist/depo-runtime-config.js') -Value 'routing' }
+function Read-EifEnvironment { return @{} }
+function Resolve-EifRouting { return @{} }
+function Get-EifNodeRuntime { return @{ Directory=$PSHOME; Node='unused'; Npm='unused'; Version='fixture' } }
+function Write-EifBrowserRouting { param($Root,$EnvFile) Set-Content -LiteralPath (Join-Path $Root 'frontend/dist/eif-runtime-config.js') -Value 'routing' }
 ''')
     (windows / 'native-install-command.ps1').write_text('''
-function Invoke-DepoNativeCommand {
+function Invoke-EifNativeCommand {
  param($Executable,$NativeArguments)
  $stage=Join-Path (Get-Location) $NativeArguments[-1]
  New-Item -ItemType Directory -Path (Join-Path $stage 'assets') -Force | Out-Null
  Set-Content -LiteralPath (Join-Path $stage 'index.html') -Value 'new-index'
  Set-Content -LiteralPath (Join-Path $stage 'assets/new.js') -Value 'new-asset'
- if ($env:DEPO_BUILD_FAIL -eq '1') { $global:LASTEXITCODE=1 } else { $global:LASTEXITCODE=0 }
+ if ($env:EIF_BUILD_FAIL -eq '1') { $global:LASTEXITCODE=1 } else { $global:LASTEXITCODE=0 }
 }
 ''')
     for relative, content in [('frontend/dist/index.html','old-index'),
@@ -42,13 +42,13 @@ function Invoke-DepoNativeCommand {
         path = tmp_path / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content)
-    env = {**os.environ, 'DEPO_BUILD_FAIL': '1' if fail else '0'}
+    env = {**os.environ, 'EIF_BUILD_FAIL': '1' if fail else '0'}
     result = subprocess.run([shell, '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
                              '-File', str(script)], cwd=tmp_path, env=env,
                             capture_output=True, text=True, timeout=30)
     assert (result.returncode != 0) == fail, result.stdout + result.stderr
-    assert (tmp_path / 'frontend/dist/assets/old.js').read_text() == 'old-asset'
-    index = (tmp_path / 'frontend/dist/index.html').read_text().strip()
+    assert (tmp_path / 'frontend/dist/assets/old.js').read_text(encoding='utf-8') == 'old-asset'
+    index = (tmp_path / 'frontend/dist/index.html').read_text(encoding='utf-8').strip()
     assert index == ('old-index' if fail else 'new-index')
     assert (tmp_path / 'frontend/dist/assets/new.js').exists() != fail
-    assert not list((tmp_path / 'frontend').glob('.depo-build-*'))
+    assert not list((tmp_path / 'frontend').glob('.eif-build-*'))

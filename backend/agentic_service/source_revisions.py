@@ -3,7 +3,7 @@ import re
 import asyncio
 import httpx
 from urllib.parse import quote
-from backend.depo_platform.network import bounded_timeout_seconds
+from backend.eif_platform.network import bounded_timeout_seconds
 
 from .companion_context import _read_json
 

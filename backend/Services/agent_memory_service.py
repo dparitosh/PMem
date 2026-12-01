@@ -1,7 +1,7 @@
 """PostgreSQL-backed agent memory.
 
 Three memory layers are stored durably in PostgreSQL (the registry table
-``depo_registry``), each in its own namespace:
+``eif_registry``), each in its own namespace:
 
 - short-term: chat turns for a session (``agent_memory_short``)
 - long-term: approved semantic bridge facts (``agent_memory_fact``)
@@ -24,7 +24,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional
 
-from backend.depo_platform import agent_memory_config
+from backend.eif_platform import agent_memory_config
 
 logger = logging.getLogger(__name__)
 
@@ -121,7 +121,7 @@ class AgentMemoryService:
             'mode': 'postgresql',
             'sdk_available': False,
             'scope': scope,
-            'database': 'depo_registry',
+            'database': 'eif_registry',
             'memory_layers': ['short_term', 'long_term', 'context'],
             'best_effort': True,
         }

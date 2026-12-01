@@ -21,7 +21,7 @@ def _positive_setting(name: str, default: int) -> int:
 
 # CAD/PLM instance files can be substantially larger than tabular imports.
 # Keep one governed limit, configurable per deployment rather than hardcoded.
-MAX_UPLOAD_BYTES = _positive_setting("DEPO_MAX_INGEST_BYTES", 500 * 1024 * 1024)
+MAX_UPLOAD_BYTES = _positive_setting("EIF_MAX_INGEST_BYTES", 500 * 1024 * 1024)
 MAX_IMPORT_ROWS = 100_000
 
 

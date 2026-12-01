@@ -36,7 +36,7 @@ class BridgeWorkflowRegressionTests(unittest.TestCase):
         scope=dict(digest=lambda _: 'digest',session=session,_publish_transaction=lambda *args:None,_bounded_query=lambda text:text)
         publish=load('backend/graph_service/bridge_publication.py','publish',scope)
         command={'ontology_id':'chosen','request_digest':'digest','rows':[{'candidate_id':'a','import_id':'i','import_row_key':'r','ontology_class_element_id':'t','target_ontology_type':'Class'}]}
-        from backend.depo_platform.operations import OperationContext, operation_scope
+        from backend.eif_platform.operations import OperationContext, operation_scope
         from datetime import datetime,timezone,timedelta
         ctx=OperationContext('test',(datetime.now(timezone.utc)+timedelta(seconds=4)).isoformat())
         with patch.dict(sys.modules,{'neo4j':neo}),operation_scope(ctx):

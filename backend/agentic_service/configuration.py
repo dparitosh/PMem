@@ -21,7 +21,7 @@ def configuration_status(*, check_workers=True):
         ('OLLAMA_MAX_CONCURRENCY', '4', 1, 32),
         ('OLLAMA_FAILURE_THRESHOLD', '3', 1, 20),
         ('OLLAMA_CIRCUIT_COOLDOWN_SECONDS', '30', 1, 300),
-        ('DEPO_REGISTRY_STATEMENT_TIMEOUT_SECONDS', '30', 1, 300),
+        ('EIF_REGISTRY_STATEMENT_TIMEOUT_SECONDS', '30', 1, 300),
         ('LLM_REQUEST_TIMEOUT_SECONDS', '300', 1, 900),
         ('COMPANION_MAX_OUTPUT_TOKENS', '768', 128, 4096),
         ('AGENT_MEMORY_RETENTION_DAYS', '30', 1, 3650),
@@ -39,7 +39,7 @@ def configuration_status(*, check_workers=True):
     def url(key, https=False):
         value = require(key)
         try:
-            from backend.depo_platform.service_urls import service_url
+            from backend.eif_platform.service_urls import service_url
             value = service_url(key, value)
             parsed = urlsplit(value)
             valid = (parsed.scheme in ({'https'} if https else {'http', 'https'}) and
@@ -49,7 +49,7 @@ def configuration_status(*, check_workers=True):
             valid = False
         if not valid and key not in errors:
             errors.append(key)
-    from backend.depo_platform import agent_memory_config
+    from backend.eif_platform import agent_memory_config
     for validator in (agent_memory_config.enabled, agent_memory_config.query_timeout):
         try:
             validator()
@@ -60,8 +60,8 @@ def configuration_status(*, check_workers=True):
             agent_memory_config.scope()
         except ValueError as exc:
             errors.append(str(exc))
-    if not (os.getenv('DEPO_DATABASE_URL') or os.getenv('DATABASE_URL')):
-        errors.append('DEPO_DATABASE_URL')
+    if not (os.getenv('EIF_DATABASE_URL') or os.getenv('DATABASE_URL')):
+        errors.append('EIF_DATABASE_URL')
     for key in ('NEO4J_URI', 'NEO4J_DATABASE'):
         require(key)
     neo4j_auth_mode = os.getenv('NEO4J_AUTH_MODE', 'token').lower()
@@ -95,9 +95,9 @@ def configuration_status(*, check_workers=True):
     # Bridge publication uses a private service credential in every auth mode.
     require('GRAPH_PUBLICATION_TOKEN')
     if mode == 'entra':
-        require('DEPO_TRUSTED_GATEWAY_IPS')
-    if mode == 'disabled' and os.getenv('DEPO_ALLOW_INSECURE_LOCAL_AUTH', '').lower() != 'true':
-        errors.append('DEPO_ALLOW_INSECURE_LOCAL_AUTH')
+        require('EIF_TRUSTED_GATEWAY_IPS')
+    if mode == 'disabled' and os.getenv('EIF_ALLOW_INSECURE_LOCAL_AUTH', '').lower() != 'true':
+        errors.append('EIF_ALLOW_INSECURE_LOCAL_AUTH')
     if os.getenv('OLLAMA_PROPOSAL_MODE', 'structured').strip().lower() not in {'structured', 'native'}:
         errors.append('OLLAMA_PROPOSAL_MODE')
     for flag in ('DT_AGENT_ENABLED', 'OSLC_REMOTE_ENABLED', 'OLLAMA_REQUIRE_HTTPS'):
@@ -167,7 +167,7 @@ def configuration_status(*, check_workers=True):
         require('DT_AGENT_GATEWAY_TOKEN')
     if os.getenv('OSLC_REMOTE_ENABLED', 'false').lower() == 'true':
         url('OSLC_REMOTE_BASE_URL', https=mode == 'entra')
-    from backend.depo_platform.network import validate_timeout_settings
+    from backend.eif_platform.network import validate_timeout_settings
     errors.extend(validate_timeout_settings())
     for key, default in (('AGENTIC_MAX_RESPONSE_BYTES', str(8 * 1024 * 1024)),
                          ('AGENTIC_MAX_UPLOAD_BYTES', str(25 * 1024 * 1024))):
@@ -187,7 +187,7 @@ def configuration_status(*, check_workers=True):
         load_catalog()
     except (ValueError, OSError, KeyError, TypeError):
         errors.append('AGENTIC_CATALOG_PATH')
-    from backend.depo_platform.network import timeout_configuration_warnings
+    from backend.eif_platform.network import timeout_configuration_warnings
     actions = {}
     for key in ('DT_AGENT_GATEWAY_URL', 'DT_AGENT_GATEWAY_TOKEN'):
         if key in errors:

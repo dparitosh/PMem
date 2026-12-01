@@ -10,9 +10,9 @@ from backend.ingestion_service.api.ontology_browser import router
 def client(monkeypatch):
     monkeypatch.setenv('AUTH_MODE', 'token')
     monkeypatch.setenv('GRAPH_READ_TOKEN', 'fixture-read-key')
-    monkeypatch.setenv('DEPO_CREDENTIAL_STORE', 'environment')
+    monkeypatch.setenv('EIF_CREDENTIAL_STORE', 'environment')
     monkeypatch.delenv('GRAPH_READ_TOKEN_EXPIRES_AT', raising=False)
-    monkeypatch.delenv('DEPO_TOKEN_EXPIRES_AT', raising=False)
+    monkeypatch.delenv('EIF_TOKEN_EXPIRES_AT', raising=False)
     return TestClient(app)
 
 

@@ -5,7 +5,7 @@ import { vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import DataImportPipeline from "../features/import/ImportWorkspace.js";
 import { fileSha256 } from '../utils/fileDigest';
-import { apiClient, API_METHODS } from '../services/apiClient';
+import { apiClient, API_METHODS, dataPipelineAPI } from '../services/apiClient';
 
 const mockOntologyContextValue = {
   ontologies: [],
@@ -58,7 +58,7 @@ const renderPipeline = async () => {
 };
 
 vi.mock('../services/apiClient', () => ({
-  dataPipelineAPI: { getRun: vi.fn() },
+  dataPipelineAPI: { getRun: vi.fn(), definitions: vi.fn() },
   API_METHODS: {
     ontology: {
       listRegistered: (...args) => mockListRegistered(...args),
@@ -81,9 +81,20 @@ vi.mock('../services/apiClient', () => ({
   },
 }));
 
+const mockSchemaChange = () => {
+  const taskId = 'schema-change-fixture';
+  apiClient.post.mockClear();
+  apiClient.post.mockImplementation(async url => {
+    if (url === '/api/v1/import/changes') return {data:{task_id:taskId,request_number:'CR-2026-000002'}};
+    if (url === '/api/v1/engineering-workflows') return {data:{task_id:taskId,status:'staged'}};
+    if (url === `/api/v1/import/${taskId}/change/submit`) return {data:{task_id:taskId,change_request:{state:'submitted'}}};
+    throw new Error(`Unexpected POST ${url}`);
+  });
+};
+
 describe('DataImportPipeline workflow routing', () => {
   it('committing preview state keeps polling until completion and exposes the bridge artifact', async () => {
-    localStorage.setItem('depo.import.jobs.v2',JSON.stringify({files:[{fileId:'source',createdAt:new Date().toISOString(),name:'requirements.xml',persisted:true,workflowId:'instance.import'}],
+    localStorage.setItem('eif.import.jobs.v2',JSON.stringify({files:[{fileId:'source',createdAt:new Date().toISOString(),name:'requirements.xml',persisted:true,workflowId:'instance.import'}],
       pipelineStatus:{source:{taskId:'running',status:'ready_for_commit',stage:'load',committing:true,progress:83}},startedFiles:['source']}));
     let reads=0;
     apiClient.get.mockImplementation(url=>Promise.resolve({data:url.endsWith('/preview')?{row_count:22,columns:['name'],sample_rows:[]}:
@@ -99,7 +110,7 @@ describe('DataImportPipeline workflow routing', () => {
 
   it('task-scoped load review opens the exact centralized CR without typed approver', async () => {
     setCredentialProfile('INGESTION_WRITE_TOKEN','test-write-token');
-    localStorage.setItem('depo.import.jobs.v2',JSON.stringify({files:[
+    localStorage.setItem('eif.import.jobs.v2',JSON.stringify({files:[
       {fileId:'first',name:'requirements.xml',persisted:true,workflowId:'instance.import'},
       {fileId:'last',name:'bop.xml',persisted:true,workflowId:'instance.import'}],
       pipelineStatus:{first:{taskId:'task-first',status:'ready_for_commit',stage:'validate',progress:75},
@@ -118,12 +129,13 @@ describe('DataImportPipeline workflow routing', () => {
     await waitFor(()=>expect(screen.getByRole('button',{name:'Review load in Change Control'})).toBeEnabled());
     fireEvent.click(screen.getByRole('button',{name:'Review load in Change Control'}));
     await waitFor(()=>expect(apiClient.post).toHaveBeenCalledWith('/api/v1/import/task-first/change/submit',{},expect.objectContaining({headers:{Authorization:'Bearer test-write-token'}})));
-    await waitFor(()=>expect(window.location.hash).toContain('record=task-first'));
+    await waitFor(()=>expect(screen.getAllByText('Awaiting CR review').length).toBeGreaterThan(0));
+    expect(window.location.hash).not.toContain('record=task-first');
     setCredentialProfile('INGESTION_WRITE_TOKEN','');
   });
 
   it('restored ontology source can be reattached without losing its saved metadata', async () => {
-    localStorage.setItem('depo.import.jobs.v2', JSON.stringify({files:[{fileId:'restored', name:'schema.xsd', size:6, sourceDigest:await fileSha256(new File(['schema'],'schema.xsd')), persisted:true, workflowId:'ontology.create', ontologyName:'Saved ontology', fileType:'xsd', generationType:'owl', pendingMetadata:false}], pipelineStatus:{restored:{status:'pending',stage:'upload',progress:0}}, startedFiles:[]}));
+    localStorage.setItem('eif.import.jobs.v2', JSON.stringify({files:[{fileId:'restored', name:'schema.xsd', size:6, sourceDigest:await fileSha256(new File(['schema'],'schema.xsd')), persisted:true, workflowId:'ontology.create', ontologyName:'Saved ontology', fileType:'xsd', generationType:'owl', pendingMetadata:false}], pipelineStatus:{restored:{status:'pending',stage:'upload',progress:0}}, startedFiles:[]}));
     await renderPipeline();
     fireEvent.click(screen.getByRole('button',{name:'Create ontology',exact:true}));
     const input = await screen.findByLabelText('Re-attach source');
@@ -134,7 +146,7 @@ describe('DataImportPipeline workflow routing', () => {
   });
 
   it('unverified restored submissions cannot be reattached for a blind retry', async () => {
-    localStorage.setItem('depo.import.jobs.v2', JSON.stringify({files:[{fileId:'uncertain',name:'schema.xsd',persisted:true,workflowId:'ontology.create'}],pipelineStatus:{uncertain:{status:'outcome_unknown',stage:'error',outcomeUnknown:true}},startedFiles:[]}));
+    localStorage.setItem('eif.import.jobs.v2', JSON.stringify({files:[{fileId:'uncertain',name:'schema.xsd',persisted:true,workflowId:'ontology.create'}],pipelineStatus:{uncertain:{status:'outcome_unknown',stage:'error',outcomeUnknown:true}},startedFiles:[]}));
     await renderPipeline();
     expect(screen.queryByLabelText('Re-attach source')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button',{name:/^Create ontology(?: Suggested)?$/}));
@@ -168,7 +180,7 @@ describe('DataImportPipeline workflow routing', () => {
   });
 
   it('clears only finished history belonging to the selected workflow', async()=>{
-    localStorage.setItem('depo.import.jobs.v2',JSON.stringify({files:[{fileId:'failed-instance',name:'failed.csv',persisted:true,workflowId:'instance.import'},{fileId:'vocabulary',name:'vocabulary.xsd',persisted:true,workflowId:'ontology.create'}],pipelineStatus:{'failed-instance':{status:'failed',stage:'error'},vocabulary:{status:'completed',stage:'verify',registered:true,taskId:'registered-vocabulary'}},startedFiles:[]}));
+    localStorage.setItem('eif.import.jobs.v2',JSON.stringify({files:[{fileId:'failed-instance',name:'failed.csv',persisted:true,workflowId:'instance.import'},{fileId:'vocabulary',name:'vocabulary.xsd',persisted:true,workflowId:'ontology.create'}],pipelineStatus:{'failed-instance':{status:'failed',stage:'error'},vocabulary:{status:'completed',stage:'verify',registered:true,taskId:'registered-vocabulary'}},startedFiles:[]}));
     await renderPipeline();
     expect(screen.getByText('failed.csv')).toBeInTheDocument();
     expect(screen.queryByText('vocabulary.xsd')).not.toBeInTheDocument();
@@ -200,15 +212,6 @@ describe('DataImportPipeline workflow routing', () => {
     await screen.findByText('process.archimate');
     expect(screen.getByLabelText('Source format')).toHaveValue('architecture.archimate');
     expect(screen.getByRole('button', {name:/Import instance graph/})).toHaveAttribute('aria-pressed','true');
-  });
-
-  it('shows ontology publication settings only in ontology creation', async () => {
-    await renderPipeline();
-    expect(screen.queryByLabelText(/Register XSD/)).toBeNull();
-    fireEvent.click(screen.getByRole('button',{name:/Document processing workflow/}));
-    expect(screen.queryByLabelText(/Register XSD/)).toBeNull();
-    fireEvent.click(screen.getByRole('button',{name:/^Create ontology(?: Suggested)?$/}));
-    expect(screen.getByLabelText(/Register XSD/)).toBeVisible();
   });
 
   it('auto-routes XSD files from instance import into ontology registration and shows the filename', async () => {
@@ -254,19 +257,11 @@ describe('DataImportPipeline workflow routing', () => {
   });
 
   it('saves ontology details, closes the popup, and waits for Start before uploading', async () => {
-    mockOntologyUpload.mockResolvedValue({
-      data: {
-        task_id: 'task-1',
-        ontology_id: 'ontology-1',
-        source_namespace: 'http://example.com/bom',
-        base_uri: 'http://example.com/bom#',
-      },
-    });
+    mockSchemaChange();
 
     await renderPipeline();
     // This case intentionally tests source-only SHACL registration.
     fireEvent.click(screen.getByRole('button', {name:/Create ontology/}));
-    fireEvent.click(screen.getByLabelText(/Register XSD/));
 
     const input = document.querySelector('input[type="file"]');
     const file = new File(['<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="https://example.org/bom"/>'], 'bom.xsd', { type: 'application/xml' });
@@ -301,112 +296,19 @@ describe('DataImportPipeline workflow routing', () => {
       await flushAsyncEffects();
     });
 
-    await waitFor(() => {
-      expect(mockOntologyUpload).toHaveBeenCalledTimes(1);
-    });
-
-    expect(mockOntologyUpload).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'bom.xsd' }),
-      expect.objectContaining({
-        ontologyName: 'BOM Ontology',
-        prefix: 'bom',
-        generationType: 'shacl',
-      }),
-      'fixture-write',
-      expect.objectContaining({ signal: expect.any(AbortSignal) })
-    );
-  });
-
-  it('defaults to knowledge graph publication and makes register-only behavior explicit', async () => {
-    await renderPipeline();
-    fireEvent.click(screen.getByRole('button', {name:/Create ontology/}));
-    const publication = screen.getByLabelText(/Register XSD/);
-    expect(publication).toBeChecked();
-    expect(screen.getByText(/Publication is confirmed only by a graph receipt/)).toBeInTheDocument();
-    fireEvent.click(publication);
-    expect(publication).not.toBeChecked();
-    expect(screen.getByText(/Register only: the source is retained, but knowledge graph is not updated/)).toBeInTheDocument();
-  });
-
-  it('offers only OWL generation when schema publication is enabled', async () => {
-    await renderPipeline();
-    const input = document.querySelector('input[type="file"]');
-    await act(async () => {
-      fireEvent.change(input, { target: { files: [new File(['schema'], 'demo.xsd', { type: 'application/xml' })] } });
-      await flushAsyncEffects();
-    });
-    await waitFor(()=>expect(document.getElementById('ontology-generation-select')).toBeInTheDocument());
-    const select = document.getElementById('ontology-generation-select');
-    await waitFor(() => expect(select).toHaveValue('owl'));
-    expect(Array.from(select.options).map(option => option.value)).not.toContain('shacl');
-    expect(Array.from(select.options).map(option => option.value)).not.toContain('both');
-    apiClient.post.mockResolvedValueOnce({ data: {
-      status: 'published', ontology_registration: { ontology_id: 'published-schema' },
-      graph_publication: { status: 'success', resources: 123, relationships: 45 },
-    } });
-    fireEvent.change(screen.getByPlaceholderText(/e.g., Product Model/i), { target: { value: 'Published schema' } });
-    expect(screen.getByLabelText(/Namespace Prefix/)).not.toBeRequired();
-    fireEvent.click(screen.getByRole('button', { name: /Upload and Parse/i }));
-    setCredentialProfile('INGESTION_WRITE_TOKEN', 'fixture-write');
-    fireEvent.click(screen.getByRole('button', { name: /^Start$/i }));
-    await waitFor(() => expect(apiClient.post).toHaveBeenCalled());
-    expect(apiClient.post.mock.calls.at(-1)[1].get('publish')).toBe('true');
-    await waitFor(() => expect(screen.getByText('123')).toBeInTheDocument());
-  });
-
-  it('opens publication tracking when ontology creation queues a durable graph job', async () => {
-    await renderPipeline();
-    await act(async () => {
-      fireEvent.change(document.querySelector('input[type="file"]'), { target: { files: [new File(['schema'], 'demo.xsd', { type: 'application/xml' })] } });
-      await flushAsyncEffects();
-    });
-    apiClient.get.mockImplementation(url => Promise.resolve({data: url.endsWith('/publication') ? {status:'publishing',phase:'queued',job_id:'durable'} : {lifecycle_status:'approved'}}));
-    apiClient.post.mockResolvedValueOnce({ data: { status: 'publication_queued',
-      message: 'Graph job queued in background', ontology_registration: {ontology_id:'queued-schema'},
-      publication_job: {job_id:'durable',ontology_id:'queued-schema',status:'queued'} } });
-    fireEvent.change(await screen.findByPlaceholderText(/e.g., Product Model/i), { target: { value: 'Queued schema' } });
-    fireEvent.click(screen.getByRole('button', { name: /Upload and Parse/i }));
-    setCredentialProfile('INGESTION_WRITE_TOKEN', 'fixture-write');
-    fireEvent.click(screen.getByRole('button', { name: /^Start$/i }));
-    await screen.findByText('Graph job queued in background');
-    expect(screen.getByText('Review, approve and publish this ontology to knowledge graph').closest('details').open).toBe(true);
-    expect(screen.queryByText(/outcome is unverified/i)).not.toBeInTheDocument();
-  });
-
-  it('keeps an explicit governance rejection separate from uncertain publication', async () => {
-    await renderPipeline();
-    const input = document.querySelector('input[type="file"]');
-    await act(async () => {
-      fireEvent.change(input, { target: { files: [new File(['schema'], 'demo.xsd', { type: 'application/xml' })] } });
-      await flushAsyncEffects();
-    });
-    await waitFor(()=>expect(document.getElementById('ontology-generation-select')).toBeInTheDocument());
-    const select = document.getElementById('ontology-generation-select');
-    expect(select).toHaveValue('owl');
-    expect(Array.from(select.options).map(option => option.value)).not.toContain('shacl');
-    expect(Array.from(select.options).map(option => option.value)).not.toContain('both');
-    apiClient.post.mockResolvedValueOnce({ data: {
-      status: 'policy_blocked', message: 'Publication blocked by policy checks.',
-    } });
-    fireEvent.change(screen.getByPlaceholderText(/e.g., Product Model/i), { target: { value: 'Published schema' } });
-    expect(screen.getByLabelText(/Namespace Prefix/)).not.toBeRequired();
-    fireEvent.click(screen.getByRole('button', { name: /Upload and Parse/i }));
-    setCredentialProfile('INGESTION_WRITE_TOKEN', 'fixture-write');
-    fireEvent.click(screen.getByRole('button', { name: /^Start$/i }));
-    await waitFor(() => expect(apiClient.post).toHaveBeenCalled());
-    expect(apiClient.post.mock.calls.at(-1)[1].get('publish')).toBe('true');
-    await screen.findAllByText(/Publication blocked by policy checks/);
-    expect(screen.queryByText(/Publication outcome is unverified/)).not.toBeInTheDocument();
+    await screen.findAllByText('Awaiting CR review');
+    const form = apiClient.post.mock.calls[1][1];
+    expect(form.get('ontology_name')).toBe('BOM Ontology');
+    expect(form.get('prefix')).toBe('bom');
+    expect(form.get('generation_type')).toBe('shacl');
+    expect(mockOntologyUpload).not.toHaveBeenCalled();
   });
 
   it('sends multiple companion schemas through the engineering workflow in selected order', async () => {
     await renderPipeline();
     fireEvent.click(screen.getByRole('button', {name:/Create ontology/}));
-    fireEvent.click(screen.getByLabelText(/Register XSD/));
     apiClient.post.mockClear();
-    apiClient.post.mockResolvedValueOnce({ data: {
-      status: 'registered', ontology_registration: { ontology_id: 'bom-bundle' },
-    } });
+    mockSchemaChange();
     await act(async () => {
       fireEvent.change(document.querySelector('input[type="file"]'), { target: { files: [new File(['root'], 'bom.xsd')] } });
       await flushAsyncEffects();
@@ -424,18 +326,17 @@ describe('DataImportPipeline workflow routing', () => {
     const start = screen.getByRole('button', { name: /^Start$/i });
     fireEvent.click(start);
     fireEvent.click(start);
-    await waitFor(() => expect(apiClient.post).toHaveBeenCalledTimes(1));
-    const [url, form] = apiClient.post.mock.calls[0];
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalledTimes(3));
+    const [url, form] = apiClient.post.mock.calls[1];
     expect(url).toBe('/api/v1/engineering-workflows');
     expect(form.getAll('dependencies').map(file => file.name)).toEqual(['common.xsd', 'part.xsd']);
     expect(JSON.parse(form.get('dependency_paths'))).toEqual(['common.xsd', 'types/part.xsd']);
-    expect(form.get('publish')).toBe('false');
+    expect(form.has('publish')).toBe(false);
   });
 
   it('combines multiple XSD selections into one metadata prompt and registration', async () => {
     await renderPipeline();
     fireEvent.click(screen.getByRole('button', {name:/Create ontology/}));
-    fireEvent.click(screen.getByLabelText(/Register XSD/));
     const xml = '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="urn:test"/>';
     const selected = ['bom.xsd', 'assembly.xsd'].map(name => {
       const file = new File([xml], name);
@@ -455,30 +356,26 @@ describe('DataImportPipeline workflow routing', () => {
     fireEvent.change(document.getElementById('ontology-generation-select'), { target: { value: 'owl' } });
     fireEvent.click(screen.getByRole('button', { name: /Upload and Parse/i }));
     apiClient.post.mockClear();
-    apiClient.post.mockResolvedValueOnce({ data: { status: 'registered', ontology_registration: { ontology_id: 'combined' } } });
+    mockSchemaChange();
     setCredentialProfile('INGESTION_WRITE_TOKEN', 'fixture-write');
     fireEvent.click(screen.getByRole('button', { name: /^Start$/i }));
-    await waitFor(() => expect(apiClient.post).toHaveBeenCalledTimes(1));
-    const form = apiClient.post.mock.calls[0][1];
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalledTimes(3));
+    const form = apiClient.post.mock.calls[1][1];
     expect(form.get('ontology_name')).toBe('Combined Ontology');
     expect(form.getAll('dependencies').map(file => file.name)).toEqual(['assembly.xsd', 'bom.xsd']);
     expect(screen.getByRole('region', { name: 'Import job history' })).toHaveStyle({ overflowX: 'auto' });
     expect(screen.getByText('Processing details')).toBeInTheDocument();
-    await screen.findAllByText(/registered; graph publication has not run/);
-    expect(screen.getByText('Review, approve and publish this ontology to knowledge graph')).toBeInTheDocument();
+    await screen.findAllByText('Awaiting CR review');
+    expect(screen.queryByText('Graph publication')).not.toBeInTheDocument();
     expect(screen.getByRole('button', {name:'Run all'})).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Clear finished/failed history' }));
-    await waitFor(() => expect(screen.queryByText('uploaded-schema-set.xsd')).not.toBeInTheDocument());
+
   });
 
   it('register-only RDF uses the retained draft workflow without requesting graph publication', async () => {
     await renderPipeline();
     fireEvent.click(screen.getByRole('button', {name:/Create ontology/}));
-    fireEvent.click(screen.getByLabelText(/Register XSD/));
     apiClient.post.mockClear();
-    apiClient.post.mockResolvedValueOnce({ data: {
-      status: 'registered', ontology_registration: { ontology_id: 'rdf-source' },
-    } });
+    mockSchemaChange();
     await act(async () => {
       fireEvent.change(document.querySelector('input[type="file"]'), { target: { files: [new File(['<urn:a> <urn:b> <urn:c> .'], 'evidence.ttl')] } });
       await flushAsyncEffects();
@@ -488,23 +385,28 @@ describe('DataImportPipeline workflow routing', () => {
     fireEvent.click(screen.getByRole('button', { name: /Upload and Parse/i }));
     setCredentialProfile('INGESTION_WRITE_TOKEN', 'fixture-write');
     fireEvent.click(screen.getByRole('button', { name: /^Start$/i }));
-    await waitFor(() => expect(apiClient.post).toHaveBeenCalledTimes(1));
-    const [url, form] = apiClient.post.mock.calls[0];
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalledTimes(3));
+    const [url, form] = apiClient.post.mock.calls[1];
     expect(url).toBe('/api/v1/engineering-workflows');
-    expect(form.get('publish')).toBe('false');
-    await screen.findAllByText(/registered; graph publication has not run/);
+    expect(form.has('publish')).toBe(false);
+    await screen.findAllByText('Awaiting CR review');
   });
-  it('a failed document job does not claim indexing succeeded', async () => {
+  it('stages and submits documents for inline review without starting a processing job', async () => {
     await renderPipeline();
-    API_METHODS.document.submitJob.mockResolvedValue({data:{task_id:'failed-document',status:'failed',result:{processed_documents:0}}});
-    await act(async () => {
-      fireEvent.change(document.querySelector('input[type="file"]'), {target:{files:[new File(['text'],'evidence.txt')]}});
-      await flushAsyncEffects();
+    const taskId = 'document-change';
+    apiClient.post.mockClear();
+    apiClient.post.mockImplementation(async url => {
+      if (url === '/api/v1/import/changes') return {data:{task_id:taskId}};
+      if (url === '/api/v1/documents/jobs') return {data:{task_id:taskId,status:'staged'}};
+      if (url === `/api/v1/import/${taskId}/change/submit`) return {data:{task_id:taskId,change_request:{state:'submitted'}}};
+      throw new Error(`Unexpected POST ${url}`);
     });
+    fireEvent.change(document.querySelector('input[type="file"]'), {target:{files:[new File(['text'],'evidence.txt')]}});
     setCredentialProfile('INGESTION_WRITE_TOKEN', 'fixture-write');
     fireEvent.click(await screen.findByRole('button', {name:/^Start$/i}));
-    await screen.findByText(/Document processing did not complete successfully/);
-    expect(screen.queryByText('Document retained and indexed for GraphRAG search.')).not.toBeInTheDocument();
+    await screen.findByRole('heading', {name:'Review document processing'});
+    expect(apiClient.post.mock.calls[1][1].get('change_id')).toBe(taskId);
+    expect(API_METHODS.document.submitJob).not.toHaveBeenCalled();
   });
 
   it.each(['same tab', 'another tab'])('cleanup from %s invalidates bulk schema reads that finish later', async location => {
@@ -518,7 +420,7 @@ describe('DataImportPipeline workflow routing', () => {
     fireEvent.change(document.querySelector('input[type="file"]'), {target:{files:[first,second]}});
     await waitFor(() => expect(finish).toBeDefined());
     await act(async () => {
-      window.dispatchEvent(location === 'same tab' ? new Event('dt-schema-cleaned') : new StorageEvent('storage', { key: 'depo.import.jobs.v2', newValue: null }));
+      window.dispatchEvent(location === 'same tab' ? new Event('dt-schema-cleaned') : new StorageEvent('storage', { key: 'eif.import.jobs.v2', newValue: null }));
       finish(xml);
       await flushAsyncEffects();
     });
@@ -544,7 +446,7 @@ describe('DataImportPipeline workflow routing', () => {
    mockListRegistered.mockResolvedValue({data:{ontologies:[]}});
    mockWorkflowOptions.mockResolvedValue({data:{workflows:[]}});
    apiClient.get.mockResolvedValue({data:{max_file_bytes:26214400,max_schema_set_bytes:26214400}});
-   apiClient.post.mockResolvedValue({data:{status:'approval_required',ontology_registration:{ontology_id:'express-draft'},message:'Review draft'}});
+   mockSchemaChange();
    await renderPipeline();
    fireEvent.change(document.querySelector('input[type="file"]'), {target:{files:[new File(['SCHEMA demo; END_SCHEMA;'], 'demo.exp')]}});
    await screen.findByText('Ontology Metadata');
@@ -553,13 +455,13 @@ describe('DataImportPipeline workflow routing', () => {
    setCredentialProfile('INGESTION_WRITE_TOKEN','fixture-write');
    fireEvent.click(await screen.findByRole('button',{name:/^Start$/i}));
    await waitFor(()=>expect(apiClient.post).toHaveBeenCalledWith('/api/v1/engineering-workflows',expect.any(FormData),expect.any(Object)));
-   expect(apiClient.post.mock.calls.at(-1)[1].get('publish')).toBe('true');
+   expect(apiClient.post.mock.calls[1][1].get('change_id')).toBe('schema-change-fixture');
    setCredentialProfile('INGESTION_WRITE_TOKEN','');
  });
 
 
 test('restored errors count as attention and instance jobs stay off ontology stages', async () => {
-  localStorage.setItem('depo.import.jobs.v2', JSON.stringify({
+  localStorage.setItem('eif.import.jobs.v2', JSON.stringify({
     files: [
       {fileId:'failed-schema',name:'failed.xsd',workflowId:'ontology.create',persisted:true},
       {fileId:'instance',name:'instance.xml',workflowId:'instance.import',persisted:true},
@@ -581,7 +483,7 @@ test('restored errors count as attention and instance jobs stay off ontology sta
 });
 
 test('retained STEP validation does not claim graph loading completed', async () => {
-  localStorage.setItem('depo.import.jobs.v2', JSON.stringify({
+  localStorage.setItem('eif.import.jobs.v2', JSON.stringify({
     files:[{fileId:'step-review',name:'Assembly.stp',workflowId:'instance.import',persisted:true}],
     pipelineStatus:{'step-review':{governedImport:true,status:'completed',backendStage:'completed',stage:'complete',progress:100,committed:false}},
     startedFiles:[],
@@ -592,4 +494,43 @@ test('retained STEP validation does not claim graph loading completed', async ()
   await renderPipeline();
   expect(screen.getByText('Validated — awaiting publication')).toBeInTheDocument();
   expect(screen.getByText('Publication pending')).toBeInTheDocument();
+});
+
+test('STEP Start stages and submits the same CR without dispatch', async () => {
+  window.localStorage.clear();
+  window.location.hash = '#/import';
+  mockListRegistered.mockResolvedValue({ data: { ontologies: [] } });
+  mockWorkflowOptions.mockResolvedValue({ data: { workflows: [] } });
+  apiClient.get.mockResolvedValue({ data: {} });
+  apiClient.post.mockReset();
+  dataPipelineAPI.definitions.mockResolvedValue({ data: { definitions: [{
+    job_id: 'semantic-source-validation', version: '1.0.0', job_type: 'validate-semantic-batch',
+    lifecycle_state: 'approved', enabled: true, allowed_standards: ['ap242'],
+  }] } });
+  const taskId = 'fb7a2fff-1ca4-4079-86f9-4318e6e352e2';
+  const endpoints = [
+    '/api/v1/import/changes',
+    `/api/v1/import/changes/${taskId}/governed-source`,
+    `/api/v1/import/${taskId}/change/submit`,
+  ];
+  apiClient.post.mockImplementation(async endpoint => {
+    if (endpoint === endpoints[0]) return { data: { task_id: taskId, request_number: 'CR-2026-000001' } };
+    if (endpoint === endpoints[1]) return { data: { task_id: taskId, request_number: 'CR-2026-000001', status: 'staged' } };
+    if (endpoint === endpoints[2]) return { data: { task_id: taskId, change_request: { state: 'submitted' } } };
+    throw new Error(`Unexpected POST ${endpoint}`);
+  });
+  setCredentialProfile('INGESTION_WRITE_TOKEN', 'fixture-write');
+  try {
+    await renderPipeline();
+    const file = new File(['ISO-10303-21;'], 'assembly.step');
+    fireEvent.change(document.querySelector('input[type="file"]'), { target: { files: [file] } });
+    fireEvent.click(await screen.findByRole('button', { name: /^Start$/i }));
+    await waitFor(() => expect(screen.getAllByText('Awaiting CR review').length).toBeGreaterThan(0));
+    expect(window.location.hash).toBe('#/import');
+    expect(apiClient.post.mock.calls.map(([url]) => url)).toEqual(endpoints);
+    expect(apiClient.post.mock.calls[1][1].get('profile')).toBe('ap242-step-mbd');
+  } finally {
+    setCredentialProfile('INGESTION_WRITE_TOKEN', '');
+    window.location.hash = '#/import';
+  }
 });

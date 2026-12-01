@@ -105,7 +105,7 @@ it('late comparison cannot replace evidence for a different CAD file',async()=>{
 it('session replacement and unmount abort pending work',()=>{
  qifAPI.checkInstance.mockReturnValue(new Promise(()=>{}));const {unmount}=render(<QifInstanceCheck/>);chooseQif();
  fireEvent.click(screen.getByRole('button',{name:'Run QIF checks'}));const signal=qifAPI.checkInstance.mock.calls[0][1].signal;
- fireEvent(window,new Event('depo:session-replaced'));expect(signal.aborted).toBe(true);
+ fireEvent(window,new Event('eif:session-replaced'));expect(signal.aborted).toBe(true);
  fireEvent.click(screen.getByRole('button',{name:'Run QIF checks'}));const next=qifAPI.checkInstance.mock.calls[1][1].signal;unmount();expect(next.aborted).toBe(true);
 });
 it('rejects a malformed comparison without crashing the page',async()=>{

@@ -6,14 +6,14 @@ from types import SimpleNamespace
 import pytest
 
 from backend.Services.import_task_persistence import persist_task
-from backend.agentic_service.ontology_orchestrator import _instance_metadata
+from backend.ingestion_service.bridge_source import retained_instance_metadata
 
 
 def restored_import(tmp_path, monkeypatch):
     path = tmp_path / 'task-1.json'
     persist_task(path, {'task_id': 'task-1', 'filename': 'part.xml',
                        'parsed_rows': [{'entity_type': 'Part', 'name': 'Bearing', 'material': 'Steel'}]}, dict)
-    snapshot = json.loads(path.read_text())
+    snapshot = json.loads(path.read_text(encoding='utf-8'))
     service = SimpleNamespace(_restore_task=lambda _: snapshot, _task_snapshot_path=lambda _: path)
     monkeypatch.setitem(sys.modules, 'backend.Services.unified_data_import', SimpleNamespace(UnifiedDataImportService=service))
     return path, snapshot
@@ -21,7 +21,7 @@ def restored_import(tmp_path, monkeypatch):
 
 def test_review_retains_entity_evidence_after_service_restart(tmp_path, monkeypatch):
     restored_import(tmp_path, monkeypatch)
-    metadata = _instance_metadata('task-1', None)
+    metadata = retained_instance_metadata('task-1')
     assert metadata['entities'] == ['Part']
     assert 'material' in metadata['attributes']
 
@@ -30,7 +30,7 @@ def test_missing_rows_do_not_become_a_successful_empty_review(tmp_path, monkeypa
     path, snapshot = restored_import(tmp_path, monkeypatch)
     (path.parent / snapshot['_parsed_rows_file']).unlink()
     with pytest.raises(ValueError, match='retained parsed rows are unavailable'):
-        _instance_metadata('task-1', None)
+        retained_instance_metadata('task-1')
 
 
 def test_sidecar_pointer_cannot_escape_the_selected_import(tmp_path, monkeypatch):
@@ -39,28 +39,28 @@ def test_sidecar_pointer_cannot_escape_the_selected_import(tmp_path, monkeypatch
     other.write_text('[{"entity_type":"Unrelated"}]')
     snapshot['_parsed_rows_file'] = other.name
     with pytest.raises(ValueError, match='invalid parsed row data'):
-        _instance_metadata('task-1', None)
+        retained_instance_metadata('task-1')
 
 
 def test_changed_content_cannot_masquerade_as_retained_evidence(tmp_path, monkeypatch):
     path, snapshot = restored_import(tmp_path, monkeypatch)
     (path.parent / snapshot['_parsed_rows_file']).write_text('[{"entity_type":"Unrelated"}]')
     with pytest.raises(ValueError, match='invalid parsed row data'):
-        _instance_metadata('task-1', None)
+        retained_instance_metadata('task-1')
 
 
 def test_legacy_sidecar_and_in_memory_rows_remain_supported(tmp_path, monkeypatch):
     path, snapshot = restored_import(tmp_path, monkeypatch)
-    rows = json.loads((path.parent / snapshot.pop('_parsed_rows_file')).read_text())
+    rows = json.loads((path.parent / snapshot.pop('_parsed_rows_file')).read_text(encoding='utf-8'))
     path.with_name(path.name + '.parsed_rows.json').write_text(json.dumps(rows))
-    assert _instance_metadata('task-1', None)['entities'] == ['Part']
+    assert retained_instance_metadata('task-1')['entities'] == ['Part']
     snapshot['parsed_rows'] = [{'entity_type': 'Assembly'}]
-    assert _instance_metadata('task-1', None)['entities'] == ['Assembly']
+    assert retained_instance_metadata('task-1')['entities'] == ['Assembly']
 
 def test_internal_tracking_fields_are_not_business_mapping_terms(tmp_path, monkeypatch):
     _, snapshot = restored_import(tmp_path, monkeypatch)
     snapshot['parsed_rows'] = [{'element_type':'Part','name':'Bearing','material':'Steel','import_id':'task-1','import_row_key':'id2','uuid':'u','identity_origin':'generated','source_element_namespace':'urn:source'}]
-    metadata = _instance_metadata('task-1', None)
+    metadata = retained_instance_metadata('task-1')
     assert metadata['entities'] == ['Part']
     assert 'material' in metadata['attributes']
     assert not ({'import_id','import_row_key','uuid','identity_origin'} & set(metadata['attributes']))
@@ -71,7 +71,7 @@ def test_internal_tracking_fields_are_not_business_mapping_terms(tmp_path, monke
 def test_names_without_types_are_not_treated_as_classes(tmp_path, monkeypatch):
     _, snapshot = restored_import(tmp_path, monkeypatch)
     snapshot['parsed_rows'] = [{'name':'Rotor Shaft 000684'}]
-    assert _instance_metadata('task-1', None)['entities'] == []
+    assert retained_instance_metadata('task-1')['entities'] == []
 
 def test_unmatched_terms_do_not_claim_checks_were_executed(monkeypatch):
     from backend.agentic_service.ontology_orchestrator import plan_bridge
@@ -80,3 +80,22 @@ def test_unmatched_terms_do_not_claim_checks_were_executed(monkeypatch):
     assert result['alignment_items'][0]['validation_checks']=={}
     assert result['alignment_items'][0]['unresolved_checks']==[]
     assert result['status']=='review_required'
+
+
+def test_agent_reads_retained_metadata_from_ingestion_peer(monkeypatch):
+    from backend.agentic_service.ontology_orchestrator import _instance_metadata
+    import httpx
+
+    endpoint = 'http://127.0.0.1:8014/api/v1/bridge/imports/task-1/metadata'
+    metadata = {'entities': ['Part'], 'attributes': [], 'relationships': [], 'metadata': []}
+
+    def respond(method, url, **kwargs):
+        assert (method, url) == ('POST', endpoint)
+        return httpx.Response(200, json=metadata, request=httpx.Request(method, url))
+
+    monkeypatch.setattr('backend.eif_platform.service_urls.service_url',
+                        lambda key, default: default)
+    monkeypatch.setattr('backend.eif_platform.network.service_bearer_headers',
+                        lambda *args, **kwargs: {})
+    monkeypatch.setattr('backend.eif_platform.peer_http.peer_response', respond)
+    assert _instance_metadata('task-1', None) == metadata

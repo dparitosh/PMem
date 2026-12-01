@@ -64,11 +64,11 @@ class ServiceFailureTests(unittest.TestCase):
         asyncio.run(check())
 
     def test_schema_selection_cannot_fall_back_to_public_tables(self):
-        from backend.depo_platform.postgres_schema import select_schema, initialise_schema
+        from backend.eif_platform.postgres_schema import select_schema, initialise_schema
         from unittest.mock import Mock, patch
         import os
         for fn in (select_schema, initialise_schema):
             cursor = Mock()
             cursor.fetchone.return_value = (True,)
-            with patch.dict(os.environ, {'DEPO_DATABASE_SCHEMA': 'semantic'}, clear=True): fn(cursor)
+            with patch.dict(os.environ, {'EIF_DATABASE_SCHEMA': 'semantic'}, clear=True): fn(cursor)
             self.assertEqual(cursor.execute.call_args.args[0], 'SET search_path TO "semantic"')

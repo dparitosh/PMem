@@ -12,7 +12,7 @@ from backend.tests.test_orchestration_completion import Store
 @pytest.fixture
 def recovery_api(monkeypatch):
     monkeypatch.setenv('AUTH_MODE','token')
-    monkeypatch.setenv('DEPO_CREDENTIAL_STORE','environment')
+    monkeypatch.setenv('EIF_CREDENTIAL_STORE','environment')
     monkeypatch.setenv('GRAPH_READ_TOKEN','fixture-read')
     monkeypatch.setenv('AGENTIC_APPROVAL_TOKEN','fixture-supervisor')
     # This fixture exercises inline recovery; worker queue recovery has its own tests.

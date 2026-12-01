@@ -7,8 +7,8 @@ from datetime import datetime, timedelta, timezone
 from contextlib import contextmanager
 from typing import Any
 
-from backend.depo_platform.execution_guard import ensure_execution_allowed
-from backend.depo_platform.postgres_schema import connect_timeout_seconds, select_schema, statement_options
+from backend.eif_platform.execution_guard import ensure_execution_allowed
+from backend.eif_platform.postgres_schema import connect_timeout_seconds, select_schema, statement_options
 
 
 class PostgresRegistry:
@@ -17,19 +17,19 @@ class PostgresRegistry:
 
     @property
     def database_url(self) -> str:
-        value = os.getenv("DEPO_DATABASE_URL") or os.getenv("DATABASE_URL")
+        value = os.getenv("EIF_DATABASE_URL") or os.getenv("DATABASE_URL")
         if not value:
-            raise RuntimeError("DEPO_DATABASE_URL (or DATABASE_URL) must configure PostgreSQL persistence")
+            raise RuntimeError("EIF_DATABASE_URL (or DATABASE_URL) must configure PostgreSQL persistence")
         return value
 
     @contextmanager
     def _connect(self):
-        from backend.depo_platform.postgres_pool import connection as pooled_connection
+        from backend.eif_platform.postgres_pool import connection as pooled_connection
         with pooled_connection(
             self.database_url,
             autocommit=True,
             connect_timeout=connect_timeout_seconds(),
-            application_name="depo-control-plane",
+            application_name="eif-control-plane",
             options=statement_options(),
         ) as connection:
             with connection.cursor() as cursor:
@@ -40,7 +40,7 @@ class PostgresRegistry:
     def _session_connect(self, *, bounded=False):
         """Dedicated sessions for advisory locks; never return locks to a pool."""
         import psycopg
-        from backend.depo_platform.operations import current_operation
+        from backend.eif_platform.operations import current_operation
         operation = current_operation() if bounded else None
         connect_timeout = connect_timeout_seconds()
         if operation:
@@ -50,15 +50,15 @@ class PostgresRegistry:
                 raise TimeoutError('Insufficient operation budget to open a PostgreSQL lock session')
             connect_timeout = max(2, math.floor(remaining))
         with psycopg.connect(self.database_url, autocommit=True, connect_timeout=connect_timeout,
-                application_name='depo-control-plane-lock', options=statement_options()) as connection:
-            from backend.depo_platform.postgres_pool import _DeadlineConnection
+                application_name='eif-control-plane-lock', options=statement_options()) as connection:
+            from backend.eif_platform.postgres_pool import _DeadlineConnection
             selected = _DeadlineConnection(connection) if operation else connection
             with selected.cursor() as cursor: select_schema(cursor)
             yield selected
 
     def all(self) -> dict[str, Any]:
         with self._connect() as connection, connection.cursor() as cursor:
-            cursor.execute("SELECT key, value FROM depo_registry WHERE namespace = %s", (self.namespace,))
+            cursor.execute("SELECT key, value FROM eif_registry WHERE namespace = %s", (self.namespace,))
             return {key: value for key, value in cursor.fetchall()}
 
     def prefix_items(self, prefix: str, *, limit: int = 1000) -> dict[str, Any]:
@@ -66,7 +66,7 @@ class PostgresRegistry:
         if not isinstance(prefix, str) or not prefix or type(limit) is not int or not 1 <= limit <= 1000:
             raise ValueError('Invalid registry prefix lookup')
         with self._connect() as connection, connection.cursor() as cursor:
-            cursor.execute("SELECT key, value FROM depo_registry WHERE namespace=%s AND left(key, length(%s))=%s ORDER BY key LIMIT %s",
+            cursor.execute("SELECT key, value FROM eif_registry WHERE namespace=%s AND left(key, length(%s))=%s ORDER BY key LIMIT %s",
                            (self.namespace, prefix, prefix, limit))
             return dict(cursor.fetchall())
 
@@ -75,7 +75,7 @@ class PostgresRegistry:
         if not isinstance(prefix, str) or not prefix or type(limit) is not int or not 1 <= limit <= 1000:
             raise ValueError('Invalid registry prefix lookup')
         with self._connect() as connection, connection.cursor() as cursor:
-            cursor.execute("SELECT key, value FROM depo_registry WHERE namespace=%s AND left(key, length(%s))=%s ORDER BY key DESC LIMIT %s",
+            cursor.execute("SELECT key, value FROM eif_registry WHERE namespace=%s AND left(key, length(%s))=%s ORDER BY key DESC LIMIT %s",
                            (self.namespace, prefix, prefix, limit))
             return [(key, value) for key, value in cursor.fetchall()]
 
@@ -84,7 +84,7 @@ class PostgresRegistry:
         if not isinstance(prefix, str) or not prefix:
             raise ValueError('Invalid registry delete prefix')
         with self._connect() as connection, connection.cursor() as cursor:
-            cursor.execute("DELETE FROM depo_registry WHERE namespace=%s AND left(key, length(%s))=%s",
+            cursor.execute("DELETE FROM eif_registry WHERE namespace=%s AND left(key, length(%s))=%s",
                            (self.namespace, prefix, prefix))
             return cursor.rowcount
 
@@ -93,7 +93,7 @@ class PostgresRegistry:
         if field not in {'created_at', 'updated_at'} or not scope or not cutoff or not 1 <= limit <= 1000:
             raise ValueError('Invalid registry retention lookup')
         with self._connect() as connection, connection.cursor() as cursor:
-            cursor.execute(f"SELECT key FROM depo_registry WHERE namespace=%s AND value->>'scope'=%s AND value->>'{field}' < %s "
+            cursor.execute(f"SELECT key FROM eif_registry WHERE namespace=%s AND value->>'scope'=%s AND value->>'{field}' < %s "
                            "AND COALESCE((value->>'legal_hold')::boolean, false) = false ORDER BY key LIMIT %s",
                            (self.namespace, scope, cutoff, limit))
             return [row[0] for row in cursor.fetchall()]
@@ -104,24 +104,24 @@ class PostgresRegistry:
             raise ValueError('Invalid registry lookup limit')
         with self._connect() as connection, connection.cursor() as cursor:
             if after_key:
-                cursor.execute('SELECT value FROM depo_registry WHERE namespace=%s AND value->>%s=%s AND key>%s ORDER BY key LIMIT %s',
+                cursor.execute('SELECT value FROM eif_registry WHERE namespace=%s AND value->>%s=%s AND key>%s ORDER BY key LIMIT %s',
                                (self.namespace, field, value, after_key, limit))
             elif field == 'source':
-                cursor.execute("SELECT value FROM depo_registry WHERE namespace=%s AND value->>'source'=%s ORDER BY key LIMIT %s",
+                cursor.execute("SELECT value FROM eif_registry WHERE namespace=%s AND value->>'source'=%s ORDER BY key LIMIT %s",
                                (self.namespace, value, limit))
             else:
-                cursor.execute('SELECT value FROM depo_registry WHERE namespace=%s AND value->>%s=%s ORDER BY key LIMIT %s',
+                cursor.execute('SELECT value FROM eif_registry WHERE namespace=%s AND value->>%s=%s ORDER BY key LIMIT %s',
                                (self.namespace, field, value, limit))
             return [row[0] for row in cursor.fetchall()]
 
     def product_versions(self, product_id):
         with self._connect() as db, db.cursor() as cursor:
-            cursor.execute("SELECT key, value FROM depo_registry WHERE namespace=%s AND value->>'product_id'=%s", (self.namespace, product_id))
+            cursor.execute("SELECT key, value FROM eif_registry WHERE namespace=%s AND value->>'product_id'=%s", (self.namespace, product_id))
             return dict(cursor.fetchall())
 
     def get(self, key: str) -> dict[str, Any] | None:
         with self._connect() as connection, connection.cursor() as cursor:
-            cursor.execute("SELECT value FROM depo_registry WHERE namespace = %s AND key = %s", (self.namespace, key))
+            cursor.execute("SELECT value FROM eif_registry WHERE namespace = %s AND key = %s", (self.namespace, key))
             row = cursor.fetchone()
             return row[0] if row else None
 
@@ -131,7 +131,7 @@ class PostgresRegistry:
             raise ValueError('Invalid registry page')
         selection, selection_args = 'value', []
         if projection is not None:
-            if not isinstance(projection, dict) or not 1 <= len(projection) <= 64 or any(
+            if not isinstance(projection, dict) or not 1 <= len(projection) <= 96 or any(
                 not isinstance(name, str) or not isinstance(path, list) or not path or
                 any(not isinstance(part, str) for part in path) for name, path in projection.items()
             ):
@@ -159,11 +159,11 @@ class PostgresRegistry:
             where += " AND COALESCE(value->>'status','') <> 'superseded'"
         with self._connect() as db, db.transaction(), db.cursor() as cursor:
             cursor.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
-            cursor.execute('SELECT count(*) FROM depo_registry WHERE '+where, args)
+            cursor.execute('SELECT count(*) FROM eif_registry WHERE '+where, args)
             total = cursor.fetchone()[0]
             ordering = 'updated_at DESC, key' if order_field is None else "COALESCE(value->>%s,'') DESC, key DESC"
             order_args = [] if order_field is None else [order_field]
-            cursor.execute('SELECT '+selection+' FROM depo_registry WHERE '+where+' ORDER BY '+ordering+' LIMIT %s OFFSET %s', [*selection_args,*args,*order_args,limit,offset])
+            cursor.execute('SELECT '+selection+' FROM eif_registry WHERE '+where+' ORDER BY '+ordering+' LIMIT %s OFFSET %s', [*selection_args,*args,*order_args,limit,offset])
             return total, [row[0] for row in cursor.fetchall()]
 
     def transition_bundle(self, key, value, *, related_store, expected_rows, updated_rows, expected_value):
@@ -175,10 +175,10 @@ class PostgresRegistry:
             pass
         try:
             with self._connect() as db, db.transaction(), db.cursor() as cursor:
-                cursor.execute('SELECT value FROM depo_registry WHERE namespace=%s AND key=%s FOR UPDATE',(self.namespace,key))
+                cursor.execute('SELECT value FROM eif_registry WHERE namespace=%s AND key=%s FOR UPDATE',(self.namespace,key))
                 current=cursor.fetchone()
                 if not current or current[0]!=expected_value:return False
-                cursor.execute('SELECT key,value FROM depo_registry WHERE namespace=%s AND key=ANY(%s) ORDER BY key FOR UPDATE',
+                cursor.execute('SELECT key,value FROM eif_registry WHERE namespace=%s AND key=ANY(%s) ORDER BY key FOR UPDATE',
                                (related_store.namespace,sorted(expected_rows)))
                 if dict(cursor.fetchall())!={row:expected for row,expected in expected_rows.items() if expected is not None}:return False
                 # Unique insertion detects a competing new revision even if it
@@ -186,14 +186,14 @@ class PostgresRegistry:
                 # inserts/updates together; never commit a partial bundle.
                 for row in sorted(expected_rows):
                     if expected_rows[row] is None:
-                        cursor.execute('INSERT INTO depo_registry(namespace,key,value) VALUES(%s,%s,%s::jsonb) ON CONFLICT(namespace,key) DO NOTHING RETURNING key',
+                        cursor.execute('INSERT INTO eif_registry(namespace,key,value) VALUES(%s,%s,%s::jsonb) ON CONFLICT(namespace,key) DO NOTHING RETURNING key',
                                        (related_store.namespace,row,json.dumps(updated_rows[row])))
                         if cursor.fetchone() is None:raise ConcurrentInsert()
                 existing=[row for row in sorted(updated_rows) if expected_rows[row] is not None]
                 if existing:
-                    cursor.executemany('UPDATE depo_registry SET value=%s::jsonb,updated_at=now() WHERE namespace=%s AND key=%s',
+                    cursor.executemany('UPDATE eif_registry SET value=%s::jsonb,updated_at=now() WHERE namespace=%s AND key=%s',
                         [(json.dumps(updated_rows[row]),related_store.namespace,row) for row in existing])
-                cursor.execute('INSERT INTO depo_registry(namespace,key,value) VALUES(%s,%s,%s::jsonb) ON CONFLICT(namespace,key) DO UPDATE SET value=excluded.value,updated_at=now()',
+                cursor.execute('INSERT INTO eif_registry(namespace,key,value) VALUES(%s,%s,%s::jsonb) ON CONFLICT(namespace,key) DO UPDATE SET value=excluded.value,updated_at=now()',
                                (self.namespace,key,json.dumps(value)))
             return True
         except ConcurrentInsert:
@@ -203,7 +203,7 @@ class PostgresRegistry:
         """Commit a product and its approval evidence as one database unit."""
         ensure_execution_allowed()
         with self._connect() as db, db.transaction(), db.cursor() as cursor:
-            cursor.executemany('INSERT INTO depo_registry(namespace,key,value) VALUES (%s,%s,%s::jsonb) ON CONFLICT(namespace,key) DO UPDATE SET value=excluded.value,updated_at=now()',
+            cursor.executemany('INSERT INTO eif_registry(namespace,key,value) VALUES (%s,%s,%s::jsonb) ON CONFLICT(namespace,key) DO UPDATE SET value=excluded.value,updated_at=now()',
                 [(self.namespace,key,json.dumps(value)),(related_namespace,related_key,json.dumps(related_value))])
         return value
 
@@ -212,7 +212,7 @@ class PostgresRegistry:
         bounded = max(1, min(int(limit), 1000))
         with self._connect() as connection, connection.cursor() as cursor:
             cursor.execute(
-                "SELECT value FROM depo_registry WHERE namespace = %s ORDER BY updated_at DESC, key LIMIT %s",
+                "SELECT value FROM eif_registry WHERE namespace = %s ORDER BY updated_at DESC, key LIMIT %s",
                 (self.namespace, bounded),
             )
             return [row[0] for row in cursor.fetchall()]
@@ -223,13 +223,13 @@ class PostgresRegistry:
             raise ValueError('Retention must be between 1 and 3650 days')
         ensure_execution_allowed()
         with self._connect() as connection, connection.cursor() as cursor:
-            cursor.execute("DELETE FROM depo_registry WHERE namespace=%s AND value->>'status'='completed' AND coalesce(value->>'legal_hold', 'false')='false' AND updated_at < now() - %s * interval '1 day'",
+            cursor.execute("DELETE FROM eif_registry WHERE namespace=%s AND value->>'status'='completed' AND coalesce(value->>'legal_hold', 'false')='false' AND updated_at < now() - %s * interval '1 day'",
                            (self.namespace, retention_days))
             return cursor.rowcount
 
     def latest_job_run(self, job_id: str, version: str) -> dict[str, Any] | None:
         with self._connect() as connection, connection.cursor() as cursor:
-            cursor.execute("SELECT value FROM depo_registry WHERE namespace=%s AND value->>'job_id'=%s AND value->>'job_version'=%s ORDER BY (value->>'started_at')::timestamptz DESC, key DESC LIMIT 1", (self.namespace, job_id, version))
+            cursor.execute("SELECT value FROM eif_registry WHERE namespace=%s AND value->>'job_id'=%s AND value->>'job_version'=%s ORDER BY (value->>'started_at')::timestamptz DESC, key DESC LIMIT 1", (self.namespace, job_id, version))
             row = cursor.fetchone()
             return row[0] if row else None
 
@@ -239,9 +239,9 @@ class PostgresRegistry:
             raise ValueError("Invalid registry page")
         with self._connect() as connection, connection.transaction(), connection.cursor() as cursor:
             cursor.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
-            cursor.execute("SELECT count(*) FROM depo_registry WHERE namespace = %s AND right(key, 7) <> ':latest'", (self.namespace,))
+            cursor.execute("SELECT count(*) FROM eif_registry WHERE namespace = %s AND right(key, 7) <> ':latest'", (self.namespace,))
             total = cursor.fetchone()[0]
-            cursor.execute("SELECT key FROM depo_registry WHERE namespace = %s AND right(key, 7) <> ':latest' ORDER BY key LIMIT %s OFFSET %s", (self.namespace, limit, offset))
+            cursor.execute("SELECT key FROM eif_registry WHERE namespace = %s AND right(key, 7) <> ':latest' ORDER BY key LIMIT %s OFFSET %s", (self.namespace, limit, offset))
             return total, [row[0] for row in cursor.fetchall()]
 
 
@@ -250,8 +250,8 @@ class PostgresRegistry:
         if not 1 <= limit <= 100: raise ValueError('Execution candidate limit must be between 1 and 100')
         with self._connect() as connection, connection.cursor() as cursor:
             cursor.execute("""
-                SELECT r.value FROM depo_registry r
-                LEFT JOIN depo_registry h ON h.namespace=%s AND h.key=r.key || ':' || COALESCE(r.value->>'execution_id','')
+                SELECT r.value FROM eif_registry r
+                LEFT JOIN eif_registry h ON h.namespace=%s AND h.key=r.key || ':' || COALESCE(r.value->>'execution_id','')
                 WHERE r.namespace=%s AND r.value->>'execution_mode'='worker'
                   AND (r.value->>'authorization_retry_at' IS NULL
                        OR (r.value->>'authorization_retry_at')::timestamptz <= now()
@@ -271,7 +271,7 @@ class PostgresRegistry:
         if not isinstance(value, dict):
             raise ValueError("Registry values must be JSON objects")
         with self._connect() as connection, connection.cursor() as cursor:
-            cursor.execute("INSERT INTO depo_registry(namespace, key, value) VALUES (%s, %s, %s::jsonb) ON CONFLICT(namespace, key) DO NOTHING RETURNING value", (self.namespace, key, json.dumps(value)))
+            cursor.execute("INSERT INTO eif_registry(namespace, key, value) VALUES (%s, %s, %s::jsonb) ON CONFLICT(namespace, key) DO NOTHING RETURNING value", (self.namespace, key, json.dumps(value)))
             row = cursor.fetchone()
             if row is None:
                 raise FileExistsError("A record with this identity already exists")
@@ -293,20 +293,20 @@ class PostgresRegistry:
             # without a network round trip for each individual registry row.
             rows = list(values.items())
             for offset in range(0, len(rows), 100):
-                cursor.execute("INSERT INTO depo_registry(namespace, key, value) SELECT %s, entry.key, entry.value FROM jsonb_each(%s::jsonb) AS entry ON CONFLICT(namespace, key) DO UPDATE SET value=excluded.value, updated_at=now()",
+                cursor.execute("INSERT INTO eif_registry(namespace, key, value) SELECT %s, entry.key, entry.value FROM jsonb_each(%s::jsonb) AS entry ON CONFLICT(namespace, key) DO UPDATE SET value=excluded.value, updated_at=now()",
                                (self.namespace, json.dumps(dict(rows[offset:offset + 100]))))
         return values
 
     def due_pending(self, limit: int = 100) -> list[tuple[str, dict[str, Any]]]:
         bounded = max(1, min(int(limit), 1000))
         with self._connect() as connection, connection.cursor() as cursor:
-            cursor.execute("SELECT key, value FROM depo_registry WHERE namespace=%s AND value->>'status'='pending_catalog_registration' AND (value->>'next_catalog_attempt_at' IS NULL OR (value->>'next_catalog_attempt_at')::timestamptz <= now()) ORDER BY updated_at, key LIMIT %s", (self.namespace, bounded))
+            cursor.execute("SELECT key, value FROM eif_registry WHERE namespace=%s AND value->>'status'='pending_catalog_registration' AND (value->>'next_catalog_attempt_at' IS NULL OR (value->>'next_catalog_attempt_at')::timestamptz <= now()) ORDER BY updated_at, key LIMIT %s", (self.namespace, bounded))
             return cursor.fetchall()
 
     def compare_and_put(self, key: str, expected: dict[str, Any], value: dict[str, Any]) -> bool:
         ensure_execution_allowed()
         with self._connect() as connection, connection.cursor() as cursor:
-            cursor.execute("UPDATE depo_registry SET value=%s::jsonb, updated_at=now() WHERE namespace=%s AND key=%s AND value=%s::jsonb RETURNING key", (json.dumps(value), self.namespace, key, json.dumps(expected)))
+            cursor.execute("UPDATE eif_registry SET value=%s::jsonb, updated_at=now() WHERE namespace=%s AND key=%s AND value=%s::jsonb RETURNING key", (json.dumps(value), self.namespace, key, json.dumps(expected)))
             return cursor.fetchone() is not None
 
     def claim_next(self, *, worker_id: str, lease_seconds: int = 300) -> dict[str, Any] | None:
@@ -320,7 +320,7 @@ class PostgresRegistry:
             cursor.execute(
                 """
                 WITH candidate AS (
-                  SELECT key FROM depo_registry
+                  SELECT key FROM eif_registry
                   WHERE namespace = CAST(%s AS text) AND (
                     value->>'status' = 'queued' OR
                     (value->>'status' = 'running' AND NULLIF(value->>'worker_id','') IS NOT NULL
@@ -329,7 +329,7 @@ class PostgresRegistry:
                   ) AND (NULLIF(value->>'available_at','') IS NULL OR NULLIF(value->>'available_at','')::timestamptz <= CAST(%s AS timestamptz))
                   ORDER BY updated_at, key FOR UPDATE SKIP LOCKED LIMIT 1
                 )
-                UPDATE depo_registry AS r SET
+                UPDATE eif_registry AS r SET
                   value = r.value || jsonb_build_object(
                     'status','running','worker_id',CAST(%s AS text),'attempt',COALESCE((r.value->>'attempt')::int,0)+1,
                     'lease',CAST(%s AS jsonb)
@@ -346,7 +346,7 @@ class PostgresRegistry:
         """Fence writes from workers whose claim has already been replaced."""
         with self._connect() as connection, connection.cursor() as cursor:
             cursor.execute(
-                """UPDATE depo_registry SET value=%s::jsonb, updated_at=now()
+                """UPDATE eif_registry SET value=%s::jsonb, updated_at=now()
                    WHERE namespace=%s AND key=%s AND value->>'status'='running'
                      AND value->>'worker_id'=%s
                      AND COALESCE((value->>'attempt')::int,0)=%s
@@ -362,7 +362,7 @@ class PostgresRegistry:
     def heartbeat(self, *, key: str, worker_id: str, attempt: int, lease: dict[str, Any]) -> dict[str, Any] | None:
         with self._connect() as connection, connection.cursor() as cursor:
             cursor.execute(
-                """UPDATE depo_registry SET value=jsonb_set(value,'{lease}',%s::jsonb), updated_at=now()
+                """UPDATE eif_registry SET value=jsonb_set(value,'{lease}',%s::jsonb), updated_at=now()
                    WHERE namespace=%s AND key=%s AND value->>'status'='running' AND value->>'worker_id'=%s
                      AND COALESCE((value->>'attempt')::int,0)=%s
                      AND (value->'lease'->>'expires_at')::timestamptz > now()
@@ -397,6 +397,9 @@ class InMemoryRegistry:
     def prefix_items(self, prefix: str, *, limit: int = 1000) -> dict[str, Any]:
         return dict(sorted((key,value) for key,value in self.values.items() if key.startswith(prefix))[:limit])
     def get(self, key: str) -> dict[str, Any] | None: return self.values.get(key)
+    def product_versions(self, product_id: str) -> dict[str, Any]:
+        """Same contract as PostgresRegistry.product_versions: every record of one product, by key."""
+        return {key: value for key, value in self.values.items() if isinstance(value, dict) and value.get('product_id') == product_id}
     def find_by_field(self, field: str, value: str, *, limit: int = 2, after_key: str = '') -> list[dict[str, Any]]:
         if not 1 <= limit <= 100:
             raise ValueError('Invalid registry lookup limit')

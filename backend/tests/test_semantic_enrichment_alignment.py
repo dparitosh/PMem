@@ -2,8 +2,8 @@
 import json
 import pytest
 from rdflib import Graph
-from backend.depo_platform.ontology_semantics import inventory
-from backend.depo_platform.projection_preparation import build_projection
+from backend.eif_platform.ontology_semantics import inventory
+from backend.eif_platform.projection_preparation import build_projection
 from backend.Services.swrl_reasoning_service import SwrlRuleService as Rules, ApplicationRuleExecutor as Executor, SemanticFact
 
 RDF = '''@prefix ex: <urn:ex:> .
@@ -71,7 +71,7 @@ def test_registration_persists_inventory_in_authoritative_registry(tmp_path, mon
     from types import SimpleNamespace
     from backend.ontology_service import catalog as module
     from backend.mesh_store import InMemoryRegistry
-    monkeypatch.setenv('DEPO_DATABASE_URL', 'postgresql://unused/test')
+    monkeypatch.setenv('EIF_DATABASE_URL', 'postgresql://unused/test')
     monkeypatch.setattr(module, 'artifact_store', SimpleNamespace(ingest=lambda *a, **k: {'artifact_id': 'test-artifact'}))
     registry = InMemoryRegistry()
     catalog = module.OntologyCatalog(root=tmp_path, registry=registry)
@@ -80,7 +80,7 @@ def test_registration_persists_inventory_in_authoritative_registry(tmp_path, mon
     assert stored['statistics'] == inventory(Graph().parse(data=RDF, format='turtle'))
     assert stored['semantic_inventory_version'] == 1
     assert stored['lifecycle_status'] == 'draft'
-    assert json.loads((tmp_path / record['ontology_id'] / 'metadata.json').read_text())['statistics'] == stored['statistics']
+    assert json.loads((tmp_path / record['ontology_id'] / 'metadata.json').read_text(encoding='utf-8'))['statistics'] == stored['statistics']
 
 def test_cypher_reads_scoped_types_and_rdfs_class_mappings():
     from backend.graph_service import query_repository as queries
@@ -92,7 +92,7 @@ def test_cypher_reads_scoped_types_and_rdfs_class_mappings():
 
 def test_inverse_preview_uses_assertions_and_openapi_contract(tmp_path, monkeypatch):
     from backend.ontology_service.domain.reasoning import OntologyReasoningService as Service
-    from backend.depo_platform.request_bodies import InferenceBody
+    from backend.eif_platform.request_bodies import InferenceBody
     from pydantic import TypeAdapter
     path = tmp_path / 'inverse.ttl'
     path.write_text(RDF + '\nex:p ex:contains ex:q .', encoding='utf-8')
@@ -156,7 +156,7 @@ def test_backfill_preserves_approval_and_is_idempotent(tmp_path, monkeypatch):
     from contextlib import nullcontext
     from backend.ontology_service import catalog as module
     from backend.mesh_store import InMemoryRegistry
-    monkeypatch.setenv('DEPO_DATABASE_URL', 'postgresql://unused/test')
+    monkeypatch.setenv('EIF_DATABASE_URL', 'postgresql://unused/test')
     registry = InMemoryRegistry()
     registry.advisory_lock = lambda _: nullcontext(True)
     catalog = module.OntologyCatalog(root=tmp_path, registry=registry)
@@ -207,7 +207,7 @@ def test_custom_measurement_uses_declared_superclass_without_rewriting_asserted_
 def test_superclass_closure_cycles_terminate_and_labels_do_not_infer_types():
     from rdflib import Graph, URIRef, Literal
     from rdflib.namespace import RDF,RDFS,OWL
-    from backend.depo_platform.ontology_semantics import subclass_type_resolver
+    from backend.eif_platform.ontology_semantics import subclass_type_resolver
     graph=Graph(); a,b=URIRef('urn:a'),URIRef('urn:b')
     graph.add((a,RDFS.subClassOf,b));graph.add((b,RDFS.subClassOf,a))
     graph.add((a,RDFS.label,Literal('QualityMeasurement')))

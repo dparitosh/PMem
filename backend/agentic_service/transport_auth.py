@@ -31,13 +31,13 @@ def tool_retry_allowed(tool: dict, *, attempt: int, retries: int, status_code: i
 
 
 def downstream_headers(request: Request, endpoint: str, *, graph_read=False, tool: dict | None = None) -> dict:
-    from backend.depo_platform.network import gateway_subscription_headers
+    from backend.eif_platform.network import gateway_subscription_headers
     gateway_headers = gateway_subscription_headers(endpoint)
     mode = os.getenv('AUTH_MODE', 'token').lower()
     if mode == 'entra':
         # The caller has already passed gateway/role validation. Forward its JWT
         # through a configured HTTPS gateway, which revalidates it and creates
-        # fresh identity headers. Never copy X-DEPO-* or X-MS-* from the caller.
+        # fresh identity headers. Never copy X-EIF-* or X-MS-* from the caller.
         url = urlsplit(endpoint)
         if url.scheme != 'https' or not url.hostname or url.username or url.password:
             raise HTTPException(503, 'Entra downstream endpoints must use an HTTPS API gateway')
@@ -70,7 +70,7 @@ def downstream_headers(request: Request, endpoint: str, *, graph_read=False, too
         if not token_key:
             return {}
         token = os.getenv(token_key, '').strip()
-        from backend.depo_platform.authorization import require_active_token
+        from backend.eif_platform.authorization import require_active_token
         require_active_token(token_key)
         if not token:
             raise HTTPException(503, f'{token_key} is required for downstream authorization')
@@ -87,7 +87,7 @@ def downstream_inputs(tool: dict, inputs: dict, actor: str | None) -> dict:
         if not actor:
             raise HTTPException(403, 'Approval is required before submitting a review request')
         # Header-authenticated native endpoint: never inject identity or a lifecycle action.
-        from backend.depo_platform.request_bodies import MergeChangeSubmission
+        from backend.eif_platform.request_bodies import MergeChangeSubmission
         return MergeChangeSubmission(**{name: value for name, value in result.items() if name != 'preview_id'}).model_dump()
     if key:
         if not actor:
@@ -95,7 +95,7 @@ def downstream_inputs(tool: dict, inputs: dict, actor: str | None) -> dict:
         result['approved_by'] = actor
         if os.getenv('AUTH_MODE', 'token').lower() == 'token':
             token = os.getenv(key, '').strip()
-            from backend.depo_platform.authorization import require_active_token
+            from backend.eif_platform.authorization import require_active_token
             require_active_token(key)
             if not token:
                 raise HTTPException(503, f'{key} is required for this tool')

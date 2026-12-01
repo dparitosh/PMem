@@ -8,7 +8,7 @@ from contextlib import nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
-from backend.depo_platform.network import bounded_timeout_seconds
+from backend.eif_platform.network import bounded_timeout_seconds
 
 class BatchTests(unittest.TestCase):
     def test_batches_remain_in_one_transaction_and_stale_cleanup_uses_revision(self):
@@ -37,6 +37,7 @@ class BatchTests(unittest.TestCase):
         fn=next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name=='publish_turtle')
         from backend.tests.projection_fixture import install_projection_fixture
         install_projection_fixture(scope)
+        from backend.tests.source_harness import real_globals; scope.update({k: v for k, v in real_globals('backend/graph_service/neo4j_publisher.py').items() if k not in scope})
         exec(compile(ast.Module(body=[fn],type_ignores=[]),'<publisher>','exec'),scope)
         with self.assertLogs(level='WARNING'):
             result=scope['publish_turtle'](publisher,content=b'ttl',ontology_id='demo',prefix='d',publication_id='receipt')

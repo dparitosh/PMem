@@ -43,10 +43,10 @@ export function prepareMultipartHeaders(requestConfig) {
 
 const MAX_GET_RETRIES = 2;
 const RETRY_BASE_DELAY_MS = 700;
-const SESSION_STORAGE_KEY = 'depo.sessionId.v1';
-const SESSION_SCOPE_KEY = 'depo.sessionScope.v1';
+const SESSION_STORAGE_KEY = 'eif.sessionId.v1';
+const SESSION_SCOPE_KEY = 'eif.sessionScope.v1';
 if (typeof window !== 'undefined') {
-  window.addEventListener('depo:credentials-cleared', () => {
+  window.addEventListener('eif:credentials-cleared', () => {
     clearClientSessionId();
   });
 }
@@ -261,7 +261,7 @@ apiClient.interceptors.response.use(
     // Handle specific status codes
     const authorization = requestConfig.headers?.get?.('Authorization') || requestConfig.headers?.Authorization || requestConfig.headers?.authorization || '';
     const adminAuthorization = requestConfig.headers?.get?.('X-API-Key') || requestConfig.headers?.['X-API-Key'] || '';
-    handleSessionRejection(error.response?.status, String(adminAuthorization).startsWith('depo_session_') ? adminAuthorization : authorization, errorInfo.detail);
+    handleSessionRejection(error.response?.status, String(adminAuthorization).startsWith('eif_session_') ? adminAuthorization : authorization, errorInfo.detail);
     if (error.response?.status === 401) {
     } else if (error.response?.status === 403) {
       logger.warn('[API] Access forbidden');
@@ -415,7 +415,7 @@ function isUsableHealthResponse(response) {
 export const platformAPI = {
   health: (service, options = {}) => {
     const path = SERVICE_HEALTH_ENDPOINTS[service];
-    if (!path) throw new Error(`Unknown Nexus service '${service}'`);
+    if (!path) throw new Error(`Unknown Engineering Intelligence Fabric service '${service}'`);
     return apiClient.get(buildSemanticServiceUrl(service, path), options);
   },
   coreHealth: async (options = {}) => {
@@ -633,7 +633,7 @@ export const documentAPI = {
 // ========== ADMIN ENDPOINTS ==========
 export const adminAPI = {
   previewVanillaReset: () => apiClient.get(buildUrl(API.admin.vanillaReset) + '/preview', { headers: { 'X-API-Key': getCredentialProfile('ADMIN_API_KEY') } }),
-  resetVanilla: (previewDigest) => apiClient.post(buildUrl(API.admin.vanillaReset), { confirm: 'RESET DEPO TO VANILLA', preview_digest: previewDigest }, { timeout: 300000, headers: { 'X-API-Key': getCredentialProfile('ADMIN_API_KEY') } }),
+  resetVanilla: (previewDigest) => apiClient.post(buildUrl(API.admin.vanillaReset), { confirm: 'RESET EIF TO VANILLA', preview_digest: previewDigest }, { timeout: 300000, headers: { 'X-API-Key': getCredentialProfile('ADMIN_API_KEY') } }),
   health: (options = {}) => apiClient.get(buildUrl(API.admin.health), options),
   registry: (options = {}) => apiClient.get(buildUrl(API.admin.registry), options),
   cleanSchema: () =>
@@ -703,7 +703,7 @@ export const modelingAPI = {
 export const recommendationsAPI = {
   resolve: (name, scope = {}, options = {}) => {
     const { analysis, ...transport } = options;
-    if (analysis && !['change-impact','similar-parts','manufacturing'].includes(analysis)) throw new Error('Invalid recommendation analysis');
+    if (analysis && !['change-impact','similar-parts','manufacturing','decision-alternatives'].includes(analysis)) throw new Error('Invalid recommendation analysis');
     return apiClient.post(buildUrl(API.recommendations.resolve), {
       part_name: name, ...recommendationIdentity(scope), ...(analysis ? {analysis} : {}),
     }, transport);

@@ -11,7 +11,7 @@ beforeEach(() => { vi.clearAllMocks(); sessionStorage.clear(); clearServiceContr
 afterEach(() => clearServiceContracts());
 
 test('discovered approver requirement is enforced before execution', async () => {
-  registerServiceContract('agentic', config.semanticServiceUrls.agentic, {openapi:'3.0.3',paths:{'/api/v1/runs':{post:{'x-depo-authorization':{approval_fields:['approved_by','approval_token'],required_fields_in_token_mode:['approved_by'],credential_profiles:['AGENTIC_APPROVAL_TOKEN']}}}}});
+  registerServiceContract('agentic', config.semanticServiceUrls.agentic, {openapi:'3.0.3',paths:{'/api/v1/runs':{post:{'x-eif-authorization':{approval_fields:['approved_by','approval_token'],required_fields_in_token_mode:['approved_by'],credential_profiles:['AGENTIC_APPROVAL_TOKEN']}}}}});
   agenticClient.get.mockResolvedValue({data:{command:{agent_id:'ontology-governor',tool_id:'ontology.register',inputs:{}},requires_approval:false}});
   render(<AgentProposalPanel />);
   fireEvent.change(screen.getByLabelText('Saved recommendation ID'), {target:{value:'saved-contract'}});
@@ -40,8 +40,8 @@ test('running execution is not called completed and inspection navigates with a 
   await screen.findByText(/Execution running\. Workflow run: running-one/);
   fireEvent.click(screen.getByText('Inspect workflow execution'));
   expect(window.location.hash).toBe('#/admin');
-  expect(JSON.parse(sessionStorage.getItem('depo:inspect-agent-run'))).toEqual({run_id:'running-one',status:'running',execution_kind:'workflow'});
-  sessionStorage.removeItem('depo:inspect-agent-run');
+  expect(JSON.parse(sessionStorage.getItem('eif:inspect-agent-run'))).toEqual({run_id:'running-one',status:'running',execution_kind:'workflow'});
+  sessionStorage.removeItem('eif:inspect-agent-run');
 });
 
 test('failed suggestion exposes its saved prompt for reload', async () => {
@@ -127,7 +127,7 @@ test('session replacement invalidates retained proposal and review consent',asyn
  fireEvent.click(screen.getByText('Load saved recommendation'));
  await screen.findByText('Proposed tool: graph.read');
  fireEvent.click(screen.getByRole('checkbox'));
- act(()=>window.dispatchEvent(new Event('depo:session-replaced')));
+ act(()=>window.dispatchEvent(new Event('eif:session-replaced')));
  expect(screen.queryByText('Proposed tool: graph.read')).toBeNull();
  expect(screen.queryByText('Execute reviewed recommendation')).toBeNull();
 });

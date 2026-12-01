@@ -99,7 +99,7 @@ test('missing run acknowledgement reports an unknown outcome and preserves its s
  fireEvent.click(screen.getByText('Prepare selected records'));
  expect(await screen.findByRole('alert')).toHaveTextContent('Acquisition run was not confirmed');
  expect(screen.getByRole('link',{name:'Inspect retained processing runs'})).toHaveAttribute('href','#/data-flow?view=runs');
- expect(localStorage.getItem('depo:oslc-preparation:'+snapshot.sync_id+':prepare@1.0.0')).toBeTruthy();
+ expect(localStorage.getItem('eif:oslc-preparation:'+snapshot.sync_id+':prepare@1.0.0')).toBeTruthy();
  expect(api.runDefinition).toHaveBeenCalledTimes(1);
 });
 
@@ -115,7 +115,7 @@ test('standard run_manifest receipt is accepted and duplicate clicks submit only
 test('late acknowledgement after reconnect cannot restore the previous run link',async()=>{
  let resolve;api.runDefinition.mockImplementation(()=>new Promise(r=>{resolve=r;}));render(<OslcSourcesPanel/>);await choose();
  fireEvent.click(screen.getByText('Prepare selected records'));
- act(()=>window.dispatchEvent(new Event('depo:session-replaced')));
+ act(()=>window.dispatchEvent(new Event('eif:session-replaced')));
  await act(async()=>resolve({data:{run:{run_id:'old-run',status:'queued'}}}));
  await waitFor(()=>expect(apiClient.get).toHaveBeenCalledTimes(2));
  expect(screen.queryByRole('link',{name:'Review processing and retained evidence'})).not.toBeInTheDocument();

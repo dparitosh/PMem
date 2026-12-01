@@ -10,7 +10,7 @@ from backend.oslc_service.identity import resource_uri
 class OslcCorrectness(unittest.TestCase):
     def test_relative_pagination_keeps_query_endpoint_and_blocks_other_hosts(self):
         from urllib.parse import urlsplit, urljoin, unquote, parse_qsl
-        tree = ast.parse(Path('backend/oslc_service/client.py').read_text())
+        tree = ast.parse(Path('backend/oslc_service/client.py').read_text(encoding='utf-8'))
         cls = next(node for node in tree.body if isinstance(node, ast.ClassDef))
         fn = next(node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name == 'next_page')
         namespace = dict(urlsplit=urlsplit, urljoin=urljoin, unquote=unquote, parse_qsl=parse_qsl, Any=object)
@@ -22,7 +22,7 @@ class OslcCorrectness(unittest.TestCase):
             namespace['next_page'](client, 'https://other.test/api/oslc/query/resources', 'https://provider.test/api/oslc/query/resources')
 
     def test_openapi_exposes_query_parameters_and_representations(self):
-        tree = ast.parse(Path('backend/routes/oslc_routes.py').read_text())
+        tree = ast.parse(Path('backend/routes/oslc_routes.py').read_text(encoding='utf-8'))
         fn = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == 'query_resources')
         aliases = {keyword.value.value for default in fn.args.defaults if isinstance(default, ast.Call)
                    for keyword in default.keywords if keyword.arg == 'alias'}
@@ -50,7 +50,7 @@ class OslcCorrectness(unittest.TestCase):
         self.assertEqual(resource_uri('http://oslc', {}, 'old'), 'http://oslc/oslc/resources/old')
 
     def test_shape_grant_checked_before_metadata_resolution(self):
-        tree = ast.parse(Path('backend/routes/oslc_routes.py').read_text())
+        tree = ast.parse(Path('backend/routes/oslc_routes.py').read_text(encoding='utf-8'))
         fn = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == 'get_resource_shape')
         fn.decorator_list = []
         class Denied(Exception):

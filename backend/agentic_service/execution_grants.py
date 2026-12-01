@@ -5,8 +5,8 @@ import os
 def verify_grant(snapshot):
     from fastapi import HTTPException
     from .durable_workflows import credential_snapshot
-    from backend.depo_platform.authorization import require_active_token
-    from backend.depo_platform.credentials import uses_postgres, verify_key
+    from backend.eif_platform.authorization import require_active_token
+    from backend.eif_platform.credentials import uses_postgres, verify_key
     if credential_snapshot(snapshot.keys()) != snapshot:
         raise HTTPException(403, 'Workflow service credentials changed; reconcile before restarting')
     for name in snapshot:

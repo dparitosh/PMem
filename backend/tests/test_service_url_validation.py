@@ -2,11 +2,11 @@
 import os
 import unittest
 from unittest.mock import patch
-from backend.depo_platform.service_urls import service_url
+from backend.eif_platform.service_urls import service_url
 
 class ServiceUrls(unittest.TestCase):
     def test_valid_http_and_gateway_base(self):
-        for url in ('http://10.0.2.16:8018/api/v1/', 'https://gateway.example/depo/ceim/api/v1'):
+        for url in ('http://10.0.2.16:8018/api/v1/', 'https://gateway.example/eif/ceim/api/v1'):
             with patch.dict(os.environ, {'CEIM_SERVICE_URL': url}, clear=True):
                 self.assertEqual(service_url('CEIM_SERVICE_URL', ''), url.rstrip('/'))
 
@@ -20,8 +20,8 @@ class ServiceUrls(unittest.TestCase):
                     service_url('CEIM_SERVICE_URL', '')
 
     def test_no_fallback_for_any_production_alias_or_gateway(self):
-        for key in ('DEPO_ENV', 'ENVIRONMENT', 'APP_ENV', 'DEPLOYMENT_ENV', 'DEPO_ROUTING_MODE'):
-            with patch.dict(os.environ, {key: 'gateway' if key == 'DEPO_ROUTING_MODE' else 'production'}, clear=True):
+        for key in ('EIF_ENV', 'ENVIRONMENT', 'APP_ENV', 'DEPLOYMENT_ENV', 'EIF_ROUTING_MODE'):
+            with patch.dict(os.environ, {key: 'gateway' if key == 'EIF_ROUTING_MODE' else 'production'}, clear=True):
                 with self.assertRaises(RuntimeError):
                     service_url('CEIM_SERVICE_URL', 'http://127.0.0.1:8018')
 

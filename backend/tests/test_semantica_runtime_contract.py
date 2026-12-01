@@ -40,10 +40,10 @@ def test_source_imports_and_dependency_profiles_do_not_require_the_removed_engin
             names = [node.module or ''] if isinstance(node, ast.ImportFrom) else [alias.name for alias in node.names] if isinstance(node, ast.Import) else []
             assert not any('owlready' in name.lower() for name in names), str(path)
     for path in [ROOT/'backend/requirements.txt', ROOT/'backend/requirements-lock.txt', *(ROOT/'backend/dependency-profiles').glob('*.txt')]:
-        assert not any(line.lower().startswith('owlready2') for line in path.read_text().splitlines()), str(path)
-    assert 'semantica==0.6.7' in (ROOT/'backend/requirements.txt').read_text()
+        assert not any(line.lower().startswith('owlready2') for line in path.read_text(encoding='utf-8').splitlines()), str(path)
+    assert 'semantica==0.6.7' in (ROOT/'backend/requirements.txt').read_text(encoding='utf-8')
     for service in ('ontology','graph','schema-sets'):
-        assert 'semantica==0.6.7' in (ROOT/f'backend/dependency-profiles/{service}.txt').read_text()
+        assert 'semantica==0.6.7' in (ROOT/f'backend/dependency-profiles/{service}.txt').read_text(encoding='utf-8')
 
 
 def test_lightweight_conversion_reports_validation_not_executed(tmp_path, monkeypatch):
@@ -149,7 +149,7 @@ def test_legacy_taxonomy_rejects_remote_context_before_parser_io(tmp_path, monke
 
 def test_extractor_does_not_bypass_artifact_size_rejection(tmp_path, monkeypatch):
     from backend.Services.ontology_extractor import OWLRDFExtractor
-    monkeypatch.setattr('backend.depo_platform.upload_limits.ontology_upload_limit', lambda: 5)
+    monkeypatch.setattr('backend.eif_platform.upload_limits.ontology_upload_limit', lambda: 5)
     source = tmp_path / 'parts.ttl'
     source.write_text('@prefix owl:<http://www.w3.org/2002/07/owl#> . <urn:Part> a owl:Class .')
     with pytest.raises(ValueError, match='Ontology inspection failed'):

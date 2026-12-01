@@ -11,7 +11,7 @@ class Blank(str):
 
 class MergeScopeTests(unittest.TestCase):
     def test_source_local_nodes_stay_connected_but_do_not_join_other_sources(self):
-        tree=ast.parse(Path('backend/ontology_service/merge_service.py').read_text())
+        tree=ast.parse(Path('backend/ontology_service/merge_service.py').read_text(encoding='utf-8'))
         cls=next(node for node in tree.body if isinstance(node,ast.ClassDef))
         fn=next(node for node in cls.body if isinstance(node,ast.FunctionDef) and node.name=='_scoped_triples')
         fn.decorator_list=[]

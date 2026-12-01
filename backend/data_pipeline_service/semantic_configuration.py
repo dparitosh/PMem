@@ -13,7 +13,7 @@ from psycopg import Error as DatabaseError
 
 from backend.artifact_store import ArtifactStore
 from backend.mesh_store import PostgresRegistry
-from backend.depo_platform.execution_guard import ensure_execution_allowed
+from backend.eif_platform.execution_guard import ensure_execution_allowed
 
 log = logging.getLogger(__name__)
 ROLES = {'source', 'ontology', 'mappings', 'kpi', 'shapes'}
@@ -43,11 +43,11 @@ def capture_trs_start():
         return {'state': 'unavailable', 'order': None}
 
 
-def bind_context(payload, header, job_type):
+def bind_context(payload, header, job_type, *, event_review=False):
     """Resolve only this deployment's retained contexts; never fetch a supplied URL."""
     if not header:
         return payload
-    if job_type not in {'rdf-semantic-materialize', 'semantic-dataset-analysis', 'semantic-source-review'}:
+    if job_type not in {'rdf-semantic-materialize', 'semantic-dataset-analysis', 'semantic-source-review'} and not (event_review and job_type == 'validate-semantic-batch'):
         raise ValueError('This job does not support an analytics configuration context')
     path = urlparse(header).path
     match = re.fullmatch('/oslc/lifecycle/analytics-baselines/([0-9a-f]{64})', path)
@@ -198,7 +198,7 @@ def review_dataset(dataset_id, configuration_id=None):
         if not acquired:
             raise RuntimeError('This dataset is already being assessed')
         with store._connect() as db, db.cursor() as cursor:
-            cursor.execute('SELECT metadata FROM depo_semantic_datasets WHERE dataset_id=%s', (dataset_id,))
+            cursor.execute('SELECT metadata FROM eif_semantic_datasets WHERE dataset_id=%s', (dataset_id,))
             row = cursor.fetchone()
         if not row:
             raise ValueError('Semantic dataset not found')

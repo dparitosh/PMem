@@ -28,12 +28,12 @@ test('Admin groups sections and preserves credential input when switching tabs',
   expect(screen.queryByText('Cleanup controls')).toBeNull();
   fireEvent.click(screen.getByRole('tab', {name:'API access'}));
   expect(screen.getByLabelText('Administrator key')).toHaveValue('draft-key');
-  await waitFor(() => expect(sessionStorage.getItem('depo:admin-tab')).toBe('access'));
+  await waitFor(() => expect(sessionStorage.getItem('eif:admin-tab')).toBe('access'));
 });
 
 test('header access navigation selects credentials in an already mounted Admin page', () => {
   render(<AdminPage />);
-  fireEvent(window, new CustomEvent('depo:admin-section', {detail:'access'}));
+  fireEvent(window, new CustomEvent('eif:admin-section', {detail:'access'}));
   expect(screen.getByRole('tab', {name:'API access'})).toHaveAttribute('aria-selected','true');
   expect(screen.getByRole('tabpanel', {name:'API access'})).toBeVisible();
 });
@@ -84,7 +84,7 @@ test('late registry from a replaced credential session cannot overwrite the curr
   let resolveOld;
   agenticAPI.registry.mockImplementationOnce(() => new Promise(resolve => {resolveOld=resolve;}));
   render(<AdminPage />);
-  fireEvent(window, new CustomEvent('depo:credentials-changed'));
+  fireEvent(window, new CustomEvent('eif:credentials-changed'));
   await waitFor(() => expect(screen.getByTestId('count-Agents')).toHaveTextContent('0'));
   await act(async () => resolveOld(registryResponse([{id:'old',description:'Old session data'}])));
   expect(screen.getByTestId('count-Agents')).toHaveTextContent('0');
@@ -97,14 +97,14 @@ test('reconnect clears already displayed registry data before loading the next s
   fireEvent.click(screen.getByRole('tab', {name:'Agents & workflows'}));
   await screen.findByText(/Previous session registry/);
   agenticAPI.registry.mockImplementationOnce(() => new Promise(() => {}));
-  fireEvent(window, new CustomEvent('depo:credentials-changed'));
+  fireEvent(window, new CustomEvent('eif:credentials-changed'));
   expect(screen.queryByText(/Previous session registry/)).toBeNull();
   expect(screen.getByText('Loading registered agents…')).toBeVisible();
   expect(screen.getByTestId('count-Agents')).toHaveTextContent('—');
 });
 
 test('Admin deep link overrides legacy storage and follows history',async()=>{
- sessionStorage.setItem('depo:admin-tab','overview');window.history.replaceState(null,'','#/admin?view=maintenance');
+ sessionStorage.setItem('eif:admin-tab','overview');window.history.replaceState(null,'','#/admin?view=maintenance');
  render(<AdminPage/>);expect(screen.getByRole('tabpanel',{name:'Maintenance'})).toBeVisible();
  fireEvent.click(screen.getByRole('tab',{name:'API access'}));expect(window.location.hash).toContain('view=access');
  await act(async()=>{window.history.replaceState(null,'','#/admin?view=maintenance');window.dispatchEvent(new PopStateEvent('popstate'));});

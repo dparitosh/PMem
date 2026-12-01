@@ -8,5 +8,5 @@ export default function ImportPage(){
  const params=new URLSearchParams(hash.split('?')[1]||'');
  const requested=params.get('workflow');
  const initialWorkflow=['instance.import','ontology.create','document.unstructured'].includes(requested)?requested:['qif','sysml'].includes(params.get('view'))?'ontology.create':null;
- return <div className="depo-page"><ImportWorkspace initialWorkflow={initialWorkflow}/></div>;
+ return <div className="eif-page"><ImportWorkspace initialWorkflow={initialWorkflow}/></div>;
 }

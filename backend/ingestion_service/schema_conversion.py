@@ -124,7 +124,7 @@ class EngineeringSchemaConverter:
         structural_model = schema_plan = None
         structural_artifacts = {}
         if file_type == FileType.XSD:
-            with tempfile.TemporaryDirectory(prefix='depo-xsd-model-') as temporary:
+            with tempfile.TemporaryDirectory(prefix='eif-xsd-model-') as temporary:
                 source_path = Path(temporary) / Path(filename).name
                 dependencies = schema_files or {}
                 if not isinstance(dependencies, dict) or len(dependencies) > 63:

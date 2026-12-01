@@ -1,7 +1,7 @@
 import unittest
 from rdflib import BNode, Graph, Literal, URIRef
 from rdflib.compare import isomorphic
-from backend.depo_platform.projection_canonicalization import canonicalize_projection_graph
+from backend.eif_platform.projection_canonicalization import canonicalize_projection_graph
 
 
 class ProjectionCanonicalizationTests(unittest.TestCase):

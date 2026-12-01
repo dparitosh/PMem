@@ -2,8 +2,8 @@
 from contextlib import asynccontextmanager
 from fastapi.concurrency import run_in_threadpool
 
-from backend.depo_platform.odata import ServiceCapability, create_odata_catalog_router
-from backend.depo_platform.service_runtime import create_service_app
+from backend.eif_platform.odata import ServiceCapability, create_odata_catalog_router
+from backend.eif_platform.service_runtime import create_service_app
 
 from .router import router, runner, execute_configured_job
 from .speed_router import router as speed_router
@@ -30,13 +30,13 @@ async def lifespan():
 
 
 app = create_service_app(
-    title="DEPO Data Pipeline Service",
+    title="EIF Data Pipeline Service",
     version="0.1.0",
     lifespan_hook=lambda: lifespan(),
     dependencies=("postgres",),
 )
 app.include_router(create_odata_catalog_router(
-    service_name="DEPODataPipeline",
+    service_name="EIFDataPipeline",
     capabilities=[
         ServiceCapability("Pipeline health", "/api/v1/pipeline/health", description="Read Spark job readiness"),
         ServiceCapability("Pipeline telemetry", "/api/v1/pipeline/telemetry", description="Read ECharts-ready job telemetry"),

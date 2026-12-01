@@ -1,12 +1,12 @@
 """HTTP browsing and export contracts for registered ingestion artifacts."""
 from __future__ import annotations
 
-from backend.depo_platform.request_bodies import InferenceBody
+from backend.eif_platform.request_bodies import InferenceBody
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from backend.depo_platform.authorization import graph_read_identity
+from backend.eif_platform.authorization import graph_read_identity
 import os
-from backend.depo_platform.graph_access import GraphDatabase
+from backend.eif_platform.graph_access import GraphDatabase
 from fastapi.responses import Response
 from rdflib import Graph
 
@@ -37,14 +37,14 @@ def export_ontology(ontology_id: str, format: str = "ttl") -> Response:
             shape_path = Path(metadata.get("shacl_file_path") or "")
         if not shape_path.is_file():
             raise HTTPException(404, "No retained SHACL shapes are associated with this ontology version")
-        from backend.depo_platform.upload_limits import ontology_upload_limit
+        from backend.eif_platform.upload_limits import ontology_upload_limit
         with shape_path.open("rb") as stream:
             content = stream.read(ontology_upload_limit() + 1)
         if len(content) > ontology_upload_limit():
             raise HTTPException(413, "SHACL artifact exceeds the export size limit")
         return Response(content, media_type="text/turtle", headers={"Content-Disposition": 'attachment; filename="ontology.shacl.ttl"'})
     path = context["file_path"]
-    from backend.depo_platform.upload_limits import ontology_upload_limit
+    from backend.eif_platform.upload_limits import ontology_upload_limit
     from backend.ontology_service.catalog import OntologyCatalog
     with path.open("rb") as stream:
         content = stream.read(ontology_upload_limit() + 1)
@@ -74,7 +74,7 @@ def reasoning(ontology_id: str) -> dict:
 @router.post("/{ontology_id}/inference/preview")
 def preview_inferences(ontology_id: str, body: InferenceBody | None = None) -> dict:
     try:
-        from backend.depo_platform.decision_policy import assess_inference_preview
+        from backend.eif_platform.decision_policy import assess_inference_preview
         result = OntologyReasoningService.preview_inferences(_resolve_ontology_id(ontology_id), body or {})
         return assess_inference_preview(result)
     except ValueError as exc:

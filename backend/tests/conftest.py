@@ -6,7 +6,7 @@ Keeping them out of default collection makes `pytest backend/tests` reliable
 while preserving the scripts for explicit acceptance runs.
 
 The maintained Neo4j connectivity/schema diagnostic is
-infra/windows/test-depo-neo4j.ps1; superseded one-off diagnostics were removed.
+deploy/infra/windows/test-eif-neo4j.ps1; superseded one-off diagnostics were removed.
 """
 
 from __future__ import annotations
@@ -50,7 +50,7 @@ def _isolate_agent_telemetry(monkeypatch):
 def pytest_sessionfinish(session, exitstatus):
     """Always release test-created Spark JVMs before the CI Python process exits.
 
-    Spark is optional in DEPO, but a locally initialized JVM can otherwise keep
+    Spark is optional in EIF, but a locally initialized JVM can otherwise keep
     pytest alive after its final assertion. This is test infrastructure only;
     production shutdown remains owned by the data-pipeline service lifespan.
     """
@@ -71,7 +71,7 @@ def _isolate_object_identity(monkeypatch):
     from contextlib import contextmanager
     from threading import RLock
     from backend.mesh_store import InMemoryRegistry
-    from backend.depo_platform import resource_identity
+    from backend.eif_platform import resource_identity
     class IdentityStore(InMemoryRegistry):
         def __init__(self):super().__init__();self.lock=RLock()
         @contextmanager
@@ -83,5 +83,5 @@ def _isolate_object_identity(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _isolate_approval_matrix(monkeypatch, _isolate_object_identity):
-    from backend.depo_platform import approval_matrix, resource_identity
+    from backend.eif_platform import approval_matrix, resource_identity
     monkeypatch.setattr(approval_matrix,'configuration',resource_identity.configuration)

@@ -55,7 +55,7 @@ def test_unknown_body_and_exception_details_are_not_retained():
 
 
 def test_converted_artifact_remains_usable_without_original_upload(tmp_path):
-    tree = ast.parse(Path('backend/ontology_service/domain/reasoning.py').read_text())
+    tree = ast.parse(Path('backend/ontology_service/domain/reasoning.py').read_text(encoding='utf-8'))
     cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == 'OntologyReasoningService')
     method = next(node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name == 'semantic_context')
     method.decorator_list = []
@@ -69,7 +69,7 @@ def test_converted_artifact_remains_usable_without_original_upload(tmp_path):
 
 
 def test_taxonomy_uses_retained_rdf_without_original_upload(tmp_path):
-    tree = ast.parse(Path('backend/ontology_service/domain/taxonomy.py').read_text())
+    tree = ast.parse(Path('backend/ontology_service/domain/taxonomy.py').read_text(encoding='utf-8'))
     cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == 'OntologyTaxonomyService')
     method = next(node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name == '_semantic_context')
     method.decorator_list = []

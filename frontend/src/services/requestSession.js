@@ -10,7 +10,7 @@ function invalidate() {
   pending.clear();
 }
 if (typeof window !== 'undefined') {
-  for (const event of ['depo:credentials-changed','depo:credentials-cleared','depo:session-replaced','depo:session-expired']) {
+  for (const event of ['eif:credentials-changed','eif:credentials-cleared','eif:session-replaced','eif:session-expired']) {
     window.addEventListener(event,invalidate);
   }
 }

@@ -15,6 +15,8 @@ def functions(path, names, scope):
              if getattr(n, 'name', '') in names]
     for node in nodes:
         node.decorator_list = []
+    from backend.tests.source_harness import real_globals
+    scope.update({k: v for k, v in real_globals(path).items() if k not in scope})
     exec(compile(ast.Module(body=nodes, type_ignores=[]), path, 'exec'), scope)
     return scope
 
@@ -111,7 +113,7 @@ class RetainedResultTests(unittest.TestCase):
 
     def test_session_accepts_full_validated_thirty_day_lifetime(self):
         from datetime import datetime, timezone, timedelta
-        from backend.depo_platform.network import bounded_timeout_seconds
+        from backend.eif_platform.network import bounded_timeout_seconds
         current = datetime.now(timezone.utc)
         store = MagicMock()
         store.get.return_value = None

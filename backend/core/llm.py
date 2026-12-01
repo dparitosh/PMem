@@ -19,9 +19,9 @@ def _first_env(*keys: str) -> str | None:
 
 
 env_path = Path(__file__).resolve().parents[1] / ".env"
-managed_environment = os.getenv('DEPO_ENV_INJECTED', '').lower() == 'true'
+managed_environment = os.getenv('EIF_ENV_INJECTED', '').lower() == 'true'
 production_environment = any(os.getenv(key, '').lower() in {'prod', 'production'}
-                             for key in ('DEPO_ENV', 'ENVIRONMENT', 'APP_ENV', 'DEPLOYMENT_ENV'))
+                             for key in ('EIF_ENV', 'ENVIRONMENT', 'APP_ENV', 'DEPLOYMENT_ENV'))
 if not managed_environment and not production_environment:
     load_dotenv(env_path, override=False)
 

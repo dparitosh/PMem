@@ -9,7 +9,7 @@ vi.mock('@siemens/ix-react', () => ({IxButton: ({children, ...props}) => <button
 vi.mock('../widgets/RegistryWidget', () => ({default: ({title,rows=[],onRowClicked}) => <><h3>{title}</h3>{rows.map(row=><button key={row.product_id+row.version} onClick={()=>onRowClicked?.(row)}>Open row {row.product_id}</button>)}</>}));
 vi.mock('../contexts/OntologyContext', () => ({useOntologies: vi.fn(() => ({ontologies:[],loading:false}))}));
 vi.mock('../services/apiClient', () => ({apiClient:{get:vi.fn()},dataPipelineAPI:{getRun:vi.fn(),analytics:vi.fn()}}));
-vi.mock('../services/productService', () => ({readProductCollection:vi.fn(),PRODUCT_REFRESH_MS:15000,PRODUCT_CHANGED_EVENT:'depo:products-changed'}));
+vi.mock('../services/productService', () => ({readProductCollection:vi.fn(),PRODUCT_REFRESH_MS:15000,PRODUCT_CHANGED_EVENT:'eif:products-changed'}));
 vi.mock('../Components/SemanticDataWorkbench',()=>({default:({ontologyId})=> <p>Catalog-driven analytics {ontologyId}</p>}));
 vi.mock('../Components/SchemaProductPublisher', () => ({default: ({draft}) => draft ? <div data-testid="retained-draft">{JSON.stringify(draft)}</div> : null}));
 vi.mock('../Components/AgentProposalPanel', () => ({default: ({context}) => <div data-testid="governor-context">{JSON.stringify(context)}</div>}));
@@ -33,7 +33,7 @@ it('session replacement reloads run evidence and discards an older response', as
     .mockResolvedValue({data:{run_id:'loaded',status:'completed',output_manifest:{ods_receipt:{schema:'current_schema',counts:{entities:2},business_views:[]}}}});
   render(<DataProductsPage />);
   await waitFor(() => expect(dataPipelineAPI.getRun).toHaveBeenCalledTimes(1));
-  await act(async () => window.dispatchEvent(new Event('depo:session-replaced')));
+  await act(async () => window.dispatchEvent(new Event('eif:session-replaced')));
   expect(await screen.findByText('current_schema')).toBeVisible();
   await act(async () => oldResolve({data:{run_id:'loaded',status:'completed',output_manifest:{ods_receipt:{schema:'old_schema',counts:{entities:1}}}}}));
   expect(screen.queryByText('old_schema')).toBeNull();

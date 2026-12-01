@@ -49,7 +49,7 @@ export default function BrowserAccessBoundary({ children }) {
         if (!cancelled && !stopped && version === generation) {
           installBrowserSession(body);
           setConnected(true);
-          window.dispatchEvent(new Event('depo:credentials-changed'));
+          window.dispatchEvent(new Event('eif:credentials-changed'));
           setMessage('');
         }
       } catch (error) {
@@ -88,14 +88,14 @@ export default function BrowserAccessBoundary({ children }) {
       // Recover on the next turn without replaying any failed API operation.
       recoveryTimer = setTimeout(keepAlive, 0);
     };
-    window.addEventListener('depo:credentials-cleared', disconnected);
-    window.addEventListener('depo:session-expired', recoverExpired);
+    window.addEventListener('eif:credentials-cleared', disconnected);
+    window.addEventListener('eif:session-expired', recoverExpired);
     document.addEventListener('visibilitychange', keepAlive);
     initialize();
     return () => {
       cancelled = true; generation += 1; controller.abort(); clearInterval(timer); clearTimeout(recoveryTimer);
-      window.removeEventListener('depo:credentials-cleared', disconnected);
-      window.removeEventListener('depo:session-expired', recoverExpired);
+      window.removeEventListener('eif:credentials-cleared', disconnected);
+      window.removeEventListener('eif:session-expired', recoverExpired);
       document.removeEventListener('visibilitychange', keepAlive);
     };
   }, [retry]);

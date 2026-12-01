@@ -21,7 +21,7 @@ export function buildInputHashes(root) {
   return Object.fromEntries(paths.sort().map(path => [path, createHash('sha256').update(readFileSync(join(root, path))).digest('hex')]));
 }
 export function buildReceiptPlugin(root) {
-  return { name: 'depo-build-receipt', apply: 'build', generateBundle() {
-    this.emitFile({ type: 'asset', fileName: 'depo-build-receipt.json', source: JSON.stringify({ version: 1, inputs: buildInputHashes(root) }) });
+  return { name: 'eif-build-receipt', apply: 'build', generateBundle() {
+    this.emitFile({ type: 'asset', fileName: 'eif-build-receipt.json', source: JSON.stringify({ version: 1, inputs: buildInputHashes(root) }) });
   } };
 }

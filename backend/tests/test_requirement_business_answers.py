@@ -1,6 +1,6 @@
 from unittest.mock import AsyncMock, Mock
 import pytest
-from backend.depo_platform.plm_questions import intent, requirement_subject
+from backend.eif_platform.plm_questions import intent, requirement_subject
 from backend.graph_service.plm_answers import retrieve
 from backend.agentic_service.business_answers import render
 
@@ -14,7 +14,7 @@ def test_customer_question_routes_to_instance_associations():
 
 
 def test_requirement_answer_uses_scoped_paths_and_business_table(monkeypatch):
-    monkeypatch.delenv('DEPO_DATABASE_URL', raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL', raising=False)
     monkeypatch.delenv('DATABASE_URL', raising=False)
     publisher = Mock(_session_rows=Mock(return_value=[{'subject':'Motor', 'subject_id':'part-1',
         'requirement':'Motor speed requirement', 'requirement_id':'req-1', 'detail':'Rated speed 1500 rpm',
@@ -32,7 +32,7 @@ def test_requirement_answer_uses_scoped_paths_and_business_table(monkeypatch):
 
 
 def test_no_paths_does_not_substitute_schema_definitions(monkeypatch):
-    monkeypatch.delenv('DEPO_DATABASE_URL', raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL', raising=False)
     monkeypatch.delenv('DATABASE_URL', raising=False)
     result = retrieve(Mock(_session_rows=Mock(return_value=[])), query=QUESTION)
     assert 'could not verify' in render([result])
@@ -40,7 +40,7 @@ def test_no_paths_does_not_substitute_schema_definitions(monkeypatch):
 
 
 def test_vocabulary_label_is_used_instead_of_relationship_code(monkeypatch):
-    monkeypatch.delenv('DEPO_DATABASE_URL', raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL', raising=False)
     monkeypatch.delenv('DATABASE_URL', raising=False)
     rows = [{'subject':'Motor', 'requirement':'Speed requirement', 'detail':'<Description>Rated <Value>1500 rpm</Value></Description>',
              'path':[{'type':'HAS_REQUIREMENT','predicate':'https://example.test/hasRequirement'}]}]
@@ -129,7 +129,7 @@ def test_selected_model_requirement_query_supports_domain_namespaces():
 @pytest.mark.asyncio
 async def test_selected_requirements_keep_operating_and_assembly_evidence(monkeypatch):
     from backend.agentic_service import companion, companion_context
-    from backend.depo_platform import semantic_support
+    from backend.eif_platform import semantic_support
 
     monkeypatch.setenv('COMPANION_LLM_ENABLED', 'false')
     monkeypatch.setattr(semantic_support, 'read_support', lambda *_: None)

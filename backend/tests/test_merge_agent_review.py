@@ -11,7 +11,7 @@ import pytest
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.testclient import TestClient
 from starlette.concurrency import run_in_threadpool
-from backend.depo_platform.request_bodies import MergeChangeCommand, MergeChangeSubmission
+from backend.eif_platform.request_bodies import MergeChangeCommand, MergeChangeSubmission
 from backend.agentic_service.transport_auth import downstream_inputs, tool_retry_allowed
 from backend.agentic_service.workflow_receipts import verify_merge_request_receipt, lookup
 from backend.agentic_service.input_contracts import validate_operation
@@ -86,6 +86,8 @@ def test_uncertain_submission_recovery_uses_get_only(monkeypatch):
         calls.append((method,url));return httpx.Response(200,json=receipt())
     routes=SimpleNamespace(_base=lambda service:'https://native.test/api/v1',_bounded_tool_request=request)
     monkeypatch.setitem(sys.modules,'backend.agentic_service.router',routes)
+    import backend.agentic_service as package
+    monkeypatch.setattr(package,'router',routes,raising=False)  # `from . import router` reads the package attribute
     monkeypatch.setattr('backend.agentic_service.transport_auth.downstream_headers',lambda *args,**kwargs:{})
     result=asyncio.run(lookup({'pending_step':{'tool_id':TOOL['id'],'inputs':inputs()}},SimpleNamespace()))
     assert result['change_request']['state']=='submitted'

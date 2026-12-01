@@ -23,7 +23,7 @@ class MergePreparationDeadlineTests(unittest.TestCase):
             calls.append((ontology_id,kwargs))
             return SimpleNamespace(body=json.dumps({'ontology_id':'merged','job_id':'job','status':'queued'}).encode())
         scope = dict(MergeApplyBody=dict,Request=object,json=json,approval_identity=lambda *args,**kwargs:'actor',
-            run_in_threadpool=thread,merges=SimpleNamespace(apply=lambda *args:{'status':'merged','ontology':{'ontology_id':'merged'}}),
+            run_in_threadpool=thread,merges=SimpleNamespace(apply=lambda *args, **kwargs:{'status':'merged','ontology':{'ontology_id':'merged'}}),
             catalog=SimpleNamespace(get=lambda _:{'ontology_id':'merged','lifecycle_status':'approved'}),publish_registered_ontology=publish,HTTPException=RuntimeError)
         exec(compile(ast.Module(body=[method],type_ignores=[]),'<merge-route>','exec'),scope)
         result = asyncio.run(scope['apply_merge']('preview',{'publish':True},object()))
@@ -52,7 +52,7 @@ class MergePreparationDeadlineTests(unittest.TestCase):
                 prepare(self.service(),{'source_ontology_ids':['a','b']})
 
     def test_combined_source_budget_is_checked_before_parsing(self):
-        with patch('backend.depo_platform.upload_limits.ontology_upload_limit',return_value=5), patch('backend.ontology_service.merge_preparation.subprocess.run') as run:
+        with patch('backend.eif_platform.upload_limits.ontology_upload_limit',return_value=5), patch('backend.ontology_service.merge_preparation.subprocess.run') as run:
             with self.assertRaisesRegex(ValueError,'Combined merge sources'):
                 prepare(self.service(),{'source_ontology_ids':['a','b']})
         run.assert_not_called()

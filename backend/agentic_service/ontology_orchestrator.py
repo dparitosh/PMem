@@ -10,130 +10,46 @@ import os
 import re
 import json
 import hashlib
-from pathlib import Path
 from typing import Any
 
-from rdflib import Graph, RDF, OWL, RDFS, SKOS
 
 
-ROOT = Path(__file__).resolve().parents[2]
+def retained_ontology_summary(ontology_id, expected_standard=None):
+    from urllib.parse import quote
+    from backend.eif_platform.network import service_bearer_headers
+    from backend.eif_platform.peer_http import peer_response
+    from backend.eif_platform.service_urls import service_url
+
+    if not re.fullmatch(r'[A-Za-z0-9_-]{1,200}', ontology_id or ''):
+        raise ValueError('Select a registered ontology by its ID')
+    base = service_url('ONTOLOGY_SERVICE_URL', 'http://127.0.0.1:8011/api/v1')
+    if not base.endswith('/api/v1'):
+        base += '/api/v1'
+    endpoint = base + '/ontologies/' + quote(ontology_id, safe='') + '/artifact-structure'
+    response = peer_response('GET', endpoint, budget=90,
+                             headers=service_bearer_headers('GRAPH_READ_TOKEN', service_name='Ontology structure', endpoint=endpoint),
+                             params={'expected_standard': expected_standard} if expected_standard else {})
+    if response.status_code in (404, 422):
+        raise ValueError('The selected ontology has no usable retained RDF artifact')
+    response.raise_for_status()
+    result = response.json()
+    if (not isinstance(result, dict) or result.get('ontology_id') != ontology_id
+            or not re.fullmatch('[a-f0-9]{64}', str(result.get('artifact_digest') or ''))
+            or not isinstance(result.get('term_index'), list)):
+        raise ValueError('Invalid retained ontology structure response')
+    return result
 
 
-def _allowed_path(value: str) -> Path:
-    path = Path(str(value or "")).expanduser()
-    if not path.is_absolute():
-        path = ROOT / path
-    path = path.resolve()
-    configured = os.getenv("ONTOLOGY_AGENT_ALLOWED_ROOTS", "data;ontology;backend/test_data;ontology_uploads")
-    roots = []
-    for item in configured.split(";"):
-        if not item.strip():
-            continue
-        root = Path(item.strip()).expanduser()
-        roots.append((root if root.is_absolute() else ROOT / root).resolve())
-    if not roots:
-        raise ValueError("ONTOLOGY_AGENT_ALLOWED_ROOTS must contain an approved directory")
-    if not path.is_file() or not any(path == root or root in path.parents for root in roots):
-        raise ValueError("ontology_path must name an existing ontology file under an approved ontology data directory")
-    max_bytes = int(os.getenv("ONTOLOGY_AGENT_MAX_BYTES", str(25 * 1024 * 1024)))
-    if path.stat().st_size > max_bytes:
-        raise ValueError(f"ontology file exceeds ONTOLOGY_AGENT_MAX_BYTES ({max_bytes} bytes)")
-    if path.suffix.lower() not in {".owl", ".rdf", ".xml", ".ttl", ".nt", ".n3", ".jsonld"}:
-        raise ValueError("ontology_path must use a supported RDF/OWL extension")
-    return path
+def inspect_ontology(ontology_path):
+    # Compatibility for the existing explicit, allowlisted local-file operation.
+    from backend.ontology_service.artifact_inspection import inspect_ontology as inspect_file
+    return inspect_file(ontology_path)
 
 
-def _load(path: Path) -> Graph:
-    from backend.ontology_service.catalog import OntologyCatalog, validate_rdf_input
-    limit = int(os.getenv("ONTOLOGY_AGENT_MAX_BYTES", str(25 * 1024 * 1024)))
-    if limit <= 0:
-        raise ValueError("ONTOLOGY_AGENT_MAX_BYTES must be positive")
-    with path.open("rb") as stream:
-        content = stream.read(limit + 1)
-    if len(content) > limit:
-        raise ValueError("Ontology agent input exceeds the configured byte limit")
-    if path.suffix.lower() in {".nt", ".n3"}:
-        rdf_format = "nt" if path.suffix.lower() == ".nt" else "n3"
-    else:
-        rdf_format = OntologyCatalog._parse_ontology(content, path.name)["rdf_format"]
-        validate_rdf_input(content, rdf_format)
-    graph = Graph().parse(data=content, format=rdf_format)
-    graph._depo_source_digest = hashlib.sha256(content).hexdigest()
-    if not graph:
-        raise ValueError("Ontology contains no RDF triples")
-    return graph
-
-
-def inspect_ontology(ontology_path: str) -> dict[str, Any]:
-    path = _allowed_path(ontology_path)
-    graph = _load(path)
-    classes = set(graph.subjects(RDF.type, OWL.Class)) | set(graph.subjects(RDF.type, RDFS.Class))
-    object_properties = set(graph.subjects(RDF.type, OWL.ObjectProperty))
-    datatype_properties = set(graph.subjects(RDF.type, OWL.DatatypeProperty))
-    annotation_properties = set(graph.subjects(RDF.type, OWL.AnnotationProperty))
-    individuals = set(graph.subjects(RDF.type, OWL.NamedIndividual))
-    typed_terms = [("Class", item) for item in classes]
-    typed_terms += [("ObjectProperty", item) for item in object_properties]
-    typed_terms += [("DatatypeProperty", item) for item in datatype_properties]
-    typed_terms += [("AnnotationProperty", item) for item in annotation_properties]
-    typed_terms.sort(key=lambda pair: (pair[0], str(pair[1])))
-    term_index = []
-    indexed_counts: dict[str, int] = {}
-    for kind, term in typed_terms:
-        indexed_counts[kind] = indexed_counts.get(kind, 0) + 1
-        label = next((str(value) for predicate in (SKOS.prefLabel, RDFS.label)
-                      for value in graph.objects(term, predicate) if str(value).strip()), "")
-        term_index.append({"kind": kind, "iri": str(term), "label": label,
-                           "domains": sorted(str(value) for value in graph.objects(term, RDFS.domain)),
-                           "ranges": sorted(str(value) for value in graph.objects(term, RDFS.range))})
-    return {
-        "path": str(path.relative_to(ROOT)).replace("\\", "/") if ROOT in path.parents else path.name,
-        "format": path.suffix.lower().lstrip("."),
-        "engine": "rdflib",
-        "artifact_digest": graph._depo_source_digest,
-        "triples": len(graph),
-        "classes": len(classes),
-        "object_properties": len(object_properties),
-        "datatype_properties": len(datatype_properties),
-        "annotation_like_properties": len(annotation_properties),
-        "individuals": len(individuals),
-        "subclass_edges": len(set(graph.triples((None, RDFS.subClassOf, None)))),
-        "domain_edges": len(set(graph.triples((None, RDFS.domain, None)))),
-        "range_edges": len(set(graph.triples((None, RDFS.range, None)))),
-        "ontology_iris": sorted({str(item) for item in graph.subjects(RDF.type, OWL.Ontology)}),
-        "term_index": term_index,
-        "term_index_truncated": len(typed_terms) > len(term_index),
-        "warnings": [],
-    }
-
-
-def _resolve_ontology_path(ontology_path: str, ontology_id: str | None) -> str:
-    if ontology_path:
-        return ontology_path
-    if not ontology_id:
-        raise ValueError("ontology_id is required when ontology_path is not supplied")
-    from backend.Services.ontology_upload_manager import OntologyUploadManager
-    record = OntologyUploadManager.get_ontology(ontology_id)
-    metadata = record.get("metadata") if record.get("status") == "success" else None
-    if not metadata:
-        from backend.ontology_service.catalog import catalog
-        metadata = catalog.get(ontology_id)
-        if metadata:
-            # Resolve only catalog-owned paths, preserving directory containment.
-            artifact = catalog.resolve_artifact_path(ontology_id, metadata)
-            if not artifact.is_relative_to((catalog.root / ontology_id).resolve()) or not artifact.is_file():
-                raise ValueError("Native ontology artifact is missing or outside its catalog directory")
-            return str(artifact)
-    metadata = metadata or {}
-    source = str(metadata.get("file_path") or "")
-    # An uploaded XSD or other source artifact may have a generated RDF/OWL
-    # representation. Review that representation, not the non-RDF source.
-    supported = {".owl", ".rdf", ".xml", ".ttl", ".nt", ".n3", ".jsonld"}
-    generated = str(metadata.get("owl_file_path") or "")
-    path = generated or (source if Path(source).suffix.lower() in supported else "")
-    if not path:
-        raise ValueError("The selected ontology has no readable source artifact")
-    return path
+def _ontology_summary(payload):
+    if payload.get('ontology_id'):
+        return retained_ontology_summary(str(payload['ontology_id']))
+    return inspect_ontology(str(payload.get('ontology_path') or ''))
 
 
 def _instance_metadata(import_task_id: str | None, supplied: dict[str, Any] | None) -> dict[str, Any]:
@@ -143,33 +59,8 @@ def _instance_metadata(import_task_id: str | None, supplied: dict[str, Any] | No
         return supplied
     if not import_task_id:
         return {}
-    from backend.Services.unified_data_import import UnifiedDataImportService
-    task = UnifiedDataImportService._restore_task(import_task_id)
-    if not task:
-        raise ValueError("The selected import task was not found")
-    from backend.Services.import_task_persistence import retained_rows
-    rows=retained_rows(task,UnifiedDataImportService._task_snapshot_path(import_task_id))
-    entities: list[str] = []
-    attributes: list[str] = []
-    relationships: list[str] = []
-    internal_fields = {'import_id', 'import_row_key', 'identity_origin', 'uuid', 'iri',
-                       'source_element_name', 'source_element_namespace', 'semantic_role',
-                       'entity_type', 'element_type', 'metadata_tag', 'related_count'}
-    for row in rows:
-        if not isinstance(row, dict):
-            continue
-        for key, value in row.items():
-            key_text = str(key)
-            if key_text.casefold() in internal_fields or key_text.startswith('_'):
-                continue
-            if any(marker in key_text.lower() for marker in ("ref", "href", "parent", "child", "source", "target")):
-                relationships.append(key_text)
-            elif value not in (None, ""):
-                attributes.append(key_text)
-        label = row.get("entity_type") or row.get("element_type") or row.get("type")
-        if label:
-            entities.append(str(label))
-    return {"entities": sorted(set(entities)), "attributes": sorted(set(attributes)), "relationships": sorted(set(relationships)), "metadata": []}
+    from .bridge_jobs import BridgeSource
+    return BridgeSource().instance_metadata(import_task_id)
 
 
 def review_ontology(ontology_path: str) -> dict[str, Any]:
@@ -298,9 +189,8 @@ def orchestrate(payload: dict[str, Any]) -> dict[str, Any]:
         result = bridge_plan(payload)
         return {"workflow_id": workflow_id, "steps": [{"agent": "semantic_bridge_planner_agent", "status": "completed", "result": result}],
                 "status": "completed", "publication": "requires_human_approval"}
-    ontology_path = _resolve_ontology_path(str(payload.get("ontology_path") or ""), str(payload.get("ontology_id") or "") or None)
     metadata = _instance_metadata(str(payload.get("import_task_id") or "") or None, payload.get("instance_metadata"))
-    summary = inspect_ontology(ontology_path)
+    summary = _ontology_summary(payload)
     summary['data_source'] = 'retained-rdf-artifact'
     steps = [{"agent": "ontology_intake_agent", "status": "completed", "result": summary}]
     if workflow_id == "ontology_review":
@@ -310,13 +200,11 @@ def orchestrate(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def intake(payload: dict[str, Any]) -> dict[str, Any]:
-    path = _resolve_ontology_path(str(payload.get("ontology_path") or ""), str(payload.get("ontology_id") or "") or None)
-    return inspect_ontology(path)
+    return _ontology_summary(payload)
 
 
 def structure_review(payload: dict[str, Any]) -> dict[str, Any]:
-    path = _resolve_ontology_path(str(payload.get("ontology_path") or ""), str(payload.get("ontology_id") or "") or None)
-    summary = inspect_ontology(path)
+    summary = _ontology_summary(payload)
     if payload.get('artifact_digest') and payload['artifact_digest'] != summary['artifact_digest']:
         raise ValueError('Ontology artifact changed after intake')
     return _review_summary(summary)
@@ -324,7 +212,7 @@ def structure_review(payload: dict[str, Any]) -> dict[str, Any]:
 
 def graph_planning_summary(ontology_id: str) -> dict[str, Any]:
     """Use current graph terms for operational mapping, never imply RDF reasoning."""
-    from backend.depo_platform.graph_data_client import graph_data_client
+    from backend.eif_platform.graph_data_client import graph_data_client
     terms = graph_data_client.mapping_terms(ontology_id)
     if not terms:
         raise ValueError('No published graph terms exist for this ontology; publish it before graph-backed planning')
@@ -358,8 +246,7 @@ def bridge_plan(payload: dict[str, Any]) -> dict[str, Any]:
         if payload.get('graph_digest') and payload['graph_digest'] != summary['graph_digest']:
             raise ValueError('Graph terms changed after intake; review the current graph again')
     else:
-        path = _resolve_ontology_path(str(payload.get("ontology_path") or ""), ontology_id or None)
-        summary = inspect_ontology(path)
+        summary = _ontology_summary(payload)
         summary['data_source'] = 'retained-rdf-artifact'
         if payload.get('artifact_digest') and payload['artifact_digest'] != summary['artifact_digest']:
             raise ValueError('Ontology artifact changed after intake')
@@ -372,16 +259,8 @@ def review_qif_ap242(payload: dict[str, Any]) -> dict[str, Any]:
     target_id = str(payload.get("ap242_ontology_id") or "").strip()
     if not qif_id or not target_id or qif_id == target_id:
         raise ValueError("Two distinct registered QIF and AP242 ontology IDs are required")
-    from backend.ontology_service.domain.taxonomy import OntologyTaxonomyService
-    for identifier, expected in ((qif_id, "qif"), (target_id, "ap242")):
-        meta = OntologyTaxonomyService._resolve_metadata(identifier)
-        if meta.get("ontology_id") != identifier:
-            raise ValueError("Exact ontology IDs are required; prefix aliases are not accepted")
-        markers = " ".join(str(meta.get(key) or "") for key in ("ontology_name", "name", "prefix", "namespace", "source_namespace", "original_filename")).lower()
-        if expected not in markers:
-            raise ValueError(f"Selected ontology metadata does not identify {expected}; verify its registration")
-    source = inspect_ontology(_resolve_ontology_path("", qif_id))
-    target = inspect_ontology(_resolve_ontology_path("", target_id))
+    source = retained_ontology_summary(qif_id, 'qif')
+    target = retained_ontology_summary(target_id, 'ap242')
     fields = {"Class": "entities", "DatatypeProperty": "attributes", "ObjectProperty": "relationships", "AnnotationProperty": "metadata"}
     metadata = {field: [] for field in fields.values()}
     for term in source.get("term_index") or []:

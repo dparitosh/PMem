@@ -20,7 +20,7 @@ def test_successful_refresh_review_is_a_completed_workflow(setup_configuration):
     context.resolve.return_value={'revision':2,'version':'1.0.0'}
     result=configuration.execute_review(None,{'dataset_id':context.dataset},correlation_id='audit')
     record={'run_id':'audit-run','job_id':'source-review','job_version':'1.0.0','job_type':'semantic-source-review'}
-    with patch.object(run_records,'ArtifactStore') as artifacts, patch.object(run_records,'replay_payload',return_value={}), patch.object(run_records,'_persist_execution',side_effect=lambda old,new:new):
+    with patch.object(run_records,'ArtifactStore') as artifacts, patch.object(run_records,'load_run_payload',return_value={}), patch.object(run_records,'_persist_execution',side_effect=lambda old,new,**kwargs:new):
         artifacts.return_value.ingest_bytes.return_value={'artifact_id':'sha256:result'}
         retained=run_records._complete_with_evidence(record,result)
     assert retained['status']=='completed'
@@ -33,7 +33,7 @@ def test_replayed_preparation_retains_its_first_configuration(setup_configuratio
     definition={'job_id':'prepare','version':'1.0.0','job_type':'rdf-semantic-materialize','input_contract':'registered-rdf-source-v1'}
     with patch.object(run_records,'ArtifactStore',return_value=context.artifacts), patch.object(run_records,'store') as runs:
         runs.put.side_effect=lambda key,value:value
-        retained=run_records.start.__wrapped__(definition,payload,correlation_id='audit')
+        retained=getattr(run_records.start,'__wrapped__',run_records.start)(definition,payload,correlation_id='audit')  # start is no longer decorated
         original=retained['input_manifest']['configuration_id']
         context.resolve.return_value={'revision':2,'version':'1.0.0'}
         replay_payload=run_records.replay_payload(retained)
@@ -48,7 +48,7 @@ def test_analysis_product_draft_retains_configuration_context():
     result={'status':'completed','configuration_id':'a'*64,'data_product_draft':{
         'contract':'semantic-analysis-product-v1','configuration_id':'a'*64,
         'configuration_context':'/oslc/lifecycle/analytics-baselines/'+'a'*64,'sources':[]}}
-    with patch.object(run_records,'ArtifactStore') as artifacts, patch.object(run_records,'replay_payload',return_value={}), patch.object(run_records,'_persist_execution',side_effect=lambda old,new:new):
+    with patch.object(run_records,'ArtifactStore') as artifacts, patch.object(run_records,'load_run_payload',return_value={}), patch.object(run_records,'_persist_execution',side_effect=lambda old,new,**kwargs:new):
         artifacts.return_value.ingest_bytes.return_value={'artifact_id':'sha256:result'}
         retained=run_records._complete_with_evidence(record,result)
     assert retained['output_manifest']['data_product_draft']['configuration_id']=='a'*64
@@ -90,7 +90,7 @@ def test_both_dispatch_paths_use_retained_input_not_the_mutable_caller(claimed):
          patch.object(execution,'operation_scope',return_value=nullcontext()), \
          patch.object(execution.runner,'execution_scope',return_value=nullcontext()), \
          patch.object(execution,'guarded_execution',return_value=nullcontext()), \
-         patch.object(execution.run_records,'replay_payload',return_value=pinned), \
+         patch.object(execution.run_records,'load_run_payload',return_value=pinned), \
          patch.object(execution.run_records,'complete',return_value={}), \
          patch.object(execution.handler_registry,'get') as get:
         get.return_value.execute.return_value={'status':'completed'}

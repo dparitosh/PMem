@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 import pytest
 from fastapi import HTTPException
-from backend.depo_platform.cleanup_receipts import CleanupReceipt
+from backend.eif_platform.cleanup_receipts import CleanupReceipt
 
 
 class Store:
@@ -27,7 +27,7 @@ def test_intent_is_mandatory_and_post_action_storage_failure_remains_partial():
 
 
 def clean_function(store,monkeypatch):
-    from backend.depo_platform import import_cleanup, ontology_cleanup, maintenance
+    from backend.eif_platform import import_cleanup, ontology_cleanup, maintenance
     from backend import mesh_store
     monkeypatch.setattr(mesh_store,'PostgresRegistry',lambda namespace:store)
     def imports(*,dry_run=False):
@@ -36,7 +36,7 @@ def clean_function(store,monkeypatch):
     monkeypatch.setattr(import_cleanup,'clear_import_workflows',imports)
     monkeypatch.setattr(ontology_cleanup,'clear_ontology_registrations',lambda:{'status':'success','cleared':1,'verification':{}})
     monkeypatch.setattr(maintenance,'invalidate_shared_caches',lambda:None)
-    node=next(n for n in ast.parse(Path('backend/routes/admin_routes.py').read_text()).body if getattr(n,'name','')=='clean_neo4j_schema')
+    node=next(n for n in ast.parse(Path('backend/routes/admin_routes.py').read_text(encoding='utf-8')).body if getattr(n,'name','')=='clean_neo4j_schema')
     node.decorator_list=[]
     cleaner=MagicMock();cleaner.return_value.reset_database.return_value={'status':'SUCCESS'}
     ns={'CleanSchemaRequest':object,'CLEAN_SCHEMA_CONFIRM_TOKEN':'confirm','HTTPException':HTTPException,

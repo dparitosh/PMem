@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from backend.mesh_store import InMemoryRegistry
 from backend.artifact_store import ArtifactStore
 from backend.data_pipeline_service import publication_change as change,router as native,run_records
-from backend.depo_platform.request_bodies import PipelineChangeCommand
+from backend.eif_platform.request_bodies import PipelineChangeCommand
 
 ORIGINAL_PUBLISH=native._publish_job_run_locked
 
@@ -133,7 +133,7 @@ def test_central_projection_requires_matching_order_and_exact_receipt(setup):
 
 def test_native_submission_requires_verified_credential_before_artifact_access(setup,monkeypatch):
     from backend.data_pipeline_service.app import app
-    from backend.depo_platform.authorization import graph_read_identity
+    from backend.eif_platform.authorization import graph_read_identity
     monkeypatch.setattr(native,'approval_identity',lambda *args,**kwargs:(_ for _ in ()).throw(HTTPException(403,'Not authorized')))
     app.dependency_overrides[graph_read_identity]=lambda:'reader'
     try:
@@ -149,7 +149,7 @@ from backend.tests.test_reporting_trs_postgres import reporting_db
 def test_postgres_restart_and_receipt_only_recovery(reporting_db,setup,monkeypatch):
     Registry=type(reporting_db)
     with reporting_db._connect() as db:
-        db.execute("CREATE TABLE depo_registry(namespace text NOT NULL,key text NOT NULL,value jsonb NOT NULL,updated_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(namespace,key))")
+        db.execute("CREATE TABLE eif_registry(namespace text NOT NULL,key text NOT NULL,value jsonb NOT NULL,updated_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(namespace,key))")
     registry=Registry('data_job_runs');registry.put('run-a',run_records.get('run-a'))
     monkeypatch.setattr(run_records,'store',registry)
     submit(setup);monkeypatch.setattr(run_records,'store',Registry('data_job_runs'))

@@ -29,8 +29,8 @@ The storage and materialization endpoints return parameterized Cypher plans. The
 ```json
 {
   "scheme": {
-    "scheme_id": "depo-taxonomy",
-    "pref_label": "DEPO Taxonomy",
+    "scheme_id": "eif-taxonomy",
+    "pref_label": "EIF Taxonomy",
     "definition": "Controlled vocabulary for digital engineering terms.",
     "version": "1"
   },

@@ -24,7 +24,7 @@ class ArchitectureFailureTests(unittest.TestCase):
         case = durable_tests.DurableWorkerTests()
         with patch.dict(os.environ, {'GRAPH_READ_TOKEN': 'fixture-read'}, clear=True):
             record, store, routes, modules = case.fixture()
-            credentials = modules['backend.depo_platform.credentials']
+            credentials = modules['backend.eif_platform.credentials']
             credentials.uses_postgres = lambda: True
             loop_thread = threading.get_ident()
             seen = []

@@ -47,7 +47,7 @@ it('reconnect clears review consent and ignores a late write receipt',async()=>{
  render(<NativeChangeActions previewId="p" onChanged={onChanged}/>);await screen.findByText('Not submitted');
  fireEvent.change(screen.getByLabelText('Change review reason'),{target:{value:'Business review'}});review();fireEvent.click(screen.getByRole('button',{name:'Submit change request'}));
  const signal=apiClient.post.mock.calls[0][2].signal;
- fireEvent(window,new Event('depo:session-replaced'));await screen.findByText('Not submitted');
+ fireEvent(window,new Event('eif:session-replaced'));await screen.findByText('Not submitted');
  expect(signal.aborted).toBe(true);expect(screen.getByRole('checkbox')).not.toBeChecked();
  await act(async()=>finish({data:status('submitted')}));expect(screen.getByText('Not submitted')).toBeVisible();expect(onChanged).not.toHaveBeenCalled();
 });
@@ -97,7 +97,7 @@ it('mapping acceptance does not expose execution before a separate authorization
 it('mapping reconnect clears unsubmitted candidate selection and consent',async()=>{
  apiClient.get.mockResolvedValue({data:mappingStatus()});render(<NativeChangeActions kind="bridges" previewId="bridge-preview-p"/>);await screen.findByText('Not submitted');
  fireEvent.click(screen.getByRole('checkbox',{name:'Include Rotor to Part'}));mappingConsent();
- fireEvent(window,new Event('depo:session-replaced'));await waitFor(()=>expect(screen.getByRole('checkbox',{name:'Include Rotor to Part'})).not.toBeChecked());
+ fireEvent(window,new Event('eif:session-replaced'));await waitFor(()=>expect(screen.getByRole('checkbox',{name:'Include Rotor to Part'})).not.toBeChecked());
  expect(screen.getByRole('checkbox',{name:'I reviewed these exact mapping candidates and their source baseline.'})).not.toBeChecked();
  expect(apiClient.post).not.toHaveBeenCalled();
 });

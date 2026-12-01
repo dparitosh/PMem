@@ -20,14 +20,14 @@ async def read_snapshot(config=None):
     headers = {'Accept': 'application/json'}
     if cfg.token:
         headers['Authorization'] = 'Bearer ' + cfg.token
-    max_bytes = min(int(os.getenv('SYSML_V2_MAX_SNAPSHOT_BYTES', str(64 * 1024 * 1024))), int(os.getenv('DEPO_MAX_INGEST_BYTES', str(500 * 1024 * 1024))))
+    max_bytes = min(int(os.getenv('SYSML_V2_MAX_SNAPSHOT_BYTES', str(64 * 1024 * 1024))), int(os.getenv('EIF_MAX_INGEST_BYTES', str(500 * 1024 * 1024))))
     if max_bytes < 1:
         raise ValueError('SysML snapshot byte limit must be positive')
     total_bytes = 0
     seen, elements = set(), []
-    from backend.depo_platform.network import bounded_timeout_seconds
+    from backend.eif_platform.network import bounded_timeout_seconds
     budget = bounded_timeout_seconds('SYSML_V2_SNAPSHOT_TIMEOUT_SECONDS', default=300, maximum=3600)
-    from backend.depo_platform.operations import current_operation
+    from backend.eif_platform.operations import current_operation
     operation = current_operation()
     if operation:
         budget = operation.timeout(budget)

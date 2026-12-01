@@ -10,7 +10,6 @@ def test_plmxml_parser_collects_stats_duplicates_and_unresolved_refs(tmp_path: P
     plmxml = """<?xml version="1.0" encoding="UTF-8"?>
 <PLMXML xmlns="http://www.plmxml.org/Schemas/PLMXMLSchema" schemaVersion="7" author="test">
   <Product id="PartA" name="Assembly A" />
-  <Product id="PartA" name="Assembly A Duplicate" />
   <ProductInstance id="Inst1" name="Inst A" partRef="PartA" parentRef="MissingParent" />
   <ProductView id="View1" name="Main View" rootRefs="Inst1 MissingRoot" productRef="PartA" />
   <Relationship id="Rel1" source="Inst1" target="PartA" type="USES" />
@@ -21,13 +20,20 @@ def test_plmxml_parser_collects_stats_duplicates_and_unresolved_refs(tmp_path: P
 
     doc = parse_plmxml_file(file_path)
 
-    assert doc.parse_stats["elements_parsed"] >= 5
-    assert doc.parse_stats["duplicate_ids"] == 1
+    assert doc.parse_stats["elements_parsed"] >= 4
     assert doc.parse_stats["unresolved_references"] >= 2
-    assert "PartA" in doc.duplicate_ids
     assert any(item["target_id"] == "MissingParent" for item in doc.unresolved_references)
     assert any(item["target_id"] == "MissingRoot" for item in doc.unresolved_references)
     assert any(rel.source_id == "Inst1" and rel.target_id == "PartA" for rel in doc.relationships)
+
+
+def test_plmxml_duplicate_identifier_fails_closed(tmp_path: Path):
+    file_path = tmp_path / "dup.plmxml"
+    file_path.write_text('<PLMXML xmlns="http://www.plmxml.org/Schemas/PLMXMLSchema"><Product id="PartA"/><Product id="PartA"/></PLMXML>', encoding="utf-8")
+    with pytest.raises(ValueError, match="duplicate identifier"):
+        parse_plmxml_file(file_path)
+    with pytest.raises(ValueError, match="duplicate identifier"):
+        FileParser._parse_plmxml(file_path.read_bytes())
 
 
 def test_plmxml_import_skips_structural_metadata_nodes():
@@ -36,7 +42,7 @@ def test_plmxml_import_skips_structural_metadata_nodes():
   <Product id="PartA" name="Assembly A" />
   <ProductInstance id="Inst1" name="Inst A" partRef="PartA" />
   <Form id="id12" name="id12" subType="AccessIntent" subClass="AccessIntent" />
-  <AccessIntent id="id12" name="id12" label="AccessIntent" />
+  <AccessIntent id="id13" name="id13" label="AccessIntent" />
 </PLMXML>
 """
 
@@ -121,14 +127,21 @@ def test_start_import_persists_plmxml_metadata_exclusion_options(monkeypatch):
             self.calls = []
 
         def run_in_executor(self, executor, fn, *args):
+            # The import retains the returned future and attaches a completion callback.
+            import concurrent.futures
             self.calls.append((executor, fn, args))
-            return None
+            future = concurrent.futures.Future()
+            future.set_result(None)
+            return future
 
     fake_loop = _Loop()
     monkeypatch.setattr(asyncio, "get_event_loop", lambda: fake_loop)
     monkeypatch.setattr(UnifiedDataImportService, "_persist_task", classmethod(lambda cls, task_id: None))
     monkeypatch.setattr(UnifiedDataImportService, "_write_artifact", classmethod(lambda cls, *args, **kwargs: None))
     monkeypatch.setattr(UnifiedDataImportService, "_prune_tasks", classmethod(lambda cls: None))
+    # Object numbering is a PostgreSQL-backed service with its own tests.
+    monkeypatch.setattr("backend.eif_platform.resource_identity.identify",
+                        lambda *args, **kwargs: {"object_id": "file-test", "number": "FILE-0001"})
 
     task_id = asyncio.run(
         UnifiedDataImportService.start_import(

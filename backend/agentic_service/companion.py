@@ -4,7 +4,7 @@ from __future__ import annotations
 import os
 import json
 import asyncio
-from backend.depo_platform.service_urls import service_url
+from backend.eif_platform.service_urls import service_url
 import re
 import logging
 from typing import Any
@@ -16,7 +16,7 @@ def descriptive_properties(properties):
     """Bound descriptive evidence; never forward arbitrary credential properties."""
     allowed = {'iri', 'definition', 'description', 'comment', 'domain', 'range',
                'datatype', 'unit', 'units', 'value', 'prefLabel', 'altLabel', 'prefix', 'updated_at', 'publication_revision'}
-    from backend.graph_service.search_evidence import BUSINESS_FIELDS, search_properties
+    from backend.eif_platform.graph_evidence_contract import BUSINESS_FIELDS, search_properties
     allowed |= BUSINESS_FIELDS
     allowed |= {'quantity', 'datum', 'nominal', 'upperTolerance', 'lowerTolerance',
                 'shape', 'geometry', 'representation', 'requirementText', 'identifier'}
@@ -146,16 +146,16 @@ class KnowledgeCompanion:
             return {**calculation, 'evidence': [], 'sources': [],
                     'retrieval': {'answer_scope': 'approved_analysis_required', 'calculation_executed': False},
                     'generation': {'enabled': False, 'status': 'not_requested'}}
-        from backend.depo_platform.plm_questions import intent
+        from backend.eif_platform.plm_questions import intent
         business_intent=intent(query)
-        from backend.depo_platform.plm_questions import property_subject
+        from backend.eif_platform.plm_questions import property_subject
         explicit_subject = property_subject(query) if not business_intent and not node_id else ''
         search_query = explicit_subject or query
         from .companion_context import mapping_context
         context = {'evidence': [], 'status': 'unavailable'}
         model_support = None
         if ontology_id:
-            from backend.depo_platform.semantic_support import read_support
+            from backend.eif_platform.semantic_support import read_support
             model_support = await asyncio.to_thread(read_support, ontology_id, headers)
         try:
             context = await mapping_context(query, headers=headers, ontology_id=ontology_id, ontology_prefix=ontology_prefix)
@@ -195,7 +195,7 @@ class KnowledgeCompanion:
                                  'semantic_entailment_verified':False},
                     'generation':{'enabled':False,'status':'not_requested'}}
         if typed_answer and typed_answer.get('intent') == 'product_assembly' and not typed_answer.get('rows'):
-            from backend.depo_platform.plm_questions import business_subject
+            from backend.eif_platform.plm_questions import business_subject
             named = business_subject(query, node_id)
             if named:
                 return unresolved_identity(named, self._graph_root() + '/graph/business-answer')
@@ -210,10 +210,10 @@ class KnowledgeCompanion:
                 resolved_context, endpoint = await business_context(node_id,headers=headers,ontology_id=ontology_id,ontology_prefix=ontology_prefix)
                 graph = resolved_context
             else:
-                from backend.depo_platform.network import bounded_timeout_seconds
+                from backend.eif_platform.network import bounded_timeout_seconds
                 timeout = bounded_timeout_seconds("COMPANION_RETRIEVAL_TIMEOUT_SECONDS", default=15, maximum=120)
                 async with asyncio.timeout(timeout), httpx.AsyncClient(timeout=timeout, trust_env=False) as client:
-                    from backend.depo_platform.network import gateway_subscription_headers
+                    from backend.eif_platform.network import gateway_subscription_headers
                     headers = {**headers, **gateway_subscription_headers(endpoint)}
                     from .response_limits import read_bounded_response
                     async with client.stream('GET', endpoint, params={"query": search_query, "limit": self.max_nodes, "ontology_id": ontology_id, "ontology_prefix": ontology_prefix, "business_only": True}, headers=headers) as response:
@@ -291,7 +291,7 @@ class KnowledgeCompanion:
         selected_ids = {str(node.get("elementId")) for node in selected}
         edge_budget = max(0, self.max_evidence - len(selected))
         selected_edges = [edge for edge in relationships if str(edge.get("start")) in selected_ids and str(edge.get("end")) in selected_ids][:edge_budget]
-        from backend.graph_service.engineering_comparison import kind as declared_business_kind
+        from backend.eif_platform.graph_evidence_contract import kind as declared_business_kind
         evidence = [
             {
                 "evidence_type": "graph_resource", "resource_id": str(node.get("elementId") or ""),

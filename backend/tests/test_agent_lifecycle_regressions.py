@@ -77,7 +77,7 @@ async def test_unresolvable_reference_finishes_state_and_telemetry(client, monke
     with pytest.raises(HTTPException) as rejected:
         await router._execute_workflow({'workflow_id':'test','inputs':{'id':'$steps.1.result.id'}}, request)
     assert rejected.value.status_code == 422
-    record = store.get(rejected.value.headers['X-DEPO-Run-ID'])
+    record = store.get(rejected.value.headers['X-EIF-Run-ID'])
     assert record['status'] == 'failed' and record['finished_at']
     assert record['traces'][0]['attempt'] == 0
     assert router.telemetry.recent()[0]['status'] == 'failed'
@@ -104,7 +104,7 @@ async def test_unexpected_failure_or_cancellation_finishes_workflow(monkeypatch,
 @pytest.mark.asyncio
 async def test_deadline_finishes_workflow(client, monkeypatch):
     store = workflow(monkeypatch)
-    from backend.depo_platform import network
+    from backend.eif_platform import network
     monkeypatch.setattr(network, 'agent_run_timeout_seconds', lambda: 0.01)
     async def dispatch(*args):
         await asyncio.sleep(1)
@@ -113,7 +113,7 @@ async def test_deadline_finishes_workflow(client, monkeypatch):
     with pytest.raises(HTTPException) as expired:
         await router._execute_workflow({'workflow_id':'test'}, request)
     assert expired.value.status_code == 504
-    assert store.get(expired.value.headers['X-DEPO-Run-ID'])['status'] == 'timed_out'
+    assert store.get(expired.value.headers['X-EIF-Run-ID'])['status'] == 'timed_out'
     assert router.telemetry.summary()['timed_out'] == 1
 
 
@@ -177,13 +177,12 @@ def test_chat_unexpected_error_finishes_telemetry(client, monkeypatch):
     assert router.telemetry.recent()[0]['status'] == 'failed'
 
 
-def test_jsonld_inline_context_supported_remote_context_rejected(tmp_path):
-    path = tmp_path / 'sample.jsonld'
-    path.write_text('{"@context":{"name":"https://example.test/name"},"@id":"https://example.test/item","name":"item"}')
-    assert len(ontology_orchestrator._load(path)) == 1
-    path.write_text('{"@context":"https://example.test/context"}')
+def test_jsonld_inline_context_supported_remote_context_rejected():
+    from backend.ontology_service.catalog import OntologyCatalog
+    inline = b'{"@context":{"name":"https://example.test/name"},"@id":"https://example.test/item","name":"item"}'
+    assert OntologyCatalog._parse_ontology(inline, 'sample.jsonld')['triple_count'] == 1
     with pytest.raises(ValueError, match='inline JSON-LD contexts'):
-        ontology_orchestrator._load(path)
+        OntologyCatalog._parse_ontology(b'{"@context":"https://example.test/context"}', 'sample.jsonld')
 
 
 def test_multipart_keeps_verified_approval():

@@ -5,7 +5,7 @@ from backend.graph_service import explorer_search as search
 
 @pytest.fixture
 def source(monkeypatch):
-    import backend.depo_platform.graph_access as access
+    import backend.eif_platform.graph_access as access
     monkeypatch.setattr(access,'projection_access',lambda:nullcontext())
     calls=[]
     def rows(query,**params):

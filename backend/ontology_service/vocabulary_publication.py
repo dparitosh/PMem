@@ -47,9 +47,9 @@ def valid_receipt(receipt, attempt):
 
 async def _publish(attempt, artifact, content):
     import httpx
-    from backend.depo_platform.network import graph_dispatch_timeout_seconds, http_timeout, service_bearer_headers
-    from backend.depo_platform.operations import current_operation
-    from backend.depo_platform.service_urls import service_url
+    from backend.eif_platform.network import graph_dispatch_timeout_seconds, http_timeout, service_bearer_headers
+    from backend.eif_platform.operations import current_operation
+    from backend.eif_platform.service_urls import service_url
     base = service_url('GRAPH_SERVICE_URL','http://127.0.0.1:8013/api/v1')
     if not base.endswith('/api/v1'): base += '/api/v1'
     endpoint = f"{base}/graph/ontologies/{attempt['ontology_id']}/publications/{attempt['publication_id']}"

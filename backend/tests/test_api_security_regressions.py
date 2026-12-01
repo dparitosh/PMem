@@ -47,7 +47,7 @@ async def test_admin_key_is_required_for_destructive_routes(monkeypatch):
     assert exc_info.value.status_code == 503
 
     monkeypatch.setenv("APP_ENV", "development")
-    monkeypatch.setenv("DEPO_ALLOW_INSECURE_LOCAL_AUTH", "true")
+    monkeypatch.setenv("EIF_ALLOW_INSECURE_LOCAL_AUTH", "true")
     with pytest.raises(HTTPException) as local_error:
         await require_admin_api_key(_request())
     assert local_error.value.status_code == 503

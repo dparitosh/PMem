@@ -1,5 +1,5 @@
 import unittest
-from backend.depo_platform.openapi_contract import normalize_openapi, contract_errors
+from backend.eif_platform.openapi_contract import normalize_openapi, contract_errors
 
 
 class OptionalBodyTests(unittest.TestCase):

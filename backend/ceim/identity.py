@@ -18,9 +18,9 @@ def scope_batch(entities, relationships, *, source_system='', required=False):
     if not source:
         if required: raise ValueError('source_system is required for source-scoped CEIM publication')
         return entities, relationships
-    parts = [os.getenv('DEPO_TENANT_ID','default'), os.getenv('DEPO_PROJECT_ID','default'), source]
+    parts = [os.getenv('EIF_TENANT_ID','default'), os.getenv('EIF_PROJECT_ID','default'), source]
     if any(not part.strip() or '<' in part or '>' in part for part in parts):
-        raise ValueError('Complete DEPO_TENANT_ID, DEPO_PROJECT_ID and source_system before scoped publication')
+        raise ValueError('Complete EIF_TENANT_ID, EIF_PROJECT_ID and source_system before scoped publication')
     scope = hashlib.sha256(json.dumps(parts,separators=(',',':')).encode()).hexdigest()
     ids, output = {}, []
     for entity in entities:

@@ -33,7 +33,7 @@ test('late responses after session invalidation cannot restore sources',async()=
   api.restSources.mockReturnValue(new Promise(resolve=>{finish=resolve;}));
   render(<RestSourcesPanel/>);
   fireEvent.click(screen.getByText('Refresh sources and jobs'));
-  act(()=>window.dispatchEvent(new Event('depo:session-expired')));
+  act(()=>window.dispatchEvent(new Event('eif:session-expired')));
   await act(async()=>finish({data:{sources:[{source_id:'old',name:'Old session source'}]}}));
   expect(screen.queryByText('Old session source')).toBeNull();
   expect(screen.getByRole('alert')).toHaveTextContent('Access changed');
@@ -79,31 +79,31 @@ test('source preview does not wait for an unresolved job catalog',async()=>{
 
 test('mismatched pending receipt does not trigger recovery execution',async()=>{
  const retained={key:'saved-key',source:'parts-api',jobId:'fetch',version:'1.0.0'};
- localStorage.setItem('depo:rest-source-submission:v1',JSON.stringify(retained));
+ localStorage.setItem('eif:rest-source-submission:v1',JSON.stringify(retained));
  api.restSubmission.mockResolvedValue({data:{status:'pending_enqueue',submission_id:'other-key'}});
  render(<RestSourcesPanel/>);
  fireEvent.click(screen.getByText('Refresh retained submission'));
  expect(await screen.findByRole('alert')).toHaveTextContent('does not match');
  expect(api.runDefinition).not.toHaveBeenCalled();
- expect(JSON.parse(localStorage.getItem('depo:rest-source-submission:v1'))).toEqual(retained);
+ expect(JSON.parse(localStorage.getItem('eif:rest-source-submission:v1'))).toEqual(retained);
 });
 
 test('late REST status response cannot replace another tab submission',async()=>{
  let finish;
  const old={key:'old',source:'parts-api',jobId:'fetch',version:'1.0.0',runId:'old-run'};
- localStorage.setItem('depo:rest-source-submission:v1',JSON.stringify(old));
+ localStorage.setItem('eif:rest-source-submission:v1',JSON.stringify(old));
  api.getRun.mockImplementation(()=>new Promise(resolve=>{finish=resolve;}));
  render(<RestSourcesPanel/>);fireEvent.click(screen.getByText('Refresh retained submission'));
  const newer={...old,key:'new',runId:'new-run'};
- localStorage.setItem('depo:rest-source-submission:v1',JSON.stringify(newer));
+ localStorage.setItem('eif:rest-source-submission:v1',JSON.stringify(newer));
  await act(async()=>finish({data:{run_id:'old-run',status:'completed'}}));
  expect(await screen.findByRole('alert')).toHaveTextContent('another tab');
- expect(JSON.parse(localStorage.getItem('depo:rest-source-submission:v1'))).toEqual(newer);
+ expect(JSON.parse(localStorage.getItem('eif:rest-source-submission:v1'))).toEqual(newer);
 });
 
 test('pending status inspection is read-only and explicit recovery reuses the saved key',async()=>{
  const retained={key:'saved-key',source:'parts-api',jobId:'fetch',version:'1.0.0'};
- localStorage.setItem('depo:rest-source-submission:v1',JSON.stringify(retained));
+ localStorage.setItem('eif:rest-source-submission:v1',JSON.stringify(retained));
  api.restSubmission.mockResolvedValue({data:{status:'pending_enqueue',submission_id:'saved-key'}});
  api.runDefinition.mockResolvedValue({data:{run_manifest:{run_id:'recovered',status:'queued'}}});
  render(<RestSourcesPanel/>);fireEvent.click(screen.getByText('Refresh retained submission'));
@@ -116,12 +116,12 @@ test('pending status inspection is read-only and explicit recovery reuses the sa
 
 test('missing receipt on status refresh does not replay acquisition',async()=>{
  const retained={key:'missing-key',source:'parts-api',jobId:'fetch',version:'1.0.0'};
- localStorage.setItem('depo:rest-source-submission:v1',JSON.stringify(retained));
+ localStorage.setItem('eif:rest-source-submission:v1',JSON.stringify(retained));
  api.restSubmission.mockRejectedValue({response:{status:404,data:{detail:'Submission not retained'}}});
  render(<RestSourcesPanel/>);fireEvent.click(screen.getByText('Refresh retained submission'));
  await screen.findByRole('alert');
  expect(api.runDefinition).not.toHaveBeenCalled();
- expect(JSON.parse(localStorage.getItem('depo:rest-source-submission:v1'))).toEqual(retained);
+ expect(JSON.parse(localStorage.getItem('eif:rest-source-submission:v1'))).toEqual(retained);
 });
 
 test('unloaded and failed reads do not display zero records or offer job creation',async()=>{
@@ -140,7 +140,7 @@ test('unloaded and failed reads do not display zero records or offer job creatio
 
 
 test('ten registered APIs are visible, searchable and selectable without execution',async()=>{
- const sources=Array.from({length:10},(_,i)=>({source_id:`api-${i+1}`,name:`Business API ${i+1}`,endpoint:`https://api.example.com/source-${i+1}`,credential_ref:'DEPO_REST_SECRET_TEST'}));
+ const sources=Array.from({length:10},(_,i)=>({source_id:`api-${i+1}`,name:`Business API ${i+1}`,endpoint:`https://api.example.com/source-${i+1}`,credential_ref:'EIF_REST_SECRET_TEST'}));
  api.restSources.mockResolvedValue({data:{sources,total:10,next_offset:null}});
  render(<RestSourcesPanel/>);fireEvent.click(screen.getByText('Refresh sources and jobs'));
  await screen.findByRole('table',{name:'Registered REST APIs'});
@@ -206,7 +206,7 @@ test('registration fields match backend identifier and secret reference limits',
  render(<RestSourcesPanel/>);
  expect(screen.getByLabelText('Source ID')).toHaveAttribute('maxlength','63');
  expect(screen.getByLabelText('Server secret reference (optional)')).toHaveAttribute('maxlength','81');
- expect(screen.getByLabelText('Server secret reference (optional)')).toHaveAttribute('pattern','DEPO_REST_SECRET_[A-Z0-9_]{1,64}');
+ expect(screen.getByLabelText('Server secret reference (optional)')).toHaveAttribute('pattern','EIF_REST_SECRET_[A-Z0-9_]{1,64}');
 });
 
 
@@ -225,7 +225,7 @@ test('OpenAPI import prepares a draft and saves its contract through the existin
 });
 test('session replacement clears source-entry drafts and imported operation state',async()=>{
  render(<RestSourcesPanel/>);fireEvent.change(screen.getByLabelText('Source name'),{target:{value:'Old user draft'}});
- act(()=>window.dispatchEvent(new Event('depo:session-replaced')));expect(screen.getByLabelText('Source name')).toHaveValue('');
+ act(()=>window.dispatchEvent(new Event('eif:session-replaced')));expect(screen.getByLabelText('Source name')).toHaveValue('');
 });
 
 

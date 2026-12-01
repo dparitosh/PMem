@@ -2,8 +2,8 @@ import os, unittest
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 from backend.Services.import_commit_integrity import commit_operation,require_relationship_batch,scoped_merge_keys
-from backend.depo_platform.operations import OperationContext,operation_scope,current_operation
-from backend.depo_platform.execution_guard import guarded_execution
+from backend.eif_platform.operations import OperationContext,operation_scope,current_operation
+from backend.eif_platform.execution_guard import guarded_execution
 
 class CommitIntegrityTests(unittest.TestCase):
  def test_import_merge_keys_keep_task_isolation(self):

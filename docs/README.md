@@ -8,7 +8,7 @@
 
 - [Repository structure and maintenance](REPOSITORY_MAINTENANCE.md)
 - [Environment configuration](../config/README.md)
-- [Support tools](../tools/README.md)
+- [Support tools](../deploy/tools/README.md)
 
 - [Current service/API catalog](architecture/SERVICE_CATALOG.md)
 - [Installation instructions](../INSTALLATION.md)
@@ -21,7 +21,7 @@
 ## Repository boundaries
 
 `backend/*_service` and `backend/qif` contain deployed API services.
-`backend/depo_platform` contains shared runtime infrastructure. `backend/ceim`
+`backend/eif_platform` contains shared runtime infrastructure. `backend/ceim`
 and `backend/ontology_service/domain` contain canonical and ontology domain
 logic respectively. Ingestion browser/export HTTP adapters live in
 `backend/ingestion_service/api`. Contract tests live in `backend/tests/contracts`.

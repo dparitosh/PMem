@@ -22,38 +22,38 @@ def analyse_business(payload):
     metrics=[];dimensions=[];links=[];warnings=[]
     with PostgresRegistry('semantic_business_analysis')._connect() as db,db.transaction(),db.cursor() as c:
         c.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');c.execute("SET LOCAL statement_timeout='10s'")
-        c.execute('SELECT metadata FROM depo_semantic_datasets WHERE dataset_id=%s',(dataset,));row=c.fetchone()
+        c.execute('SELECT metadata FROM eif_semantic_datasets WHERE dataset_id=%s',(dataset,));row=c.fetchone()
         if not row:raise ValueError('Prepared dataset not found')
         source=row[0]
         if payload.get('configuration_id') and source.get('configuration_id')!=payload['configuration_id']:raise ValueError('Dataset does not belong to the selected configuration')
         populations={}
         for role,iri in classes.items():
             if not iri:populations[role]=None;continue
-            c.execute("SELECT count(*) FROM depo_semantic_terms WHERE dataset_id=%s AND term_kind='individual' AND types @> ARRAY[%s]::text[]",(dataset,iri))
+            c.execute("SELECT count(*) FROM eif_semantic_terms WHERE dataset_id=%s AND term_kind='individual' AND types @> ARRAY[%s]::text[]",(dataset,iri))
             populations[role]=c.fetchone()[0]
             if not populations[role]:raise ValueError('Selected '+role+' type has no business records in this snapshot')
             metrics.append({'area':role,'measure':role.title()+' records','value':populations[role],'grain':'distinct source IRI','status':'observed'})
-            c.execute("SELECT iri,label FROM depo_semantic_terms WHERE dataset_id=%s AND term_kind='individual' AND types @> ARRAY[%s]::text[] ORDER BY iri LIMIT 101",(dataset,iri))
+            c.execute("SELECT iri,label FROM eif_semantic_terms WHERE dataset_id=%s AND term_kind='individual' AND types @> ARRAY[%s]::text[] ORDER BY iri LIMIT 101",(dataset,iri))
             values=c.fetchall();dimensions.append({'dimension':role,'class_iri':iri,'rows':[{'identity':iri,'name':label} for iri,label in values[:100]],'limited':len(values)>100})
         def relationship(key,from_role,to_role,measure):
             predicate=model.get(key)
             if not predicate or not classes.get(to_role):
                 metrics.append({'area':from_role,'measure':measure,'value':None,'status':'not_assessed','reason':'Select the outgoing relationship and target record type'});return None
             c.execute("""SELECT count(DISTINCT a.iri),count(DISTINCT b.iri),count(DISTINCT (a.iri,b.iri))
-                FROM depo_semantic_terms a JOIN depo_semantic_values v ON v.dataset_id=a.dataset_id AND v.subject_iri=a.iri
-                JOIN depo_semantic_terms b ON b.dataset_id=v.dataset_id AND b.iri=v.lexical_value
+                FROM eif_semantic_terms a JOIN eif_semantic_values v ON v.dataset_id=a.dataset_id AND v.subject_iri=a.iri
+                JOIN eif_semantic_terms b ON b.dataset_id=v.dataset_id AND b.iri=v.lexical_value
                 WHERE a.dataset_id=%s AND a.term_kind='individual' AND a.types @> ARRAY[%s]::text[]
                 AND v.property_iri=%s AND v.value_kind='iri' AND b.term_kind='individual' AND b.types @> ARRAY[%s]::text[]""",(dataset,classes[from_role],predicate,classes[to_role]))
             linked_sources,linked_targets,pairs=c.fetchone()
             metrics.append({'area':from_role,'measure':measure,'value':pairs,'status':'observed','linked_source_records':linked_sources,'linked_target_records':linked_targets,'predicate':predicate,'direction':from_role+' → '+to_role})
-            c.execute("""SELECT count(*) FROM depo_semantic_terms a JOIN depo_semantic_values v ON v.dataset_id=a.dataset_id AND v.subject_iri=a.iri
+            c.execute("""SELECT count(*) FROM eif_semantic_terms a JOIN eif_semantic_values v ON v.dataset_id=a.dataset_id AND v.subject_iri=a.iri
                 WHERE a.dataset_id=%s AND a.term_kind='individual' AND a.types @> ARRAY[%s]::text[] AND v.property_iri=%s
-                AND (v.value_kind <> 'iri' OR NOT EXISTS (SELECT 1 FROM depo_semantic_terms b WHERE b.dataset_id=v.dataset_id AND b.iri=v.lexical_value AND b.term_kind='individual' AND b.types @> ARRAY[%s]::text[]))""",(dataset,classes[from_role],predicate,classes[to_role]))
+                AND (v.value_kind <> 'iri' OR NOT EXISTS (SELECT 1 FROM eif_semantic_terms b WHERE b.dataset_id=v.dataset_id AND b.iri=v.lexical_value AND b.term_kind='individual' AND b.types @> ARRAY[%s]::text[]))""",(dataset,classes[from_role],predicate,classes[to_role]))
             unresolved=c.fetchone()[0]
             if unresolved:warnings.append(str(unresolved)+' '+measure+' assertions have missing or differently typed targets; excluded from verified links')
             c.execute("""SELECT DISTINCT a.iri,a.label,b.iri,b.label
-                FROM depo_semantic_terms a JOIN depo_semantic_values v ON v.dataset_id=a.dataset_id AND v.subject_iri=a.iri
-                JOIN depo_semantic_terms b ON b.dataset_id=v.dataset_id AND b.iri=v.lexical_value
+                FROM eif_semantic_terms a JOIN eif_semantic_values v ON v.dataset_id=a.dataset_id AND v.subject_iri=a.iri
+                JOIN eif_semantic_terms b ON b.dataset_id=v.dataset_id AND b.iri=v.lexical_value
                 WHERE a.dataset_id=%s AND a.term_kind='individual' AND a.types @> ARRAY[%s]::text[]
                 AND v.property_iri=%s AND v.value_kind='iri' AND b.term_kind='individual' AND b.types @> ARRAY[%s]::text[] ORDER BY a.iri,b.iri LIMIT 101""",(dataset,classes[from_role],predicate,classes[to_role]))
             edges=c.fetchall();links.append({'name':measure,'from_role':from_role,'to_role':to_role,'predicate':predicate,'limited':len(edges)>100,
@@ -70,7 +70,7 @@ def analyse_business(payload):
         classifications=[]
         for prop in model.get('classification_properties',[]):
             c.execute("""SELECT left(v.lexical_value,1000),v.datatype_iri,v.language,count(DISTINCT t.iri)
-                FROM depo_semantic_terms t JOIN depo_semantic_values v ON v.dataset_id=t.dataset_id AND v.subject_iri=t.iri
+                FROM eif_semantic_terms t JOIN eif_semantic_values v ON v.dataset_id=t.dataset_id AND v.subject_iri=t.iri
                 WHERE t.dataset_id=%s AND t.term_kind='individual' AND t.types @> ARRAY[%s]::text[] AND v.property_iri=%s
                 GROUP BY v.lexical_value,v.datatype_iri,v.language ORDER BY count(DISTINCT t.iri) DESC,v.lexical_value,v.datatype_iri,v.language LIMIT 101""",(dataset,classes['part'],prop))
             values=c.fetchall();classifications.append({'property_iri':prop,'grain':'distinct part IRI per value; multi-valued groups may overlap','rows':[{'value':value,'datatype':datatype,'language':language,'parts':count} for value,datatype,language,count in values[:100]],'limited':len(values)>100})

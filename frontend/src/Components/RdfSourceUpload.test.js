@@ -22,7 +22,7 @@ test('late registration response cannot overwrite a replaced session',async()=>{
  fireEvent.change(screen.getByLabelText('Source name'),{target:{value:'Parts'}});
  fireEvent.change(screen.getByLabelText('RDF source file'),{target:{files:[new File(['data'],'parts.ttl')]}});
  fireEvent.click(screen.getByRole('button',{name:'Register source draft'}));
- act(()=>window.dispatchEvent(new Event('depo:session-replaced')));
+ act(()=>window.dispatchEvent(new Event('eif:session-replaced')));
  await act(async()=>complete({data:{asset:{name:'Parts'}}}));
  expect(registered).not.toHaveBeenCalled();expect(screen.getByText(/Access changed/)).toBeInTheDocument();
 });

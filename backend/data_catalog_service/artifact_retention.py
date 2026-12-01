@@ -7,8 +7,8 @@ from typing import Any
 
 from backend.artifact_store import ArtifactStore
 from backend.mesh_store import PostgresRegistry
-from backend.depo_platform.ontology_maintenance import ontology_operation
-from backend.depo_platform.artifact_references import require_unreferenced
+from backend.eif_platform.ontology_maintenance import ontology_operation
+from backend.eif_platform.artifact_references import require_unreferenced
 
 
 TIERS = {"hot", "warm", "cold", "archive"}

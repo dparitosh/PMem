@@ -211,15 +211,15 @@ export default function LandingPage({ setChatResults, onNavigate }) {
     loadMetrics();
     const refresh = () => {loadMetrics();setRefreshRevision(value=>value+1);};
     const reset=()=>{setMetrics(null);setSelectedNode(null);setLastRefreshed(null);loadMetrics();};
-    const sessionEvents=['depo:credentials-changed','depo:credentials-cleared','depo:session-replaced','depo:session-expired'];
+    const sessionEvents=['eif:credentials-changed','eif:credentials-cleared','eif:session-replaced','eif:session-expired'];
     sessionEvents.forEach(name=>window.addEventListener(name,reset));
 
-    window.addEventListener('depo:ontologies-changed', refresh);
+    window.addEventListener('eif:ontologies-changed', refresh);
     window.addEventListener('focus', refresh);
     return () => {
       metricsRequest.current?.abort();
       sessionEvents.forEach(name=>window.removeEventListener(name,reset));
-      window.removeEventListener('depo:ontologies-changed', refresh);
+      window.removeEventListener('eif:ontologies-changed', refresh);
       window.removeEventListener('focus', refresh);
     };
   }, [loadMetrics]);

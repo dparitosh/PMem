@@ -83,7 +83,7 @@ export default function OntologyWorkspace({onCompanionContextChange} = {}) {
   const exportRequest = useRef(null);
   useEffect(() => {
     const cancel = () => { exportRequest.current?.abort(); exportRequest.current = null; setExportBusy(false); setExportError(''); };
-    const events = ['depo:session-replaced','depo:session-expired','depo:credentials-cleared','depo:credentials-changed'];
+    const events = ['eif:session-replaced','eif:session-expired','eif:credentials-cleared','eif:credentials-changed'];
     events.forEach(event => window.addEventListener(event, cancel));
     return () => { exportRequest.current?.abort(); events.forEach(event => window.removeEventListener(event, cancel)); };
   }, []);
@@ -151,7 +151,7 @@ export default function OntologyWorkspace({onCompanionContextChange} = {}) {
       setTargetOntologyDictionary({entities:{},relationships:{},properties:{}});
       setSemanticRevision(value=>value+1);setVocabularyRevision(value=>value+1);
     };
-    const events = ['depo:credentials-changed', 'depo:credentials-cleared', 'depo:session-expired','depo:session-replaced','depo:access-verified'];
+    const events = ['eif:credentials-changed', 'eif:credentials-cleared', 'eif:session-expired','eif:session-replaced','eif:access-verified'];
     events.forEach(event => window.addEventListener(event, invalidate));
     return () => { events.forEach(event => window.removeEventListener(event, invalidate)); mergeGeneration.current += 1; };
   }, []);
@@ -716,7 +716,7 @@ export default function OntologyWorkspace({onCompanionContextChange} = {}) {
 
   const [mergePollGeneration, setMergePollGeneration] = useState(0);
   const retainedMergeId = mergeResult?.governedPreview?.preview_id;
-  const mergeResumeKey = `depo:merge-review:${mergeSourceOntologyId}:${selectedMapping}:${JSON.stringify(mergeEntityMappings.map(({source_iri, target_iri}) => ({source_iri, target_iri})))}`;
+  const mergeResumeKey = `eif:merge-review:${mergeSourceOntologyId}:${selectedMapping}:${JSON.stringify(mergeEntityMappings.map(({source_iri, target_iri}) => ({source_iri, target_iri})))}`;
   const resumeMergeReview = async () => {
     const generation = ++mergeGeneration.current;
     try {
@@ -1066,7 +1066,7 @@ export default function OntologyWorkspace({onCompanionContextChange} = {}) {
                   </option>
                 ))}
               </select>
-              <button type="button" className="depo-button" disabled={registryLoading || semanticDetailsLoading || loading}
+              <button type="button" className="eif-button" disabled={registryLoading || semanticDetailsLoading || loading}
                 onClick={() => { fetchOntologies?.(true); setSemanticRevision(value => value + 1); setVocabularyRevision(value => value + 1); }}>
                 Refresh ontology
               </button>
@@ -1110,7 +1110,7 @@ export default function OntologyWorkspace({onCompanionContextChange} = {}) {
       {exportError && <p role="alert">{exportError}</p>}
       {vocabularyWarning && <p role="status">{vocabularyWarning}</p>}
       {!['alignment','taxonomy'].includes(activeView) && <p aria-live="polite">{activeView === 'taxonomy' ? 'Inspect declared classes, properties and hierarchy for the selected ontology version.' : activeView === 'vocabulary' ? 'Inspect recorded vocabulary relations. A mapping relation is not automatically OWL identity or equivalence.' : activeView === 'alignment' ? 'Prepare mappings and inspect evidence. Review and release changes in Change Control.' : 'Preview structural rules and their supporting declarations. This view does not execute arbitrary SWRL or publish conclusions.'}</p>}
-      {!['alignment','taxonomy'].includes(activeView) && <details className="depo-bridge-metadata"><summary>Ontology lifecycle and knowledge graph publication</summary><OntologyPublicationPanel key={selectedOntologyApi} ontologyId={selectedOntologyApi} /></details>}
+      {!['alignment','taxonomy'].includes(activeView) && <details className="eif-bridge-metadata"><summary>Ontology lifecycle and knowledge graph publication</summary><OntologyPublicationPanel key={selectedOntologyApi} ontologyId={selectedOntologyApi} /></details>}
 
       {activeView === 'alignment' && error && <div role="alert" style={{ padding: 12 }}>Vocabulary loading failed: {error} Semantic Bridge tasks remain available. Merge previews use retained RDF; instance mapping results are shown in the governed job review below.</div>}
       {loading && activeView === 'vocabulary' ? (
@@ -1283,7 +1283,7 @@ export default function OntologyWorkspace({onCompanionContextChange} = {}) {
                 <div style={{ fontSize: '12px', color: C.textSec, marginBottom: '14px', lineHeight: 1.45 }}>
 
                 </div>
-                <div className="depo-bridge-selection" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', alignItems: 'start' }}>
+                <div className="eif-bridge-selection" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', alignItems: 'start' }}>
                   <div>
                     <label style={{ fontSize: '12px', fontWeight: 700, color: C.textPrimary, display: 'block', marginBottom: '5px' }}>Instance</label>
                     <select aria-label="Imported instance"
@@ -1316,7 +1316,7 @@ export default function OntologyWorkspace({onCompanionContextChange} = {}) {
                   </div>
 
                 </div>
-                <details className="depo-bridge-metadata"><summary>Source and target details</summary>
+                <details className="eif-bridge-metadata"><summary>Source and target details</summary>
                 <div style={{
                   marginTop: '12px',
                   padding: '10px 12px',
@@ -1496,12 +1496,12 @@ export default function OntologyWorkspace({onCompanionContextChange} = {}) {
 
               </>}
               {bridgeMode === 'merge' && <>
-              <details open className="depo-ontology-merge" style={{ border: `1px solid ${C.border}`, borderRadius: '8px', padding: '14px', marginBottom: '16px', background: C.bg }}>
+              <details open className="eif-ontology-merge" style={{ border: `1px solid ${C.border}`, borderRadius: '8px', padding: '14px', marginBottom: '16px', background: C.bg }}>
                 <summary>Merge two ontologies</summary>
                 <div style={{ fontSize: '12px', color: C.textSec, marginBottom: '12px', lineHeight: 1.45 }}>
 
                 </div>
-                <div className="depo-merge-fields" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '16px', alignItems: 'start' }}>
+                <div className="eif-merge-fields" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '16px', alignItems: 'start' }}>
                   <div>
                     <label style={{ fontSize: '12px', color: C.textSec, display: 'block', marginBottom: '4px' }}>Source ontology</label>
                     <select
@@ -1548,7 +1548,7 @@ export default function OntologyWorkspace({onCompanionContextChange} = {}) {
                     {mergeResult.report?.governed?.ontology?.ontology_id && <p role="status">Merged ontology: {mergeResult.report.governed.ontology.ontology_id}. Publication: {mergeResult.report.governed.publication_status || "not requested"}.</p>}
                     {mergeResult.report?.governed?.publication?.job_id && <OntologyPublicationPanel ontologyId={mergeResult.report.governed.ontology.ontology_id} fromWorkflow onPublished={() => {
                       setMergeResult(current => ({...current, text:'Reviewed merge published to knowledge graph.', report:{...current.report, governed:{...current.report.governed, publication_status:'published'}}}));
-                      window.dispatchEvent(new Event('depo:ontologies-changed'));
+                      window.dispatchEvent(new Event('eif:ontologies-changed'));
                     }} />}
                     {mergeResult.governedPreview && <div>Merged triples: {mergeResult.governedPreview.triple_count} | Duplicate triples: {mergeResult.governedPreview.duplicate_triple_count} | Conflicts: {mergeResult.governedPreview.conflicts?.length || 0}</div>}
                     {mergeResult.governedPreview?.conflicts?.length > 0 && <details open><summary>Conflicts requiring resolution</summary><pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{JSON.stringify(mergeResult.governedPreview.conflicts, null, 2)}</pre></details>}

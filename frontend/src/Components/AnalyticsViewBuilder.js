@@ -22,7 +22,7 @@ export default function AnalyticsViewBuilder({ disabled, schemaArtifactId, onAdd
   const alive = useRef(true);
   const pending = useRef(false);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  useEffect(()=>{const clear=()=>{version.current++;setModel(null);setEntityId('');};const events=['depo:session-replaced','depo:session-expired','depo:credentials-cleared','depo:credentials-changed'];events.forEach(event=>window.addEventListener(event,clear));return()=>events.forEach(event=>window.removeEventListener(event,clear));},[]);
+  useEffect(()=>{const clear=()=>{version.current++;setModel(null);setEntityId('');};const events=['eif:session-replaced','eif:session-expired','eif:credentials-cleared','eif:credentials-changed'];events.forEach(event=>window.addEventListener(event,clear));return()=>events.forEach(event=>window.removeEventListener(event,clear));},[]);
   const entity = model?.tables.find(value => value.entity_id === entityId);
   const selectedField=entity?.columns.find(column=>column.sql_name===property);
   const suggestedMeasure=aggregate==='count'?'Record count':`${{sum:'Total',avg:'Average',min:'Lowest',max:'Highest'}[aggregate]} ${selectedField?.name||'value'}`;

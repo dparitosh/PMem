@@ -2,7 +2,7 @@ import sys
 from types import SimpleNamespace
 from unittest.mock import patch
 import unittest
-from backend.depo_platform import postgres_pool
+from backend.eif_platform import postgres_pool
 
 
 class PoolTests(unittest.TestCase):

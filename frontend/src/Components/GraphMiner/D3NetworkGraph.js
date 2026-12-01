@@ -112,11 +112,11 @@ export default function D3NetworkGraph({
       .attr('stroke-width', item => item.id === selectedId ? 3 : 1.5);
   }, [selectedId, normalized, showLabels, height]);
 
-  if (normalized.nodes.length === 0) return <div className="depo-empty">No graph data available.</div>;
+  if (normalized.nodes.length === 0) return <div className="eif-empty">No graph data available.</div>;
   return (
     <section aria-label="Graph Miner visualization">
       <div ref={hostRef} style={{ minHeight: height, width: '100%' }} />
-      <div className="depo-panel__meta" aria-live="polite" style={{ display: 'block' }}>
+      <div className="eif-panel__meta" aria-live="polite" style={{ display: 'block' }}>
         {metrics.nodeCount} nodes · {metrics.relationshipCount} relationships · {metrics.componentCount} components
         {normalized.totalNodes > metrics.nodeCount && ` · Partial graph: showing ${metrics.nodeCount} of ${normalized.totalNodes} nodes and ${metrics.relationshipCount} of ${normalized.totalLinks} relationships`}
       </div>

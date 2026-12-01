@@ -69,7 +69,7 @@ export default function DataGridWidget({
   }), [rows.length]);
 
   return (
-    <section aria-label={ariaLabel || title} className={`depo-grid-widget depo-grid-widget--${appearance}`} style={{
+    <section aria-label={ariaLabel || title} className={`eif-grid-widget eif-grid-widget--${appearance}`} style={{
       ...(appearance === 'embedded' ? { background: 'transparent', border: 0, borderRadius: 0, boxShadow: 'none' } : widgetCardStyle),
       overflow: 'hidden', minWidth: 0,
     }}>
@@ -85,7 +85,7 @@ export default function DataGridWidget({
         </div>
       ) : (
         <div
-          className="ag-theme-quartz depo-data-grid"
+          className="ag-theme-quartz eif-data-grid"
           style={{
             height: gridHeight + footerReserve,
             minHeight: (minGridHeight || gridHeight) + footerReserve,

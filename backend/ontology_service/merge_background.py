@@ -11,7 +11,7 @@ from pathlib import Path
 
 def child_result_limit(module):
     if module == 'backend.ontology_service.merge_preparation':
-        from backend.depo_platform.upload_limits import ontology_upload_limit
+        from backend.eif_platform.upload_limits import ontology_upload_limit
         # RDF serialization can expand input, and the result includes bounded
         # mapping/delta evidence. This is a graph result, not a small report.
         return 4 * ontology_upload_limit() + 8 * 1024 * 1024
@@ -110,7 +110,7 @@ class BackgroundMerges:
                         from .merge_semantics import validation_fingerprint
                         fingerprint = validation_fingerprint(metadata)
                         update('validating')
-                        from backend.depo_platform.network import bounded_timeout_seconds
+                        from backend.eif_platform.network import bounded_timeout_seconds
                         checks = validation_child((record['turtle'], metadata, record.get('changes', {}).get('entity_mappings', []), False),
                             stop, bounded_timeout_seconds('MERGE_BACKGROUND_TIMEOUT_SECONDS', default=1800, maximum=7200))
                         if validation_fingerprint(metadata) != fingerprint: raise ValueError('Validation shapes changed; generate a new review')

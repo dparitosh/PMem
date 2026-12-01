@@ -1,6 +1,6 @@
 """Read-only business context over the existing bounded traversal engine."""
 from backend.Services.graph_view_service import GraphViewService
-from backend.depo_platform.graph_access import graph_projection_reader
+from backend.eif_platform.graph_access import graph_projection_reader
 
 
 def relationship_kind(edge):
@@ -13,7 +13,7 @@ def relationship_kind(edge):
 
 
 @graph_projection_reader
-def retrieve(publisher, *, node_id, ontology_id='', ontology_prefix='', depth=1, limit=60):
+def retrieve(publisher, *, node_id, ontology_id='', ontology_prefix='', depth=1, limit=60, decision_evidence=False):
     if not isinstance(node_id, str) or not node_id.strip() or len(node_id) > 256:
         raise ValueError('Select a bounded graph node identity')
     rows = publisher._session_rows(
@@ -28,6 +28,8 @@ def retrieve(publisher, *, node_id, ontology_id='', ontology_prefix='', depth=1,
     root = rows[0]
     if not GraphViewService._is_individual_node(root) or GraphViewService._is_metadata_like_node(root):
         raise ValueError('Select a business instance; ontology terms use the ontology browser')
+    if decision_evidence:
+        return comparison_context(publisher, root, ontology_id, ontology_prefix, limit)
     graph = GraphViewService.get_traversal_slice(node_id=node_id, depth=max(1,min(2,int(depth))),
         limit=max(20,min(100,int(limit))), include_reference_paths=int(depth) >= 2)
     graph = GraphViewService._filter_graph_nodes(graph, only_individual_nodes=True)
@@ -60,3 +62,58 @@ def retrieve(publisher, *, node_id, ontology_id='', ontology_prefix='', depth=1,
                     'whole_graph_complete':False,'semantic_entailment_verified':False,
                     'reference_path_expansion':int(depth) >= 2,
                     'limitation':'Recorded connections are evidence to investigate, not proof of impact, equivalence or causation.'}}
+
+
+def comparison_context(publisher, root, ontology_id, ontology_prefix, limit):
+    """Read only declared decision paths before applying the evidence budget."""
+    from .search_evidence import search_properties
+
+    scope = '''($scope = '' OR n.ontology_id = $scope OR n.source_ontology = $scope)
+               AND ($prefix = '' OR n.prefix = $prefix OR n.ontology_prefix = $prefix)
+               AND NOT (n:StagedOntologyResource OR n:RetainedOntologyIdentity OR n:OntologyPublication)'''
+    key = "replace(toLower(split(replace(coalesce(r.predicate, type(r)), '#', '/'), '/')[-1]), '_', '')"
+    query = f'''
+        MATCH (root) WHERE elementId(root) = $node_id
+        CALL (root) {{
+            MATCH (root)-[r]->(n)
+            WHERE {key} IN $direct AND {scope}
+            RETURN r
+            UNION
+            MATCH (n)-[r]->(root)
+            WHERE {key} = 'basedon' AND {scope}
+            RETURN r
+            UNION
+            MATCH (root)-[option]->(candidate)-[r]->(n)
+            WHERE {key.replace('r.', 'option.').replace('type(r)', 'type(option)')} IN $options
+              AND {key} IN $evaluations AND {scope}
+              AND {scope.replace('n.', 'candidate.').replace('n:', 'candidate:')}
+            RETURN r
+        }}
+        WITH DISTINCT r ORDER BY elementId(r) LIMIT $probe
+        WITH r, startNode(r) AS a, endNode(r) AS b
+        RETURN elementId(r) AS id, type(r) AS type, r.predicate AS predicate,
+               elementId(a) AS start, elementId(b) AS end,
+               properties(a) AS start_properties, properties(b) AS end_properties
+    '''
+    options = ['considersalternative', 'hasalternative', 'hasoption']
+    rows = publisher._session_rows(
+        query, node_id=root['elementId'], scope=ontology_id, prefix=ontology_prefix,
+        direct=[*options, 'hasrequirement', 'evaluatedagainst', 'governedby', 'hasfinding'],
+        options=options, evaluations=['verifiedby', 'validatedby', 'hastestresult', 'hasevidence', 'supportedby'],
+        probe=limit + 1, _timeout_seconds=10,
+    )
+    nodes = {root['elementId']: root['properties']}
+    edges = []
+    for row in rows[:limit]:
+        for endpoint in ('start', 'end'):
+            nodes[row[endpoint]] = row[endpoint + '_properties']
+        edges.append({'elementId': row['id'], 'type': row['type'], 'start': row['start'],
+                      'end': row['end'], 'properties': {'predicate': row['predicate']}})
+    return {
+        'root_node_id': root['elementId'], 'relationships': edges,
+        'nodes': [{'elementId': identity, 'properties': {
+            **search_properties(properties), 'label': properties.get('label') or properties.get('name'),
+        }} for identity, properties in nodes.items()],
+        'view': {'type': 'decision-evidence', 'truncated': len(rows) > limit,
+                 'limit': limit, 'ontology_id': ontology_id, 'ontology_prefix': ontology_prefix},
+    }

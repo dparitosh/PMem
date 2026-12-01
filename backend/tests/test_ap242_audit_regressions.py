@@ -22,7 +22,7 @@ class MappingContract:
     version = 'test'
 
     def __init__(self):
-        self.pack = json.loads((Path(__file__).resolve().parents[2] / 'data/ceim/mapping-packs/ap242.json').read_text())
+        self.pack = json.loads((Path(__file__).resolve().parents[2] / 'data/ceim/mapping-packs/ap242.json').read_text(encoding='utf-8'))
 
     def normalize_entity(self, *, standard, record):
         mapping = self.pack['entities'][record['source_type']]
@@ -41,7 +41,7 @@ class MappingContract:
 def adapter():
     # Load the real adapter functions while replacing the database-linked contract.
     path = Path(__file__).resolve().parents[1] / 'ceim/ap242_adapter.py'
-    tree = ast.parse(path.read_text())
+    tree = ast.parse(path.read_text(encoding='utf-8'))
     tree.body = [node for node in tree.body if not isinstance(node, (ast.Import, ast.ImportFrom))]
     # Nested relative imports (e.g. `from .ap242_pmi import ...`) need package context when exec'd.
     scope = dict(__name__='backend.ceim.ap242_adapter', __package__='backend.ceim',

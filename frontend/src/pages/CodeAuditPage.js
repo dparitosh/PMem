@@ -104,12 +104,12 @@ export default function CodeAuditPage() {
       retryRef.current.delayMs = 30000;
       load(false);
     };
-    window.addEventListener('depo:credentials-changed', resetSession);
-    window.addEventListener('depo:credentials-cleared', resetSession);
+    window.addEventListener('eif:credentials-changed', resetSession);
+    window.addEventListener('eif:credentials-cleared', resetSession);
     load(false);
     return () => {
-      window.removeEventListener('depo:credentials-changed', resetSession);
-      window.removeEventListener('depo:credentials-cleared', resetSession);
+      window.removeEventListener('eif:credentials-changed', resetSession);
+      window.removeEventListener('eif:credentials-cleared', resetSession);
       requestController.current?.abort();
     };
   }, [load]);
@@ -363,7 +363,7 @@ export default function CodeAuditPage() {
   }, [graph, viewMode, report, expandedNodes, selected]);
 
   return (
-    <div className="depo-page code-network">
+    <div className="eif-page code-network">
       <div className="code-network__toolbar">
         <label className="code-network__search"><Search size={16} /><span className="sr-only">Filter files</span>
           <IxInput value={query} onValueChange={(event) => setQuery(event.detail)} placeholder="Filter files..." aria-label="Filter files" />

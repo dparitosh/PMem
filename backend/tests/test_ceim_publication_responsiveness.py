@@ -33,7 +33,7 @@ class PublicationResponsivenessTests(unittest.IsolatedAsyncioTestCase):
              patch.object(router, 'normalize_batch', side_effect=normalize), \
              patch.object(router, 'contract', contract), \
              patch.object(router, '_publish_to_graph', new=AsyncMock(return_value={'publication_id':'test'})) as publish, \
-             patch.dict('os.environ', {'DEPO_CEIM_IDENTITY_MODE':'legacy'}):
+             patch.dict('os.environ', {'EIF_CEIM_IDENTITY_MODE':'legacy'}):
             task = asyncio.create_task(router.publish_graph({'standard':'ap242','publication_id':'test'}, SimpleNamespace()))
             ticks = 0
             while not task.done():

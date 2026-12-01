@@ -6,7 +6,7 @@ revision-scoped review hints; they never change models, scores or permissions.
 import copy
 from datetime import datetime, timezone
 from backend.mesh_store import PostgresRegistry
-from backend.depo_platform.bridge_contract import digest, BridgeConflict
+from backend.eif_platform.bridge_contract import digest, BridgeConflict
 
 
 def now():

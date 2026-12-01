@@ -10,7 +10,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase, main
 from unittest.mock import MagicMock
-from backend.depo_platform.execution_guard import guarded_execution, ensure_execution_allowed
+from backend.eif_platform.execution_guard import guarded_execution, ensure_execution_allowed
 from backend.mesh_store import PostgresRegistry, InMemoryRegistry
 from backend.artifact_store import ArtifactStore
 
@@ -61,16 +61,16 @@ class ArchitectureTests(TestCase):
             with self.assertRaises(RuntimeError):
                 execution.execute_claimed_job({'job_type':'test'}, {}, run, lease_lost=lost)
         self.assertEqual(completed, [])
-        tree=ast.parse(Path('backend/data_pipeline_service/worker_status.py').read_text())
+        tree=ast.parse(Path('backend/data_pipeline_service/worker_status.py').read_text(encoding='utf-8'))
         node=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='execution_readiness')
         scope={'Any':object,'os':os,'summary':lambda:{'worker_count':0}}
         exec(compile(ast.Module(body=[node],type_ignores=[]),'readiness','exec'),scope)
-        with patch.dict(os.environ,{'DEPO_PIPELINE_EXECUTION_MODE':'worker'}): self.assertEqual(scope['execution_readiness']()['status'],'not_ready')
-        with patch.dict(os.environ,{'DEPO_PIPELINE_EXECUTION_MODE':'inline'}): self.assertEqual(scope['execution_readiness']()['status'],'ready')
+        with patch.dict(os.environ,{'EIF_PIPELINE_EXECUTION_MODE':'worker'}): self.assertEqual(scope['execution_readiness']()['status'],'not_ready')
+        with patch.dict(os.environ,{'EIF_PIPELINE_EXECUTION_MODE':'inline'}): self.assertEqual(scope['execution_readiness']()['status'],'ready')
     def test_outbox_reconciliation_does_not_overwrite_concurrent_revocation(self):
         store=InMemoryRegistry(); store.put('x',{'status':'pending_catalog_registration'})
         async def register(record): store.put('x',{'status':'revoked'}); return {'status':'published'}
-        node=next(n for n in ast.parse(Path('backend/data_product_service/router.py').read_text()).body if isinstance(n,ast.AsyncFunctionDef) and n.name=='reconcile_pending')
+        node=next(n for n in ast.parse(Path('backend/data_product_service/router.py').read_text(encoding='utf-8')).body if isinstance(n,ast.AsyncFunctionDef) and n.name=='reconcile_pending')
         from contextlib import asynccontextmanager
         async def io(function,*args,**kwargs): return function(*args,**kwargs)
         @asynccontextmanager
@@ -82,18 +82,18 @@ class ArchitectureTests(TestCase):
         self.assertEqual(store.get('x')['status'],'revoked')
 
     def test_worker_is_decoupled_and_code_network_has_source_coverage(self):
-        worker=Path('backend/data_pipeline_service/worker.py').read_text()
+        worker=Path('backend/data_pipeline_service/worker.py').read_text(encoding='utf-8')
         self.assertNotIn('from .router import',worker)
         self.assertIn('lease_lost.set()',worker)
-        source=Path('tools/code_graph_audit.py')
-        tree=ast.parse(source.read_text())
+        source=Path('deploy/tools/code_graph_audit.py')
+        tree=ast.parse(source.read_text(encoding='utf-8'))
         tree.body=[n for n in tree.body if not (isinstance(n,ast.Import) and any(a.name=='networkx' for a in n.names)) and not (isinstance(n,ast.If) and '__name__' in ast.unparse(n.test))]
         scope={'__file__':str(source.resolve()),'__name__':'coverage'}
         exec(compile(tree,str(source),'exec'),scope)
         names={scope['rel'](p) for p in scope['files']()}
         self.assertIn('frontend/buildReceipt.mjs',names)
-        self.assertIn('infra/windows/start-depo-services.ps1',names)
-        self.assertTrue(any(p.startswith('infra/postgres/migrations/') and p.endswith('.sql') for p in names))
+        self.assertIn('deploy/infra/windows/start-eif-services.ps1',names)
+        self.assertTrue(any(p.startswith('deploy/infra/postgres/migrations/') and p.endswith('.sql') for p in names))
         self.assertFalse(any('/dist/' in p for p in names))
 
 if __name__=='__main__': main()

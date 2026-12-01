@@ -9,7 +9,7 @@ from rdflib.namespace import RDF, RDFS, OWL, SKOS, XSD, split_uri
 from psycopg.types.json import Jsonb
 from backend.artifact_store import ArtifactStore
 from backend.mesh_store import PostgresRegistry
-from backend.depo_platform.execution_guard import ensure_execution_allowed
+from backend.eif_platform.execution_guard import ensure_execution_allowed
 
 VERSION = 'rdf-records-v1'
 MAX_BYTES = 25 * 1024 * 1024
@@ -99,7 +99,7 @@ def validate_semantics(graph,payload, *, frozen=False):
     if 'sha256:'+hashlib.sha256(content).hexdigest()!=identifier:raise ValueError('SHACL artifact changed after retention')
     shapes=Graph().parse(data=content,format='turtle')
     if len(shapes)>10000:raise ValueError('SHACL rule graph exceeds 10000 triples')
-    from backend.depo_platform.shacl_core import check_shacl_core
+    from backend.eif_platform.shacl_core import check_shacl_core
     report=check_shacl_core(graph,shapes)
     if report['status'] not in {'conforms'}:
         raise ValueError('Registered SHACL checks failed or selected no data targets; review the source and rules before preparing data')
@@ -121,7 +121,7 @@ def materialize(payload,correlation_id):
     registry=PostgresRegistry('semantic_dataset_projection')
     with registry._connect() as db,db.transaction(),db.cursor() as cursor:
         cursor.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,0))',('semantic-dataset:'+dataset,))
-        cursor.execute('SELECT metadata FROM depo_semantic_datasets WHERE dataset_id=%s',(dataset,))
+        cursor.execute('SELECT metadata FROM eif_semantic_datasets WHERE dataset_id=%s',(dataset,))
         previous=cursor.fetchone()
         if previous:return previous[0]
         with path.open('rb') as stream:content=stream.read(MAX_BYTES+1)
@@ -134,10 +134,10 @@ def materialize(payload,correlation_id):
                  'counts':{'entities':sum(term[4]=='individual' for term in terms),'vocabulary_terms':sum(term[4] in {'class','property'} for term in terms),'triples':len(facts)},
                  'semantic_validation':semantic_validation,'shape_source_id':payload.get('shape_source_id'),
                  'execution_actor':payload.get('execution_actor'),'correlation_id':correlation_id,'quality_scope':'RDF syntax and typed projection; no semantic equivalence, unit conversion or OWL-DL claim',
-                 'tables':['depo_semantic_terms','depo_semantic_values','depo_semantic_namespaces']}
+                 'tables':['eif_semantic_terms','eif_semantic_values','eif_semantic_namespaces']}
         ensure_execution_allowed()
-        cursor.execute('INSERT INTO depo_semantic_datasets(dataset_id,source_id,artifact_id,projection_version,metadata) VALUES (%s,%s,%s,%s,%s)',(dataset,source_id,artifact_id,VERSION,Jsonb(receipt)))
-        with cursor.copy('COPY depo_semantic_terms(dataset_id,iri,namespace_uri,label,description,term_kind,types) FROM STDIN') as copy:
+        cursor.execute('INSERT INTO eif_semantic_datasets(dataset_id,source_id,artifact_id,projection_version,metadata) VALUES (%s,%s,%s,%s,%s)',(dataset,source_id,artifact_id,VERSION,Jsonb(receipt)))
+        with cursor.copy('COPY eif_semantic_terms(dataset_id,iri,namespace_uri,label,description,term_kind,types) FROM STDIN') as copy:
             for index,row in enumerate(terms):
                 if index%1000==0:ensure_execution_allowed()
                 copy.write_row((dataset,*row))
@@ -145,8 +145,8 @@ def materialize(payload,correlation_id):
         aliases.update((term[1],'') for term in terms)
         if source.get('namespace_uri'):aliases.add((source['namespace_uri'],source.get('namespace_prefix') or ''))
         if any(len(uri.encode('utf-8'))>800 or len(prefix.encode('utf-8'))>800 for uri,prefix in aliases):raise ValueError('Namespace alias exceeds the indexed 800-byte limit')
-        cursor.executemany('INSERT INTO depo_semantic_namespaces(dataset_id,namespace_uri,prefix) VALUES (%s,%s,%s)',[(dataset,*row) for row in sorted(aliases)])
-        with cursor.copy('COPY depo_semantic_values(dataset_id,fact_id,subject_iri,property_iri,value_kind,lexical_value,datatype_iri,language,numeric_value) FROM STDIN') as copy:
+        cursor.executemany('INSERT INTO eif_semantic_namespaces(dataset_id,namespace_uri,prefix) VALUES (%s,%s,%s)',[(dataset,*row) for row in sorted(aliases)])
+        with cursor.copy('COPY eif_semantic_values(dataset_id,fact_id,subject_iri,property_iri,value_kind,lexical_value,datatype_iri,language,numeric_value) FROM STDIN') as copy:
             for index,row in enumerate(facts):
                 if index%1000==0:ensure_execution_allowed()
                 copy.write_row((dataset,*row))

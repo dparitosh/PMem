@@ -2,7 +2,7 @@
 import asyncio
 import httpx
 import pytest
-from backend.depo_platform import graph_publication_transport as transport
+from backend.eif_platform import graph_publication_transport as transport
 
 
 def receipt():

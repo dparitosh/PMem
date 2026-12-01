@@ -1,6 +1,6 @@
 """Validate uploaded schema paths before conversion or artifact writes."""
 from pathlib import PurePosixPath, PureWindowsPath
-from backend.depo_platform.upload_limits import ontology_upload_limit
+from backend.eif_platform.upload_limits import ontology_upload_limit
 import posixpath
 from defusedxml import ElementTree as ET
 from urllib.parse import urlsplit, unquote

@@ -34,7 +34,7 @@ def test_expired_base_cursor_restarts_staging_and_preserves_active(monkeypatch):
 def test_reporting_api_has_named_request_contract():
     from fastapi import FastAPI
     from backend.data_pipeline_service.reporting_router import router
-    from backend.depo_platform.openapi_contract import contract_errors,normalize_openapi
+    from backend.eif_platform.openapi_contract import contract_errors,normalize_openapi
     app=FastAPI();app.include_router(router,prefix='/api/v1')
     assert contract_errors(normalize_openapi(app.openapi()))==[]
 

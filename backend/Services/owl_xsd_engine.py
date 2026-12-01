@@ -1459,7 +1459,7 @@ def convert_xsd_to_owl(cfg: OntologyConfig) -> Path:
         )
 
     build_bridge_pairs(g, cfg)
-    from backend.depo_platform.ontology_semantics import declare_generated_metadata
+    from backend.eif_platform.ontology_semantics import declare_generated_metadata
     declare_generated_metadata(g, [cfg.ns.hasSchemaFile, PROV.wasDerivedFrom])
 
     output_path.parent.mkdir(parents=True, exist_ok=True)

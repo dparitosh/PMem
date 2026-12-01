@@ -4,8 +4,8 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 
 const require = createRequire(import.meta.url);
-const babelParse = process.env.DEPO_TEST_BABEL_BUNDLE
-  ? require(process.env.DEPO_TEST_BABEL_BUNDLE).babelParse
+const babelParse = process.env.EIF_TEST_BABEL_BUNDLE
+  ? require(process.env.EIF_TEST_BABEL_BUNDLE).babelParse
   : (source => require('@babel/parser').parse(source, { sourceType: 'module', plugins: ['jsx'] }));
 const component = readFileSync(new URL('../src/features/graph/GraphWorkspace.js', import.meta.url), 'utf8');
 const tree = babelParse(component, 'GraphHEB.js');

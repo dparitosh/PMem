@@ -19,6 +19,8 @@ def validate_catalog(data):
                 raise ValueError(f'Duplicate {kind} identity: {value["id"]}')
             identities[value['id']] = value
         groups[kind] = identities
+    for server in groups['mcp_servers'].values():
+        _validate_mcp_server(server)
     for tool in groups['tools'].values():
         if type(tool.get('mutates')) is not bool:
             raise ValueError(f'Tool mutates must be a boolean: {tool["id"]}')
@@ -31,6 +33,9 @@ def validate_catalog(data):
             server = tool.get('server_id')
             if not isinstance(server, str) or server not in groups['mcp_servers']:
                 raise ValueError(f'Invalid MCP server reference: {tool["id"]}')
+            name = tool.get('name')
+            if not isinstance(name, str) or not name.strip() or '\0' in name:
+                raise ValueError(f'MCP tool requires a native name: {tool["id"]}')
         else:
             raise ValueError(f'Unsupported tool transport: {tool["id"]}')
     for agent in groups['agents'].values():
@@ -60,6 +65,24 @@ def validate_catalog(data):
             if agent is None or step.get('tool_id') not in agent['tools']:
                 raise ValueError(f'Workflow has an invalid agent/tool binding: {workflow["id"]}')
     return data
+
+
+def _validate_mcp_server(server):
+    server_id = server['id']
+    if server.get('transport') != 'stdio':
+        raise ValueError(f'Unsupported MCP server transport: {server_id}. Configure stdio.')
+    command = server.get('command')
+    if not isinstance(command, str) or not command.strip() or '\0' in command:
+        raise ValueError(f'MCP stdio server requires a command: {server_id}')
+    args = server.get('args', [])
+    if not isinstance(args, list) or any(not isinstance(arg, str) or '\0' in arg for arg in args):
+        raise ValueError(f'MCP stdio args must be a list of strings: {server_id}')
+    environment = server.get('environment', [])
+    if not isinstance(environment, list) or any(
+        not isinstance(key, str) or not key.strip() or '=' in key or '\0' in key
+        for key in environment
+    ):
+        raise ValueError(f'MCP stdio environment must list variable names: {server_id}')
 
 
 def validate_procedure_governance(governance):

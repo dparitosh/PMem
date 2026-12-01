@@ -6,20 +6,20 @@ environment variables or compile them into JavaScript.
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
-| `DEPO_BROWSER_AUTH_MODE` | `manual` | `manual` uses the existing explicit session connection; `local` uses the workstation's frontend credential broker. |
-| `DEPO_LOCAL_BROWSER_WRITES` | `false` | In local mode, `false` grants registered read access; `true` also grants currently registered workflow scopes. Credential administration is always excluded. |
-| `DEPO_LOCAL_SESSION_AUTHORITY_URL` | `http://127.0.0.1:8011` | Ontology service issuing delegated sessions. Must be HTTP with a literal loopback address, no credentials, path, query or fragment. |
-| `DEPO_BROWSER_SESSION_IDLE_SECONDS` | `900` | Existing delegated-session idle limit, 60–900 seconds. |
-| `DEPO_BROWSER_SESSION_MAX_SECONDS` | `28800` | Existing maximum lifetime of a delegate, 900–86400 seconds. |
+| `EIF_BROWSER_AUTH_MODE` | `manual` | `manual` uses the existing explicit session connection; `local` uses the workstation's frontend credential broker. |
+| `EIF_LOCAL_BROWSER_WRITES` | `false` | In local mode, `false` grants registered read access; `true` also grants currently registered workflow scopes. Credential administration is always excluded. |
+| `EIF_LOCAL_SESSION_AUTHORITY_URL` | `http://127.0.0.1:8011` | Ontology service issuing delegated sessions. Must be HTTP with a literal loopback address, no credentials, path, query or fragment. |
+| `EIF_BROWSER_SESSION_IDLE_SECONDS` | `900` | Existing delegated-session idle limit, 60–900 seconds. |
+| `EIF_BROWSER_SESSION_MAX_SECONDS` | `28800` | Existing maximum lifetime of a delegate, 900–86400 seconds. |
 
 ## Single-user workstation
 
 ```dotenv
-DEPO_ROUTING_MODE=local
-DEPO_FRONTEND_HOST=127.0.0.1
-DEPO_BROWSER_AUTH_MODE=local
-DEPO_LOCAL_BROWSER_WRITES=true
-DEPO_LOCAL_SESSION_AUTHORITY_URL=http://127.0.0.1:8011
+EIF_ROUTING_MODE=local
+EIF_FRONTEND_HOST=127.0.0.1
+EIF_BROWSER_AUTH_MODE=local
+EIF_LOCAL_BROWSER_WRITES=true
+EIF_LOCAL_SESSION_AUTHORITY_URL=http://127.0.0.1:8011
 ```
 
 Local mode explicitly trusts the users and processes on this workstation. It
@@ -49,8 +49,8 @@ release is installed. No services or credentials are recreated.
 ## Distributed / APIM deployment
 
 ```dotenv
-DEPO_BROWSER_AUTH_MODE=manual
-DEPO_LOCAL_BROWSER_WRITES=false
+EIF_BROWSER_AUTH_MODE=manual
+EIF_LOCAL_BROWSER_WRITES=false
 ```
 
 Keep normal routing, registered service scopes and session renewal. Frontends

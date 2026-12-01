@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from rdflib import Graph, URIRef
 from rdflib.namespace import RDF
 from backend.oslc_service.change_control import collect, normalize, router
-from backend.depo_platform.authorization import graph_read_identity
+from backend.eif_platform.authorization import graph_read_identity
 from backend.mesh_store import InMemoryRegistry, PostgresRegistry
 
 
@@ -99,7 +99,7 @@ def test_http_json_rdf_and_input_contract(monkeypatch):
 
 def test_missing_credentials_are_rejected(monkeypatch):
     monkeypatch.setenv('GRAPH_READ_TOKEN','configured-read-token')
-    monkeypatch.setenv('DEPO_ALLOW_DEMO_APPROVAL','false')
+    monkeypatch.setenv('EIF_ALLOW_DEMO_APPROVAL','false')
     assert client(monkeypatch,False).get('/api/v1/change-control/records').status_code in {401,403}
 
 

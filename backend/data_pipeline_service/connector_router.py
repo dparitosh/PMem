@@ -1,6 +1,6 @@
 from fastapi import APIRouter,Depends,HTTPException,Request,Query
-from backend.depo_platform.authorization import graph_read_identity,service_write_identity
-from backend.depo_platform.request_bodies import ConnectorSourceBody
+from backend.eif_platform.authorization import graph_read_identity,service_write_identity
+from backend.eif_platform.request_bodies import ConnectorSourceBody
 from . import connector_sources as sources
 
 router=APIRouter(prefix='/pipeline/connector-sources',tags=['Registered source connectors'])

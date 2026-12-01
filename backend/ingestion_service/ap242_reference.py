@@ -11,12 +11,12 @@ from rdflib.namespace import OWL, RDF, RDFS
 from .schema_conversion import EngineeringSchemaConverter
 
 
+# AP242 MBD 3D digital product model (SMRL v12). The 2016 business object model (bom.xsd/bom.exp,
+# ISO/TS 10303-3001) is superseded by the ed. 5 domain model and is not required.
 _REQUIRED = {
     "mim_long_form": "data/modules/ap242_managed_model_based_3d_engineering/mim_lf.exp",
     "mim": "data/modules/ap242_managed_model_based_3d_engineering/mim.exp",
     "arm": "data/modules/ap242_managed_model_based_3d_engineering/arm.exp",
-    "bom_express": "data/business_object_models/managed_model_based_3d_engineering/bom.exp",
-    "bom_xsd": "data/business_object_models/managed_model_based_3d_engineering/bom.xsd",
     "domain_express": "data/domain_models/managed_model_based_3d_engineering_domain/DomainModel.exp",
     "domain_xsd": "data/domain_models/managed_model_based_3d_engineering_domain/DomainModel.xsd",
 }
@@ -70,7 +70,7 @@ class AP242ReferenceValidator:
             result["conversion"] = {"format": conversion["format"], "ontology_name": conversion["ontology"]["name"], "prefix": conversion["ontology"]["prefix"], "turtle_bytes": len(conversion["ontology"]["turtle"].encode("utf-8")), "statistics": conversion["statistics"], "semantic_summary": _semantic_summary(conversion["ontology"]["turtle"])}
         if convert_xsd:
             xsd_conversions = {}
-            for asset_name in ("bom_xsd", "domain_xsd"):
+            for asset_name in ("domain_xsd",):
                 conversion = self.converter.convert(filename=assets[asset_name].name, content=assets[asset_name].read_bytes())
                 xsd_conversions[asset_name] = {
                     "format": conversion["format"],

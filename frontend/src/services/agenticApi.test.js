@@ -38,16 +38,16 @@ test('the app token is used when a request has no scoped token', () => {
 test('reconnect aborts agent requests and ignores old success and rejection responses',async()=>{
  setServiceAuthToken('old-key');
  const request=applyAgenticAuth({headers:{},method:'post',url:buildSemanticServiceUrl('agentic','/api/v1/runs')});
- window.dispatchEvent(new Event('depo:session-replaced'));
+ window.dispatchEvent(new Event('eif:session-replaced'));
  expect(request.signal.aborted).toBe(true);
  const receive=agenticClient.interceptors.response.handlers[0];
  const update=jest.fn(),rejected=jest.fn();
- window.addEventListener('depo:page-task-updated',update);window.addEventListener('depo:access-rejected',rejected);
+ window.addEventListener('eif:page-task-updated',update);window.addEventListener('eif:access-rejected',rejected);
  try{
   await expect(receive.fulfilled({config:request,data:{run_id:'old-run'}})).rejects.toThrow(/previous credentials/);
   await expect(receive.rejected({config:request,response:{status:403,data:{detail:'Required API key is missing or invalid'}}})).rejects.toThrow(/previous agent request/);
   expect(update).not.toHaveBeenCalled();expect(rejected).not.toHaveBeenCalled();
- }finally{window.removeEventListener('depo:page-task-updated',update);window.removeEventListener('depo:access-rejected',rejected);}
+ }finally{window.removeEventListener('eif:page-task-updated',update);window.removeEventListener('eif:access-rejected',rejected);}
 });
 
 test('caller cancellation is preserved by the shared agent request guard',()=>{

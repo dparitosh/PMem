@@ -27,7 +27,7 @@ def main():
         kind,resource,settings=resolved(source)
         from .connector_adapters import acquire
         # SDK diagnostics must not become browser output or retained credentials.
-        with tempfile.TemporaryDirectory(prefix='depo-connector-') as directory:
+        with tempfile.TemporaryDirectory(prefix='eif-connector-') as directory:
             previous=Path.cwd();os.chdir(directory);tempfile.tempdir=directory
             finished=threading.Event()
             def limit_resources():
@@ -47,10 +47,10 @@ def main():
             finally:finished.set();monitor.join(timeout=2);os.chdir(previous);tempfile.tempdir=None
         message=json.dumps(result,ensure_ascii=False,allow_nan=False)
         if len(message.encode())>MAX_BYTES: raise ValueError('Acquisition output too large')
-        print('DEPO_RESULT:'+message,flush=True);return 0
+        print('EIF_RESULT:'+message,flush=True);return 0
     except Exception:
         # Underlying vendor exceptions may embed credentials or connection strings.
-        print('DEPO_RESULT:'+json.dumps({'error':'Connector acquisition failed; inspect configured SDK and source access'}),flush=True);return 1
+        print('EIF_RESULT:'+json.dumps({'error':'Connector acquisition failed; inspect configured SDK and source access'}),flush=True);return 1
     finally:
         if watchdog:watchdog.cancel()
 

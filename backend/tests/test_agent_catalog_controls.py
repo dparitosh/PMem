@@ -38,12 +38,12 @@ class AgentCatalogControls(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([item[2]['effective_action'] for item in writes], ['pause', 'resume'])
 
     def test_catalog_write_verifies_central_authority(self):
-        module = ModuleType("backend.depo_platform.credentials")
+        module = ModuleType("backend.eif_platform.credentials")
         calls = []
         module.uses_postgres = lambda: True
         module.verify_key = lambda profile, token: calls.append((profile, token))
         fn = extract("data_catalog_service/router.py", "_internal", {})
-        with patch.dict(sys.modules, {"backend.depo_platform.credentials": module}):
+        with patch.dict(sys.modules, {"backend.eif_platform.credentials": module}):
             fn("central-key")
             self.assertEqual(calls, [("CATALOG_SERVICE_TOKEN", "central-key")])
             def rejected(*args): raise Failure(403, "revoked")
@@ -59,7 +59,7 @@ class AgentCatalogControls(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(any(isinstance(n, ast.Name) and n.id == "graph_read_identity" for d in fn.decorator_list for n in ast.walk(d)))
 
     def test_control_rejects_invalid_terminal_and_reversal(self):
-        auth = ModuleType("backend.depo_platform.authorization")
+        auth = ModuleType("backend.eif_platform.authorization")
         auth.service_write_identity = lambda *args, **kw: "supervisor"
         record = {"status": "running", "workflow_id": "governed-write", "deadline_at": (datetime.now(timezone.utc) + timedelta(seconds=60)).isoformat()}
         writes = []
@@ -70,7 +70,7 @@ class AgentCatalogControls(unittest.IsolatedAsyncioTestCase):
                  "catalog": SimpleNamespace(item=lambda kind, key: {'id': key}),
                  "workflow_plan": lambda payload: {'steps': []}}
         fn = extract("agentic_service/router.py", "control_workflow", scope)
-        with patch.dict(sys.modules, {"backend.depo_platform.authorization": auth}):
+        with patch.dict(sys.modules, {"backend.eif_platform.authorization": auth}):
             for action in [[], "resume", "invalid"]:
                 with self.assertRaises(Failure): fn("run_1", {"action": action}, object())
             record["status"] = "completed"
@@ -86,7 +86,7 @@ class AgentCatalogControls(unittest.IsolatedAsyncioTestCase):
         class Graph:
             def parse(self, **kwargs): parsed.append(kwargs); return self
             def __len__(self): return 1
-        fn = extract("agentic_service/ontology_orchestrator.py", "_load", {"Graph": Graph, "Path": Path, "os": __import__("os"), "hashlib": __import__("hashlib")})
+        fn = extract("ontology_service/artifact_inspection.py", "_load", {"Graph": Graph, "Path": Path, "os": __import__("os"), "hashlib": __import__("hashlib")})
         with TemporaryDirectory() as temp, patch.dict(sys.modules, {"backend.ontology_service.catalog": native}):
             path = Path(temp) / "demo.owl"; path.write_text("turtle")
             fn(path)
@@ -101,7 +101,7 @@ class AgentCatalogControls(unittest.IsolatedAsyncioTestCase):
             root = Path(temp); path = root / "demo_1" / "demo.ttl"; path.parent.mkdir(); path.write_text("rdf")
             native.catalog = SimpleNamespace(root=root, get=lambda key: {"artifact_path": str(path)},
                 resolve_artifact_path=lambda key, metadata: Path(metadata['artifact_path']).resolve())
-            fn = extract("agentic_service/ontology_orchestrator.py", "_resolve_ontology_path", {"Path": Path})
+            fn = extract("ontology_service/artifact_inspection.py", "_resolve_ontology_path", {"Path": Path})
             with patch.dict(sys.modules, {"backend.Services.ontology_upload_manager": legacy, "backend.ontology_service.catalog": native}):
                 self.assertEqual(fn("", "demo_1"), str(path.resolve()))
 

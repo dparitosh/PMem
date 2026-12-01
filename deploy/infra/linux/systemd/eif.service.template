@@ -1,0 +1,23 @@
+[Unit]
+Description=EIF application services and Spark data pipeline
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=__EIF_USER__
+Group=__EIF_GROUP__
+WorkingDirectory=__EIF_ROOT__
+ExecStart=/usr/bin/bash __EIF_ROOT__/deploy/infra/linux/start-eif-services.sh __EIF_ROOT__/.env.local
+ExecStop=/usr/bin/bash __EIF_ROOT__/deploy/infra/linux/stop-eif-services.sh
+TimeoutStartSec=600
+TimeoutStopSec=120
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=__EIF_ROOT__/logs __ARTIFACT_STORAGE__ __SPARK_OUTPUT_ROOT__
+
+[Install]
+WantedBy=multi-user.target

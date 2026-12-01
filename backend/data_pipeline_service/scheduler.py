@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from typing import Any, Callable
 
 from . import job_definitions, run_records
-from backend.depo_platform.network import bounded_timeout_seconds
+from backend.eif_platform.network import bounded_timeout_seconds
 
 
 class ScheduledJobSupervisor:
@@ -26,7 +26,7 @@ class ScheduledJobSupervisor:
 
     @staticmethod
     def _enabled() -> bool:
-        return os.getenv("DEPO_PIPELINE_SCHEDULER_ENABLED", "false").strip().lower() == "true"
+        return os.getenv("EIF_PIPELINE_SCHEDULER_ENABLED", "false").strip().lower() == "true"
 
     @staticmethod
     def _seconds_since(value: str | None) -> float:
@@ -44,19 +44,19 @@ class ScheduledJobSupervisor:
         if not self._enabled() or self._thread:
             return
         self._stop.clear()
-        self._thread = threading.Thread(target=self._loop, name="depo-data-job-supervisor", daemon=True)
+        self._thread = threading.Thread(target=self._loop, name="eif-data-job-supervisor", daemon=True)
         self._thread.start()
 
     def stop(self) -> None:
         self._stop.set()
         if self._thread:
-            self._thread.join(timeout=bounded_timeout_seconds('DEPO_SCHEDULER_SHUTDOWN_SECONDS', default=30, maximum=300))
+            self._thread.join(timeout=bounded_timeout_seconds('EIF_SCHEDULER_SHUTDOWN_SECONDS', default=30, maximum=300))
             if self._thread.is_alive():
                 raise RuntimeError('Scheduler is still running; retain its resources until execution finishes')
         self._thread = None
 
     def _loop(self) -> None:
-        while not self._stop.wait(bounded_timeout_seconds('DEPO_SCHEDULER_POLL_SECONDS', default=10, maximum=300)):
+        while not self._stop.wait(bounded_timeout_seconds('EIF_SCHEDULER_POLL_SECONDS', default=10, maximum=300)):
             try:
                 self.scan_once()
             except Exception as exc:  # supervisor must not take down the API
@@ -88,7 +88,7 @@ class ScheduledJobSupervisor:
                 if latest and self._seconds_since(latest.get("started_at")) < int(schedule["interval_seconds"]):
                     continue
                 payload = {**run_records.replay_payload(prior), "execution_actor": "pipeline-scheduler"}
-                if os.getenv("DEPO_PIPELINE_EXECUTION_MODE", "worker").strip().lower() == "worker":
+                if os.getenv("EIF_PIPELINE_EXECUTION_MODE", "worker").strip().lower() == "worker":
                     run_records.enqueue(definition, payload, correlation_id=f"scheduled:{definition['job_id']}:{int(time.time())}")
                     self._runs_started += 1
                     self._last_error = ""

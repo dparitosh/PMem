@@ -5,7 +5,7 @@ export function startPerformanceProbe() {
   if (started) return started;
   started = (async () => {
     const output = document.createElement('script');
-    output.id = 'depo-performance-probe';
+    output.id = 'eif-performance-probe';
     output.type = 'application/json';
     const snapshot = {scope:'single-document browser sample; not field certification',
       state:'loading', metrics:{CLS:null,INP:null,LCP:null}};

@@ -46,7 +46,7 @@ function statusTone(value) {
 function GovernedAssetsTable({ assets, onTransition, transitioningAssetIds }) {
   return (
     <div style={{ overflowX: 'auto' }}>
-      <table className="depo-table">
+      <table className="eif-table">
         <thead><tr><th>Name / definition</th><th>Type / domain</th><th>Owner / steward</th><th>Version</th><th>Lifecycle</th><th>Action</th></tr></thead>
         <tbody>{assets.map((asset) => {
           const action = LIFECYCLE_ACTIONS[String(asset.lifecycle_status || 'draft').toLowerCase()];
@@ -55,7 +55,7 @@ function GovernedAssetsTable({ assets, onTransition, transitioningAssetIds }) {
             <td><strong>{asset.name}</strong><small style={{ display: 'block', color: '#697586' }}>{asset.definition || asset.asset_id}</small></td>
             <td>{asset.asset_type}<small style={{ display: 'block', color: '#697586' }}>{asset.domain || 'No domain'}</small></td><td>{asset.owner || '—'} / {asset.steward || '—'}</td><td>{asset.version}</td>
             <td><span style={{ color: statusTone(asset.lifecycle_status), fontWeight: 700 }}>{statusLabel(asset.lifecycle_status)}</span></td>
-            <td>{action ? <button type="button" className="depo-button depo-button--secondary" disabled={transitioning} onClick={() => onTransition(asset, action)}>{transitioning ? 'Updating...' : action.label}</button> : <span className="depo-panel__meta">No action</span>}</td>
+            <td>{action ? <button type="button" className="eif-button eif-button--secondary" disabled={transitioning} onClick={() => onTransition(asset, action)}>{transitioning ? 'Updating...' : action.label}</button> : <span className="eif-panel__meta">No action</span>}</td>
           </tr>;
         })}</tbody>
       </table>
@@ -85,32 +85,32 @@ export default function RegistryAssetsSection({
   return (
     <>
       <form onSubmit={createAsset} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8, alignItems: 'end' }}>
-        <label className="depo-field"><span>Name</span><input className="depo-input" value={newAsset.name} onChange={(event) => setNewAsset({ ...newAsset, name: event.target.value })} placeholder="e.g. Part number" /></label>
-        <label className="depo-field"><span>Definition</span><input className="depo-input" value={newAsset.definition} onChange={(event) => setNewAsset({ ...newAsset, definition: event.target.value })} /></label>
-        <label className="depo-field"><span>Type</span><input className="depo-input" value={newAsset.asset_type} onChange={(event) => setNewAsset({ ...newAsset, asset_type: event.target.value })} /></label>
-        <label className="depo-field"><span>Owner</span><input className="depo-input" value={newAsset.owner} onChange={(event) => setNewAsset({ ...newAsset, owner: event.target.value })} /></label>
-        <label className="depo-field"><span>Steward</span><input className="depo-input" value={newAsset.steward} onChange={(event) => setNewAsset({ ...newAsset, steward: event.target.value })} /></label>
-        <label className="depo-field"><span>Domain</span><input className="depo-input" value={newAsset.domain} onChange={(event) => setNewAsset({ ...newAsset, domain: event.target.value })} /></label>
-        <label className="depo-field"><span>Ontology namespace (optional)</span><input className="depo-input" list="registry-ontology-namespaces" value={newAsset.ontology_uri || ''} onChange={(event) => setNewAsset({ ...newAsset, ontology_uri: event.target.value })} placeholder="Pick a registered namespace or leave blank" /><datalist id="registry-ontology-namespaces">{namespaceOptions(ontologies).map((uri) => <option key={uri} value={uri} />)}</datalist></label>
-        <button type="submit" className="depo-button" disabled={createLoading || !newAsset.name.trim()}>{createLoading ? 'Registering...' : 'Register'}</button>
+        <label className="eif-field"><span>Name</span><input className="eif-input" value={newAsset.name} onChange={(event) => setNewAsset({ ...newAsset, name: event.target.value })} placeholder="e.g. Part number" /></label>
+        <label className="eif-field"><span>Definition</span><input className="eif-input" value={newAsset.definition} onChange={(event) => setNewAsset({ ...newAsset, definition: event.target.value })} /></label>
+        <label className="eif-field"><span>Type</span><input className="eif-input" value={newAsset.asset_type} onChange={(event) => setNewAsset({ ...newAsset, asset_type: event.target.value })} /></label>
+        <label className="eif-field"><span>Owner</span><input className="eif-input" value={newAsset.owner} onChange={(event) => setNewAsset({ ...newAsset, owner: event.target.value })} /></label>
+        <label className="eif-field"><span>Steward</span><input className="eif-input" value={newAsset.steward} onChange={(event) => setNewAsset({ ...newAsset, steward: event.target.value })} /></label>
+        <label className="eif-field"><span>Domain</span><input className="eif-input" value={newAsset.domain} onChange={(event) => setNewAsset({ ...newAsset, domain: event.target.value })} /></label>
+        <label className="eif-field"><span>Ontology namespace (optional)</span><input className="eif-input" list="registry-ontology-namespaces" value={newAsset.ontology_uri || ''} onChange={(event) => setNewAsset({ ...newAsset, ontology_uri: event.target.value })} placeholder="Pick a registered namespace or leave blank" /><datalist id="registry-ontology-namespaces">{namespaceOptions(ontologies).map((uri) => <option key={uri} value={uri} />)}</datalist></label>
+        <button type="submit" className="eif-button" disabled={createLoading || !newAsset.name.trim()}>{createLoading ? 'Registering...' : 'Register'}</button>
       </form>
-      {registryMessage && <div className={`depo-alert depo-alert--${registryMessage.kind}`}>{registryMessage.text}</div>}
+      {registryMessage && <div className={`eif-alert eif-alert--${registryMessage.kind}`}>{registryMessage.text}</div>}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, maxWidth: 560 }}>
         <input
-          className="depo-input"
+          className="eif-input"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search source, prefix, namespace, or status"
           aria-label="Search metadata registry"
         />
       </div>
-      {error && !registryLoaded && <div className="depo-alert depo-alert--warning">Live registry unavailable: {error}</div>}
-      {!loading && registryLoaded && !visibleRegistryAssets.length && <div className="depo-empty">{registryAssets.length ? 'No governed assets match this search.' : 'No governed metadata assets are registered yet.'}</div>}
-      {!loading && !registryLoaded && !entries.length && <div className="depo-empty">No registry entries match this search.</div>}
+      {error && !registryLoaded && <div className="eif-alert eif-alert--warning">Live registry unavailable: {error}</div>}
+      {!loading && registryLoaded && !visibleRegistryAssets.length && <div className="eif-empty">{registryAssets.length ? 'No governed assets match this search.' : 'No governed metadata assets are registered yet.'}</div>}
+      {!loading && !registryLoaded && !entries.length && <div className="eif-empty">No registry entries match this search.</div>}
       {registryLoaded ? <GovernedAssetsTable assets={visibleRegistryAssets} transitioningAssetIds={transitioningAssetIds} onTransition={transitionHandler} /> : null}
       {loading && <p role="status">Loading governed registry assets…</p>}
-      {!loading && !registryLoaded && entries.length > 0 && <div className="depo-empty">The governed registry is unavailable. Ontology sources remain available from the Data Dictionary tab.</div>}
-      <div className="depo-panel__meta">
+      {!loading && !registryLoaded && entries.length > 0 && <div className="eif-empty">The governed registry is unavailable. Ontology sources remain available from the Data Dictionary tab.</div>}
+      <div className="eif-panel__meta">
         Register metadata drafts and review their lifecycle here. Lifecycle changes require the corresponding authorized access and review evidence. Use Ontology Junction for OWL/RDF structure and Semantic Bridge for mappings.
         {lastUpdated && ` Last refreshed ${lastUpdated.toLocaleTimeString()}.`}
       </div>

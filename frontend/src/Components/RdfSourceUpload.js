@@ -7,7 +7,7 @@ export default function RdfSourceUpload({onRegistered}){
  const [name,setName]=useState(''),[file,setFile]=useState(null),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const locked=useRef(false),generation=useRef(0),mounted=useRef(true);
  useEffect(()=>{mounted.current=true;const reset=()=>{generation.current++;setMessage('Access changed. Refresh registered data before retrying this upload.');};
- const events=['depo:session-replaced','depo:session-expired','depo:credentials-cleared','depo:credentials-changed'];events.forEach(e=>window.addEventListener(e,reset));
+ const events=['eif:session-replaced','eif:session-expired','eif:credentials-cleared','eif:credentials-changed'];events.forEach(e=>window.addEventListener(e,reset));
  return()=>{mounted.current=false;generation.current++;events.forEach(e=>window.removeEventListener(e,reset));};},[]);
  async function upload(event){event.preventDefault();if(locked.current)return;
  const token=getCredentialProfile('ONTOLOGY_APPROVAL_TOKEN');if(!token){setMessage('Connect metadata-authoring access in Admin before registering a source.');return;}

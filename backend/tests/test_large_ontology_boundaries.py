@@ -36,7 +36,7 @@ async def test_generated_artifact_limit_stops_before_quality_or_registration():
     class Converter:
         def convert(self, **kwargs):
             return {'ontology': {'turtle': '\u00e9\u00e9\u00e9'}}
-    with patch('backend.depo_platform.upload_limits.ontology_upload_limit', return_value=5), \
+    with patch('backend.eif_platform.upload_limits.ontology_upload_limit', return_value=5), \
          patch('backend.ingestion_service.engineering_workflow.service_bearer_headers') as credentials, \
          patch('httpx.AsyncClient') as client:
         with pytest.raises(ValueError, match='Generated ontology is 6 bytes'):

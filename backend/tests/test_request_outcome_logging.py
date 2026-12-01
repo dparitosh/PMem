@@ -5,8 +5,8 @@ import logging
 import httpx
 import pytest
 from fastapi import FastAPI, HTTPException
-from backend.depo_platform.service_runtime import RequestIdMiddleware
-from backend.depo_platform.qos import QoSMiddleware, QoSState
+from backend.eif_platform.service_runtime import RequestIdMiddleware
+from backend.eif_platform.qos import QoSMiddleware, QoSState
 
 
 @pytest.mark.parametrize('status', [200, 403, 409, 422, 503])
@@ -25,9 +25,9 @@ def test_write_outcome_logs_status_route_id_and_duration_without_secrets(caplog,
                 json={'approval_token':'private-body'})
             assert response.status_code == status
             assert response.headers['X-Request-ID'] == 'audit-replay-1'
-    with caplog.at_level(logging.INFO, logger='backend.depo_platform.service_runtime'):
+    with caplog.at_level(logging.INFO, logger='backend.eif_platform.service_runtime'):
         asyncio.run(scenario())
-    messages = [r.getMessage() for r in caplog.records if r.name == 'backend.depo_platform.service_runtime']
+    messages = [r.getMessage() for r in caplog.records if r.name == 'backend.eif_platform.service_runtime']
     record = json.loads(messages[-1])
     assert record == {'event':'http_request_outcome','request_id':'audit-replay-1',
         'method':'POST','route':'/runs/{run_id}/replay','status':status,'response_headers_ms':record['response_headers_ms']}
@@ -36,7 +36,7 @@ def test_write_outcome_logs_status_route_id_and_duration_without_secrets(caplog,
 
 
 def test_timeout_log_and_response_share_correlation_id(monkeypatch, caplog):
-    from backend.depo_platform import qos
+    from backend.eif_platform import qos
     monkeypatch.setattr(qos,'request_budget',lambda path:.02)
     app=FastAPI()
     app.add_middleware(QoSMiddleware,state=QoSState())
@@ -53,7 +53,7 @@ def test_timeout_log_and_response_share_correlation_id(monkeypatch, caplog):
     with caplog.at_level(logging.WARNING):
         asyncio.run(scenario())
     entries=[json.loads(r.getMessage()) for r in caplog.records if r.name in
-        {'backend.depo_platform.qos','backend.depo_platform.service_runtime'}]
+        {'backend.eif_platform.qos','backend.eif_platform.service_runtime'}]
     assert {r['event'] for r in entries}=={'request_admission_failure','http_request_outcome'}
     assert all(r['request_id']=='audit-timeout-1' and r['status']==504 for r in entries)
 
@@ -72,7 +72,7 @@ def test_worker_error_logs_identity_without_exception_payload(caplog):
 
 def test_slow_successful_read_is_visible_at_default_warning_level(monkeypatch, caplog):
     from types import SimpleNamespace
-    from backend.depo_platform import service_runtime
+    from backend.eif_platform import service_runtime
     clock = iter([100.0, 106.0])
     monkeypatch.setattr(service_runtime, 'time', SimpleNamespace(monotonic=lambda: next(clock)))
     app = FastAPI()

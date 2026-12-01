@@ -427,7 +427,7 @@
 }
 
 /* If header becomes fixed externally, allow an optional body modifier to push graph down */
-body.with-fixed-header .depo-shell #cloud-container { padding-top: 8vh; }
+body.with-fixed-header .eif-shell #cloud-container { padding-top: 8vh; }
 
 /* Recommendation slide-in panel animation */
 @keyframes slideInRight {

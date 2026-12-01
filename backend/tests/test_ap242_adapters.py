@@ -24,6 +24,9 @@ def test_ap242_xsd_assets_select_explicit_schema_adapters(tmp_path, monkeypatch)
 def test_ap242_express_is_classified_as_schema_support(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("ARTIFACT_STORAGE", str(tmp_path / "artifacts"))
     path = Path("data/modules/ap242_managed_model_based_3d_engineering/mim_lf.exp")
+    if not path.is_file():
+        import pytest
+        pytest.skip("AP242 MIM long form is loaded from the customer SMRL (deploy/infra/deployment/load-standard-schemas.py)")
     result = converter.convert(filename=path.name, content=path.read_bytes())
     assert result["standard"] == "ap242"
     assert result["adapter"] == "ap242-express-schema"

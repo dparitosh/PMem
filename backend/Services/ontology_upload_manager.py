@@ -4,7 +4,7 @@ Captures ontology metadata and stores files for reuse
 """
 
 
-from backend.depo_platform.ontology_maintenance import ontology_writer
+from backend.eif_platform.ontology_maintenance import ontology_writer
 import os
 import json
 import time
@@ -24,10 +24,10 @@ logger = logging.getLogger(__name__)
 
 try:
     from backend.Services.ontology_identity import normalize_ontology_entry, normalize_ontology_entries
-    from backend.depo_platform.ontology_namespace import ontology_prefix as derive_prefix_from_namespace
+    from backend.eif_platform.ontology_namespace import ontology_prefix as derive_prefix_from_namespace
 except Exception:  # pragma: no cover - script mode fallback
     from Services.ontology_identity import normalize_ontology_entry, normalize_ontology_entries
-    from backend.depo_platform.ontology_namespace import ontology_prefix as derive_prefix_from_namespace
+    from backend.eif_platform.ontology_namespace import ontology_prefix as derive_prefix_from_namespace
 
 
 class OntologyUploadManager:
@@ -124,6 +124,7 @@ class OntologyUploadManager:
         filename: str,
         file_type: str,
         generation_type: str,
+        schema_files: Optional[Dict[str, bytes]] = None,
     ) -> Dict[str, Any]:
         """Generate and persist semantic OWL/SHACL artifacts beside the uploaded source file."""
         result: Dict[str, Any] = {
@@ -176,7 +177,8 @@ class OntologyUploadManager:
             from .shacl_service import ShaclValidationService
 
             from backend.ingestion_service.conversion_process import convert_engineering
-            conversion = convert_engineering(filename=filename, content=file_content)
+            conversion = convert_engineering(filename=filename, content=file_content,
+                                             **({"schema_files": schema_files} if schema_files else {}))
             ttl_text, owl_metadata = conversion['ontology']['turtle'], conversion['statistics']
             owl_path = ontology_dir / f"{Path(filename).stem}.generated.ttl"
             owl_path.write_text(ttl_text, encoding="utf-8")
@@ -279,6 +281,7 @@ class OntologyUploadManager:
         schema_type: str = "schema",
         source_namespace: str = "",
         schema_files: Optional[Dict[str, bytes]] = None,
+        change_id: str | None = None,
     ) -> Dict[str, Any]:
         """
         Save ontology file and metadata
@@ -331,6 +334,22 @@ class OntologyUploadManager:
             derived_prefix = derive_prefix_from_namespace(source_namespace) if source_namespace else "ontology"
             prefix = user_prefix or derived_prefix
 
+            safe_prefix = re.sub(r'[^a-zA-Z0-9_-]', '_', str(prefix or '').strip().lower()) or 'ontology'
+            ontology_id = f"{safe_prefix}_{uuid.UUID(change_id).hex}" if change_id else f"{safe_prefix}_{uuid.uuid4().hex[:16]}"
+            if change_id and (cls._ontology_dir(ontology_id) / 'metadata.json').exists():
+                retained = cls.get_ontology(ontology_id)
+                metadata = retained.get('metadata') or {}
+                from hashlib import sha256
+                expected = sha256(file_content).hexdigest()
+                if (metadata.get('change_id') != change_id or not retained.get('file_exists')
+                    or metadata.get('generation_type') != generation_type or metadata.get('source_sha256') != expected
+                    or sha256(Path(metadata['file_path']).read_bytes()).hexdigest() != expected):
+                    raise ValueError('Retained ontology registration could not be verified for this change')
+                cls._metadata_lock.release()
+                lock_acquired = False
+                return {'status': 'success', 'ontology_id': ontology_id, 'metadata': metadata,
+                        'storage_path': metadata['file_path'], 'version': metadata['version']}
+
             # ── Versioning: detect existing entry for same prefix+file_type+generation_type ──
             existing = cls._find_existing(prefix, file_type, generation_type, source_namespace=source_namespace, source_filename=filename)
             version = (existing.get('version', 1) + 1) if existing else 1
@@ -345,8 +364,6 @@ class OntologyUploadManager:
 
             # Create ontology subdirectory
             # Normalize prefix to a filesystem-safe token
-            safe_prefix = re.sub(r'[^a-zA-Z0-9_-]', '_', str(prefix or '').strip().lower()) or 'ontology'
-            ontology_id = f"{safe_prefix}_{uuid.uuid4().hex[:16]}"
             ontology_dir = cls._ontology_dir(ontology_id)
             ontology_dir.mkdir(parents=True, exist_ok=True)
 
@@ -369,7 +386,10 @@ class OntologyUploadManager:
                 filename=safe_filename,
                 file_type=file_type,
                 generation_type=generation_type,
+                schema_files=schema_files,
             )
+            if change_id and semantic_artifacts.get('semantic_artifacts_status') == 'generation_failed':
+                raise ValueError('Ontology generation failed; inspect the retained schema before retrying')
             generated_meta = semantic_artifacts.get("owl_generation_metadata") or {}
             if file_type == "xsd" and generated_meta:
                 generated_namespace = str(generated_meta.get("target_namespace") or generated_meta.get("base_uri") or "").strip()
@@ -378,11 +398,12 @@ class OntologyUploadManager:
             if user_prefix:
                 prefix = user_prefix
 
-            ontology_uri = source_namespace or f"urn:depo-ontology:{prefix}"
+            ontology_uri = source_namespace or f"urn:eif-ontology:{prefix}"
 
             # Create metadata with version info
             metadata = {
                 'ontology_id': ontology_id,
+                **({'change_id': change_id} if change_id else {}),
                 'ontology_name': ontology_name,
                 'prefix': prefix,
                 'ontology_prefix': prefix,
@@ -505,7 +526,7 @@ class OntologyUploadManager:
             now = time.time()
             generation = None
             if cls._LIST_CACHE_ENABLED:
-                from backend.depo_platform.maintenance import cache_generation
+                from backend.eif_platform.maintenance import cache_generation
                 generation = cache_generation()
                 if generation is None or generation != cls._list_cache_generation:
                     cls._invalidate_list_cache()

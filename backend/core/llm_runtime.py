@@ -3,7 +3,7 @@ import asyncio
 import importlib
 import weakref
 from .ollama_auth import ollama_timeout
-from backend.depo_platform.operations import current_operation
+from backend.eif_platform.operations import current_operation
 
 _loaded = None
 _loading = weakref.WeakKeyDictionary()

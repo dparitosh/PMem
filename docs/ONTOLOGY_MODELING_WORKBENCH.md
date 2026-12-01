@@ -1,8 +1,8 @@
 # Superseded Modeling Workbench Note
 
-This document describes the earlier custom Sirius-Web-inspired DEPO modeling workbench. That approach is superseded by the actual Sirius Web integration documented in `docs/SIRIUS_WEB_INTEGRATION.md`.
+This document describes the earlier custom Sirius-Web-inspired EIF modeling workbench. That approach is superseded by the actual Sirius Web integration documented in `docs/SIRIUS_WEB_INTEGRATION.md`.
 
-For release planning, use Sirius Web as the modeling workbench and keep DEPO Graph Explorer for graph analysis/traceability. Do not use this document as the active Modeling page specification unless the team explicitly decides to revive the custom DEPO-native workbench.
+For release planning, use Sirius Web as the modeling workbench and keep EIF Graph Explorer for graph analysis/traceability. Do not use this document as the active Modeling page specification unless the team explicitly decides to revive the custom EIF-native workbench.
 
 ---
 # Ontology Modeling Workbench

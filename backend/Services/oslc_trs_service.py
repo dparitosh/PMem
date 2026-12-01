@@ -297,7 +297,7 @@ class OSLCTRSService:
             return cls._base_page(snapshot_id, snapshot, offset, limit)
         if cls._storage_backend() == 'postgres':
             with cls._store._connect() as connection, connection.cursor() as cursor:
-                cursor.execute("DELETE FROM depo_registry WHERE namespace = %s AND key LIKE 'base:%%' AND (value->>'expires_at')::timestamptz < now()", (cls._store.namespace,))
+                cursor.execute("DELETE FROM eif_registry WHERE namespace = %s AND key LIKE 'base:%%' AND (value->>'expires_at')::timestamptz < now()", (cls._store.namespace,))
         else:
             for expired_path in cls._storage_path().parent.glob('base-*.json'):
                 try:

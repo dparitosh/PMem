@@ -37,9 +37,9 @@ except ImportError:
     from xmi_parser import XMIParser  # type: ignore
 
 # Managed deployments use only the injected root configuration.
-if os.getenv('DEPO_ENV_INJECTED', '').lower() != 'true' and not any(
+if os.getenv('EIF_ENV_INJECTED', '').lower() != 'true' and not any(
     os.getenv(key, '').lower() in {'prod', 'production'}
-    for key in ('DEPO_ENV', 'ENVIRONMENT', 'APP_ENV', 'DEPLOYMENT_ENV')
+    for key in ('EIF_ENV', 'ENVIRONMENT', 'APP_ENV', 'DEPLOYMENT_ENV')
 ):
     load_dotenv(override=False)
 
@@ -1211,7 +1211,7 @@ def _apply_graph_quality_baseline(
         if (prop_uri, DC.source, None) not in g and (prop_uri, DCTERMS.source, None) not in g:
             g.add((prop_uri, DCTERMS.source, Literal(source_tag)))
             g.add((prop_uri, DC.source, Literal(source_tag)))
-    from backend.depo_platform.ontology_semantics import declare_generated_metadata
+    from backend.eif_platform.ontology_semantics import declare_generated_metadata
     declare_generated_metadata(g, [ont_ns.excludedToolArchiveCount, ont_ns.hasXMINamespace, ont_ns.hasDeclaredNamespace, ont_ns.hasXMIType, ont_ns.hasXMIID])
 
 

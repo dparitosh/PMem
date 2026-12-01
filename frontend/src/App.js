@@ -16,7 +16,7 @@ const Chatbot = lazy(() => import('./Components/Chatbot'));
 const LandingPage = lazy(() => import('./Components/LandingPage'));
 
 
-const NAV_STORAGE_KEY = 'depo.activePage';
+const NAV_STORAGE_KEY = 'eif.activePage';
 
 function getInitialActivePage() {
   if (typeof window === 'undefined') return 'graph';
@@ -65,7 +65,7 @@ function persistActivePage(value) {
 
 function PageFallback() {
   return (
-    <div className="depo-page-loading" role="status" aria-busy="true">
+    <div className="eif-page-loading" role="status" aria-busy="true">
       Loading page...
     </div>
   );
@@ -126,7 +126,7 @@ function App() {
       try {
         const health = await platformAPI.coreHealth({ signal: controller.signal, timeout: 15000 });
         const onlineCount = Object.values(health).filter(Boolean).length;
-        if (!onlineCount) throw new Error('All required Nexus services are unavailable.');
+        if (!onlineCount) throw new Error('All required Engineering Intelligence Fabric services are unavailable.');
         if (active && !controller.signal.aborted) {
           setServiceStatus(onlineCount === Object.keys(health).length ? 'online' : 'degraded');
           retryDelayMs = 30000;
@@ -145,10 +145,10 @@ function App() {
       }
     };
     const verifyHealth = () => { if (!inFlight) void checkHealth(); else currentController?.abort(); };
-    window.addEventListener('depo:access-verified', verifyHealth);
+    window.addEventListener('eif:access-verified', verifyHealth);
     checkHealth();
     return () => {
-      window.removeEventListener('depo:access-verified', verifyHealth);
+      window.removeEventListener('eif:access-verified', verifyHealth);
       active = false;
       if (retryTimer) window.clearTimeout(retryTimer);
       currentController?.abort();

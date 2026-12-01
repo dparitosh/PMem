@@ -52,7 +52,7 @@ def test_resource_identity_review_includes_urns_and_excludes_blank_nodes():
 
 
 def test_committed_postgres_metadata_survives_disk_mirror_failure(tmp_path,monkeypatch,caplog):
-    monkeypatch.setenv('DEPO_DATABASE_URL','postgresql://unused/test')
+    monkeypatch.setenv('EIF_DATABASE_URL','postgresql://unused/test')
     registry=InMemoryRegistry()
     catalog=OntologyCatalog(root=tmp_path,registry=registry)
     metadata={'ontology_id':'example_abc','lifecycle_status':'approved'}
@@ -64,7 +64,7 @@ def test_committed_postgres_metadata_survives_disk_mirror_failure(tmp_path,monke
 
 
 def test_postgres_failure_is_not_disguised_as_success(tmp_path,monkeypatch):
-    monkeypatch.setenv('DEPO_DATABASE_URL','postgresql://unused/test')
+    monkeypatch.setenv('EIF_DATABASE_URL','postgresql://unused/test')
     registry=Mock(put=Mock(side_effect=RuntimeError('database unavailable')))
     catalog=OntologyCatalog(root=tmp_path,registry=registry)
     with pytest.raises(RuntimeError):catalog._save_metadata({'ontology_id':'example_abc'})
@@ -72,14 +72,14 @@ def test_postgres_failure_is_not_disguised_as_success(tmp_path,monkeypatch):
 
 
 def test_metadata_mirror_replacement_is_complete_json(tmp_path,monkeypatch):
-    monkeypatch.delenv('DEPO_DATABASE_URL',raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL',raising=False)
     monkeypatch.delenv('DATABASE_URL',raising=False)
     catalog=OntologyCatalog(root=tmp_path)
     before={'ontology_id':'example_abc','lifecycle_status':'draft'}
     after={**before,'lifecycle_status':'approved'}
     catalog._save_metadata(before)
     catalog._save_metadata(after)
-    assert json.loads((tmp_path/'example_abc'/'metadata.json').read_text())==after
+    assert json.loads((tmp_path/'example_abc'/'metadata.json').read_text(encoding='utf-8'))==after
     monkeypatch.setattr('backend.ontology_service.catalog.os.replace',Mock(side_effect=PermissionError()))
     with pytest.raises(PermissionError):catalog._save_metadata(before)
-    assert json.loads((tmp_path/'example_abc'/'metadata.json').read_text())==after
+    assert json.loads((tmp_path/'example_abc'/'metadata.json').read_text(encoding='utf-8'))==after

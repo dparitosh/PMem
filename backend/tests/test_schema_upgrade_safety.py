@@ -4,8 +4,8 @@ import ast
 import re
 from unittest.mock import MagicMock, patch
 
-from backend.depo_platform import database_setup as setup
-from backend.depo_platform import schema_contract
+from backend.eif_platform import database_setup as setup
+from backend.eif_platform import schema_contract
 
 
 class SchemaUpgradeSafetyTests(unittest.TestCase):
@@ -47,10 +47,10 @@ class SchemaUpgradeSafetyTests(unittest.TestCase):
     def test_final_verification_failure_reaches_transaction_rollback(self):
         driver, db = MagicMock(), MagicMock()
         driver.connect.return_value.__enter__.return_value = db
-        with patch.dict('sys.modules', {'psycopg': driver}), patch.dict('os.environ', {'DEPO_DATABASE_URL': 'postgresql://fixture'}), \
+        with patch.dict('sys.modules', {'psycopg': driver}), patch.dict('os.environ', {'EIF_DATABASE_URL': 'postgresql://fixture'}), \
                 patch.object(setup, 'initialise_schema'), patch.object(setup, 'verify_migration_privileges'), \
                 patch.object(setup, 'apply_migrations') as migrate, \
-                patch('backend.depo_platform.credentials.bootstrap_environment') as bootstrap, \
+                patch('backend.eif_platform.credentials.bootstrap_environment') as bootstrap, \
                 patch.object(setup, 'verify_schema', side_effect=RuntimeError('schema incompatible')):
             with self.assertRaisesRegex(RuntimeError, 'schema incompatible'):
                 setup.setup_database()
@@ -61,10 +61,10 @@ class SchemaUpgradeSafetyTests(unittest.TestCase):
     def test_check_only_does_not_migrate_or_bootstrap(self):
         driver, db = MagicMock(), MagicMock()
         driver.connect.return_value.__enter__.return_value = db
-        with patch.dict('sys.modules', {'psycopg': driver}), patch.dict('os.environ', {'DEPO_DATABASE_URL': 'postgresql://fixture'}), \
+        with patch.dict('sys.modules', {'psycopg': driver}), patch.dict('os.environ', {'EIF_DATABASE_URL': 'postgresql://fixture'}), \
                 patch.object(setup, 'initialise_schema') as initialize, \
                 patch.object(setup, 'apply_migrations') as migrate, \
-                patch('backend.depo_platform.credentials.bootstrap_environment') as bootstrap, \
+                patch('backend.eif_platform.credentials.bootstrap_environment') as bootstrap, \
                 patch.object(setup, 'verify_schema', return_value={'status': 'ok'}):
             self.assertEqual(setup.setup_database(check_only=True), {'status': 'ok'})
             initialize.assert_not_called()
@@ -74,9 +74,9 @@ class SchemaUpgradeSafetyTests(unittest.TestCase):
     def test_documented_contract_matches_release(self):
         # Matches the startup verification of the live PostgreSQL schema (22 relations, 139 columns,
         # 33 constraints, 19 indexes) for the analytics, metadata, and registry tables.
-        self.assertEqual(len(setup.EXPECTED_COLUMNS), 22)
-        self.assertEqual(sum(map(len, setup.EXPECTED_COLUMNS.values())), 139)
-        self.assertEqual(len(setup.EXPECTED_CONSTRAINTS), 33)
+        self.assertEqual(len(setup.EXPECTED_COLUMNS), 28)
+        self.assertEqual(sum(map(len, setup.EXPECTED_COLUMNS.values())), 184)
+        self.assertEqual(len(setup.EXPECTED_CONSTRAINTS), 36)
         self.assertEqual(len(setup.EXPECTED_INDEXES), 19)
 
 

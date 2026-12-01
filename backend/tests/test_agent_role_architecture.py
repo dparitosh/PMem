@@ -11,7 +11,7 @@ from backend.agentic_service.single_tool import definition, execute
 
 class ArchitectureTests(unittest.TestCase):
     def setUp(self):
-        self.source = extend_catalog(json.loads(Path('backend/agentic_service/catalog.json').read_text()))
+        self.source = extend_catalog(json.loads(Path('backend/agentic_service/catalog.json').read_text(encoding='utf-8')))
 
     def test_runtime_roles_and_permissions(self):
         summary = architecture(self.source)

@@ -20,8 +20,8 @@ class LlmEnvironmentBoundaryTests(TestCase):
         return loader
 
     def test_managed_and_production_do_not_read_legacy_files(self):
-        self.load_defaults({'DEPO_ENV_INJECTED': 'true'}).assert_not_called()
-        for variable in ('DEPO_ENV', 'ENVIRONMENT', 'APP_ENV', 'DEPLOYMENT_ENV'):
+        self.load_defaults({'EIF_ENV_INJECTED': 'true'}).assert_not_called()
+        for variable in ('EIF_ENV', 'ENVIRONMENT', 'APP_ENV', 'DEPLOYMENT_ENV'):
             self.load_defaults({variable: 'production'}).assert_not_called()
 
     def test_unmanaged_development_preserves_injected_values(self):

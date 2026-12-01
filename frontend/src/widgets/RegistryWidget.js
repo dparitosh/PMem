@@ -21,8 +21,8 @@ export default function RegistryWidget({ title, rows = [], columns, height = 300
   const columnDefs = useMemo(() => columns || normalizeColumns(rows), [columns, rows]);
 
   return (
-    <div className="depo-registry-widget" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div className="depo-registry-widget__header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+    <div className="eif-registry-widget" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="eif-registry-widget__header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
         <h3 style={{ margin: 0, color: widgetColors.text, fontSize: 15, fontWeight: 700 }}>{title}</h3>
         {showFilter && <input
           value={filter}

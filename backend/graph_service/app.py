@@ -2,8 +2,8 @@
 
 Run: python -m uvicorn backend.graph_service.app:app --port 8013
 """
-from backend.depo_platform.service_runtime import create_service_app
-from backend.depo_platform.odata import ServiceCapability, create_odata_catalog_router
+from backend.eif_platform.service_runtime import create_service_app
+from backend.eif_platform.odata import ServiceCapability, create_odata_catalog_router
 from .router import router
 from .context_router import router as context_router
 from .graphql_router import router as graphql_router
@@ -24,9 +24,9 @@ async def graph_lifespan():
 
 # Neo4j serves graph projections while PostgreSQL holds governed federation
 # peer registrations. Both stores are part of the published API contract.
-app = create_service_app(title="DEPO Graph Service", version="1.0.0", dependencies=("neo4j", "postgres"), lifespan_hook=graph_lifespan)
+app = create_service_app(title="EIF Graph Service", version="1.0.0", dependencies=("neo4j", "postgres"), lifespan_hook=graph_lifespan)
 app.include_router(create_odata_catalog_router(
-    service_name="DEPOGraph",
+    service_name="EIFGraph",
     capabilities=[
         ServiceCapability("Health", "/api/v1/graph/health", description="Graph service health"),
         ServiceCapability("Explorer overview", "/api/v1/graph/overview", description="Retrieve a bounded explorer-ready graph view"),

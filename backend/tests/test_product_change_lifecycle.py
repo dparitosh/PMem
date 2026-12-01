@@ -137,7 +137,7 @@ def test_central_projection_preserves_request_and_package_separation(setup):
 
 
 def test_product_commands_reject_actor_spoofing_and_non_product_actions():
-    from backend.depo_platform.request_bodies import ProductChangeCommand
+    from backend.eif_platform.request_bodies import ProductChangeCommand
     from pydantic import ValidationError
     with pytest.raises(ValidationError):
         ProductChangeCommand(action='execute',expected_revision=1,expected_plan_digest='a'*64,approved_by='forged')

@@ -61,7 +61,7 @@ AOI_GATEWAY_TOKEN=<same private gateway token>
 OLLAMA_PROPOSAL_MODE=structured
 ```
 
-Restart PMem using the repository's `manage-depo.ps1 -Action Restart -EnvFile <absolute environment path>` command. Existing authorization, evidence grounding, workflow approvals and memory remain PMem responsibilities. AOI is used for generation; there is no automatic fallback to another cloud provider.
+Restart PMem using the repository's `deploy/manage-eif.ps1 -Action Restart -EnvFile <absolute environment path>` command. Existing authorization, evidence grounding, workflow approvals and memory remain PMem responsibilities. AOI is used for generation; there is no automatic fallback to another cloud provider.
 
 Embeddings are a separate opt-in:
 

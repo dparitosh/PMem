@@ -113,7 +113,7 @@ def test_catalog_exposes_only_read_graph_computation():
  import json
  from pathlib import Path
  from backend.agentic_service.catalog_contract import validate_catalog
- data=validate_catalog(json.loads((Path(__file__).parents[1]/'agentic_service/catalog.json').read_text()))
+ data=validate_catalog(json.loads((Path(__file__).parents[1]/'agentic_service/catalog.json').read_text(encoding='utf-8')))
  tool=next(t for t in data['tools'] if t['id']=='graph.computation')
  assert tool['service']=='graph' and tool['mutates'] is False and tool['path']=='/graph/computation'
  assert tool['id'] in next(a for a in data['agents'] if a['id']=='graph-analyst')['tools']
@@ -140,7 +140,7 @@ def test_rest_contract_rejects_extra_query_and_requires_read_access(monkeypatch)
  from fastapi import FastAPI
  from fastapi.testclient import TestClient
  from backend.graph_service.router import router
- from backend.depo_platform.authorization import graph_read_identity
+ from backend.eif_platform.authorization import graph_read_identity
  app=FastAPI();app.include_router(router,prefix='/api/v1')
  def denied():
   from fastapi import HTTPException

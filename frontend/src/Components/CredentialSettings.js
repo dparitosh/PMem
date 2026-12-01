@@ -10,7 +10,7 @@ import { installBrowserSession, getBrowserAccessPreferences, setBrowserAccessPre
 
 const profiles = Object.keys(credentialServices);
 export default function CredentialSettings() {
-  const [values, setValues] = useState(() => Object.fromEntries(profiles.map(p => [p, getCredentialProfile(p).startsWith('depo_session_') ? '' : getCredentialProfile(p)])));
+  const [values, setValues] = useState(() => Object.fromEntries(profiles.map(p => [p, getCredentialProfile(p).startsWith('eif_session_') ? '' : getCredentialProfile(p)])));
   const [subscription, setSubscription] = useState(getGatewaySubscriptionKey);
   const [results, setResults] = useState({});
   const [busy, setBusy] = useState(false);
@@ -19,7 +19,7 @@ export default function CredentialSettings() {
   const [checkingSession, setCheckingSession] = useState(false);
   const [actor, setActor] = useState('');
   const [expiry, setExpiry] = useState('');
-  const [sessionAdminKey, setSessionAdminKey] = useState(() => getCredentialProfile('ADMIN_API_KEY').startsWith('depo_session_') ? '' : getCredentialProfile('ADMIN_API_KEY'));
+  const [sessionAdminKey, setSessionAdminKey] = useState(() => getCredentialProfile('ADMIN_API_KEY').startsWith('eif_session_') ? '' : getCredentialProfile('ADMIN_API_KEY'));
   const [includeMaintenance, setIncludeMaintenance] = useState(() => {
     const preference = getBrowserAccessPreferences();
     if (preference) return preference.includeMaintenance;
@@ -34,13 +34,13 @@ export default function CredentialSettings() {
   useEffect(() => {
     const expired = () => { setSessionStatus('Central session expired or was rejected. Reconnect here; no operation was automatically retried.'); setResults({}); };
     const renewed = () => { const session = getBrowserSessionStatus(); if (session) setSessionStatus(`Session renewed. Access expires ${new Date(session.expiresAt).toLocaleTimeString()}. Conversation history is retained separately.`); };
-    window.addEventListener('depo:session-expired', expired);
-    window.addEventListener('depo:session-renewed', renewed);
-    return () => { window.removeEventListener('depo:session-expired', expired); window.removeEventListener('depo:session-renewed', renewed); };
+    window.addEventListener('eif:session-expired', expired);
+    window.addEventListener('eif:session-renewed', renewed);
+    return () => { window.removeEventListener('eif:session-expired', expired); window.removeEventListener('eif:session-renewed', renewed); };
   }, []);
   useEffect(() => {
     const token = getCredentialProfile('GRAPH_READ_TOKEN');
-    if (!token.startsWith('depo_session_')) return undefined;
+    if (!token.startsWith('eif_session_')) return undefined;
     const controller = new AbortController();
     let active = true;
     const timeout = setTimeout(() => controller.abort(), 15000);
@@ -71,7 +71,7 @@ export default function CredentialSettings() {
       const response = await fetch(url, { method: 'POST', headers, body: JSON.stringify({ include_writes: includeWrites, include_maintenance: includeMaintenance }), signal: controller.signal, credentials: 'omit', redirect: 'error' });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(apiErrorMessage({ response: { data: body, headers: response.headers, status: response.status } }, `Connection failed (${response.status})`));
-      if (!body.token?.startsWith('depo_session_') || !Array.isArray(body.profiles) || !body.profiles.includes('GRAPH_READ_TOKEN') || !body.expires_at) throw new Error('Invalid central session response');
+      if (!body.token?.startsWith('eif_session_') || !Array.isArray(body.profiles) || !body.profiles.includes('GRAPH_READ_TOKEN') || !body.expires_at) throw new Error('Invalid central session response');
       pendingSession = body.token;
       const sessionDeadline = Date.parse(body.expires_at);
       if (!Number.isFinite(sessionDeadline) || sessionDeadline <= Date.now() || sessionDeadline > Date.now() + 15 * 60 * 1000) throw new Error('Central session expiry is invalid; it must be within fifteen minutes. Check application and database VM clocks.');
@@ -96,7 +96,7 @@ export default function CredentialSettings() {
       setResults(Object.fromEntries(body.profiles.map(profile => [profile, `Connected via central session until ${new Date(body.expires_at).toLocaleTimeString()}`])));
       setSessionAdminKey('');
       setSessionStatus(`Connected ${body.profiles.length} registered scopes. Session expires ${new Date(body.expires_at).toLocaleTimeString()}. Maintenance ${body.profiles.includes('ADMIN_API_KEY') ? 'enabled' : 'not enabled'}.${includeWrites && !body.profiles.includes('INGESTION_WRITE_TOKEN') ? ' Upload access is unavailable: the server did not grant INGESTION_WRITE_TOKEN. Check that profile in the central credential store before uploading.' : ''}${failures.length ? ` Unavailable services: ${failures.join('; ')}. Healthy services remain usable.` : ''} Credential rotation still requires the separate admin key.`);
-      window.dispatchEvent(new Event('depo:credentials-changed'));
+      window.dispatchEvent(new Event('eif:credentials-changed'));
     } catch (error) {
       if (pendingSession && sessionUrl) {
         const cleanup = new AbortController();
@@ -137,7 +137,7 @@ export default function CredentialSettings() {
         setSessionStatus('Administrator key validated. Click Connect registered services above to enable service reads; enable workflow scopes for uploads and execution.');
       }
       setResults(prev => ({ ...prev, [profile]: `Validated and applied: ${checks.map(check => check.service).join(', ')}` }));
-      window.dispatchEvent(new Event('depo:credentials-changed'));
+      window.dispatchEvent(new Event('eif:credentials-changed'));
     } catch (error) {
       setGatewaySubscriptionKey(previousSubscription);
       setResults(prev => ({ ...prev, [profile]: error.name === 'AbortError' ? 'Validation timed out; check service connectivity.' : error.message }));
@@ -159,7 +159,7 @@ export default function CredentialSettings() {
       if (!response.ok) throw new Error(apiErrorMessage({ response: { data: body, headers: response.headers, status: response.status } }, `Registration failed (${response.status}); test the key before retrying`));
       setCredentialProfile(profile, values[profile]);
       setResults(prev => ({ ...prev, [profile]: 'Registered centrally and applied. Backend outbound keys must also be updated after rotation.' }));
-      window.dispatchEvent(new Event('depo:credentials-changed'));
+      window.dispatchEvent(new Event('eif:credentials-changed'));
     } catch (error) { setResults(prev => ({ ...prev, [profile]: `${error.message}. If the response was lost, test the new key before rotating again.` })); }
     finally { clearTimeout(timeout); setBusy(false); }
   }
@@ -178,13 +178,13 @@ export default function CredentialSettings() {
       setCredentialProfile(profile, '');
       setValues(prev => ({ ...prev, [profile]: '' }));
       setResults(prev => ({ ...prev, [profile]: 'Revoked centrally' }));
-      window.dispatchEvent(new Event('depo:credentials-changed'));
+      window.dispatchEvent(new Event('eif:credentials-changed'));
     } catch (error) { setResults(prev => ({ ...prev, [profile]: error.message })); }
     finally { clearTimeout(timeout); setBusy(false); }
   }
-  return <section className="depo-panel" aria-label="Service credentials">
+  return <section className="eif-panel" aria-label="Service credentials">
     <h2>Service credentials</h2>
-    <div className="depo-panel depo-central-session">
+    <div className="eif-panel eif-central-session">
       <h3>Connect registered service credentials</h3>
       <p>After the PowerShell import succeeds, enter ADMIN_API_KEY once here. A fifteen-minute delegated session authorizes registered scopes without copying their keys into this browser. The session survives refresh in this tab when browser session storage is available. Clear, rotation, revocation or expiry invalidates access. Raw API keys remain memory-only.</p>
       <label>Administrator key for connection<input aria-label="Administrator key for connection" type="password" autoComplete="off" disabled={busy} value={sessionAdminKey} onChange={event => setSessionAdminKey(event.target.value)} /></label>
@@ -196,25 +196,25 @@ export default function CredentialSettings() {
     </div>
     <p>Blank API-key fields are expected with a central session: PostgreSQL holds the registered credentials and the browser uses a delegated session. Use Verify current read session to check access. Individual keys are not displayed.</p>
     <p>Use Connect registered services above to apply centrally registered scopes. Testing ADMIN_API_KEY in this table validates administrator access only; it does not sign in to graph, catalog, products or observability. Individual keys below are an alternative. Keys remain in this tab only and are cleared by a full reload.</p>
-    <div className="depo-credential-controls"><label>Subscription key<input type="password" autoComplete="off" disabled={busy} value={subscription} onChange={e => setSubscription(e.target.value)} /></label>
+    <div className="eif-credential-controls"><label>Subscription key<input type="password" autoComplete="off" disabled={busy} value={subscription} onChange={e => setSubscription(e.target.value)} /></label>
     <label>Registered by<input disabled={busy} value={actor} onChange={e => setActor(e.target.value)} /></label>
     <label>Expires on (optional)<input type="date" disabled={busy} value={expiry} onChange={e => setExpiry(e.target.value)} /></label>
     </div>
-    <div className="depo-credential-table-scroll"><table className="depo-credential-table">
+    <div className="eif-credential-table-scroll"><table className="eif-credential-table">
       <caption>Application keys and validation results</caption>
       <thead><tr><th scope="col">Credential profile</th><th scope="col">Service</th><th scope="col">API key</th><th scope="col">Actions</th><th scope="col">Status</th></tr></thead>
       <tbody>{profiles.map(profile => <tr key={profile}>
       <th scope="row">{profile}</th><td>{credentialServices[profile]}</td><td>
-      <input aria-label={profile} type="password" autoComplete="off" placeholder={getCredentialProfile(profile).startsWith('depo_session_') ? 'Using central session — key not displayed' : 'Enter individual key (optional)'} disabled={busy} value={values[profile]} onChange={e => { setValues(prev => ({ ...prev, [profile]: e.target.value })); setResults(prev => ({ ...prev, [profile]: '' })); }} /></td>
-      <td><div className="depo-credential-actions">
+      <input aria-label={profile} type="password" autoComplete="off" placeholder={getCredentialProfile(profile).startsWith('eif_session_') ? 'Using central session — key not displayed' : 'Enter individual key (optional)'} disabled={busy} value={values[profile]} onChange={e => { setValues(prev => ({ ...prev, [profile]: e.target.value })); setResults(prev => ({ ...prev, [profile]: '' })); }} /></td>
+      <td><div className="eif-credential-actions">
       <button type="button" disabled={busy || !values[profile].trim()} onClick={() => validate(profile)}>Test and apply</button>
-      <button type="button" disabled={busy || values[profile].trim().length < 32 || !actor.trim() || (!getCredentialProfile('ADMIN_API_KEY') || getCredentialProfile('ADMIN_API_KEY').startsWith('depo_session_'))} onClick={() => register(profile)}>Save key</button>
-      {profile !== 'ADMIN_API_KEY' && <button type="button" disabled={busy || (!getCredentialProfile('ADMIN_API_KEY') || getCredentialProfile('ADMIN_API_KEY').startsWith('depo_session_'))} onClick={() => revoke(profile)}>Remove key</button>}
-      </div></td><td><span role="status">{results[profile] || (getCredentialProfile(profile)?.startsWith('depo_session_') ? 'Delegated scope stored; server validates each operation' : getCredentialProfile(profile) ? 'Key stored; test to verify' : 'Not connected')}</span></td>
+      <button type="button" disabled={busy || values[profile].trim().length < 32 || !actor.trim() || (!getCredentialProfile('ADMIN_API_KEY') || getCredentialProfile('ADMIN_API_KEY').startsWith('eif_session_'))} onClick={() => register(profile)}>Save key</button>
+      {profile !== 'ADMIN_API_KEY' && <button type="button" disabled={busy || (!getCredentialProfile('ADMIN_API_KEY') || getCredentialProfile('ADMIN_API_KEY').startsWith('eif_session_'))} onClick={() => revoke(profile)}>Remove key</button>}
+      </div></td><td><span role="status">{results[profile] || (getCredentialProfile(profile)?.startsWith('eif_session_') ? 'Delegated scope stored; server validates each operation' : getCredentialProfile(profile) ? 'Key stored; test to verify' : 'Not connected')}</span></td>
     </tr>)}</tbody></table></div>
     <button type="button" disabled={busy} onClick={async () => {
       const token = getCredentialProfile('GRAPH_READ_TOKEN');
-      if (token?.startsWith('depo_session_')) {
+      if (token?.startsWith('eif_session_')) {
         const url = buildSemanticServiceUrl('ontology', '/auth/browser-session');
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 5000);

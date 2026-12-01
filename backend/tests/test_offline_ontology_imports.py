@@ -30,7 +30,7 @@ def test_unknown_import_does_not_start_reasoner():
 
 def test_tampered_vocabulary_fails_closed(tmp_path,monkeypatch):
     shutil.copytree(offline_imports.ROOT,tmp_path,dirs_exist_ok=True)
-    manifest=json.loads((tmp_path/'manifest.json').read_text())
+    manifest=json.loads((tmp_path/'manifest.json').read_text(encoding='utf-8'))
     (tmp_path/manifest['documents'][0]['file']).write_text('tampered')
     monkeypatch.setattr(offline_imports,'ROOT',tmp_path)
     with pytest.raises(ValueError,match='digest mismatch'):offline_imports.catalog()

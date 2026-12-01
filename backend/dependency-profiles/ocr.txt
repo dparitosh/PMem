@@ -1,5 +1,5 @@
 # Generated for CPython 3.12 Windows x64; keep aligned with the release lock.
-# Source: ocr.in; regenerate with infra/deployment/build-service-locks.py
+# Source: ocr.in; regenerate with deploy/infra/deployment/build-service-locks.py
 easyocr==1.7.2 --hash=sha256:5be12f9b0e595d443c9c3d10b0542074b50f0ec2d98b141a109cd961fd1c177c
 filelock==4.0.6 --hash=sha256:9b139fb93b2ac5807f7feaf63aa4546fbd74074a2d3f554c040f40a4694d7b9f
 fsspec==2026.9.0 --hash=sha256:8dd6e646e99ea382bd85f97a45e6b526a442d79423a7dc673f1e2756d05fcb5f

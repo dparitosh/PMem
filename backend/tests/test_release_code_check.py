@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from backend.depo_platform.release_code_check import check, REQUIRED_MODULES
+from backend.eif_platform.release_code_check import check, REQUIRED_MODULES
 
 
 class ReleaseCheckTests(unittest.TestCase):
@@ -50,7 +50,7 @@ class ReleaseCheckTests(unittest.TestCase):
                 folders = ['.dt_venv', '.dt_venv-graph', '.dt_venv-ingestion', 'Services']
                 yield str(root / 'backend'), folders, []
                 self.assertEqual(folders, ['Services'])
-            with patch('backend.depo_platform.release_code_check.os.walk', walk):
+            with patch('backend.eif_platform.release_code_check.os.walk', walk):
                 check(root)
 
     def test_mixed_engine_rejected(self):

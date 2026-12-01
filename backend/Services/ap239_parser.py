@@ -291,6 +291,17 @@ class AP239XMIParser:
     concept types (Part, Activity, Requirement, Interface, Document, Resource).
     """
 
+    @staticmethod
+    def _element_name(elem) -> str:
+        """UML names are an attribute in older exports and a <name> child in XMI 2.5 (SMRL v12)."""
+        name = elem.get("name")
+        if name:
+            return name
+        for child in elem:
+            if isinstance(child.tag, str) and child.tag.split("}")[-1] == "name":
+                return (child.text or "").strip()
+        return ""
+
     _NAMESPACES = {
         "xmi": "http://www.omg.org/spec/XMI/20131001",
         "uml": "http://www.omg.org/spec/UML/20131001",
@@ -329,7 +340,7 @@ class AP239XMIParser:
     def _extract_packages(self, root, model: AP239Model) -> None:
         ns = self._NAMESPACES
         for pkg in root.findall(".//uml:Package", ns) if hasattr(root, 'findall') else []:
-            name = pkg.get("name", "")
+            name = self._element_name(pkg)
             if name:
                 logger.debug(f"AP239 package: {name}")
 
@@ -338,14 +349,15 @@ class AP239XMIParser:
         # Handle both lxml (namespaced iteration) and defusedxml (standard ET)
         candidates = root.findall(".//uml:Class", ns) if hasattr(root, 'findall') else []
         if not candidates:
-            # lxml: iterate all and filter by local tag
+            # UML XMI 2.x (MagicDraw/Cameo, Papyrus, SMRL STEPlib) declares classes as
+            # <packagedElement xmi:type="uml:Class">; older exports use a <Class> tag.
+            xmi_type = "{%s}type" % ns["xmi"]
             for elem in root.iter():
                 if not isinstance(elem.tag, str):
                     continue  # comments / processing instructions
                 tag = elem.tag.split("}")[-1] if "}" in elem.tag else elem.tag
-                if tag != "Class":
-                    continue
-                candidates.append(elem)
+                if tag == "Class" or elem.get(xmi_type) == "uml:Class":
+                    candidates.append(elem)
 
         for cls in candidates:
             class_id = (
@@ -353,7 +365,7 @@ class AP239XMIParser:
                 or cls.get("xmi:id")
                 or cls.get("id", "")
             )
-            class_name = cls.get("name", "")
+            class_name = self._element_name(cls)
             if not class_id or not class_name:
                 continue
 

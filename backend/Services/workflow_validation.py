@@ -8,7 +8,7 @@ def validate_semantic_artifact(metadata):
     from rdflib import Graph
     from rdflib.namespace import OWL, RDF
     from pyshacl import validate
-    from backend.depo_platform.upload_limits import ontology_upload_limit
+    from backend.eif_platform.upload_limits import ontology_upload_limit
 
     path = Path(metadata.get("owl_file_path") or metadata.get("file_path") or metadata.get("artifact_path") or "")
     if not path.is_file():

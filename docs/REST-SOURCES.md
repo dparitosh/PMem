@@ -8,14 +8,14 @@ through the existing pipeline service; it does not add a microservice.
 Add the exact permitted hostnames to the selected deployment `.env.local`:
 
 ```dotenv
-DEPO_REST_ALLOWED_HOSTS=plm.example.com,parts.example.com
-DEPO_REST_SECRET_PLM=replace-locally-with-the-external-api-key
+EIF_REST_ALLOWED_HOSTS=plm.example.com,parts.example.com
+EIF_REST_SECRET_PLM=replace-locally-with-the-external-api-key
 ```
 
 Never commit the real secret. Restart the services and worker after changing
-server settings. This dedicated outbound secret is separate from DEPO API tokens:
-DEPO's central credential authority stores one-way verification hashes and cannot
-recover those hashes as outbound credentials. Do not reuse a DEPO access token.
+server settings. This dedicated outbound secret is separate from EIF API tokens:
+EIF's central credential authority stores one-way verification hashes and cannot
+recover those hashes as outbound credentials. Do not reuse a EIF access token.
 
 Endpoints may use HTTP port 80 or HTTPS port 443. Both support Bearer,
 `X-API-Key`, and `api-key` headers. HTTP sends the key without transport
@@ -30,7 +30,7 @@ not private-network deployment endpoints or arbitrary ports.
    (`DATA_JOB_EXECUTION_TOKEN`) scopes in Admin API access.
 2. Select Data sources → Register a REST source. Give it a unique ID and name,
    endpoint, optional records path such as `data.items`, and the server secret
-   reference `DEPO_REST_SECRET_PLM`. Choose its authentication header. Leave the
+   reference `EIF_REST_SECRET_PLM`. Choose its authentication header. Leave the
    reference empty for an anonymous API. Do not paste a key into this form.
 3. Register, then select Test connection and preview. Up to ten records display
    as property/value rows. Preview does not retain an ingestion or publish data.
@@ -51,7 +51,7 @@ not private-network deployment endpoints or arbitrary ports.
 
 ## Persistence and execution
 
-Registrations are immutable PostgreSQL `depo_registry` entries in the
+Registrations are immutable PostgreSQL `eif_registry` entries in the
 `rest_sources` namespace. No new database migration is necessary. Revised
 configuration uses a new source ID. Secrets stay in server configuration.
 Runs and leases use the existing `data_job_runs` registry and pipeline worker.

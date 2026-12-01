@@ -10,8 +10,8 @@ import unittest
 from unittest.mock import Mock, patch
 
 from fastapi import HTTPException
-from backend.depo_platform import metadata_service
-from backend.depo_platform.metadata_validation import validate_asset_state
+from backend.eif_platform import metadata_service
+from backend.eif_platform.metadata_validation import validate_asset_state
 
 
 class MetadataStateTests(unittest.TestCase):
@@ -40,7 +40,7 @@ class MetadataStateTests(unittest.TestCase):
     def test_valid_update_preserves_identity_actor_and_revision(self):
         repo=SimpleNamespace(get=lambda _: {**self.asset(),'revision':2},save=Mock(return_value={'revision':3,'publication_status':'pending'}))
         module=SimpleNamespace(MetadataConflict=type('MetadataConflict',(ValueError,),{}))
-        with patch.object(metadata_service,'repository',return_value=repo),patch.dict(sys.modules,{'backend.depo_platform.metadata_repository':module}):
+        with patch.object(metadata_service,'repository',return_value=repo),patch.dict(sys.modules,{'backend.eif_platform.metadata_repository':module}):
             result=metadata_service.update('asset',{'name':'Pump revised'},'verified',expected_revision=2)
         self.assertEqual(result['revision'],3)
         self.assertEqual(result['name'],'Pump revised')
@@ -77,7 +77,7 @@ class BridgeConstraintDialectTests(unittest.TestCase):
         def session():yield graph
         scope={'digest':lambda _:'digest','session':session,'_bounded_query':lambda query:query,'_publish_transaction':Mock()}
         exec(compile(ast.Module(body=[node],type_ignores=[]),'<publish>','exec'),scope)
-        command={'request_digest':'digest','rows':[{'candidate_id':'a','import_id':'i','import_row_key':'r','ontology_class_element_id':'t','target_ontology_type':'Class'}]}
+        command={'request_digest':'digest','ontology_id':'onto','rows':[{'candidate_id':'a','import_id':'i','import_row_key':'r','ontology_class_element_id':'t','target_ontology_type':'Class'}]}
         neo=ModuleType('neo4j');neo.unit_of_work=lambda **kwargs:lambda fn:fn
         for kind,entity,accepted in [('UNIQUENESS','NODE',True),('NODE_PROPERTY_UNIQUENESS','NODE',True),('RELATIONSHIP_PROPERTY_UNIQUENESS','RELATIONSHIP',False),('NODE_KEY','NODE',False)]:
             def run(query, **kwargs):
@@ -87,7 +87,9 @@ class BridgeConstraintDialectTests(unittest.TestCase):
                 self.assertIn("properties = ['publication_id']",query)
                 return SimpleNamespace(single=lambda:{'found':int(kind in kinds and entity=='NODE')})
             graph.run.side_effect=run;graph.execute_write.reset_mock()
-            with self.subTest(kind=kind),patch.dict(sys.modules,{'neo4j':neo}):
+            @contextmanager
+            def lock(_ontology):yield True  # projection lock is covered by its own tests
+            with self.subTest(kind=kind),patch.dict(sys.modules,{'neo4j':neo}),patch('backend.eif_platform.graph_publication_lock.publication_lock',lock):
                 if accepted:self.assertEqual(scope['publish'](command),{'published':True})
                 else:
                     with self.assertRaisesRegex(RuntimeError,'constraint is missing'):scope['publish'](command)

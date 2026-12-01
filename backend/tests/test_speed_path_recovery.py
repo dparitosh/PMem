@@ -96,7 +96,7 @@ def test_authorization_is_not_retained_in_event_evidence_or_idempotency(setup):
  again=speed.capture_event({**envelope(),'approval_token':'private-two'},'reviewer')
  assert first['artifact_id']==again['artifact_id'] and again['idempotent']
  _,path=speed.ArtifactStore().resolve(first['artifact_id'])
- assert 'private-' not in path.read_text() and 'approval_token' not in path.read_text()
+ assert 'private-' not in path.read_text(encoding='utf-8') and 'approval_token' not in path.read_text(encoding='utf-8')
 
 def test_published_receipt_cannot_be_replaced_by_a_stale_transition(setup):
  events,reviews=setup
@@ -109,7 +109,7 @@ def test_reconciliation_inspection_requires_read_access(setup,monkeypatch):
  from fastapi import FastAPI
  from fastapi.testclient import TestClient
  from backend.data_pipeline_service.speed_router import router
- monkeypatch.setenv('AUTH_MODE','token');monkeypatch.setenv('DEPO_CREDENTIAL_STORE','environment');monkeypatch.setenv('GRAPH_READ_TOKEN','fixture-read')
+ monkeypatch.setenv('AUTH_MODE','token');monkeypatch.setenv('EIF_CREDENTIAL_STORE','environment');monkeypatch.setenv('GRAPH_READ_TOKEN','fixture-read')
  speed.capture_event(envelope(),'reviewer');record=speed.reconcile(['event-one'],'reviewer')
  app=FastAPI();app.include_router(router)
  with TestClient(app) as client:

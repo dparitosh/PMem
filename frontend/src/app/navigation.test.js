@@ -11,6 +11,10 @@ test('normalizes aliases and rejects unknown or malformed pages', () => {
   expect(normalizePage(null)).toBe('graph');
 });
 
+test('the quality alias opens Quality Management, not Recommendations', () => {
+  expect(normalizePage('quality')).toBe('quality-management');
+});
+
 test('uses a safe label fallback', () => {
   expect(pageLabel('reports')).toBe('Memory insights');
   expect(pageLabel('unknown')).toBe('Graph Explorer');

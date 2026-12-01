@@ -2,7 +2,7 @@ import ast,json,logging,tempfile,unittest
 from pathlib import Path
 from typing import Any,Dict,List,Optional
 from types import SimpleNamespace
-from backend.depo_platform.import_cleanup import cleared
+from backend.eif_platform.import_cleanup import cleared
 
 SOURCE=Path(__file__).resolve().parents[1]/'Services/unified_data_import.py'
 class ImportStatusRecoveryTests(unittest.TestCase):

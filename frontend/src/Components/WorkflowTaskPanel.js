@@ -8,7 +8,7 @@ import WorkflowRecoveryActions from './WorkflowRecoveryActions';
 import { withApiRequestId } from '../utils/apiErrorMessage';
 
 export default function WorkflowTaskPanel({ workflowId, inputs, label, disabled, onResult, governed = false, stepInputs, onActivityChange, concise = false }) {
-  const key = JSON.stringify(['depo:task-run', publicationRecoveryScope(), workflowId, inputs, stepInputs || null, governed]);
+  const key = JSON.stringify(['eif:task-run', publicationRecoveryScope(), workflowId, inputs, stepInputs || null, governed]);
   const [run, setRun] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const [runId, setRunId] = useState('');
   const [revision, setRevision] = useState(0);
@@ -39,7 +39,7 @@ export default function WorkflowTaskPanel({ workflowId, inputs, label, disabled,
       } catch { setSubmissionUnknown(true); }
       setRevision(value => value + 1);
     };
-    const events = ['depo:credentials-changed', 'depo:credentials-cleared', 'depo:session-expired','depo:session-replaced'];
+    const events = ['eif:credentials-changed', 'eif:credentials-cleared', 'eif:session-expired','eif:session-replaced'];
     events.forEach(event => window.addEventListener(event, clear));
     return () => { request.current?.abort(); events.forEach(event => window.removeEventListener(event, clear)); };
   }, [key]);
@@ -63,7 +63,7 @@ export default function WorkflowTaskPanel({ workflowId, inputs, label, disabled,
           if (data.workflow_id === 'ontology-union-automation' && notifiedMerge.current !== data.run_id &&
               data.traces?.some(trace => trace.tool_id === 'ontology.merge.apply_automatic' && trace.result?.status === 'merged')) {
             notifiedMerge.current = data.run_id;
-            window.dispatchEvent(new Event('depo:ontologies-changed'));
+            window.dispatchEvent(new Event('eif:ontologies-changed'));
           }
           const resultIdentity = key + ':' + data.run_id;
           if (notifiedResult.current !== resultIdentity) {
@@ -94,7 +94,7 @@ export default function WorkflowTaskPanel({ workflowId, inputs, label, disabled,
       setRunId(data.run_id);
       try { sessionStorage.setItem(key, data.run_id); } catch { setError('Run started; bookmark its ID because browser recovery storage is unavailable.'); }
     } catch (failure) { if (!controller.signal.aborted) {
-      const retainedId = failure.response?.headers?.['x-depo-run-id'];
+      const retainedId = failure.response?.headers?.['x-eif-run-id'];
       if (retainedId) {
         setRunId(retainedId);
         try { sessionStorage.setItem(key, retainedId); } catch {}
@@ -106,9 +106,9 @@ export default function WorkflowTaskPanel({ workflowId, inputs, label, disabled,
     } }
     finally { if (!controller.signal.aborted) setBusy(false); }
   };
-  return <section className="depo-workflow-reconciliation" aria-label="Background agent task">
-    <div><button type="button" className="depo-button" disabled={disabled || busy || !!runId || submissionUnknown || !getCredentialProfile('GRAPH_READ_TOKEN') || (governed && !getCredentialProfile('AGENTIC_APPROVAL_TOKEN'))} onClick={start}>{busy ? 'Submitting…' : label}</button>
-    {runId && <button type="button" className="depo-button depo-button--secondary" onClick={() => setRevision(value => value + 1)}>Refresh status</button>}</div>
+  return <section className="eif-workflow-reconciliation" aria-label="Background agent task">
+    <div><button type="button" className="eif-button" disabled={disabled || busy || !!runId || submissionUnknown || !getCredentialProfile('GRAPH_READ_TOKEN') || (governed && !getCredentialProfile('AGENTIC_APPROVAL_TOKEN'))} onClick={start}>{busy ? 'Submitting…' : label}</button>
+    {runId && <button type="button" className="eif-button eif-button--secondary" onClick={() => setRevision(value => value + 1)}>Refresh status</button>}</div>
     {error && <p role="alert">{businessText(error)}</p>}
     {submissionUnknown && !runId && <div>
       <label>Recover workflow ID <input value={recoveryId} onChange={event => setRecoveryId(event.target.value)} /></label>

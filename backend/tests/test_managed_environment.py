@@ -12,7 +12,7 @@ class ManagedEnvironmentTests(unittest.TestCase):
         calls = []
         scope = {'os': os, 'Path': lambda value: calls.append(value), '__file__': 'unused', 'load_dotenv': lambda *a, **k: calls.append(a)}
         exec(compile(ast.Module(body=[node], type_ignores=[]), 'config', 'exec'), scope)
-        for env in [{'DEPO_ENV_INJECTED':'true'}, {'DEPO_ENV':'production'}, {'APP_ENV':'prod'}]:
+        for env in [{'EIF_ENV_INJECTED':'true'}, {'EIF_ENV':'production'}, {'APP_ENV':'prod'}]:
             with patch.dict(os.environ, env, clear=True): scope['_load_environment']()
         self.assertEqual(calls, [])
 

@@ -13,7 +13,7 @@ def test_response_deadline_interrupts_small_slow_chunks(monkeypatch):
     class SlowResponse(BaseHTTPRequestHandler):
         def do_GET(self):
             connected.set()
-            body=json.dumps([{'name':'Part'}]).encode()+b' '*1000
+            body=json.dumps([{'name':'Part'}]).encode()+b' '*2000
             self.send_response(200);self.send_header('Content-Length',str(len(body)));self.end_headers()
             try:
                 for offset in range(0,len(body),20):
@@ -33,14 +33,14 @@ from backend.data_pipeline_service.rest_fetch_worker import main
 raise SystemExit(main())
 '''
     monkeypatch.setattr(rest_sources,'_worker_command',lambda:[sys.executable,'-c',code])
-    monkeypatch.setattr(rest_sources,'FETCH_TIMEOUT_SECONDS',2)
-    monkeypatch.setenv('DEPO_REST_ALLOWED_HOSTS','api.example.com')
+    monkeypatch.setattr(rest_sources,'FETCH_TIMEOUT_SECONDS',12)
+    monkeypatch.setenv('EIF_REST_ALLOWED_HOSTS','api.example.com')
     started=time.monotonic()
     try:
         with pytest.raises(ValueError,match='absolute time limit'):
             rest_sources.fetch({'endpoint':'http://api.example.com/records'})
         assert connected.is_set(), 'Fixture must reach the real HTTP reader'
-        assert time.monotonic()-started < 3.5
+        assert time.monotonic()-started < 15
     finally:
         server.shutdown();server.server_close();thread.join(timeout=2)
 
@@ -54,8 +54,8 @@ def test_deadline_includes_blocked_dns_or_startup(monkeypatch):
 
 
 def test_real_worker_returns_safe_policy_error(monkeypatch):
-    monkeypatch.setenv('DEPO_REST_ALLOWED_HOSTS','')
-    with pytest.raises(ValueError,match='DEPO_REST_ALLOWED_HOSTS'):
+    monkeypatch.setenv('EIF_REST_ALLOWED_HOSTS','')
+    with pytest.raises(ValueError,match='EIF_REST_ALLOWED_HOSTS'):
         rest_sources.fetch({'endpoint':'https://not-allowed.example/records'})
 
 

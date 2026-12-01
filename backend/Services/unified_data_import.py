@@ -1645,6 +1645,8 @@ class FileParser:
 
         except ImportError:
             logging.warning("plmxml_parser not available — falling back to generic XML flatten")
+        except ValueError:
+            raise  # Source validation failures (e.g. duplicate identifiers) must not be bypassed by the generic fallback.
         except Exception as e:
             logging.error(f"PLMXML dedicated parser error: {e}")
 
@@ -2384,8 +2386,8 @@ class Neo4jImporter:
 import_tasks: Dict[str, Dict[str, Any]] = {}
 
 
-from backend.depo_platform.ontology_maintenance import ontology_writer
-from backend.depo_platform.import_cleanup import cleared as import_task_cleared
+from backend.eif_platform.ontology_maintenance import ontology_writer
+from backend.eif_platform.import_cleanup import cleared as import_task_cleared
 
 
 class UnifiedDataImportService:
@@ -2582,6 +2584,8 @@ class UnifiedDataImportService:
         filename: str,
         ontology_mapping: str = '',
         parse_options: Optional[Dict[str, Any]] = None,
+        *,
+        task_id: Optional[str] = None,
     ) -> str:
         """
         Start an import task
@@ -2601,7 +2605,7 @@ class UnifiedDataImportService:
                 file_type = FileType.REQIF
 
         # Create task
-        task_id = str(uuid.uuid4())
+        task_id = task_id or str(uuid.uuid4())
         cls._prune_tasks()
         keep_file_content = file_type in {
             FileType.PLMXML,
@@ -2624,13 +2628,15 @@ class UnifiedDataImportService:
             seeded_stats['ontology_prefix'] = normalized_mapping
             seeded_stats['ontology_name'] = normalized_mapping
 
-        from backend.depo_platform.resource_identity import identify
+        from backend.eif_platform.resource_identity import identify
         import hashlib
         from starlette.concurrency import run_in_threadpool
-        file_identity=await run_in_threadpool(identify,'FILE','imports',task_id,name=filename,links={'content_sha256':hashlib.sha256(file_content).hexdigest()})
+        source_sha256 = hashlib.sha256(file_content).hexdigest()
+        file_identity=await run_in_threadpool(identify,'FILE','imports',task_id,name=filename,links={'content_sha256':source_sha256})
         task_info = {
             'task_id': task_id,
             'file_uuid':file_identity['object_id'], 'file_number':file_identity['number'],
+            'source_sha256': source_sha256,
             'filename': filename,
             'file_type': file_type.value,
             'current_stage': ImportStage.UPLOAD.value,
@@ -2975,7 +2981,7 @@ class UnifiedDataImportService:
     @classmethod
     def _load_ontology_class_lookup(cls, ontology_prefix: str) -> Dict[str, List[Dict[str, Any]]]:
         """Read class targets through the Graph data service; never query its DB."""
-        from backend.depo_platform.graph_data_client import graph_data_client
+        from backend.eif_platform.graph_data_client import graph_data_client
         records = graph_data_client.mapping_terms(ontology_prefix)
         lookup = {}
         for record in records:

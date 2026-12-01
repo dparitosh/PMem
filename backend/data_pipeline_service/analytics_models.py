@@ -8,7 +8,21 @@ from backend.mesh_store import PostgresRegistry
 from .business_analytics import FIELDS, ROLES
 
 
+def is_profile_definition(value):
+    return isinstance(value,dict) and 'profile' in value
+
+
 def validate_definition(value):
+    if is_profile_definition(value):
+        # Vertical/industry profile: dimensions, relations, measures and KPIs come from the
+        # ontology, data dictionary and OSLC mapping instead of fixed PLM roles.
+        from .analytics_profiles import validate_profile
+        if set(value)-{'profile','scope'}:raise ValueError('A profile model contains only profile and scope')
+        scope=value.get('scope')
+        if not isinstance(scope,str) or not 10<=len(scope)<=2000:
+            raise ValueError('Describe the reviewed business scope (10–2000 characters)')
+        validate_profile(value['profile'])
+        return value
     if not isinstance(value,dict) or set(value)-{'business_model','scope','kpis','expected_bom'}:
         raise ValueError('Choose a business model, scope, measures and expected BOM')
     scope=value.get('scope')
@@ -67,18 +81,21 @@ def create_model(dataset_id,name,version,definition,actor):
     canonical={'dataset_id':dataset_id,'name':name.strip(),'version':version,'definition':definition}
     identity=hashlib.sha256(json.dumps(canonical,sort_keys=True,separators=(',',':')).encode()).hexdigest()
     with PostgresRegistry('analytics_models')._connect() as db,db.transaction(),db.cursor() as c:
-        c.execute('SELECT 1 FROM depo_semantic_datasets WHERE dataset_id=%s',(dataset_id,))
+        c.execute('SELECT 1 FROM eif_semantic_datasets WHERE dataset_id=%s',(dataset_id,))
         if not c.fetchone():raise ValueError('Prepared dataset not found')
-        c.execute('INSERT INTO depo_analytics_models(model_id,dataset_id,name,version,definition,status,created_by) VALUES(%s,%s,%s,%s,%s,\'draft\',%s) ON CONFLICT(model_id) DO NOTHING',(identity,dataset_id,name.strip(),version,Jsonb(definition),actor))
+        if is_profile_definition(definition):
+            from .analytics_profiles import verify_against_dataset
+            verify_against_dataset(c,dataset_id,definition['profile'])
+        c.execute('INSERT INTO eif_analytics_models(model_id,dataset_id,name,version,definition,status,created_by) VALUES(%s,%s,%s,%s,%s,\'draft\',%s) ON CONFLICT(model_id) DO NOTHING',(identity,dataset_id,name.strip(),version,Jsonb(definition),actor))
     return identity
 
 
 def approve_model(model_id,actor):
     if not re.fullmatch('[0-9a-f]{64}',model_id or ''):raise ValueError('Invalid analytics model identity')
     with PostgresRegistry('analytics_models')._connect() as db,db.transaction(),db.cursor() as c:
-        c.execute("UPDATE depo_analytics_models SET status='approved',approved_by=%s,approved_at=now() WHERE model_id=%s AND status='draft' RETURNING model_id",(actor,model_id))
+        c.execute("UPDATE eif_analytics_models SET status='approved',approved_by=%s,approved_at=now() WHERE model_id=%s AND status='draft' RETURNING model_id",(actor,model_id))
         if not c.fetchone():
-            c.execute('SELECT status FROM depo_analytics_models WHERE model_id=%s',(model_id,))
+            c.execute('SELECT status FROM eif_analytics_models WHERE model_id=%s',(model_id,))
             row=c.fetchone()
             if not row or row[0]!='approved':raise ValueError('Model version not found')
 
@@ -86,6 +103,6 @@ def approve_model(model_id,actor):
 def model_rows(dataset_id):
     with PostgresRegistry('analytics_models')._connect() as db,db.transaction(),db.cursor() as c:
         c.execute('SET TRANSACTION READ ONLY');c.execute("SET LOCAL statement_timeout='5s'")
-        c.execute('SELECT model_id,name,version,status,definition,approved_by FROM depo_analytics_models WHERE dataset_id=%s ORDER BY created_at DESC,model_id LIMIT 101',(dataset_id,))
+        c.execute('SELECT model_id,name,version,status,definition,approved_by FROM eif_analytics_models WHERE dataset_id=%s ORDER BY created_at DESC,model_id LIMIT 101',(dataset_id,))
         rows=c.fetchall()
     return {'models':[dict(zip(('model_id','name','version','status','definition','approved_by'),row)) for row in rows[:100]],'limited':len(rows)>100}

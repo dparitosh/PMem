@@ -11,29 +11,29 @@ class PostgresJdbcConfigurationError(RuntimeError):
 
 
 def enabled() -> bool:
-    return os.getenv("DEPO_SPARK_POSTGRES_ENABLED", "false").strip().lower() == "true"
+    return os.getenv("EIF_SPARK_POSTGRES_ENABLED", "false").strip().lower() == "true"
 
 
 def configuration() -> dict[str, str]:
-    dsn = (os.getenv("DEPO_DATABASE_URL") or os.getenv("DATABASE_URL") or "").strip()
-    driver_jar = Path(os.getenv("DEPO_SPARK_POSTGRES_DRIVER_JAR", "").strip())
+    dsn = (os.getenv("EIF_DATABASE_URL") or os.getenv("DATABASE_URL") or "").strip()
+    driver_jar = Path(os.getenv("EIF_SPARK_POSTGRES_DRIVER_JAR", "").strip())
     if not dsn:
-        raise PostgresJdbcConfigurationError("DEPO_DATABASE_URL is required for Spark PostgreSQL JDBC")
+        raise PostgresJdbcConfigurationError("EIF_DATABASE_URL is required for Spark PostgreSQL JDBC")
     parsed = urlsplit(dsn)
     if parsed.scheme not in {"postgresql", "postgres"} or not parsed.hostname or not parsed.path.strip("/"):
-        raise PostgresJdbcConfigurationError("DEPO_DATABASE_URL must be a PostgreSQL URL with host and database")
+        raise PostgresJdbcConfigurationError("EIF_DATABASE_URL must be a PostgreSQL URL with host and database")
     if parsed.fragment:
-        raise PostgresJdbcConfigurationError("DEPO_DATABASE_URL must not contain a URL fragment")
+        raise PostgresJdbcConfigurationError("EIF_DATABASE_URL must not contain a URL fragment")
     if not parsed.username:
-        raise PostgresJdbcConfigurationError("DEPO_DATABASE_URL must include the application user for Spark PostgreSQL JDBC")
+        raise PostgresJdbcConfigurationError("EIF_DATABASE_URL must include the application user for Spark PostgreSQL JDBC")
     if not driver_jar.is_absolute() or not driver_jar.is_file() or driver_jar.suffix.lower() != ".jar":
-        raise PostgresJdbcConfigurationError("DEPO_SPARK_POSTGRES_DRIVER_JAR must be an existing absolute .jar path")
+        raise PostgresJdbcConfigurationError("EIF_SPARK_POSTGRES_DRIVER_JAR must be an existing absolute .jar path")
     if any(key.lower() in {"user", "password"} for key, _ in parse_qsl(parsed.query, keep_blank_values=True)):
         raise PostgresJdbcConfigurationError("Put PostgreSQL credentials in URL userinfo, not query parameters")
     try:
         port = parsed.port or 5432
     except ValueError as exc:
-        raise PostgresJdbcConfigurationError("DEPO_DATABASE_URL contains an invalid PostgreSQL port") from exc
+        raise PostgresJdbcConfigurationError("EIF_DATABASE_URL contains an invalid PostgreSQL port") from exc
     host = f"[{parsed.hostname}]" if ":" in parsed.hostname else parsed.hostname
     authority = f"{host}:{port}"
     query = f"?{parsed.query}" if parsed.query else ""

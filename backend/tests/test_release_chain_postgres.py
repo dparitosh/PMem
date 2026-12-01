@@ -8,8 +8,8 @@ import pytest
 from fastapi import HTTPException
 from backend.tests.test_reporting_trs_postgres import reporting_db
 from backend.artifact_store import ArtifactStore
-from backend.depo_platform import release_chain as chain
-from backend.depo_platform.request_bodies import ReleaseChangeSubmission,ReleaseChangeCommand,PipelineChangeCommand
+from backend.eif_platform import release_chain as chain
+from backend.eif_platform.request_bodies import ReleaseChangeSubmission,ReleaseChangeCommand,PipelineChangeCommand
 from backend.oslc_service import release_changes as release,notifications,trs_snapshot
 from backend.Services.oslc_trs_service import OSLCTRSService as trs
 from backend.data_pipeline_service import router as pipeline,run_records,publication_change as pipeline_change
@@ -22,7 +22,7 @@ def run(awaitable):return asyncio.run(awaitable)
 def test_real_source_to_release_recovery_configuration_rebase_and_trs(reporting_db,tmp_path,monkeypatch):
     Registry=type(reporting_db)
     with reporting_db._connect() as db:
-        db.execute("CREATE TABLE depo_registry(namespace text NOT NULL,key text NOT NULL,value jsonb NOT NULL,updated_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(namespace,key))")
+        db.execute("CREATE TABLE eif_registry(namespace text NOT NULL,key text NOT NULL,value jsonb NOT NULL,updated_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(namespace,key))")
     monkeypatch.setenv('ARTIFACT_STORAGE',str(tmp_path/'artifacts'));monkeypatch.setenv('OSLC_TRS_STORE','postgres');monkeypatch.setenv('OSLC_TRS_ENABLED','true')
     monkeypatch.setattr(notifications,'PostgresRegistry',Registry)
     artifact_store=ArtifactStore();artifact=artifact_store.ingest_bytes(json.dumps({'entities':[{'id':'part-a'}],'relationships':[]}).encode(),filename='accepted.json',kind='accepted-semantic-partition',media_type='application/json')

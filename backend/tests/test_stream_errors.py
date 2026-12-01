@@ -5,7 +5,7 @@ from backend.agentic_service.stream_errors import stream_failure
 
 class StreamErrorTests(unittest.TestCase):
     def test_timeout_has_safe_action_and_correlation(self):
-        error = SimpleNamespace(status_code=504, headers={'X-DEPO-Run-ID': 'run-1'}, detail='secret upstream detail')
+        error = SimpleNamespace(status_code=504, headers={'X-EIF-Run-ID': 'run-1'}, detail='secret upstream detail')
         event = stream_failure(error, 'request-1')
         self.assertEqual(event['category'], 'timed_out')
         self.assertEqual(event['run_id'], 'run-1')

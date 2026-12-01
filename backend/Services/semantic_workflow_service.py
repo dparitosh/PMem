@@ -420,7 +420,7 @@ class SemanticWorkflowService:
 
     @classmethod
     def _load_graph_term_lookup(cls, scope: str) -> Dict[str, List[Dict[str, Any]]]:
-        from backend.depo_platform.graph_data_client import graph_data_client
+        from backend.eif_platform.graph_data_client import graph_data_client
         records = graph_data_client.mapping_terms(scope)
         lookup = {}
         for record in records:

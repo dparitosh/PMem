@@ -58,10 +58,22 @@ class DependencyPathTests(unittest.TestCase):
 
     def test_bundled_bom_requires_and_accepts_matching_local_common_schema(self):
         source = Path(__file__).resolve().parents[2] / 'data/business_object_models/managed_model_based_3d_engineering/bom.xsd'
+        if not source.is_file():
+            self.skipTest('AP242 business object model schema is supplied from the customer SMRL copy')
+        content = source.read_bytes()
+        if b'schemaLocation="http' in content:
+            # SMRL v12 ships bom.xsd importing ISO 10303-3000 common.xsd by URL and no local copy:
+            # upload must refuse to fetch it and ask for the companion instead.
+            with self.assertRaisesRegex(ValueError, "bom.xsd: external schemaLocation is not fetched during upload. Upload 'common.xsd'"):
+                validate(source.name, content)
+            return
         with self.assertRaisesRegex(ValueError, "bom.xsd: missing schema dependency 'common.xsd'"):
-            validate(source.name, source.read_bytes())
-        dependencies = {'common.xsd': source.with_name('common.xsd').read_bytes()}
-        self.assertEqual(validate(source.name, source.read_bytes(), dependencies), dependencies)
+            validate(source.name, content)
+        companion = source.with_name('common.xsd')
+        if not companion.is_file():
+            self.skipTest('Local ISO 10303-3000 common.xsd companion is not present in this SMRL copy')
+        dependencies = {'common.xsd': companion.read_bytes()}
+        self.assertEqual(validate(source.name, content, dependencies), dependencies)
 
 
 if __name__ == '__main__':

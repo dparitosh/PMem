@@ -30,7 +30,7 @@ def test_backend_package_import_exposes_unique_openapi_operations() -> None:
 
 def test_standalone_ontology_service_contract(monkeypatch) -> None:
     monkeypatch.setenv('AUTH_MODE', 'token')
-    monkeypatch.setenv('DEPO_CREDENTIAL_STORE', 'environment')
+    monkeypatch.setenv('EIF_CREDENTIAL_STORE', 'environment')
     monkeypatch.setenv('GRAPH_READ_TOKEN', 'standalone-contract-read')
     client = TestClient(standalone_app, headers={'Authorization':'Bearer standalone-contract-read'})
 

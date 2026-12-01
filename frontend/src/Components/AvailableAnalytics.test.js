@@ -21,7 +21,7 @@ test('session replacement invalidates late dataset detail',async()=>{
  dataPipelineAPI.analytics.mockResolvedValue({data:{datasets:[{run_id:'r',schema:'parts',business_views:[]}],total:1,next_offset:null}});
  let finish;dataPipelineAPI.analyticsDetail.mockImplementation(()=>new Promise(resolve=>{finish=resolve;}));
  render(<AvailableAnalytics/>);fireEvent.click(await screen.findByText('Browse data'));
- act(()=>window.dispatchEvent(new Event('depo:session-replaced')));
+ act(()=>window.dispatchEvent(new Event('eif:session-replaced')));
  await act(async()=>finish({data:{run_id:'r',schema:'OLD',relations:[]}}));
  expect(screen.queryByText('OLD')).not.toBeInTheDocument();
 });

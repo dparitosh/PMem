@@ -16,7 +16,7 @@ from backend.oslc_service import trs_snapshot
 def test_exact_version_scope_legacy_fallback_is_only_unversioned():
     for method in [OSLCService._build_resource_query,OSLCService._build_count_query]:
         query,parameters=method(OSLCQueryParameters(),ontology_scope={'ontology_id':'a','prefix':'same'})
-        assert "toString(coalesce(n.ontology_id, '')) = '' AND $ontology_prefix" in query
+        assert "n.ontology_id IS NULL AND n.source_ontology IS NULL AND $ontology_prefix <> ''" in query
         assert parameters['ontology_id']=='a'
 
 
@@ -60,7 +60,7 @@ def test_snapshot_records_provider_actor_and_rejects_tampering(tmp_path):
     snapshot=OSLCSynchronizer(client,store).pull('requirements',{},requested_by='reviewer')
     assert snapshot['requested_by']=='reviewer' and snapshot['provider_url']=='https://provider'
     assert len(snapshot['content_sha256'])==64
-    path=store._path(snapshot['sync_id']);data=json.loads(path.read_text());data['resources'][0]['id']='changed';path.write_text(json.dumps(data))
+    path=store._path(snapshot['sync_id']);data=json.loads(path.read_text(encoding='utf-8'));data['resources'][0]['id']='changed';path.write_text(json.dumps(data))
     with pytest.raises(ValueError,match='integrity'):store.get(snapshot['sync_id'])
 
 

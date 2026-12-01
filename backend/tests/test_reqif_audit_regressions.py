@@ -28,7 +28,7 @@ class ReqIFRegressions(unittest.TestCase):
         self.patch = patch.dict('sys.modules', {'defusedxml': SimpleNamespace(ElementTree=ET)})
         self.patch.start()
         self.addCleanup(self.patch.stop)
-        tree = ast.parse(Path('backend/ceim/reqif_adapter.py').read_text())
+        tree = ast.parse(Path('backend/ceim/reqif_adapter.py').read_text(encoding='utf-8'))
         functions = [n for n in tree.body if isinstance(n, ast.FunctionDef)]
         scope = {'Any': typing.Any, 'ET': ET, 'json': json, 'CEIMContract': Contract, 'parse_reqif': parse_reqif}
         exec(compile(ast.Module(body=functions, type_ignores=[]), '<reqif adapter>', 'exec'), scope)

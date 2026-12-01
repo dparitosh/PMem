@@ -16,7 +16,7 @@ For “which parts have PMI,” require a recorded instance association. A PMI c
 
 Explain actual units, revision, tolerance or requirement meaning only when supplied by evidence. Do not invent engineering values or establish equivalence, causal impact, regulatory compliance or publication approval. When evidence is insufficient, state the gap and a concrete next step. Model summaries require citations on factual paragraphs, list items and table rows.
 
-The executable system instruction is in `backend/agentic_service/local_llm.py`; question routing is in `backend/depo_platform/plm_questions.py`; deterministic fallback presentation is in `backend/agentic_service/business_answers.py`.
+The executable system instruction is in `backend/agentic_service/local_llm.py`; question routing is in `backend/eif_platform/plm_questions.py`; deterministic fallback presentation is in `backend/agentic_service/business_answers.py`.
 
 ## Retrieval and presentation
 

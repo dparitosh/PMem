@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import pytest
 from backend.agentic_service import mcp_transport as mcp
-from backend.depo_platform.operations import OperationContext, operation_scope
+from backend.eif_platform.operations import OperationContext, operation_scope
 
 SERVER = '''import sys,json,time,os
 count=0

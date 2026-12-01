@@ -2,7 +2,7 @@
 import json
 
 from backend.artifact_store import ArtifactStore
-from backend.depo_platform.execution_guard import ensure_execution_allowed
+from backend.eif_platform.execution_guard import ensure_execution_allowed
 
 
 def run_result(result, manifest):

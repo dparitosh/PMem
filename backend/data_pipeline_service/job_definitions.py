@@ -122,7 +122,7 @@ def create(payload: dict[str, Any]) -> dict[str, Any]:
         "approved_by": None,
     }
     if isinstance(store, PostgresRegistry):
-        from backend.depo_platform.resource_identity import identify
+        from backend.eif_platform.resource_identity import identify
         identity=identify('WF','data-pipeline',record['job_id'],name=record['name'])
         record.update(workflow_uuid=identity['object_id'],workflow_number=identity['number'])
     return store.create(key(record["job_id"], record["version"]), record)

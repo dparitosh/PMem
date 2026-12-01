@@ -3,7 +3,7 @@ import copy
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 import pytest
-from backend.depo_platform.semantic_support import assessment, read_support
+from backend.eif_platform.semantic_support import assessment, read_support
 
 
 def verdict(status='consistent', coherent=True):
@@ -116,7 +116,7 @@ def test_governed_union_retains_actual_reasoning_and_blocks_conflicting_apply(tm
 
 def test_recommendation_preserves_graph_evidence_and_adds_model_scope(monkeypatch):
     from backend.graph_service import context_router
-    import backend.depo_platform.semantic_support as support
+    import backend.eif_platform.semantic_support as support
     calls=[]
     monkeypatch.setattr(support,'read_support',lambda identifier,headers: calls.append(identifier) or assessment(verdict('inconsistent',False)))
     result=context_router._semantic_recommendation({'similar_parts':[{'name':'Candidate bearing'}]}, {'scope':{'ontology_id':'model'}}, None)
@@ -127,7 +127,7 @@ def test_recommendation_preserves_graph_evidence_and_adds_model_scope(monkeypatc
 
 def test_product_detail_reports_model_evidence_without_changing_package(monkeypatch):
     from backend.data_product_service import router
-    import backend.depo_platform.semantic_support as support
+    import backend.eif_platform.semantic_support as support
     record={'product_id':'bearing','version':'1.0.0','ontologies':[{'ontology_id':'model'}], 'manifest':{'hash':'immutable'}}
     monkeypatch.setattr(router.store,'get',lambda _: copy.deepcopy(record))
     monkeypatch.setattr(support,'read_support',lambda identifier,headers: assessment(verdict()))
@@ -138,7 +138,7 @@ def test_product_detail_reports_model_evidence_without_changing_package(monkeypa
 
 def test_data_flow_uses_publication_model_and_keeps_validation_separate(monkeypatch):
     from backend.data_pipeline_service import router
-    import backend.depo_platform.semantic_support as support
+    import backend.eif_platform.semantic_support as support
     record={'run_id':'r1','output_manifest':{'publication':{'ontology_id':'model'},'validation_status':'conforms'}}
     monkeypatch.setattr(router.run_records,'get',lambda _:copy.deepcopy(record))
     calls=[]

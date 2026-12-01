@@ -38,8 +38,8 @@ export default function GraphAnalyticsPage({embedded=false}){
  useEffect(()=>{
   const route=()=>setSource(readSource());
   const credentials=()=>{pending.current?.abort();setSources([]);setSourceNames({});setOptions(null);setResult(null);setRevision(value=>value+1);};
-  window.addEventListener('hashchange',route);window.addEventListener('depo:credentials-changed',credentials);window.addEventListener('depo:access-rejected',credentials);
-  return()=>{pending.current?.abort();window.removeEventListener('hashchange',route);window.removeEventListener('depo:credentials-changed',credentials);window.removeEventListener('depo:access-rejected',credentials);};
+  window.addEventListener('hashchange',route);window.addEventListener('eif:credentials-changed',credentials);window.addEventListener('eif:access-rejected',credentials);
+  return()=>{pending.current?.abort();window.removeEventListener('hashchange',route);window.removeEventListener('eif:credentials-changed',credentials);window.removeEventListener('eif:access-rejected',credentials);};
  },[]);
  useEffect(()=>{
   const controller=new AbortController();setLoading(true);setError('');

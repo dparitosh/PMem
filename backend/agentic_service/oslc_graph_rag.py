@@ -8,7 +8,7 @@ from typing import Any
 from urllib.parse import urlsplit
 import httpx
 from .response_limits import read_bounded_response
-from backend.depo_platform.network import bounded_timeout_seconds
+from backend.eif_platform.network import bounded_timeout_seconds
 
 
 class OSLCGraphRAG:

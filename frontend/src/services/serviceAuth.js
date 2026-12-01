@@ -19,7 +19,7 @@ export function setCredentialProfile(profile, value) {
     persistBrowserSession();
   }
   // Listeners read the credential synchronously, so the new value must be stored first.
-  if (previous !== token) { connectionStartedAt=Date.now(); clearPendingPublications(); if (typeof window !== 'undefined') window.dispatchEvent(new Event('depo:credentials-changed')); }
+  if (previous !== token) { connectionStartedAt=Date.now(); clearPendingPublications(); if (typeof window !== 'undefined') window.dispatchEvent(new Event('eif:credentials-changed')); }
 }
 export function getCredentialProfile(profile) { checkBrowserSessionExpiry(); return profile === 'GRAPH_READ_TOKEN' ? serviceToken : (profileTokens.get(profile) || ''); }
 
@@ -51,7 +51,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener('online', activity);
   document.addEventListener('visibilitychange', activity);
 }
-const SESSION_SYNC_KEY = 'depo.sessionSignal.v1';
+const SESSION_SYNC_KEY = 'eif.sessionSignal.v1';
 function publishSessionSignal(action, sessionId = '') {
   try {
     window.localStorage.setItem(SESSION_SYNC_KEY, JSON.stringify({action, sessionId,
@@ -68,8 +68,8 @@ if(typeof window!=='undefined')window.addEventListener('storage', event => {
       expireBrowserSession(browserSession.token,false);
   } catch { /* Ignore malformed signals; never accept credentials from another tab. */ }
 });
-const BROWSER_SESSION_STORAGE_KEY = 'depo.browserSession.v1';
-const BROWSER_ACCESS_PREFERENCES_KEY = 'depo.browserAccessPreferences.v1';
+const BROWSER_SESSION_STORAGE_KEY = 'eif.browserSession.v1';
+const BROWSER_ACCESS_PREFERENCES_KEY = 'eif.browserAccessPreferences.v1';
 function connectionScope() {
   return JSON.stringify([config.gatewayUrl || '', Object.entries(config.semanticServiceUrls || {}).sort(([a], [b]) => a.localeCompare(b))]);
 }
@@ -94,7 +94,7 @@ function clearPendingPublications() {
       const key = storage.key(index);
         // Workflow bookmarks contain no credentials and must survive token
         // refresh: the server may still be executing their authorized writes.
-        if (key === 'depo:agent-recommendation') storage.removeItem(key);
+        if (key === 'eif:agent-recommendation') storage.removeItem(key);
     }
   } catch { /* Restricted storage must not prevent credential revocation. */ }
 }
@@ -116,7 +116,7 @@ function restoreBrowserSession() {
     if (!raw) return;
     if (raw.length > 16384) throw new Error('Invalid stored session');
     const saved = JSON.parse(raw);
-    if (saved.scope !== connectionScope() || typeof saved.token !== 'string' || !saved.token.startsWith('depo_session_') || saved.token.length > 4096 ||
+    if (saved.scope !== connectionScope() || typeof saved.token !== 'string' || !saved.token.startsWith('eif_session_') || saved.token.length > 4096 ||
         !Number.isFinite(saved.deadline) || saved.deadline <= Date.now() || saved.deadline > Date.now() + 15 * 60 * 1000 || !Array.isArray(saved.profiles) || saved.profiles.length > 32 ||
         !saved.profiles.includes('GRAPH_READ_TOKEN') || saved.profiles.some(profile => typeof profile !== 'string' || !/^(?:[A-Z][A-Z0-9_]*_TOKEN|ADMIN_API_KEY)$/.test(profile))) throw new Error('Invalid stored session');
     setBrowserSessionExpiry(saved.token, new Date(saved.deadline).toISOString(), saved.absoluteDeadline ? new Date(saved.absoluteDeadline).toISOString() : null);
@@ -132,14 +132,14 @@ export function handleSessionRejection(status, authorization, detail = '') {
   const presented=value.replace(/^Bearer\s+/i,'');
   // A delayed rejection from an old delegation must not invalidate the new
   // connection or display a global reconnect prompt for its owner.
-  if(presented.startsWith('depo_session_')&&browserSession?.token!==presented)return;
+  if(presented.startsWith('eif_session_')&&browserSession?.token!==presented)return;
   const credentialRejected = status === 401 || (status === 403 &&
     /required api key is missing or invalid|invalid or revoked|^revoked [A-Z_]+|browser session|administrator key changed|graph read (?:authorization|key)|valid service write token/i.test(String(detail)));
-  if (credentialRejected && typeof window !== 'undefined') window.dispatchEvent(new Event('depo:access-rejected'));
+  if (credentialRejected && typeof window !== 'undefined') window.dispatchEvent(new Event('eif:access-rejected'));
   const invalidSession = status === 401 || (status === 403 &&
     /required api key is missing or invalid|browser session scope is unavailable or credentials changed|administrator key changed|invalid or revoked|^revoked [A-Z_]+|expired session|session expired/i.test(String(detail)));
-  if (invalidSession && value.startsWith('Bearer depo_session_')) expireBrowserSession(value.slice(7));
-  else if (invalidSession && value.startsWith('depo_session_')) expireBrowserSession(value);
+  if (invalidSession && value.startsWith('Bearer eif_session_')) expireBrowserSession(value.slice(7));
+  else if (invalidSession && value.startsWith('eif_session_')) expireBrowserSession(value);
 }
 function checkBrowserSessionExpiry() {
   if (browserSession && Date.now() >= browserSession.deadline) expireBrowserSession(browserSession.token);
@@ -157,14 +157,14 @@ export function expireBrowserSession(token, propagate = true) {
   clearTimeout(expiryTimer); expiryTimer = null;
   clearTimeout(renewalTimer); renewalTimer = null;
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new Event('depo:session-expired'));
-    window.dispatchEvent(new Event('depo:credentials-changed'));
+    window.dispatchEvent(new Event('eif:session-expired'));
+    window.dispatchEvent(new Event('eif:credentials-changed'));
   }
 }
 
 function validateSessionExpiry(token, expiresAt, absoluteExpiresAt = null) {
   const deadline = Date.parse(expiresAt);
-  if (!token?.startsWith('depo_session_') || !Number.isFinite(deadline) || deadline <= Date.now() || deadline > Date.now() + 15 * 60 * 1000) throw new Error('Central session expiry must be within the next fifteen minutes.');
+  if (!token?.startsWith('eif_session_') || !Number.isFinite(deadline) || deadline <= Date.now() || deadline > Date.now() + 15 * 60 * 1000) throw new Error('Central session expiry must be within the next fifteen minutes.');
   const absoluteDeadline = absoluteExpiresAt ? Date.parse(absoluteExpiresAt) : null;
   if (absoluteExpiresAt && (!Number.isFinite(absoluteDeadline) || absoluteDeadline < deadline)) throw new Error('Invalid absolute session expiry');
   return { token, deadline, absoluteDeadline };
@@ -185,7 +185,7 @@ export function installBrowserSession(body, subscription = '') {
   lastActivity = Date.now();
   lastRenewalAttempt = 0;
   persistBrowserSession();
-  if (typeof window !== 'undefined') window.dispatchEvent(new Event('depo:session-replaced'));
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('eif:session-replaced'));
 }
 
 export function setBrowserSessionExpiry(token, expiresAt, absoluteExpiresAt = null) {
@@ -226,7 +226,7 @@ export async function renewBrowserSession() {
       if (browserSession?.token !== current.token) return null;
       if (body.token !== current.token) throw new Error('Invalid renewed session');
       setBrowserSessionExpiry(body.token, body.expires_at, body.absolute_expires_at);
-      if (typeof window !== 'undefined') window.dispatchEvent(new Event('depo:session-renewed'));
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('eif:session-renewed'));
       return getBrowserSessionStatus();
     } catch (error) {
       // Retry transport/server failures within the existing session lifetime.
@@ -261,7 +261,7 @@ export function clearServiceAuthToken(propagate = true) {
   clearPendingPublications();
   // Import job and ontology caches are not scoped to a connection; forget them
   // so the next user of this browser profile does not see the previous job list.
-  try { window.localStorage.removeItem('depo.import.jobs.v2'); window.localStorage.removeItem('depo.import.ontologies.v1'); } catch { /* Optional storage. */ }
+  try { window.localStorage.removeItem('eif.import.jobs.v2'); window.localStorage.removeItem('eif.import.ontologies.v1'); } catch { /* Optional storage. */ }
   clearTimeout(expiryTimer); expiryTimer = null; browserSession = null;
   clearTimeout(renewalTimer); renewalTimer = null;
   removeStoredSession();
@@ -269,7 +269,7 @@ export function clearServiceAuthToken(propagate = true) {
   serviceToken = '';
   profileTokens.clear();
   gatewaySubscriptionKey = '';
-  if (typeof window !== 'undefined') window.dispatchEvent(new Event('depo:credentials-cleared'));
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('eif:credentials-cleared'));
 }
 
 restoreBrowserSession();
@@ -309,7 +309,7 @@ export function requireServiceReadAccess(request) {
   const apiKey = request.headers?.get?.('X-API-Key') || request.headers?.['X-API-Key'];
   if (authorization || apiKey) return;
   const error = new Error('Service read access is not connected or has expired. Open Admin → Connect registered services. PostgreSQL keys do not need to be re-entered individually.');
-  error.code = 'DEPO_READ_ACCESS_REQUIRED';
+  error.code = 'EIF_READ_ACCESS_REQUIRED';
   error.config = request;
   throw error;
 }

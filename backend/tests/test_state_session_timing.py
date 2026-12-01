@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
-from backend.depo_platform.network import bounded_timeout_seconds
+from backend.eif_platform.network import bounded_timeout_seconds
 from backend.agentic_service.workflow_control import execution_heartbeat, last_activity, checkpoint
 from backend.agentic_service.recovery import prepare_recovery
 
@@ -27,7 +27,7 @@ class TimingRegressions(unittest.TestCase):
             self.assertEqual(bounded_timeout_seconds('TEST_TIMEOUT',default=30),3600)
 
     def test_concurrent_session_updates_cannot_regress_activity(self):
-        tree=ast.parse(Path('backend/agentic_service/sessions.py').read_text())
+        tree=ast.parse(Path('backend/agentic_service/sessions.py').read_text(encoding='utf-8'))
         fn=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='open_session')
         lock=threading.Lock()
         current=datetime.now(timezone.utc)
@@ -72,7 +72,7 @@ class TimingRegressions(unittest.TestCase):
         asyncio.run(run())
 
     def test_pruning_checks_idle_and_absolute_expiry(self):
-        tree=ast.parse(Path('backend/agentic_service/sessions.py').read_text())
+        tree=ast.parse(Path('backend/agentic_service/sessions.py').read_text(encoding='utf-8'))
         fn=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='prune')
         calls=[]
         class DB:
@@ -85,7 +85,7 @@ class TimingRegressions(unittest.TestCase):
         ns['prune']()
         self.assertIn('last_seen_at',calls[0][0])
         self.assertEqual(len(calls), 2)
-        self.assertIn('DELETE FROM depo_registry', calls[1][0])
+        self.assertIn('DELETE FROM eif_registry', calls[1][0])
         self.assertIn('expires_at', calls[1][0])
         self.assertEqual(calls[1][1], ('sessions',))
         self.assertEqual(calls[0][1],('sessions',1800))

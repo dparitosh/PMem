@@ -1,7 +1,7 @@
 # Environment configuration
 
 Use one server configuration, `.env.local` at the repository root. Generate it
-with `infra/deployment/new-depo-deployment-config.ps1`; it reads
+with `deploy/infra/deployment/new-eif-deployment-config.ps1`; it reads
 `config/deployment.env.example` and generates distinct bootstrap secrets. The
 generator refuses to overwrite an existing file unless `-Force` is supplied.
 Start services through the deployment lifecycle script with `-EnvFile .env.local`.
@@ -33,4 +33,4 @@ authentication profiles.
 
 ## Current environment configuration reference
 
-For current `.env.local` ownership, copy-and-paste update commands, central credential synchronization and Ollama REST settings, use the [environment configuration reference](../deliverables/DEPO_Environment_Configuration_Reference.md#applying-environment-configuration-in-sequence). Use the selected root server file consistently; never copy its secrets into public frontend variables. The [installation guide](../INSTALLATION.md) defines the complete deployment sequence.
+For current `.env.local` ownership, copy-and-paste update commands, central credential synchronization and Ollama REST settings, use the [environment configuration reference](../deliverables/EIF_Environment_Configuration_Reference.md#applying-environment-configuration-in-sequence). Use the selected root server file consistently; never copy its secrets into public frontend variables. The [installation guide](../INSTALLATION.md) defines the complete deployment sequence.

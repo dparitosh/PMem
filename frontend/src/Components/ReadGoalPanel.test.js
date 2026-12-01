@@ -21,16 +21,16 @@ test.each(['blocked','timed_out','budget_exhausted','needs_input'])('renders ret
 });
 
 test('expiry and reconnect retain an uncertain submission without automatically resubmitting it',async()=>{
- installBrowserSession({token:'depo_session_old',profiles:['GRAPH_READ_TOKEN'],expires_at:new Date(Date.now()+600000).toISOString()});
+ installBrowserSession({token:'eif_session_old',profiles:['GRAPH_READ_TOKEN'],expires_at:new Date(Date.now()+600000).toISOString()});
  agenticClient.post.mockRejectedValueOnce(new Error('Response lost')).mockResolvedValueOnce({data:{run_id:'goal-recovered',status:'completed',goal:'Recovered'}});
  render(<ReadGoalPanel agent="reviewer" task="Inspect bearing"/>);
  fireEvent.click(screen.getByRole('button',{name:'Start read-only investigation'}));
  const recover=await screen.findByRole('button',{name:'Recover submitted investigation'});
  const id=agenticClient.post.mock.calls[0][1].submission_id;
  // The service emits expiry and credentials-changed together.
- act(()=>expireBrowserSession('depo_session_old'));
+ act(()=>expireBrowserSession('eif_session_old'));
  expect(recover).toBeDisabled();
- act(()=>installBrowserSession({token:'depo_session_new',profiles:['GRAPH_READ_TOKEN'],expires_at:new Date(Date.now()+600000).toISOString()}));
+ act(()=>installBrowserSession({token:'eif_session_new',profiles:['GRAPH_READ_TOKEN'],expires_at:new Date(Date.now()+600000).toISOString()}));
  await waitFor(()=>expect(recover).toBeEnabled());
  expect(agenticClient.post).toHaveBeenCalledTimes(1);
  fireEvent.click(recover);await screen.findByText('Recovered');
@@ -63,10 +63,10 @@ test('rejected access pauses submissions and keeps the recoverable identity',asy
  fireEvent.click(screen.getByRole('button',{name:'Start read-only investigation'}));
  const recover=await screen.findByRole('button',{name:'Recover submitted investigation'});
  const original=agenticClient.post.mock.calls[0][1].submission_id;
- fireEvent(window,new Event('depo:access-rejected'));
+ fireEvent(window,new Event('eif:access-rejected'));
  expect(recover).toBeDisabled();
  expect(screen.getByRole('alert')).toHaveTextContent('Revalidate access');
- fireEvent(window,new Event('depo:access-verified'));
+ fireEvent(window,new Event('eif:access-verified'));
  await waitFor(()=>expect(recover).toBeEnabled());
  fireEvent.click(recover);
  await screen.findByText('Recovered investigation');
@@ -91,13 +91,13 @@ test('runs a selected read goal and exposes the plan, failure and cited result',
 });
 
 test('reopens a retained goal and clears its view when credentials change', async () => {
-  sessionStorage.setItem('depo:read-goal','goal-existing');
+  sessionStorage.setItem('eif:read-goal','goal-existing');
   agenticClient.get.mockResolvedValue({data:{run_id:'goal-existing',goal:'Retained work',status:'completed',plans:[],observations:[]}});
-  render(<ReadGoalPanel agent="reviewer" task="Other task" storageKey="depo:read-goal" />);
+  render(<ReadGoalPanel agent="reviewer" task="Other task" storageKey="eif:read-goal" />);
   await screen.findByText('Retained work');
-  fireEvent(window, new Event('depo:credentials-cleared'));
+  fireEvent(window, new Event('eif:credentials-cleared'));
   await waitFor(() => expect(screen.queryByText('Retained work')).not.toBeInTheDocument());
-  expect(sessionStorage.getItem('depo:read-goal')).toBeNull();
+  expect(sessionStorage.getItem('eif:read-goal')).toBeNull();
 });
 
 

@@ -5,8 +5,8 @@ from datetime import datetime, timezone
 from typing import Annotated, Literal
 import networkx as nx
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-from backend.depo_platform.graph_access import scoped_projection_access
-from backend.depo_platform.operations import current_operation
+from backend.eif_platform.graph_access import scoped_projection_access
+from backend.eif_platform.operations import current_operation
 from .business_types import business_instance_filter
 from .engineering_comparison import kind
 

@@ -75,7 +75,7 @@ class AgentAudit(unittest.TestCase):
         namespace['sessions'] = SimpleNamespace(owner=lambda *a: 'other')
         exec(compile(ast.Module(body=[fn], type_ignores=[]), '<actual workflow read>', 'exec'), namespace)
         module = SimpleNamespace(service_write_identity=denied)
-        with patch.dict(sys.modules, {'backend.depo_platform.authorization': module}):
+        with patch.dict(sys.modules, {'backend.eif_platform.authorization': module}):
             with self.assertRaises(HTTPException): namespace['workflow_run']('run-one', SimpleNamespace())
             namespace['workflow_controls'] = SimpleNamespace(get=lambda key: None)
             namespace['sessions'] = SimpleNamespace(owner=lambda *a: 'owner')

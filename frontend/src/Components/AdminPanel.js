@@ -203,11 +203,11 @@ export default function AdminPanel({ onSchemaCleaned }) {
 
   useEffect(() => {
     loadAdminState();
-    window.addEventListener('depo:credentials-changed', loadAdminState);
-    window.addEventListener('depo:credentials-cleared', loadAdminState);
+    window.addEventListener('eif:credentials-changed', loadAdminState);
+    window.addEventListener('eif:credentials-cleared', loadAdminState);
     return () => {
-      window.removeEventListener('depo:credentials-changed', loadAdminState);
-      window.removeEventListener('depo:credentials-cleared', loadAdminState);
+      window.removeEventListener('eif:credentials-changed', loadAdminState);
+      window.removeEventListener('eif:credentials-cleared', loadAdminState);
       adminLoadControllerRef.current?.abort();
       confirmationResolverRef.current?.(false);
     };
@@ -224,7 +224,7 @@ export default function AdminPanel({ onSchemaCleaned }) {
     try {
       const response = await API_METHODS.admin.clearImportWorkflows();
       if (response.data?.status !== 'success') throw new Error('Import cleanup is incomplete. Inspect service logs and retry; deletion fences prevent cleared tasks from being restored.');
-      window.localStorage.removeItem('depo.import.jobs.v2');
+      window.localStorage.removeItem('eif.import.jobs.v2');
       window.dispatchEvent(new Event('dt-schema-cleaned'));
       setMessage(`Import workflows cleared: ${response.data.deleted_count || 0}. Task snapshots, owned artifact folders and PostgreSQL manifests were removed. Graph data was retained.`);
     } catch (err) {
@@ -247,22 +247,22 @@ export default function AdminPanel({ onSchemaCleaned }) {
     if (vanillaBusy.current || !vanillaPreview?.can_execute) return;
     vanillaBusy.current = true;
     try {
-      const accepted = await requestConfirmation({ title: 'Reset Nexus to vanilla state?',
+      const accepted = await requestConfirmation({ title: 'Reset Engineering Intelligence Fabric to vanilla state?',
         description: 'Permanently delete application graph data, application records, workflow and agent history, and retained uploads shown in the preview. Preserve credentials, configuration, embedded foundation and installation/reset logs. This cannot be undone.',
-        phrase: 'RESET NEXUS TO VANILLA', confirmLabel: 'Delete application data' });
+        phrase: 'RESET Engineering Intelligence Fabric TO VANILLA', confirmLabel: 'Delete application data' });
       if (!accepted) return;
       setLoading(true); setError(''); setMessage('');
       const { data } = await API_METHODS.admin.resetVanilla(vanillaPreview.preview_digest);
       if (data.status !== 'completed') throw new Error(`Reset incomplete. Receipt: ${data.run_id}. Keep maintenance isolated and inspect logs/vanilla-reset before recovery.`);
       try {
-        for (const key of ['depo.import.jobs.v2', 'depo.import.ontologies.v1']) window.localStorage.removeItem(key);
+        for (const key of ['eif.import.jobs.v2', 'eif.import.ontologies.v1']) window.localStorage.removeItem(key);
         for (const key of Object.keys(window.sessionStorage)) {
-          if (key.startsWith('depo:') || key.startsWith('["depo:') || key.startsWith('bridge-') || ['depo.sessionId.v1', 'depo.sessionScope.v1'].includes(key)) window.sessionStorage.removeItem(key);
+          if (key.startsWith('eif:') || key.startsWith('["eif:') || key.startsWith('depo:') || key.startsWith('["depo:') || key.startsWith('bridge-') || ['eif.sessionId.v1', 'eif.sessionScope.v1'].includes(key)) window.sessionStorage.removeItem(key);
         }
       } catch { setError('Server reset completed. Browser storage could not be cleared; close this tab and reconnect after normal startup.'); }
       window.dispatchEvent(new Event('dt-schema-cleaned'));
-      window.dispatchEvent(new Event('depo:ontologies-changed'));
-      setMessage(`Vanilla reset completed. Receipt: ${data.run_id}. Close the maintenance host and start Nexus normally. Credentials and embedded foundation were preserved.`);
+      window.dispatchEvent(new Event('eif:ontologies-changed'));
+      setMessage(`Vanilla reset completed. Receipt: ${data.run_id}. Close the maintenance host and start Engineering Intelligence Fabric normally. Credentials and embedded foundation were preserved.`);
       setVanillaPreview(null);
     } catch (err) {
       setError(apiErrorMessage(err, 'Reset outcome unavailable. Inspect logs/vanilla-reset before retrying.'));
@@ -272,13 +272,13 @@ export default function AdminPanel({ onSchemaCleaned }) {
 
   const cleanSchema = useCallback(async () => {
     const accepted = await requestConfirmation({
-      title: 'Clean the complete knowledge graph schema?',
-      description: 'This deletes graph data, indexes, constraints, uploaded ontology registry metadata and quiescent instance-import workflows with their owned files and PostgreSQL artifact manifests. Active or uncertain imports block cleanup. Governed ontology artifacts and separate agent history remain. Run the knowledge graph bootstrap script before publishing again.',
+      title: 'Clear the graph and import workflows?',
+      description: 'This deletes graph data, indexes, constraints, uploaded ontology registry metadata and quiescent instance-import workflows with their owned files and PostgreSQL artifact manifests. Active or uncertain imports block cleanup. Governed ontology artifacts and PostgreSQL history outside import workflows remain, including saved decisions and agent runs. Run the knowledge graph bootstrap script before publishing again.',
       phrase: 'CLEAN KNOWLEDGE GRAPH',
       confirmLabel: 'Clean schema',
     });
     if (!accepted) {
-      setMessage('Full schema cleanup cancelled.');
+      setMessage('Graph and import cleanup cancelled.');
       return;
     }
 
@@ -291,19 +291,19 @@ export default function AdminPanel({ onSchemaCleaned }) {
       const graphMessage = res.data?.message || 'knowledge graph reset completed.';
       const receipt = res.data?.cleanup_receipt;
       const progress = receipt ? ` Cleanup ${receipt.run_id}: ${Object.entries(receipt.phases || {}).map(([phase, status]) => `${phase.replaceAll('_', ' ')}: ${status}`).join('; ')}.` : '';
-      setMessage(`Graph reset: ${graphMessage} Ontology metadata files cleared: ${metadataCleared}. Import workflows cleared: ${res.data?.import_cleanup?.deleted_count ?? 0}. Before publishing again, ask your administrator to restore the publication constraints using the installation guide.${progress}`);
+      setMessage(`Graph reset: ${graphMessage} Ontology metadata files cleared: ${metadataCleared}. Import workflows cleared: ${res.data?.import_cleanup?.deleted_count ?? 0}. PostgreSQL decision and agent history was retained. Restore the publication constraints before publishing again.${progress}`);
       const cleanupWarning = res.data?.status === 'partial' ? res.data?.graph_cleanup_message || res.data?.metadata_cleanup_message || res.data?.registry_reconciliation?.message || (res.data?.import_cleanup?.status === 'partial' ? 'Import workflow cleanup is incomplete. Review the cleanup receipt and use Clear Import Workflows to reconcile remaining tasks. Do not repeat the graph reset blindly.' : 'Graph reset completed, but cleanup is incomplete.') : '';
-      window.localStorage.removeItem('depo.import.ontologies.v1');
-      window.localStorage.removeItem('depo.import.jobs.v2');
+      window.localStorage.removeItem('eif.import.ontologies.v1');
+      window.localStorage.removeItem('eif.import.jobs.v2');
       await fetchOntologies(true);
       window.dispatchEvent(new Event('dt-schema-cleaned'));
-      window.dispatchEvent(new Event('depo:ontologies-changed'));
+      window.dispatchEvent(new Event('eif:ontologies-changed'));
       if (typeof onSchemaCleaned === 'function') onSchemaCleaned();
       await loadAdminState();
       if (cleanupWarning) setError(cleanupWarning);
     } catch (err) {
       const detail = err?.response?.data?.detail || err?.message || 'Schema cleanup failed.';
-      const cleanupId = err?.response?.headers?.['x-depo-cleanup-id'];
+      const cleanupId = err?.response?.headers?.['x-eif-cleanup-id'];
       const recovery = cleanupId ? ` Cleanup receipt: ${cleanupId}. Inspect its status before any further destructive action.` : '';
       setError((typeof detail === 'string' ? detail : JSON.stringify(detail)) + recovery);
     } finally {
@@ -332,10 +332,10 @@ export default function AdminPanel({ onSchemaCleaned }) {
       if (!['SUCCESS', 'PARTIAL'].includes(resetStatus)) throw new Error(res.data?.message || 'Graph reset did not complete.');
       const warning = resetStatus === 'PARTIAL' ? res.data?.message || 'Graph data was reset, but registry reconciliation is incomplete.' : '';
       setMessage(`Graph reset completed. ${res.data?.message || 'knowledge graph data was cleared and indexes were recreated.'} Uploaded ontology metadata was not deleted.`);
-      window.localStorage.removeItem('depo.import.ontologies.v1');
-      window.localStorage.removeItem('depo.import.jobs.v2');
+      window.localStorage.removeItem('eif.import.ontologies.v1');
+      window.localStorage.removeItem('eif.import.jobs.v2');
       window.dispatchEvent(new Event('dt-schema-cleaned'));
-      window.dispatchEvent(new Event('depo:ontologies-changed'));
+      window.dispatchEvent(new Event('eif:ontologies-changed'));
       if (typeof onSchemaCleaned === 'function') onSchemaCleaned();
       await loadAdminState();
       if (warning) setError(warning);
@@ -366,7 +366,7 @@ export default function AdminPanel({ onSchemaCleaned }) {
         : res.data?.message || 'Application caches cleared. No knowledge graph data or ontology files were deleted.');
       await loadAdminState();
       await fetchOntologies(true);
-      window.dispatchEvent(new Event('depo:ontologies-changed'));
+      window.dispatchEvent(new Event('eif:ontologies-changed'));
       if (cacheWarning) setError(cacheWarning);
     } catch (err) {
       const detail = err?.response?.data?.detail || err?.message || 'Cache clear failed.';
@@ -403,8 +403,8 @@ export default function AdminPanel({ onSchemaCleaned }) {
       const deletedNodes = result?.data?.neo4j_deleted_nodes || 0;
       const cleanupWarning = result?.data?.status === 'partial' ? 'Old XSD cleanup was partial. Some catalog registrations could not be removed; inspect service logs.' : '';
       setMessage(`Ontology metadata cleanup completed. File registry entries deleted: ${deleted}. knowledge graph schema nodes deleted: ${deletedNodes}. Business instance data outside those old XSD schemas was not targeted.`);
-      window.localStorage.removeItem('depo.import.ontologies.v1');
-      window.dispatchEvent(new Event('depo:ontologies-changed'));
+      window.localStorage.removeItem('eif.import.ontologies.v1');
+      window.dispatchEvent(new Event('eif:ontologies-changed'));
       await fetchOntologies(true);
       await loadAdminState();
       if (cleanupWarning) setError(cleanupWarning);
@@ -481,7 +481,7 @@ export default function AdminPanel({ onSchemaCleaned }) {
       const matched = result?.data?.matched_before ?? deleted;
       setMessage(`Scoped graph cleanup completed. Deleted ${deleted} of ${matched} matched ${scope.target} node(s) using batched transactions. Ontology files and registry metadata were not deleted.`);
       setDeletePreview(null);
-      window.dispatchEvent(new Event('depo:ontologies-changed'));
+      window.dispatchEvent(new Event('eif:ontologies-changed'));
       await loadAdminState();
     } catch (err) {
       const detail = err?.response?.data?.detail || err?.message || 'Batched delete failed.';
@@ -537,7 +537,7 @@ export default function AdminPanel({ onSchemaCleaned }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
           <span>{maintenanceConnected ? 'Admin maintenance access configured' : 'Cleanup is disabled. In API access, connect registered services with Enable Admin maintenance checked.'}</span>
-          <a href="#/admin" onClick={() => { try { sessionStorage.setItem('depo:admin-tab', 'access'); } catch {} window.dispatchEvent(new CustomEvent('depo:admin-section', { detail: 'access' })); }}>Manage maintenance access in Service credentials</a>
+          <a href="#/admin" onClick={() => { try { sessionStorage.setItem('eif:admin-tab', 'access'); } catch {} window.dispatchEvent(new CustomEvent('eif:admin-section', { detail: 'access' })); }}>Manage maintenance access in Service credentials</a>
           <button type="button" onClick={loadAdminState} disabled={loading} style={buttonStyle}>
             <RefreshCw size={11} />
             Refresh
@@ -712,7 +712,7 @@ export default function AdminPanel({ onSchemaCleaned }) {
             Destructive Reset Actions
           </div>
           <div style={{ fontSize: 12, color: colors.danger, lineHeight: 1.4, marginBottom: 8 }}>
-            Graph Reset retains Import history. Full Schema Cleanup also clears quiescent instance-import tasks and owned files.
+            Use these actions for graph or import maintenance. To clear saved decisions, conversations, and agent history, use Reset EIF to vanilla state below.
           </div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             <button type="button" onClick={resetGraphDatabase} disabled={loading || !maintenanceConnected} style={{ ...buttonStyle, borderColor: colors.dangerBorder, color: colors.danger }}>
@@ -724,7 +724,7 @@ export default function AdminPanel({ onSchemaCleaned }) {
             </button>
             <button type="button" onClick={cleanSchema} disabled={loading || !maintenanceConnected} style={{ ...buttonStyle, borderColor: colors.dangerBorder, color: colors.danger }}>
               <Trash2 size={10} />
-              Full Schema Cleanup
+              Clear Graph and Import Workflows
             </button>
           </div>
         </section>
@@ -734,7 +734,7 @@ export default function AdminPanel({ onSchemaCleaned }) {
             Danger zone
           </div>
           <div style={{ fontSize: 12, color: colors.danger, lineHeight: 1.4, marginBottom: 8 }}>
-            Vanilla reset also clears application records, agent history and retained ontology artifacts, while preserving credentials and the embedded foundation. Preview first to see exactly what will be deleted. The reset then asks you to type a confirmation phrase.
+            Use Reset EIF to vanilla state for a clean test. It clears the active graph and retained PostgreSQL application history, including saved decisions, conversations, agent runs, ODS, and analytics. Credentials and the embedded foundation are preserved.
           </div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             <button type="button" onClick={previewVanillaReset} disabled={loading || !maintenanceConnected} style={buttonStyle}>
@@ -742,13 +742,13 @@ export default function AdminPanel({ onSchemaCleaned }) {
             </button>
           </div>
           {vanillaPreview && <section aria-label="Vanilla reset preview" style={{ marginTop: 12 }}>
-            <h3>Reset Nexus to vanilla state</h3>
+            <h3>Reset Engineering Intelligence Fabric to vanilla state</h3>
             <p>Deletes application graph data, workflow and agent history, application records and retained uploads. Credentials and the embedded foundation remain.</p>
             <table><thead><tr><th>Storage</th><th>Records or files to delete</th></tr></thead><tbody>
               {Object.entries({ ...vanillaPreview.registry_records, ...vanillaPreview.table_rows, ...vanillaPreview.retained_files }).map(([name, count]) => <tr key={name}><td>{name}</td><td>{count}</td></tr>)}
             </tbody></table>
             {!vanillaPreview.can_execute && <p role="status">{vanillaPreview.maintenance_instruction}</p>}
-            <DangerButton onClick={resetVanilla} disabled={loading || !maintenanceConnected || !vanillaPreview.can_execute}>Reset Nexus to vanilla state</DangerButton>
+            <DangerButton onClick={resetVanilla} disabled={loading || !maintenanceConnected || !vanillaPreview.can_execute}>Reset Engineering Intelligence Fabric to vanilla state</DangerButton>
           </section>}
         </section>
       </div>

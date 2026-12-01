@@ -1,4 +1,4 @@
-from tools import code_graph_audit
+from deploy.tools import code_graph_audit
 
 
 def fixture_root(tmp_path, monkeypatch):

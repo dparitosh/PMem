@@ -1,8 +1,6 @@
 import unittest
 from rdflib import Graph, Namespace, RDF, RDFS, Literal
 from rdflib.namespace import OWL
-from parsers.xsd_parser import XSDParser
-from mapping.semantic_mapper import SemanticMapper
 from backend.Services.ontology_mapping_service import OntologyMappingService as Service, EntityMapping
 
 
@@ -29,28 +27,3 @@ ex:Child rdfs:subClassOf ex:Part ; rdfs:label "ex:Part" .'''
         self.assertEqual(target['unique_constraints'], ['id'])
         result['cardinality_bounds']['p']['min'] = 9
         self.assertEqual(target['cardinality_bounds']['p']['min'], 0)
-
-    def test_xsd_preserves_local_elements_and_builtin_datatypes(self):
-        source = b'''<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
-<xs:complexType name="A"><xs:sequence><xs:element name="id" type="xs:string"/></xs:sequence></xs:complexType>
-<xs:complexType name="B"><xs:sequence><xs:element name="id" type="xs:integer"/></xs:sequence></xs:complexType></xs:schema>'''
-        model = XSDParser.parse_bytes(source)
-        self.assertEqual(len(model['elements']), 2)
-        self.assertEqual(model, XSDParser.parse_bytes(source))
-        graph = XSDParser.model_to_source_graph(model)
-        self.assertEqual(len(list(graph.subjects(RDF.type, OWL.DatatypeProperty))), 2)
-        self.assertFalse(list(graph.subjects(RDF.type, OWL.ObjectProperty)))
-
-    def test_xsd_rejects_dtd_and_non_schema(self):
-        for source in (b'<!DOCTYPE schema [<!ENTITY x "test">]><schema/>', b'<root/>'):
-            with self.assertRaises(ValueError): XSDParser.parse_bytes(source)
-
-    def test_mapping_requires_canonical_graph_and_retains_ambiguity(self):
-        source, canonical = Graph(), Graph()
-        ns = Namespace('http://example/')
-        for graph, subject in ((source, ns.Source), (canonical, ns.A), (canonical, ns.B)):
-            graph.add((subject, RDF.type, OWL.Class)); graph.add((subject, RDFS.label, Literal('Part')))
-        with self.assertRaises(ValueError): SemanticMapper.align_source_to_canonical(source)
-        proposals = SemanticMapper.align_source_to_canonical(source, canonical)
-        self.assertEqual(proposals[str(ns.Source)]['targets'], [str(ns.A), str(ns.B)])
-        self.assertEqual(proposals[str(ns.Source)]['status'], 'requires_review')

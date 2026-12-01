@@ -75,7 +75,7 @@ class Neo4jConfig:
     trust_custom_ca_signed_certificates: Optional[str] = None
     
     # Metadata
-    user_agent: str = "depo-ontology/1.0.0"
+    user_agent: str = "eif-ontology/1.0.0"
     
     def __repr__(self) -> str:
         """Representation without exposing password"""
@@ -127,9 +127,9 @@ def _detect_deployment_type(uri: str) -> Neo4jDeploymentType:
 def _load_environment() -> None:
     """Load legacy defaults without replacing deployment-injected settings."""
     # A managed deployment must never fill missing settings from old files.
-    managed = os.getenv('DEPO_ENV_INJECTED', '').lower() == 'true'
+    managed = os.getenv('EIF_ENV_INJECTED', '').lower() == 'true'
     production = any(os.getenv(key, '').lower() in {'prod', 'production'}
-                     for key in ('DEPO_ENV', 'ENVIRONMENT', 'APP_ENV', 'DEPLOYMENT_ENV'))
+                     for key in ('EIF_ENV', 'ENVIRONMENT', 'APP_ENV', 'DEPLOYMENT_ENV'))
     if managed or production:
         return
     project_root = Path(__file__).resolve().parents[2]
@@ -552,7 +552,7 @@ def get_driver() -> Driver:
         with driver.session() as session:
             result = session.run("MATCH (n) RETURN count(n)")
     """
-    from backend.depo_platform.graph_access import guard_driver
+    from backend.eif_platform.graph_access import guard_driver
     return guard_driver(_pool.get_driver())
 
 

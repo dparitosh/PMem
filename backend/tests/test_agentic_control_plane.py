@@ -9,10 +9,10 @@ from pathlib import Path
 @pytest.fixture
 def registry_reader(monkeypatch):
     monkeypatch.setenv('AUTH_MODE', 'token')
-    monkeypatch.setenv('DEPO_CREDENTIAL_STORE', 'environment')
+    monkeypatch.setenv('EIF_CREDENTIAL_STORE', 'environment')
     monkeypatch.setenv('GRAPH_READ_TOKEN', 'registry-read-test')
     monkeypatch.delenv('GRAPH_READ_TOKEN_EXPIRES_AT', raising=False)
-    monkeypatch.delenv('DEPO_TOKEN_EXPIRES_AT', raising=False)
+    monkeypatch.delenv('EIF_TOKEN_EXPIRES_AT', raising=False)
     return TestClient(app, headers={'Authorization': 'Bearer registry-read-test'})
 
 
@@ -80,13 +80,12 @@ def test_ontology_orchestrator_reuses_one_artifact_snapshot(monkeypatch):
     summary = {"classes": 1, "object_properties": 1, "datatype_properties": 0,
                "domain_edges": 1, "range_edges": 1, "individuals": 0}
     calls = []
-    monkeypatch.setattr(agents, "_resolve_ontology_path", lambda path, ontology_id: "sample.ttl")
     def inspect(path):
         calls.append(path)
         return summary
-    monkeypatch.setattr(agents, "inspect_ontology", inspect)
-    result = agents.orchestrate({"ontology_path": "sample.ttl", "instance_metadata": {}})
-    assert calls == ["sample.ttl"]
+    monkeypatch.setattr(agents, "retained_ontology_summary", inspect)
+    result = agents.orchestrate({"ontology_id": "sample", "instance_metadata": {}})
+    assert calls == ["sample"]
     assert result["steps"][0]["result"] is result["steps"][1]["result"]["summary"]
     assert result["steps"][0]["result"] is result["steps"][2]["result"]["ontology_summary"]
 
@@ -105,7 +104,8 @@ def test_ontology_agent_uses_generated_rdf_for_non_rdf_upload(monkeypatch):
     monkeypatch.setattr(OntologyUploadManager, "get_ontology", lambda ontology_id: {
         "status": "success", "metadata": {
             "file_path": "data/schema.xsd", "owl_file_path": "data/schema.generated.ttl"}})
-    assert agents._resolve_ontology_path("", "schema") == "data/schema.generated.ttl"
+    from backend.ontology_service import artifact_inspection
+    assert artifact_inspection._resolve_ontology_path("", "schema") == "data/schema.generated.ttl"
 
 
 @pytest.fixture

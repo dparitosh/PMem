@@ -2,7 +2,7 @@
 import json
 from rdflib import Graph, URIRef, BNode, Literal
 from rdflib.namespace import RDF
-from backend.depo_platform.graph_access import projection_access
+from backend.eif_platform.graph_access import projection_access
 from .neo4j_publisher import publisher
 
 

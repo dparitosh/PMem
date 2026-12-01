@@ -9,7 +9,7 @@ export default function AutomationEvidence({run}){
  const active=useRef(null);
  useEffect(()=>{
   const clear=()=>{active.current?.abort();setState({busy:false,evidence:null,error:''});};
-  clear();const events=['depo:credentials-changed','depo:credentials-cleared','depo:session-expired'];
+  clear();const events=['eif:credentials-changed','eif:credentials-cleared','eif:session-expired'];
   events.forEach(name=>window.addEventListener(name,clear));
   return()=>{active.current?.abort();events.forEach(name=>window.removeEventListener(name,clear));};
  },[run?.run_id]);

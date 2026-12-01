@@ -59,7 +59,7 @@ test('cancellation cannot be reversed and heartbeat eligibility controls reconci
 
 test('standalone handoff never treats an agent run as a controllable workflow', async () => {
   render(<AgentControlPanel />);
-  act(() => window.dispatchEvent(new CustomEvent('depo:inspect-agent-run',{detail:{run_id:'agent-run',status:'completed'}})));
+  act(() => window.dispatchEvent(new CustomEvent('eif:inspect-agent-run',{detail:{run_id:'agent-run',status:'completed'}})));
   expect(screen.getByText(/Standalone execution: agent-run/)).toBeVisible();
   expect(screen.getByText('Inspect / refresh')).toBeEnabled();
   expect(screen.getByText('pause')).toBeDisabled();
@@ -119,7 +119,7 @@ test('capability verification displays independent results and clears on credent
   await screen.findByText(/Native tool calling: verification_failed/);
   expect(agenticClient.post.mock.calls[0][0]).toMatch(/llm\/probe$/);
   expect(agenticClient.post.mock.calls[0][1].approval_token).toBe('supervisor-fixture');
-  act(() => window.dispatchEvent(new Event('depo:credentials-cleared')));
+  act(() => window.dispatchEvent(new Event('eif:credentials-cleared')));
   expect(screen.queryByText(/Capability model: fixture-model/)).toBeNull();
 });
 
@@ -171,7 +171,7 @@ test('completed workflow handoff stops automatic polling', async () => {
   vi.useFakeTimers();
   try {
     render(<AgentControlPanel />);
-    act(() => window.dispatchEvent(new CustomEvent('depo:inspect-agent-run', {detail:{run_id:'finished-run',execution_kind:'workflow',status:'completed',traces:[]}})));
+    act(() => window.dispatchEvent(new CustomEvent('eif:inspect-agent-run', {detail:{run_id:'finished-run',execution_kind:'workflow',status:'completed',traces:[]}})));
     await act(async () => { await vi.advanceTimersByTimeAsync(10000); });
     expect(agenticClient.get).not.toHaveBeenCalled();
   } finally { vi.useRealTimers(); }

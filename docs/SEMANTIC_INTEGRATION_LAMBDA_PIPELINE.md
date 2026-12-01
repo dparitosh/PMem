@@ -14,7 +14,7 @@ still require source-specific implementation and acceptance evidence.
 
 ## Purpose
 
-This design explains how DEPO turns heterogeneous engineering information into
+This design explains how EIF turns heterogeneous engineering information into
 a governed Digital Thread without maintaining separate meanings for batch and
 near-real-time processing. It implements the framework's principle of **one
 semantic contract**: CEIM identity, mappings, ontology versions, SHACL rules,
@@ -54,10 +54,10 @@ Out of scope:
 
 The Semantic Digital Engineering Reference Architecture describes a layered
 flow, not a mandatory product stack. The table below maps each prescribed
-responsibility to one DEPO owner and records the delivery state so no preview
+responsibility to one EIF owner and records the delivery state so no preview
 service is mistaken for a production data pipeline.
 
-| Reference layer/component | DEPO service or component | Status and boundary |
+| Reference layer/component | EIF service or component | Status and boundary |
 |---|---|---|
 | Engineering source systems and acquisition | Ingestion, schema-set, OSLC, and source-profile adapters | Available for supported file/API sources; source authority and artifact provenance stay external. QIF is one supported source profile, not the pipeline identity. |
 | Industrial data platform: catalog, metadata, lineage, policy | Data catalog, data products, metadata registry, PostgreSQL control plane | Foundation available; a single ISO 11179 lifecycle contract is still planned. |
@@ -77,9 +77,9 @@ approval, catalog, or graph publication services.
 
 ### Spark and Neo4j connector boundary
 
-When `DEPO_SPARK_NEO4J_ENABLED=true`, the data-pipeline service configures the
+When `EIF_SPARK_NEO4J_ENABLED=true`, the data-pipeline service configures the
 official Neo4j Connector for Apache Spark from an operator-provided Maven
-coordinate (`DEPO_SPARK_NEO4J_PACKAGE`) and the existing Neo4j deployment
+coordinate (`EIF_SPARK_NEO4J_PACKAGE`) and the existing Neo4j deployment
 configuration. This enables governed Spark jobs to read graph data as DataFrames
 without adding a Python connector dependency. The current official Connector 6.0
 coordinate (`org.neo4j.connectors:spark:6.0.0-s_2.13`) requires Spark 4.0–4.1
@@ -143,7 +143,7 @@ CaptureJob ──► ParseJob ──► NormalizeJob ──► ValidateJob ─�
 
 ## Enterprise Lambda reference topology
 
-This is the accepted topology for DEPO. It preserves one semantic contract
+This is the accepted topology for EIF. It preserves one semantic contract
 between the complete/replayable batch view and the provisional low-latency
 view; neither path may create a different ontology or write the graph outside
 the governed publication boundary.
@@ -181,7 +181,7 @@ SHACL rules · stewardship · security · observability
 
 ### Component alignment and delivery state
 
-| Target component | Current DEPO alignment | Delivery state |
+| Target component | Current EIF alignment | Delivery state |
 |---|---|---|
 | Enterprise source and connector layer | File/API ingestion, source profiles, schema sets, OSLC adapters | Available for supported sources. CDC, message bus, and event gateway are not enabled. |
 | Parser and extraction layer | STEP/AP242/AP239, XMI, ReqIF, XML/JSON, CSV, QIF and document extraction | Available by supported parser. Direct document indexing is retired; unstructured document jobs produce content-addressed source and evidence-batch artifacts, chunk-cited semantic proposals, and a quality report without indexing or publishing graph facts. Telemetry parser and a common parser capability registry remain planned. |
@@ -217,7 +217,7 @@ Every job has a common control-plane contract:
 | `data_quality` | Versioned quality profile, rule results, threshold outcome, rejected-record manifest, and remediation route. |
 | `approval` | Required only for governed publication or policy exceptions; never embedded in a Spark executor. |
 
-Spark submits and executes data-plane work. The DEPO control plane creates the
+Spark submits and executes data-plane work. The EIF control plane creates the
 job definition, issues scoped input/output locations, records the run state,
 and invokes the approved CEIM/graph publication API. Spark does not receive
 graph credentials or bypass service boundaries.
@@ -296,9 +296,9 @@ raw payload is intentionally not copied into PostgreSQL; a production source
 must instead be retained through the content-addressed artifact service and
 referenced by `artifact_ids`.
 
-Operator configuration remains environment based: `DEPO_SPARK_ENABLED`,
-`DEPO_SPARK_HOME`, `DEPO_JAVA_HOME`, `DEPO_HADOOP_HOME`,
-`DEPO_SPARK_MASTER`, `DEPO_SPARK_OUTPUT_ROOT`, and the optional official Neo4j
+Operator configuration remains environment based: `EIF_SPARK_ENABLED`,
+`EIF_SPARK_HOME`, `EIF_JAVA_HOME`, `EIF_HADOOP_HOME`,
+`EIF_SPARK_MASTER`, `EIF_SPARK_OUTPUT_ROOT`, and the optional official Neo4j
 Spark connector settings. Production definitions will add manifests,
 checkpointing, mapping/ontology versions, schedules, retry policy and scoped
 service credentials before they are enabled.
@@ -390,7 +390,7 @@ Every adapter must emit a canonical envelope before it can publish.
 | `ceim_version` | Exact CEIM contract version used to normalize the record. |
 | `mapping_pack`, `mapping_version`, `mapping_digest` | Declared source-to-CEIM mapping evidence. |
 | `ontology_release` | Approved ontology/namespace version used for semantic projection. |
-| `observed_at`, `ingested_at` | UTC source observation and DEPO ingestion timestamps. |
+| `observed_at`, `ingested_at` | UTC source observation and EIF ingestion timestamps. |
 | `artifact_id` or `source_locator` | Immutable evidence pointer and content digest where an artifact is involved. |
 | `validation_status` | `valid`, `invalid`, `warning`, or `pending_review`; invalid data cannot be published. |
 | `assertion_state` | `provisional` for speed-path assertions, `approved` for reconciled batch assertions, or `retracted`. |
@@ -440,7 +440,7 @@ and periodic reconciliation.
 Spark is appropriate for `parse-engineering-source`, `normalize-ceim`,
 `validate-semantic-batch`, `reason-semantic-batch`, and
 `reconcile-semantic-state` at scale. It runs as
-a scheduled or supervised job, reads approved artifacts, and calls DEPO
+a scheduled or supervised job, reads approved artifacts, and calls EIF
 service APIs only at the governed boundaries.
 
 ## Speed path: provisional low-latency context
@@ -499,7 +499,7 @@ projection. This is the replayability requirement.
   validation result, approval, publication response, correlation ID, and
   watermark for every published scope.
 
-## DEPO service responsibilities
+## EIF service responsibilities
 
 | Service | Pipeline responsibility |
 |---|---|

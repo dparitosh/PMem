@@ -4,7 +4,7 @@ import pytest
 
 from backend.graph_service import business_context, document_evidence
 from backend.Services.graph_view_service import GraphViewService
-from backend.depo_platform.neo4j_setup import REQUIRED_INDEXES, verify_indexes
+from backend.eif_platform.neo4j_setup import REQUIRED_INDEXES, verify_indexes
 from backend.agentic_service.goal_runner import SCOPE_KEYS
 from backend.graph_service import context_router
 
@@ -16,7 +16,7 @@ def node(identity, scope='selected', kind='Part'):
 
 
 def test_context_keeps_connected_business_objects_and_recorded_paths(monkeypatch):
-    monkeypatch.delenv('DEPO_DATABASE_URL', raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL', raising=False)
     monkeypatch.delenv('DATABASE_URL', raising=False)
     root, neighbor, unrelated, other_scope = node('root'), node('neighbor'), node('unrelated'), node('other', 'different')
     edges = [{'elementId': 'trace', 'start': 'root', 'end': 'neighbor', 'type': 'TRACE_TO'},
@@ -32,7 +32,7 @@ def test_context_keeps_connected_business_objects_and_recorded_paths(monkeypatch
 
 
 def test_schema_term_is_not_a_business_root(monkeypatch):
-    monkeypatch.delenv('DEPO_DATABASE_URL', raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL', raising=False)
     monkeypatch.delenv('DATABASE_URL', raising=False)
     publisher = Mock(_session_rows=Mock(return_value=[node('schema', kind='NotABusinessType')]))
     with pytest.raises(ValueError, match='business instance'):
@@ -40,7 +40,7 @@ def test_schema_term_is_not_a_business_root(monkeypatch):
 
 
 def test_missing_evidence_index_is_explicit(monkeypatch):
-    monkeypatch.delenv('DEPO_DATABASE_URL', raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL', raising=False)
     monkeypatch.delenv('DATABASE_URL', raising=False)
     publisher = Mock(_session_rows=Mock(return_value=[]))
     result = document_evidence.retrieve(publisher, query='product quality')
@@ -77,14 +77,14 @@ def test_generic_storage_labels_do_not_boost_similarity(monkeypatch):
     from fastapi import HTTPException
     from backend.tests.test_recommendation_customer_audit import Graph, record
     from backend.graph_service.recommendation_engine import RecommendationEngine
-    monkeypatch.delenv('DEPO_DATABASE_URL', raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL', raising=False)
     monkeypatch.delenv('DATABASE_URL', raising=False)
     with pytest.raises(HTTPException) as error:
         RecommendationEngine(Graph([record('root','Motor','Unknown')])).similar('root')
     assert error.value.status_code == 422
 
 def test_document_query_uses_safe_tokens_and_explicit_scope(monkeypatch):
-    monkeypatch.delenv('DEPO_DATABASE_URL', raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL', raising=False)
     monkeypatch.delenv('DATABASE_URL', raising=False)
     publisher = Mock(_session_rows=Mock(side_effect=[[{'state': 'ONLINE'}], []]))
     result = document_evidence.retrieve(publisher, query='motor OR *:*', ontology_id='selected')

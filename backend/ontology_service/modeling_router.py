@@ -1,18 +1,19 @@
 """Standalone API boundary for the governed modeling workbench."""
 from __future__ import annotations
 
-from backend.depo_platform.request_bodies import ModelDecisionBody, ModelLinkBody, ModelNodeBody, ModelProposalBody, ModelSeedBody
+from backend.eif_platform.request_bodies import ModelDecisionBody, ModelLinkBody, ModelNodeBody, ModelProposalBody, ModelSeedBody
 
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from backend.Services import agentic_modeling_service, modeling_service
-from backend.depo_platform.authorization import graph_read_identity, service_write_identity
+from backend.eif_platform.authorization import graph_read_identity, service_write_identity
 
 
 def _modeling_identity(request: Request) -> str:
-    if request.method in {"GET", "HEAD", "OPTIONS"}:
+    if (request.method in {"GET", "HEAD", "OPTIONS"}
+            or (request.method == "POST" and request.url.path == "/api/v1/ontologies/decisions/entailment")):
         return graph_read_identity(request)
     return service_write_identity(request, token_env="ONTOLOGY_APPROVAL_TOKEN", default_actor="ontology-modeler")
 

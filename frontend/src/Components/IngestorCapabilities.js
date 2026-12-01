@@ -11,7 +11,7 @@ export default function IngestorCapabilities(){
  const request=useRef(null);
  useEffect(()=>{
   const invalidate=()=>{request.current?.abort();setState({loading:true,rows:[],error:''});setRevision(n=>n+1);};
-  const events=['depo:credentials-changed','depo:credentials-cleared','depo:session-replaced','depo:session-expired'];
+  const events=['eif:credentials-changed','eif:credentials-cleared','eif:session-replaced','eif:session-expired'];
   events.forEach(name=>window.addEventListener(name,invalidate));
   return()=>events.forEach(name=>window.removeEventListener(name,invalidate));
  },[]);

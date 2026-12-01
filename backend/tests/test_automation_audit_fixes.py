@@ -13,7 +13,7 @@ class HttpError(Exception):
 
 
 def extract(name, scope):
-    tree = ast.parse(Path('backend/agentic_service/router.py').read_text())
+    tree = ast.parse(Path('backend/agentic_service/router.py').read_text(encoding='utf-8'))
     node = next(node for node in tree.body if getattr(node,'name','') == name)
     node.decorator_list = []
     exec(compile(ast.Module(body=[node],type_ignores=[]),'<automation-audit>','exec'),scope)
@@ -76,6 +76,8 @@ class AutomationAuditFixTests(unittest.IsolatedAsyncioTestCase):
         routes._bounded_tool_request=request
         modules={item.__name__:item for item in (fastapi,routes,transport,httpx)}
         record={'pending_step':{'tool_id':'ontology.merge.apply_automatic','inputs':{'preview_id':'saved'}}}
-        with patch.dict(sys.modules,modules): result=await lookup(record,object())
+        import backend.agentic_service as package
+        # `from . import router` reads the package attribute once the real router was imported elsewhere.
+        with patch.dict(sys.modules,modules), patch.object(package,'router',routes,create=True): result=await lookup(record,object())
         self.assertEqual(result['ontology']['ontology_id'],'draft')
         self.assertEqual(calls,[('GET','https://test/api/v1/ontologies/merges/saved/receipt')])

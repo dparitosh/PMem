@@ -45,7 +45,7 @@ is 5 seconds. Configuration outside 1 to 30 seconds is rejected, not silently cl
 
 `AGENT_MEMORY_SCOPE` is the isolation boundary for sessions and reusable mapping
 facts. Give each customer/project deployment a unique value. If it is omitted,
-the service derives the scope from `DEPO_TENANT_ID:DEPO_PROJECT_ID`.
+the service derives the scope from `EIF_TENANT_ID:EIF_PROJECT_ID`.
 
 PostgreSQL conversation history is authoritative. LangGraph does not keep a
 second process-local checkpoint, so history remains consistent across restarts
@@ -142,4 +142,4 @@ current graph-linkable ontology class or property and passes validation.
 
 ## Current environment configuration reference
 
-For current `.env.local` ownership, copy-and-paste update commands, central credential synchronization and Ollama REST settings, use the [environment configuration reference](../deliverables/DEPO_Environment_Configuration_Reference.md#applying-environment-configuration-in-sequence). Use the selected root server file consistently; never copy its secrets into public frontend variables. The [installation guide](../INSTALLATION.md) defines the complete deployment sequence.
+For current `.env.local` ownership, copy-and-paste update commands, central credential synchronization and Ollama REST settings, use the [environment configuration reference](../deliverables/EIF_Environment_Configuration_Reference.md#applying-environment-configuration-in-sequence). Use the selected root server file consistently; never copy its secrets into public frontend variables. The [installation guide](../INSTALLATION.md) defines the complete deployment sequence.

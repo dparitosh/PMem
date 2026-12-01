@@ -1,15 +1,15 @@
 """OpenAPI boundary for versioned Canonical Engineering Information Model mappings."""
 from __future__ import annotations
 
-from backend.depo_platform.request_bodies import CeimBatchBody, NormalizeRecordBody, ResolutionBody
+from backend.eif_platform.request_bodies import CeimBatchBody, NormalizeRecordBody, ResolutionBody
 
 import os
-from backend.depo_platform.service_urls import service_url
+from backend.eif_platform.service_urls import service_url
 import re
 from typing import Any
 
 import httpx
-from fastapi import APIRouter, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import Response
 from starlette.concurrency import run_in_threadpool
 
@@ -19,9 +19,10 @@ from backend.ceim.resolution import analyze_entities, resolution_registry
 from backend.ceim.qif_adapter import qif_to_ceim_batch, validate_qif_instance
 from backend.ceim.reqif_adapter import reqif_to_ceim_batch
 from backend.ceim.plmxml_adapter import plmxml_to_ceim_batch
-from backend.depo_platform.authorization import approval_identity
-from backend.depo_platform.network import bounded_timeout_seconds, service_bearer_headers
-from backend.depo_platform.semantic_registry import resolve_approved_release
+from backend.eif_platform.authorization import approval_identity, graph_read_identity
+from pydantic import BaseModel, ConfigDict, Field
+from backend.eif_platform.network import bounded_timeout_seconds, service_bearer_headers
+from backend.eif_platform.semantic_registry import resolve_approved_release
 
 
 router = APIRouter(prefix="/ceim", tags=["ceim"])
@@ -38,6 +39,23 @@ def read_contract() -> dict[str, Any]:
         "ontology_artifact": "ceim-v0.1.ttl",
         "mapping_packs": [path.stem for path in sorted(contract.mapping_root.glob("*.json"))],
     }
+
+
+class DecisionProjection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    case_iri: str = Field(max_length=1024, pattern=r"^(https?://|urn:)\S+$")
+    change_request_iri: str = Field(max_length=1024, pattern=r"^(https?://|urn:)\S+$")
+    turtle: str = Field(min_length=1, max_length=250_000)
+
+
+@router.post("/decisions/validate", dependencies=[Depends(graph_read_identity)])
+def validate_decision_projection(payload: DecisionProjection) -> dict[str, Any]:
+    from backend.ceim.decision_validation import validate_case
+
+    try:
+        return validate_case(payload.turtle, payload.case_iri, payload.change_request_iri)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/mapping-packs/{standard}", summary="Read a governed CEIM source mapping pack")
@@ -209,7 +227,7 @@ async def _publish_to_graph(*, turtle: str, ontology_id: str, prefix: str, publi
     # standard API root.  Normalize it once to avoid the subtle `/api/v1/api/v1`
     # route that otherwise turns a governed publication into a false 404.
     graph_api_root = graph_url if graph_url.endswith("/api/v1") else f"{graph_url}/api/v1"
-    from backend.depo_platform.graph_publication_transport import publish_graph
+    from backend.eif_platform.graph_publication_transport import publish_graph
     return await publish_graph(graph_api_root, content=turtle.encode('utf-8'), ontology_id=ontology_id,
                                prefix=prefix, publication_id=publication_id)
 
@@ -239,10 +257,10 @@ async def publish_graph(payload: CeimBatchBody, request: Request) -> dict[str, A
             "representation": payload.get("representation"), "ceim_version": payload.get("ceim_version"), "resolution_case_ids": payload.get("resolution_case_ids"),
         })
         from backend.ceim.identity import scope_batch
-        production = any(os.getenv(key, '').lower() in {'prod','production'} for key in ('DEPO_ENV','ENVIRONMENT','APP_ENV','DEPLOYMENT_ENV'))
-        mode = os.getenv('DEPO_CEIM_IDENTITY_MODE', 'scoped').strip().lower()
+        production = any(os.getenv(key, '').lower() in {'prod','production'} for key in ('EIF_ENV','ENVIRONMENT','APP_ENV','DEPLOYMENT_ENV'))
+        mode = os.getenv('EIF_CEIM_IDENTITY_MODE', 'scoped').strip().lower()
         if mode not in {'scoped','legacy'}:
-            raise ValueError('DEPO_CEIM_IDENTITY_MODE must be scoped or legacy')
+            raise ValueError('EIF_CEIM_IDENTITY_MODE must be scoped or legacy')
         if mode == 'scoped':
             normalized['entities'], normalized['relationships'] = scope_batch(
                 normalized['entities'], normalized['relationships'], source_system=payload.get('source_system',''), required=production)
@@ -267,7 +285,7 @@ async def publish_graph(payload: CeimBatchBody, request: Request) -> dict[str, A
     except (TypeError, ValueError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except RuntimeError as exc:
-        from backend.depo_platform.graph_publication_transport import PublicationUnverified
+        from backend.eif_platform.graph_publication_transport import PublicationUnverified
         if isinstance(exc, PublicationUnverified):
             raise HTTPException(status_code=503, detail={
                 "status": "publication_unverified", "ontology_id": exc.ontology_id,

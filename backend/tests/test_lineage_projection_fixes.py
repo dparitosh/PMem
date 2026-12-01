@@ -5,8 +5,8 @@ from unittest.mock import patch
 import httpx
 import pytest
 from rdflib import Graph
-from backend.depo_platform.projection_preparation import build_projection
-from backend.depo_platform.product_lineage import validate_lineage,resolve_lineage
+from backend.eif_platform.projection_preparation import build_projection
+from backend.eif_platform.product_lineage import validate_lineage,resolve_lineage
 from backend.artifact_store import ArtifactStore
 from backend.mesh_store import InMemoryRegistry
 from backend.data_catalog_service.artifact_retention import ArtifactRetentionRegistry
@@ -41,7 +41,7 @@ def test_lineage_resolves_configured_owners_and_artifact_membership(monkeypatch)
     async def peer(method,url,**kwargs):
         seen.append(url)
         return httpx.Response(200,json={'run_id':'run-a','status':'completed','output_manifest':{'artifact_id':A}})
-    with patch('backend.depo_platform.product_lineage.async_peer_response',peer),patch('backend.depo_platform.product_lineage.service_bearer_headers',return_value={}):
+    with patch('backend.eif_platform.product_lineage.async_peer_response',peer),patch('backend.eif_platform.product_lineage.service_bearer_headers',return_value={}):
         result=asyncio.run(resolve_lineage({'sources':[{'run_id':'run-a'}]},[({'artifact_id':A},Path('fixture'))]))
     assert seen==['http://pipeline:8019/api/v1/pipeline/jobs/runs/run-a']
     assert result['status']=='resolved' and result['graph_publication_verified'] is False
@@ -54,12 +54,12 @@ def test_lineage_resolves_configured_owners_and_artifact_membership(monkeypatch)
 ])
 def test_lineage_identity_status_and_package_mismatch_fail_closed(response):
     async def peer(*args,**kwargs): return httpx.Response(200,json=response)
-    with patch('backend.depo_platform.product_lineage.async_peer_response',peer),patch('backend.depo_platform.product_lineage.service_bearer_headers',return_value={}):
+    with patch('backend.eif_platform.product_lineage.async_peer_response',peer),patch('backend.eif_platform.product_lineage.service_bearer_headers',return_value={}):
         with pytest.raises(ValueError): asyncio.run(resolve_lineage({'sources':[{'run_id':'run-a'}]},[({'artifact_id':A},Path('fixture'))]))
 
 
 def test_referenced_artifact_retention_refuses_deletion(tmp_path,monkeypatch):
-    monkeypatch.delenv('DEPO_DATABASE_URL',raising=False);monkeypatch.delenv('DATABASE_URL',raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL',raising=False);monkeypatch.delenv('DATABASE_URL',raising=False)
     artifacts=ArtifactStore(tmp_path)
     item=artifacts.ingest_bytes(b'fixture',filename='part.ttl',provenance={'run_id':'retained-run'})
     retention=ArtifactRetentionRegistry.__new__(ArtifactRetentionRegistry)

@@ -65,7 +65,7 @@ def publish_initial(session, *, ontology_id, publication_id, prefix, resources,
     if receipt.get('status') == 'published':
         if not receipt.get('current'):
             raise ValueError('Publication was superseded; use a new publication identity')
-        from backend.depo_platform.graph_access import reconcile_activation
+        from backend.eif_platform.graph_access import reconcile_activation
         reconcile_activation(ontology_id, publication_id, {**receipt, **params})
         from .publication_cleanup import try_cleanup_completed_staging
         try_cleanup_completed_staging(session, **params, query_factory=query_factory)

@@ -18,7 +18,7 @@ from urllib.parse import urljoin, urlsplit, unquote
 from lxml import etree
 
 from .schema_upload_paths import validate_schema_upload
-from backend.depo_platform.upload_limits import ontology_upload_limit
+from backend.eif_platform.upload_limits import ontology_upload_limit
 
 XSD = '{http://www.w3.org/2001/XMLSchema}'
 LINKS = {XSD + name for name in ('include', 'import', 'redefine')}

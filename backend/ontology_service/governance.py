@@ -13,6 +13,8 @@ from urllib.parse import quote
 from rdflib import Graph, Literal, URIRef, RDF, RDFS, OWL, Namespace
 from rdflib.namespace import SKOS, DCTERMS, XSD
 
+from backend.eif_platform.bridge_contract import bridge_findings as bridge_findings
+
 VERSION = 'steward-governance-v1'
 PROV = Namespace('http://www.w3.org/ns/prov#')
 KINDS = {OWL.Class, RDFS.Class, OWL.ObjectProperty, OWL.DatatypeProperty, OWL.AnnotationProperty, OWL.NamedIndividual}
@@ -205,24 +207,12 @@ def audit_ontology(record):
     return report
 
 
-def bridge_findings(row):
-    """Only declared identity predicates trigger identity adjudication.
-
-    Instance classification is not identity. Never fabricate ABox SHACL coverage
-    from a classification candidate or its heuristic similarity score.
-    """
-    predicate = row.get('predicate') or row.get('mapping_predicate') or row.get('mapping_type')
-    if predicate in {str(OWL.sameAs), 'owl:sameAs', 'sameAs'}:
-        return ['identity_requires_domain_review']
-    return []
-
-
 def audit_ontology_bounded(record):
     """Keep parsing and graph traversal outside the long-lived service process."""
     import subprocess
     import sys
-    from backend.depo_platform.network import bounded_timeout_seconds
-    from backend.depo_platform.operations import current_operation
+    from backend.eif_platform.network import bounded_timeout_seconds
+    from backend.eif_platform.operations import current_operation
     budget = bounded_timeout_seconds('GOVERNANCE_AUDIT_TIMEOUT_SECONDS', default=60, maximum=300)
     operation = current_operation()
     if operation: budget = operation.timeout(budget)

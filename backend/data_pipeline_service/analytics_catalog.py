@@ -5,7 +5,7 @@ import logging
 from backend.Services.xsd_relational_report import sql_name
 from psycopg import Error as DatabaseError
 from fastapi import APIRouter, Depends, HTTPException, Query
-from backend.depo_platform.authorization import graph_read_identity
+from backend.eif_platform.authorization import graph_read_identity
 from backend.mesh_store import PostgresRegistry
 
 router = APIRouter(prefix='/pipeline/analytics', tags=['Available analytics'], dependencies=[Depends(graph_read_identity)])
@@ -31,9 +31,9 @@ def inventory(limit, offset):
     with PostgresRegistry('data_job_runs')._connect() as db, db.transaction(), db.cursor() as cursor:
         cursor.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
         cursor.execute("SET LOCAL statement_timeout = '5s'")
-        cursor.execute('SELECT count(DISTINCT (' + _PATH + ')) FROM depo_registry WHERE ' + _WHERE + _VALID)
+        cursor.execute('SELECT count(DISTINCT (' + _PATH + ')) FROM eif_registry WHERE ' + _WHERE + _VALID)
         total = cursor.fetchone()[0]
-        cursor.execute('SELECT value FROM (SELECT DISTINCT ON (' + _PATH + ') value, updated_at, key FROM depo_registry WHERE '
+        cursor.execute('SELECT value FROM (SELECT DISTINCT ON (' + _PATH + ') value, updated_at, key FROM eif_registry WHERE '
                        + _WHERE + _VALID + ' ORDER BY ' + _PATH + ', updated_at DESC, key DESC) latest ORDER BY updated_at DESC, key DESC LIMIT %s OFFSET %s', (limit, offset))
         rows = []
         for row in cursor.fetchall():

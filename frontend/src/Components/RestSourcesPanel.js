@@ -7,8 +7,8 @@ import { createSubmissionId } from '../utils/submissionId';
 import { acquisitionRun, checkAcquisitionReference, retainAcquisition, clearAcquisition } from '../utils/acquisitionReceipt';
 
 const empty = { source_id:'', name:'', endpoint:'', credential_ref:'', auth_header:'Authorization', records_path:'', target_model:'' };
-const events = ['depo:credentials-changed','depo:credentials-cleared','depo:session-replaced','depo:session-expired'];
-const pendingKey = 'depo:rest-source-submission:v1';
+const events = ['eif:credentials-changed','eif:credentials-cleared','eif:session-replaced','eif:session-expired'];
+const pendingKey = 'eif:rest-source-submission:v1';
 function readPending() {
   try { const value=JSON.parse(localStorage.getItem(pendingKey)); return value && ['key','source','jobId','version'].every(key => typeof value[key]==='string') ? value : null; } catch { return null; }
 }
@@ -122,7 +122,7 @@ export default function RestSourcesPanel() {
   }
   const imported=contract?.sourceDrafts.find(row=>row.key===operation);
   const selectedSource=sources.find(row=>row.source_id===source);
-  const fields=[['source_id','Source ID','parts-api'],['name','Source name','Released parts'],['endpoint','HTTP(S) endpoint','https://plm.example.com/api/parts'],['records_path','Records path (optional)','data.items'],['credential_ref','Server secret reference (optional)','DEPO_REST_SECRET_PLM'],['target_model','Target model reference (optional)','Business model reference']];
+  const fields=[['source_id','Source ID','parts-api'],['name','Source name','Released parts'],['endpoint','HTTP(S) endpoint','https://plm.example.com/api/parts'],['records_path','Records path (optional)','data.items'],['credential_ref','Server secret reference (optional)','EIF_REST_SECRET_PLM'],['target_model','Target model reference (optional)','Business model reference']];
   const visibleSources=sources.filter(item=>[item.name,item.source_id,item.endpoint].some(value=>String(value||'').toLowerCase().includes(sourceFilter.trim().toLowerCase())));
   return <section className="data-source-section rest-sources" aria-label="REST data sources"><header className="data-source-section-heading"><div><h2>REST data sources</h2></div><div className="data-source-toolbar">
     <button disabled={busy||loadingSources||loadingJobs} onClick={() => load(page.offset)}>Refresh sources and jobs</button>
@@ -149,7 +149,7 @@ export default function RestSourcesPanel() {
       });}}><fieldset disabled={busy||importing}><div className="data-source-form-grid">
         {fields.filter(([key])=>['name','endpoint'].includes(key)).map(([key,label,placeholder])=><label key={key}>{label}<input ref={key==='name'?nameInput:undefined} required maxLength={500} type={key==='endpoint'?'url':'text'} value={form[key]} placeholder={placeholder} onChange={event=>setForm(previous=>({...previous,[key]:event.target.value}))}/></label>)}
         <label>Authentication header<select value={form.auth_header} onChange={event=>setForm(previous=>({...previous,auth_header:event.target.value}))}><option value="Authorization">Bearer token</option><option value="X-API-Key">X-API-Key</option><option value="api-key">api-key</option></select></label>
-        <label>{imported?.requiresCredential?'Server secret reference':'Server secret reference (optional)'}<input required={imported?.requiresCredential===true} maxLength={81} pattern="DEPO_REST_SECRET_[A-Z0-9_]{1,64}" value={form.credential_ref} placeholder="DEPO_REST_SECRET_PLM" onChange={event=>setForm(previous=>({...previous,credential_ref:event.target.value}))}/></label>
+        <label>{imported?.requiresCredential?'Server secret reference':'Server secret reference (optional)'}<input required={imported?.requiresCredential===true} maxLength={81} pattern="EIF_REST_SECRET_[A-Z0-9_]{1,64}" value={form.credential_ref} placeholder="EIF_REST_SECRET_PLM" onChange={event=>setForm(previous=>({...previous,credential_ref:event.target.value}))}/></label>
       </div><details><summary>Additional settings</summary><div className="data-source-form-grid">
         {fields.filter(([key])=>['source_id','records_path','target_model'].includes(key)).map(([key,label,placeholder])=><label key={key}>{label}<input required={key==='source_id'} maxLength={key==='source_id'?63:500} pattern={key==='source_id'?'[a-z](?:[a-z0-9]|-){2,62}':key==='records_path'?'(?:[A-Za-z0-9_]|-)+(?:[.](?:[A-Za-z0-9_]|-)+)*':undefined} value={form[key]} placeholder={placeholder} onChange={event=>setForm(previous=>({...previous,[key]:event.target.value}))}/></label>)}
       </div></details><div className="data-source-form-actions"><button className="data-source-primary" disabled={busy||loadingSources||importing||Boolean(imported?.issue)||Boolean(contract&&!imported)} type="submit">Register source</button></div></fieldset></form></>}

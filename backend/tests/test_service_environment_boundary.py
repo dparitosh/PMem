@@ -13,14 +13,14 @@ class ServiceEnvironmentBoundaryTests(unittest.TestCase):
         for filename in files:
             tree = ast.parse(Path(filename).read_text(encoding='utf-8'))
             guard = next(node for node in ast.walk(tree) if isinstance(node, ast.If)
-                         and 'DEPO_ENV_INJECTED' in ast.unparse(node.test))
+                         and 'EIF_ENV_INJECTED' in ast.unparse(node.test))
             code = compile(ast.Module(body=[guard], type_ignores=[]), filename, 'exec')
             calls = []
             scope = {'os': os, 'Path': Path, '__file__': filename, 'env_path': 'unused',
                      'load_dotenv': lambda *args, **kwargs: calls.append(kwargs)}
-            for environment in ({'DEPO_ENV_INJECTED': 'true'},
+            for environment in ({'EIF_ENV_INJECTED': 'true'},
                                 *({name: 'production'} for name in
-                                  ('DEPO_ENV', 'ENVIRONMENT', 'APP_ENV', 'DEPLOYMENT_ENV'))):
+                                  ('EIF_ENV', 'ENVIRONMENT', 'APP_ENV', 'DEPLOYMENT_ENV'))):
                 with self.subTest(file=filename, environment=environment):
                     with patch.dict(os.environ, environment, clear=True):
                         exec(code, scope)

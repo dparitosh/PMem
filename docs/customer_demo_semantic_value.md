@@ -2,7 +2,7 @@
 
 ## Demo Story
 
-DEPO turns changing engineering data into a shared, traceable semantic model. The demo uses:
+EIF turns changing engineering data into a shared, traceable semantic model. The demo uses:
 
 - AP242 or PLMXML ontology/schema data
 - STEP/STPX or PLMXML instance data
@@ -18,11 +18,11 @@ The central message is:
 ## Prerequisites
 
 1. Start Neo4j and verify the target database is configured.
-2. From the DEPO installation root, complete the supported Windows installation
+2. From the EIF installation root, complete the supported Windows installation
    before the first demo:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\install-depo.ps1 -EnvFile .env.local -Profile Production
+powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\install-eif.ps1 -EnvFile .env.local -Profile Production
 ```
 
 3. Open the customer HTTPS frontend URL configured in `ALLOWED_ORIGINS`.
@@ -289,7 +289,7 @@ The API fallback should be used to diagnose a UI issue, not as a substitute for 
 
 ## Current environment configuration reference
 
-For current `.env.local` ownership, copy-and-paste update commands, central credential synchronization and Ollama REST settings, use the [environment configuration reference](../deliverables/DEPO_Environment_Configuration_Reference.md#applying-environment-configuration-in-sequence). Use the selected root server file consistently; never copy its secrets into public frontend variables. The [installation guide](../INSTALLATION.md) defines the complete deployment sequence.
+For current `.env.local` ownership, copy-and-paste update commands, central credential synchronization and Ollama REST settings, use the [environment configuration reference](../deliverables/EIF_Environment_Configuration_Reference.md#applying-environment-configuration-in-sequence). Use the selected root server file consistently; never copy its secrets into public frontend variables. The [installation guide](../INSTALLATION.md) defines the complete deployment sequence.
 
 
 ### Explain alignment recommendations accurately

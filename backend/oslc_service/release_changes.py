@@ -3,11 +3,11 @@ from contextlib import ExitStack
 from copy import deepcopy
 from urllib.parse import quote
 from fastapi import APIRouter,Depends,HTTPException,Request,Response,Query
-from backend.depo_platform.authorization import approval_identity,graph_read_identity
-from backend.depo_platform.request_bodies import ReleaseChangeSubmission,ReleaseChangeCommand
-from backend.depo_platform.change_requests import event
-from backend.depo_platform import release_chain as chain
-from backend.depo_platform.bridge_contract import digest
+from backend.eif_platform.authorization import approval_identity,graph_read_identity
+from backend.eif_platform.request_bodies import ReleaseChangeSubmission,ReleaseChangeCommand
+from backend.eif_platform.change_requests import event
+from backend.eif_platform import release_chain as chain
+from backend.eif_platform.bridge_contract import digest
 from backend.Services.oslc_service import OSLCService
 from .representation import represent
 
@@ -29,7 +29,7 @@ def notice(record):
 def save(record,extra=None):
     from backend.mesh_store import PostgresRegistry
     if isinstance(chain.registry(), PostgresRegistry):
-        from backend.depo_platform.resource_identity import ensure
+        from backend.eif_platform.resource_identity import ensure
         ensure(record, 'releases', record['request_id'])
     record['updated_at']=record['history'][-1]['at']
     return chain.registry().put_many({record['request_id']:record,'notice:'+record['request_id']:notice(record),**(extra or {})})

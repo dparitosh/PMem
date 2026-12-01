@@ -2,7 +2,7 @@
 import asyncio
 import hashlib
 import os
-from backend.depo_platform.network import agent_run_timeout_seconds
+from backend.eif_platform.network import agent_run_timeout_seconds
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 from .recovery import execution_payload, fingerprint, prepare_recovery
@@ -42,16 +42,13 @@ def workflow_credentials(steps):
             if not profile:
                 raise ValueError('Mutating workflow tool has no approval contract')
             names.add(profile)
-        # Engineering publication delegates registration and graph publication.
-        if tool.get('id') == 'engineering.publish':
-            names.update({'ONTOLOGY_APPROVAL_TOKEN', 'GRAPH_PUBLICATION_TOKEN'})
     return names
 
 
 def transport_snapshot():
     names = ('AUTH_MODE','AGENTIC_SERVICE_URL','GRAPH_SERVICE_URL','ONTOLOGY_SERVICE_URL',
              'INGESTION_SERVICE_URL','OSLC_SERVICE_URL','QIF_SERVICE_URL','DATA_CATALOG_URL',
-             'DATA_PRODUCT_SERVICE_URL','CEIM_SERVICE_URL','DATA_PIPELINE_SERVICE_URL','DEPO_API_GATEWAY_URL')
+             'DATA_PRODUCT_SERVICE_URL','CEIM_SERVICE_URL','DATA_PIPELINE_SERVICE_URL','EIF_API_GATEWAY_URL')
     return fingerprint({name:os.getenv(name,'').strip() for name in names})
 
 
@@ -71,8 +68,8 @@ def clean_command(payload):
 
 async def enqueue(payload, request, recovery=None):
     from fastapi import HTTPException
-    from backend.depo_platform.authorization import approval_identity, graph_read_identity
-    from backend.depo_platform.network import bounded_timeout_seconds
+    from backend.eif_platform.authorization import approval_identity, graph_read_identity
+    from backend.eif_platform.network import bounded_timeout_seconds
     from . import router as routes, sessions
     if os.getenv('AUTH_MODE', 'token').lower() != 'token':
         raise HTTPException(503, 'Durable worker mode requires token service identities; Entra delegation is not persisted')
@@ -123,8 +120,8 @@ async def enqueue(payload, request, recovery=None):
 
 async def execute_candidate(record):
     from starlette.requests import Request
-    from backend.depo_platform.authorization import require_active_token
-    from backend.depo_platform.credentials import uses_postgres, verify_key
+    from backend.eif_platform.authorization import require_active_token
+    from backend.eif_platform.credentials import uses_postgres, verify_key
     from . import router as routes
     from .workflow_control import last_activity
     run_id = record['run_id']

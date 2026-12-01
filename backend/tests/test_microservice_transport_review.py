@@ -5,8 +5,8 @@ from types import SimpleNamespace
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from backend.depo_platform.decision_policy import policy_blocks
-from backend.depo_platform.service_runtime import create_service_app
+from backend.eif_platform.decision_policy import policy_blocks
+from backend.eif_platform.service_runtime import create_service_app
 
 
 @pytest.mark.parametrize('report,blocked', [
@@ -78,7 +78,7 @@ def test_sysml_pagination_has_total_deadline_and_ignores_ambient_proxy(monkeypat
         assert kwargs['trust_env'] is False
         return native(transport=httpx.MockTransport(handler),**kwargs)
     monkeypatch.setattr(repo.httpx,'AsyncClient',client)
-    monkeypatch.setattr('backend.depo_platform.network.bounded_timeout_seconds',lambda *args,**kwargs:.04)
+    monkeypatch.setattr('backend.eif_platform.network.bounded_timeout_seconds',lambda *args,**kwargs:.04)
     cfg=SimpleNamespace(enabled=True,base_url='https://repo.example',project_id='p',commit_id='c',page_size=10,token='test',request_timeout_seconds=5)
     with pytest.raises(TimeoutError): asyncio.run(repo.read_snapshot(cfg))
 
@@ -96,8 +96,8 @@ def test_request_ids_are_bounded_and_cannot_echo_arbitrary_content(monkeypatch):
 
 @pytest.mark.parametrize('tamper',[False,True])
 def test_policy_peer_response_is_bound_to_requested_decisions(monkeypatch,tamper):
-    from backend.depo_platform import decision_policy as adapter
-    from backend.depo_platform.bridge_contract import digest
+    from backend.eif_platform import decision_policy as adapter
+    from backend.eif_platform.bridge_contract import digest
     decisions=[adapter.decision(.95,candidate_id='one')]
     monkeypatch.setattr(adapter,'service_bearer_headers',lambda *a,**kw:{'Authorization':'Bearer test'})
     def peer(method,endpoint,**kwargs):
@@ -145,17 +145,17 @@ def test_sysml_total_timeout_is_reported_as_dependency_unavailable(monkeypatch):
     from fastapi import Request, HTTPException
     async def expired(*args,**kwargs): raise TimeoutError('private repository details')
     monkeypatch.setattr('backend.ingestion_service.sysml_repository.read_snapshot',expired)
-    monkeypatch.setattr('backend.depo_platform.authorization.approval_identity',lambda *a,**kw:'test-reviewer')
+    monkeypatch.setattr('backend.eif_platform.authorization.approval_identity',lambda *a,**kw:'test-reviewer')
     request=Request({'type':'http','headers':[],'client':('127.0.0.1',1)})
-    with pytest.raises(HTTPException) as error: asyncio.run(module.import_sysml_commit(request,{}))
+    with pytest.raises(HTTPException) as error: asyncio.run(module.import_sysml_commit(request,{'change_id':'12345678-1234-4123-8123-123456789abc'}))
     assert error.value.status_code==503 and 'private' not in str(error.value.detail)
 
 
 def test_ontology_policy_batch_contract_preserves_evidence_and_rejects_mixed_requests(monkeypatch):
     from backend.ontology_service import router as module
     from backend.tests.test_decision_policy_integration import intelligence
-    from backend.depo_platform.decision_policy import decision
-    from backend.depo_platform.bridge_contract import digest
+    from backend.eif_platform.decision_policy import decision
+    from backend.eif_platform.bridge_contract import digest
     service=intelligence()
     monkeypatch.setattr(module,'intelligence',service)
     app=create_service_app(title='Policy contract',version='1',dependencies=())

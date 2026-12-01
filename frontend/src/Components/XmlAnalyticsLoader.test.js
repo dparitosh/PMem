@@ -74,7 +74,7 @@ test('reconnect rejects late job definitions from the previous session', async (
   dataPipelineAPI.definitions.mockReturnValue(new Promise(resolve => { finish = resolve; }));
   render(<XmlAnalyticsLoader />);
   fireEvent.click(screen.getByText('Refresh loading processes'));
-  fireEvent(window, new Event('depo:session-replaced'));
+  fireEvent(window, new Event('eif:session-replaced'));
   finish({data:{definitions:[{job_id:'old',version:'1',name:'Stale job',job_type:'xml-analytics-materialize',lifecycle_state:'approved',enabled:true}]}});
   await waitFor(()=>expect(screen.getByText('Refresh loading processes')).not.toBeDisabled());
   expect(screen.queryByText('Stale job (1)')).toBeNull();
@@ -100,7 +100,7 @@ test('unknown submission survives remount and must be reconciled before retrying
 });
 
 test('a server error run ID leads to evidence recovery without resubmitting XML', async () => {
-  dataPipelineAPI.runDefinition.mockRejectedValue({ response: { status: 422, headers: { 'x-depo-run-id': 'committed-run' } } });
+  dataPipelineAPI.runDefinition.mockRejectedValue({ response: { status: 422, headers: { 'x-eif-run-id': 'committed-run' } } });
   await prepareSubmission();
   fireEvent.click(screen.getByText('Check and prepare data'));
   await screen.findByText('Retained run: committed-run');

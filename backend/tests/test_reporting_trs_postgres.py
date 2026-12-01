@@ -12,15 +12,15 @@ from backend.data_pipeline_service import reporting_store as store,reporting_trs
 
 @pytest.fixture
 def reporting_db(monkeypatch):
-    dsn=os.getenv('DEPO_TEST_DATABASE_URL')
-    if not dsn:pytest.skip('An isolated DEPO_TEST_DATABASE_URL is required')
+    dsn=os.getenv('EIF_TEST_DATABASE_URL')
+    if not dsn:pytest.skip('An isolated EIF_TEST_DATABASE_URL is required')
     schema='reporting_acceptance_'+uuid.uuid4().hex[:12]
     with psycopg.connect(dsn,autocommit=True) as control:
-        assert control.info.dbname=='depo_acceptance_test','Use the isolated acceptance database only'
+        assert control.info.dbname=='eif_acceptance_test','Use the isolated acceptance database only'
         control.execute(sql.SQL('CREATE SCHEMA {}').format(sql.Identifier(schema)))
         try:
             control.execute(sql.SQL('SET search_path TO {}').format(sql.Identifier(schema)))
-            control.execute(Path('infra/postgres/migrations/018_trs_reporting_replica.sql').read_text(encoding='utf-8'))
+            control.execute(Path('deploy/infra/postgres/migrations/018_trs_reporting_replica.sql').read_text(encoding='utf-8'))
             class Registry(PostgresRegistry):
                 @contextmanager
                 def _connect(self,**kwargs):
@@ -28,7 +28,7 @@ def reporting_db(monkeypatch):
                         db.execute(sql.SQL('SET search_path TO {}').format(sql.Identifier(schema)));yield db
                 _session_connect=_connect
             registry=Registry('reporting_test');monkeypatch.setattr(store,'registry',lambda:registry)
-            from backend.depo_platform import release_chain
+            from backend.eif_platform import release_chain
             from backend.Services.oslc_trs_service import OSLCTRSService
             monkeypatch.setattr(release_chain,'registry',lambda:Registry('release_changes'))
             monkeypatch.setattr(release_chain,'PostgresRegistry',Registry)

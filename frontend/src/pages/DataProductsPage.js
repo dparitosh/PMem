@@ -131,7 +131,7 @@ export default function DataProductsPage({ mode = 'products', onCompanionRecordC
     load();
     const interval = window.setInterval(() => { if (!document.hidden) load(true); }, PRODUCT_REFRESH_MS);
     window.addEventListener(PRODUCT_CHANGED_EVENT, load);
-    const sessionEvents = ['depo:credentials-changed', 'depo:credentials-cleared', 'depo:session-replaced', 'depo:session-expired'];
+    const sessionEvents = ['eif:credentials-changed', 'eif:credentials-cleared', 'eif:session-replaced', 'eif:session-expired'];
     sessionEvents.forEach(event => window.addEventListener(event, load));
     return () => {
       listRequest.current?.abort(); detailRequest.current?.abort();
@@ -171,7 +171,7 @@ export default function DataProductsPage({ mode = 'products', onCompanionRecordC
     loadRunDraft();
     window.addEventListener('hashchange', routeChanged);
     window.addEventListener('popstate', routeChanged);
-    const sessionEvents = ['depo:credentials-changed', 'depo:credentials-cleared', 'depo:session-replaced', 'depo:session-expired'];
+    const sessionEvents = ['eif:credentials-changed', 'eif:credentials-cleared', 'eif:session-replaced', 'eif:session-expired'];
     sessionEvents.forEach(event => window.addEventListener(event, refresh));
     return () => { active = false; sequence += 1; request?.abort(); window.removeEventListener('hashchange', routeChanged);window.removeEventListener('popstate', routeChanged); sessionEvents.forEach(event => window.removeEventListener(event, refresh)); };
   }, [catalog]);
@@ -200,7 +200,7 @@ export default function DataProductsPage({ mode = 'products', onCompanionRecordC
 
   const keys = [...new Set(state.rows.map(row => catalog ? row.product_id : `${row.product_id}:${row.version}`))];
   const visibleRows=state.rows.filter(row=>[row.product_id,row.name,row.domain,row.owner,row.version,row.status,row.lifecycle_state].some(value=>String(value || '').toLowerCase().includes(filter.toLowerCase())));
-  return <section className="depo-panel data-cockpit" aria-label={title}>
+  return <section className="eif-panel data-cockpit" aria-label={title}>
     <div className="data-cockpit__intro"><div><h2>{catalog?'Find trusted data':'Data for reporting and decisions'}</h2><p>{catalog ? 'Discover sources and published products.' : 'Prepare, review and publish data.'}</p></div><IxButton onClick={load} disabled={state.loading}>Refresh</IxButton></div>
     {(catalog||!['analytics','prepare'].includes(workspace))&&<><DataJourney current={catalog?'catalog':'products'}/>
     <div className="product-overview" aria-label="Workspace overview">
@@ -210,8 +210,8 @@ export default function DataProductsPage({ mode = 'products', onCompanionRecordC
     </div>
     <p>Counts show product versions; package delivery is tracked separately.</p></>}
     {state.loading && <p role="status">Loading products…</p>}
-    {state.error && <div role="alert" className="depo-alert depo-alert--warning">{state.error}</div>}
-    {state.warning && <div role="alert" className="depo-alert depo-alert--warning">{state.warning}</div>}
+    {state.error && <div role="alert" className="eif-alert eif-alert--warning">{state.error}</div>}
+    {state.warning && <div role="alert" className="eif-alert eif-alert--warning">{state.warning}</div>}
     {(ontologyError||ontologyWarning)&&<p role="alert">Schema inventory: {ontologyError||ontologyWarning}</p>}
     <DataWorkspace label={catalog?'Catalog workspace':'Product workspace'} active={workspace} onChange={setWorkspace}
       tabs={catalog?[{id:'sources',label:'Ingested sources'},{id:'analytics',label:'Available analytics'},{id:'library',label:'Published products'},{id:'create',label:'Product opportunities'},{id:'governance',label:'Governance'}]:[{id:'analytics',label:'Available analytics'},{id:'prepare',label:'Prepare data'},{id:'library',label:'Product portfolio'},{id:'create',label:'Create & review'},{id:'governance',label:'Governance'}]}>
@@ -229,8 +229,8 @@ export default function DataProductsPage({ mode = 'products', onCompanionRecordC
       {detailError&&<div role="alert">{detailError}</div>}
       {detail&&<><SemanticSupport report={detail.semantic_support}/><ProductEvidenceDetails detail={detail} catalog={catalog}/></>}
     </section>}
-      {!state.loading&&!state.error&&!state.rows.length&&!catalog&&<div className="data-cockpit__empty" aria-label="First governed product workflow"><h3>Start with retained evidence</h3><p>No retained packages or published products are available yet. Complete these governed steps in order:</p><ol><li><a href="#/admin">Connect publication access</a> with ingestion and data-product approval scopes. Admin maintenance access is separate.</li><li><button type="button" className="product-overview__link" onClick={()=>{revealEvidence('structural');}}>Inspect and validate the schema drafts</button> or <a href="#/data-flow">review a completed Data Flow run</a>.</li><li><a href="#/ontology">Obtain an approved semantic release</a>, then return here to publish.</li></ol><button type="button" className="depo-button" onClick={()=>setWorkspace('create')}>Open Create &amp; review</button></div>}
-      {!state.loading&&!state.error&&!state.rows.length&&catalog&&<div className="data-cockpit__empty"><h3>No published products yet</h3><p>Ingested sources remain discoverable in the Ingested sources tab. Published products appear here after approval and catalog delivery.</p><button type="button" className="depo-button" onClick={()=>setWorkspace('sources')}>Browse ingested sources</button></div>}
+      {!state.loading&&!state.error&&!state.rows.length&&!catalog&&<div className="data-cockpit__empty" aria-label="First governed product workflow"><h3>Start with retained evidence</h3><p>No retained packages or published products are available yet. Complete these governed steps in order:</p><ol><li><a href="#/admin">Connect publication access</a> with ingestion and data-product approval scopes. Admin maintenance access is separate.</li><li><button type="button" className="product-overview__link" onClick={()=>{revealEvidence('structural');}}>Inspect and validate the schema drafts</button> or <a href="#/data-flow">review a completed Data Flow run</a>.</li><li><a href="#/ontology">Obtain an approved semantic release</a>, then return here to publish.</li></ol><button type="button" className="eif-button" onClick={()=>setWorkspace('create')}>Open Create &amp; review</button></div>}
+      {!state.loading&&!state.error&&!state.rows.length&&catalog&&<div className="data-cockpit__empty"><h3>No published products yet</h3><p>Ingested sources remain discoverable in the Ingested sources tab. Published products appear here after approval and catalog delivery.</p><button type="button" className="eif-button" onClick={()=>setWorkspace('sources')}>Browse ingested sources</button></div>}
       </>,create:<>
       <div className="data-cockpit__guidance"><div><strong>Build from evidence, then review and publish</strong><p>Select structural analytics or pipeline evidence, inspect the retained source, then validate the publication contract.</p></div><a href="#/data-flow">Review Data Flow runs</a></div>
     <EvidenceProductOptions catalog={catalog} rows={state.rows} loading={state.loading} error={state.error}

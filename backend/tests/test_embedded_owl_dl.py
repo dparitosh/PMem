@@ -24,7 +24,7 @@ def test_embedded_foundation_is_original_versioned_offline_reference():
     assert foundation_summary()['alignment_approved'] is False
 
 
-def test_real_ido_plus_depo_foundation_is_consistent_and_coherent():
+def test_real_ido_plus_eif_foundation_is_consistent_and_coherent():
     require_engine()
     meta, graph = foundation()
     result = owl_dl.inspect_graph(graph,artifact_sha256=meta['bundle_sha256'])
@@ -135,7 +135,7 @@ def test_retained_results_are_bound_to_changed_artifact_bytes():
 
 def test_reasoner_agent_budget_exceeds_bounded_process_deadline(monkeypatch):
     from backend.agentic_service.tool_timeouts import tool_timeout_seconds
-    monkeypatch.setenv('DEPO_REASONER_TIMEOUT_SECONDS','60')
+    monkeypatch.setenv('EIF_REASONER_TIMEOUT_SECONDS','60')
     assert tool_timeout_seconds({'id':'ontology.consistency.check'}, {}) >= 90
 
 

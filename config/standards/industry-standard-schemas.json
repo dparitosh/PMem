@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "description": "Exact industry-standard schema files the application loads to build its industrial digital-thread ontologies. Only these files are copied; everything else in the source distributions is ignored. The deployment loader (deploy/infra/deployment/load-standard-schemas.py) copies, verifies and records them during installation.",
+  "standards": [
+    {
+      "id": "ap242-mbd3d",
+      "title": "STEP AP242 ed. 5 - managed model-based 3D engineering (MBD 3D digital product model)",
+      "standard": "ISO/TS 10303-4442 ed. 5 (SMRL v12)",
+      "source": "smrl",
+      "source_setting": "SMRL_SOURCE_DIR",
+      "required": true,
+      "note": "The 2016 business object model (bom.xsd/bom.exp, ISO/TS 10303-3001) is superseded and not loaded. AP242 XML instance files that still use its bo_model namespace remain importable.",
+      "files": [
+        {"path": "data/domain_models/managed_model_based_3d_engineering_domain/DomainModel.xsd", "required": true, "role": "AP242 domain model XML schema (primary; self-contained)"},
+        {"path": "data/domain_models/managed_model_based_3d_engineering_domain/DomainModel.exp", "required": true, "role": "AP242 domain model EXPRESS (semantic source for the domain ontology)"},
+        {"path": "data/modules/ap242_managed_model_based_3d_engineering/mim_lf.exp", "required": true, "role": "AP242 MIM long form (STEP Part 21 entity ontology)"},
+        {"path": "data/modules/ap242_managed_model_based_3d_engineering/mim.exp", "required": false, "role": "AP242 MIM short form (reference record only)"},
+        {"path": "data/modules/ap242_managed_model_based_3d_engineering/arm.exp", "required": false, "role": "AP242 ARM short form (reference record only)"}
+      ]
+    },
+    {
+      "id": "ap239-plcs",
+      "title": "STEP AP239 - product life cycle support (PLCS)",
+      "standard": "ISO/TS 10303-4439 ed. 2 domain model (SMRL v12)",
+      "source": "smrl",
+      "source_setting": "SMRL_SOURCE_DIR",
+      "required": false,
+      "files": [
+        {"path": "data/domain_models/product_life_cycle_support/Domain_model.xsd", "required": true, "role": "AP239 domain model XML schema (self-contained)"},
+        {"path": "data/domain_models/product_life_cycle_support/Domain_model.exp", "required": true, "role": "AP239 domain model EXPRESS"},
+        {"path": "data/domain_models/product_life_cycle_support/Domain_model_4439_XMI/STEPlib/Application_protocols/AP239/Domain_model/Domain_model.xmi", "required": false, "role": "AP239 UML domain model (XMI 2.5) for concept classification"}
+      ]
+    },
+    {
+      "id": "qif-3",
+      "title": "QIF 3.0 - Quality Information Framework (ANSI/DMSC QIF 3.0-2018)",
+      "standard": "ANSI/DMSC QIF 3.0-2018",
+      "source": "bundled",
+      "source_setting": "QIF_SOURCE_DIR",
+      "required": true,
+      "note": "Bundled in the release under docs/xsd with a local W3C signature schema reference. Set QIF_SOURCE_DIR only to install a different QIF distribution (folder containing QIFApplications and QIFLibrary).",
+      "target_root": "docs/xsd",
+      "files": [
+        {"path": "QIFApplications/QIFDocument.xsd", "required": true, "role": "QIF document root"},
+        {"path": "QIFApplications/QIFMeasurementResources.xsd", "required": true, "role": "QIF application"},
+        {"path": "QIFApplications/QIFPlan.xsd", "required": true, "role": "QIF application"},
+        {"path": "QIFApplications/QIFProduct.xsd", "required": true, "role": "QIF application"},
+        {"path": "QIFApplications/QIFResults.xsd", "required": true, "role": "QIF application"},
+        {"path": "QIFApplications/QIFRules.xsd", "required": true, "role": "QIF application"},
+        {"path": "QIFApplications/QIFStatistics.xsd", "required": true, "role": "QIF application"},
+        {"path": "QIFLibrary/Auxiliary.xsd", "required": true, "role": "QIF library"},
+        {"path": "QIFLibrary/Characteristics.xsd", "required": true, "role": "QIF library"},
+        {"path": "QIFLibrary/Expressions.xsd", "required": true, "role": "QIF library"},
+        {"path": "QIFLibrary/Features.xsd", "required": true, "role": "QIF library"},
+        {"path": "QIFLibrary/GenericExpressions.xsd", "required": true, "role": "QIF library"},
+        {"path": "QIFLibrary/Geometry.xsd", "required": true, "role": "QIF library"},
+        {"path": "QIFLibrary/IntermediatesPMI.xsd", "required": true, "role": "QIF library"},
+        {"path": "QIFLibrary/Primitives.xsd", "required": true, "role": "QIF library"},
+        {"path": "QIFLibrary/PrimitivesPD.xsd", "required": true, "role": "QIF library"},
+        {"path": "QIFLibrary/PrimitivesPMI.xsd", "required": true, "role": "QIF library"},
+        {"path": "QIFLibrary/Statistics.xsd", "required": true, "role": "QIF library"},
+        {"path": "QIFLibrary/Topology.xsd", "required": true, "role": "QIF library"},
+        {"path": "QIFLibrary/Traceability.xsd", "required": true, "role": "QIF library"},
+        {"path": "QIFLibrary/Units.xsd", "required": true, "role": "QIF library"},
+        {"path": "QIFLibrary/Visualization.xsd", "required": true, "role": "QIF library"},
+        {"path": "QIFLibrary/xmldsig-core-schema.xsd", "required": true, "role": "W3C XML signature schema (local copy)"}
+      ]
+    }
+  ]
+}

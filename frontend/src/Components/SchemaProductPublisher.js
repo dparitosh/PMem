@@ -24,7 +24,7 @@ export default function SchemaProductPublisher({ draft, onPublished }) {
   const pendingStorageKey = useRef(null);
   const recoveryScope = publicationRecoveryScope();
   const initialRecoveryScope = useRef(recoveryScope);
-  const storageKey = `depo:pending-publication:${JSON.stringify([recoveryScope, draft || null])}`;
+  const storageKey = `eif:pending-publication:${JSON.stringify([recoveryScope, draft || null])}`;
   const [source, setSource] = useState(null);
   const [dependencies, setDependencies] = useState([]);
   const [paths, setPaths] = useState('');
@@ -74,9 +74,9 @@ export default function SchemaProductPublisher({ draft, onPublished }) {
       setPreview(pending.current ? { valid: true } : null); setReceipt(null); setBusy(false);
       setError(pending.current ? 'Reconnect access, then retry the same publication to reconcile its outcome.' : 'Credentials changed. Validate the contract again after reconnecting.');
     };
-    for (const event of ['depo:credentials-cleared', 'depo:credentials-changed', 'depo:session-expired']) window.addEventListener(event, reset);
+    for (const event of ['eif:credentials-cleared', 'eif:credentials-changed', 'eif:session-expired']) window.addEventListener(event, reset);
     return () => {
-      for (const event of ['depo:credentials-cleared', 'depo:credentials-changed', 'depo:session-expired']) window.removeEventListener(event, reset);
+      for (const event of ['eif:credentials-cleared', 'eif:credentials-changed', 'eif:session-expired']) window.removeEventListener(event, reset);
     };
   }, []);
   const activeDraft = pending.current ? pendingDraft.current : converted?.data_product_draft || (sourceChanged ? null : draft);
@@ -157,7 +157,7 @@ export default function SchemaProductPublisher({ draft, onPublished }) {
     {activeDraft && <>
       <p>Readiness: {activeDraft.analytics_readiness || 'Requires review'}; quality: {activeDraft.quality_status || 'Not assessed'}</p>
       {converted?.analytics_schema_plan?.ddl_blockers?.length > 0 && <div role="alert">Schema materialization blockers: {converted.analytics_schema_plan.ddl_blockers.join('; ')}</div>}
-      <div className="product-publication__release-help"><strong>Approved semantic release</strong><p>Choose a release already approved in Ontology Junction. Its Asset ID and version are filled automatically; you do not need to find or copy identifiers manually.</p><div><button type="button" className="depo-button depo-button--secondary" disabled={releaseLoading || busy || !!pending.current || !!reviewRequest} onClick={loadApprovedReleases}>{releaseLoading ? 'Loading releases…' : 'Load approved releases'}</button> <a href="#/ontology">Open Ontology Junction</a></div>{releaseError&&<span role="alert">{releaseError}</span>}</div>
+      <div className="product-publication__release-help"><strong>Approved semantic release</strong><p>Choose a release already approved in Ontology Junction. Its Asset ID and version are filled automatically; you do not need to find or copy identifiers manually.</p><div><button type="button" className="eif-button eif-button--secondary" disabled={releaseLoading || busy || !!pending.current || !!reviewRequest} onClick={loadApprovedReleases}>{releaseLoading ? 'Loading releases…' : 'Load approved releases'}</button> <a href="#/ontology">Open Ontology Junction</a></div>{releaseError&&<span role="alert">{releaseError}</span>}</div>
       {approvedReleases.length > 0 && <label>Approved semantic release<select aria-label="Approved semantic release" value={`${fields.asset_id || ''}|${fields.release_version || ''}`} disabled={busy || !!pending.current || !!reviewRequest} onChange={event => { const [asset_id, release_version] = event.target.value.split('|'); setFields(previous => ({ ...previous, asset_id, release_version })); setPreview(null); }}><option value="">Select an approved release</option>{approvedReleases.map(release => <option key={`${release.asset_id}|${release.version}`} value={`${release.asset_id}|${release.version}`}>{release.name || release.asset_id} · {release.version}</option>)}</select></label>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
         {Object.entries(labels).filter(([key])=>key!=='approved_by'&&(approvedReleases.length===0||!['asset_id','release_version'].includes(key))).map(([key, label]) => <label key={key}>{label}<input style={{ width: '100%' }} value={fields[key] || ''} disabled={busy || !!pending.current || !!reviewRequest}

@@ -17,7 +17,7 @@ test('standalone finds a business object absent from the overview and traverses 
  fireEvent.click(screen.getByRole('button',{name:'Search'}));
  await waitFor(()=>expect(graphApi.getTraversal).toHaveBeenCalledWith('outside-overview',1,expect.any(AbortSignal)));
  expect(graphApi.searchBusiness).toHaveBeenCalledWith('Motor Cover Machined',expect.any(AbortSignal));
- await screen.findByText(/No upstream references were returned for Part - Motor Cover Machined/);
+ await screen.findByText(/Assembly usage could not be established for Part - Motor Cover Machined/);
 });
 test('editing the query invalidates a late focused-search response',async()=>{
  let resolve;

@@ -5,8 +5,8 @@ import pytest
 from fastapi import HTTPException
 from backend.mesh_store import InMemoryRegistry
 from backend.data_pipeline_service import definition_changes as changes, job_definitions
-from backend.depo_platform import approval_matrix
-from backend.depo_platform.request_bodies import DefinitionChangeSubmission, MergeChangeCommand
+from backend.eif_platform import approval_matrix
+from backend.eif_platform.request_bodies import DefinitionChangeSubmission, MergeChangeCommand
 
 class Store(InMemoryRegistry):
     def get(self,key): return deepcopy(super().get(key))

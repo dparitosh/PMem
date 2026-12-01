@@ -32,7 +32,7 @@ class IntegrationFixes(unittest.TestCase):
             self.assertEqual(error.exception.status_code,422)
 
     def test_download_filename_header_is_exposed_by_shared_cors(self):
-        tree=ast.parse(Path('backend/depo_platform/service_runtime.py').read_text(encoding='utf-8'))
+        tree=ast.parse(Path('backend/eif_platform/service_runtime.py').read_text(encoding='utf-8'))
         values=[ast.literal_eval(k.value) for n in ast.walk(tree) if isinstance(n,ast.Call)
                 for k in n.keywords if k.arg=='expose_headers']
         self.assertTrue(values)

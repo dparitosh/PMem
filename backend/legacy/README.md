@@ -2,7 +2,7 @@
 
 `backend/main.py` remains a compatibility host for routes that have not yet
 moved to standalone services. New backend work must target the owning service
-listed in `infra/deployment/services.json`; that manifest is the complete and
+listed in `deploy/infra/deployment/services.json`; that manifest is the complete and
 authoritative production inventory.
 
 Do not delete a legacy route merely because an equivalent service exists.

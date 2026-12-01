@@ -25,7 +25,7 @@ class OllamaUiBoundaryTests(unittest.TestCase):
         http = types.ModuleType('httpx'); http.HTTPError = type('HTTPError', (Exception,), {}); http.AsyncClient = MagicMock(return_value=context)
         with patch.dict(sys.modules, {'httpx':http}):
             scope={'__name__':'backend.agentic_service.companion','__package__':'backend.agentic_service'}
-            exec(compile(Path('backend/agentic_service/companion.py').read_text(), 'companion', 'exec'),scope)
+            exec(compile(Path('backend/agentic_service/companion.py').read_text(encoding='utf-8'), 'companion', 'exec'),scope)
         return scope['KnowledgeCompanion'](), http
 
     def test_bounded_retrieval_uses_service_proxy_policy(self):
@@ -43,7 +43,7 @@ class OllamaUiBoundaryTests(unittest.TestCase):
             asyncio.run(companion.ask('product', headers={}))
 
     def test_ontology_model_failure_retains_deterministic_review(self):
-        tree=ast.parse(Path('backend/agentic_service/ontology_orchestrator.py').read_text())
+        tree=ast.parse(Path('backend/agentic_service/ontology_orchestrator.py').read_text(encoding='utf-8'))
         function=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='_llm_suggestion')
         scope={'os':os,'Any':object,'__name__':'backend.agentic_service.ontology_orchestrator','__package__':'backend.agentic_service'}
         exec(compile(ast.Module(body=[function],type_ignores=[]),'suggestion','exec'),scope)

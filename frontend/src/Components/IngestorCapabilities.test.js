@@ -13,7 +13,7 @@ test('shows actual connector support and filters unsupported source types',async
 });
 test('late response after reconnect cannot restore the earlier inventory',async()=>{
  let resolve;api.ingestorCapabilities.mockImplementationOnce(()=>new Promise(r=>{resolve=r;})).mockResolvedValue(result);
- render(<IngestorCapabilities/>);fireEvent(window,new Event('depo:session-replaced'));
+ render(<IngestorCapabilities/>);fireEvent(window,new Event('eif:session-replaced'));
  await screen.findByText('REST');resolve({data:{...result.data,ingestors:[{id:'old',integration:'not-integrated',name:'ObsoleteIngestor'}]}});
  await waitFor(()=>expect(api.ingestorCapabilities).toHaveBeenCalledTimes(2));expect(screen.queryByText('Obsolete')).not.toBeInTheDocument();
 });

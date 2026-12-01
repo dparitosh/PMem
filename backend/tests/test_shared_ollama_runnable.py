@@ -6,7 +6,7 @@ import httpx
 import pytest
 from langchain_core.runnables import RunnableLambda
 from backend.core.ollama_runnable import OllamaRestRunnable,prompt_messages,native_content
-from backend.depo_platform.operations import OperationContext,operation_scope
+from backend.eif_platform.operations import OperationContext,operation_scope
 
 
 @pytest.mark.parametrize('operation',['chat','generate'])

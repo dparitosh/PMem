@@ -32,7 +32,7 @@ class AgentReviewBoundaries(unittest.IsolatedAsyncioTestCase):
             outside.write_text('retained data', encoding='utf-8')
             allowed = root / 'approved' / 'inside.ttl'
             allowed.write_text('retained data', encoding='utf-8')
-            fn = load('backend/agentic_service/ontology_orchestrator.py', '_allowed_path',
+            fn = load('backend/ontology_service/artifact_inspection.py', '_allowed_path',
                       {'Path': Path, 'ROOT': root, 'os': os})
             with patch.dict(os.environ, {'ONTOLOGY_AGENT_ALLOWED_ROOTS': 'approved; ;'}):
                 with self.assertRaises(ValueError): fn(str(outside))

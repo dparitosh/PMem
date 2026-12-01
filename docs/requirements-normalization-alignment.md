@@ -2,7 +2,7 @@
 
 ## Audit Summary
 
-Current DEPO capabilities already cover PLMXML requirements, graph search, OSLC linked-data endpoints, Semantic Bridge, AP242/STEP parsing, MBSE/XMI readiness, and ReqIF 1.2 standalone parsing. The missing layer was a canonical requirement normalization model that can accept extracted rows from Word, Excel, HTML, ReqIF, or other unstructured pipelines before loading or linking.
+Current EIF capabilities already cover PLMXML requirements, graph search, OSLC linked-data endpoints, Semantic Bridge, AP242/STEP parsing, MBSE/XMI readiness, and ReqIF 1.2 standalone parsing. The missing layer was a canonical requirement normalization model that can accept extracted rows from Word, Excel, HTML, ReqIF, or other unstructured pipelines before loading or linking.
 
 ## Canonical Requirement Model
 

@@ -1,0 +1,69 @@
+@prefix dec: <https://depo.example.org/ceim/decision/1.0/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+dec:Ontology a owl:Ontology ; rdfs:label "CEIM decision ontology 1.0" .
+dec:DecisionCase a owl:Class .
+dec:PermanentCorrectionCase a owl:Class ; rdfs:subClassOf dec:DecisionCase .
+dec:Criterion a owl:Class .
+dec:Option a owl:Class .
+dec:Evidence a owl:Class .
+dec:Finding a owl:Class .
+dec:OccurrenceCauseFinding a owl:Class ; rdfs:subClassOf dec:Finding ;
+  owl:disjointWith dec:EscapePointFinding .
+dec:EscapePointFinding a owl:Class ; rdfs:subClassOf dec:Finding .
+dec:Disposition a owl:Class .
+dec:EffectivenessResult a owl:Class ; rdfs:subClassOf dec:Evidence .
+
+dec:changeRequest a owl:ObjectProperty .
+dec:affectedRevision a owl:ObjectProperty .
+dec:configuration a owl:ObjectProperty .
+dec:criterion a owl:ObjectProperty ; rdfs:range dec:Criterion .
+dec:option a owl:ObjectProperty ; rdfs:range dec:Option .
+dec:addressesFinding a owl:ObjectProperty ; rdfs:range dec:Finding .
+dec:verificationEvidence a owl:ObjectProperty ; rdfs:range dec:Evidence .
+dec:sourceRecord a owl:ObjectProperty .
+dec:applicableRevision a owl:ObjectProperty .
+dec:disposition a owl:ObjectProperty ; rdfs:range dec:Disposition .
+dec:effectivenessResult a owl:ObjectProperty ; rdfs:range dec:EffectivenessResult .
+@prefix dec: <https://depo.example.org/ceim/decision/1.0/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+dec:RootAndEscapeLinkedOption a owl:Class ;
+  rdfs:comment "An option with recorded links to both finding types. This classification carries no verification or approval." ;
+  owl:equivalentClass [
+    a owl:Class ;
+    owl:intersectionOf (
+      dec:Option
+      [ a owl:Restriction ; owl:onProperty dec:addressesFinding ; owl:someValuesFrom dec:OccurrenceCauseFinding ]
+      [ a owl:Restriction ; owl:onProperty dec:addressesFinding ; owl:someValuesFrom dec:EscapePointFinding ]
+    )
+  ] .
+
+
+# Normalized D6 fields for provider work and QM records.
+dec:ActualWorkRecord a owl:Class ; rdfs:subClassOf dec:Evidence ;
+  rdfs:comment "Completed corrective work. A provider may map a completed AP239 ActualActivity to this evidence class." .
+dec:correctiveOrder a owl:ObjectProperty .
+dec:implementationRecord a owl:ObjectProperty ; rdfs:range dec:ActualWorkRecord .
+dec:completedAt a owl:DatatypeProperty .
+dec:observedAt a owl:DatatypeProperty .
+dec:effectivenessVerdict a owl:DatatypeProperty .
+dec:evidenceMode a owl:DatatypeProperty ;
+  rdfs:comment "D6–D8 evidence provenance mode. The literal demonstration identifies authored demo evidence. Source records may use source or omit the mode." .
+
+# Normalized evidence for authorized recurrence prevention and retained lessons.
+dec:PreventionPlan a owl:Class ; rdfs:subClassOf dec:Evidence ;
+  rdfs:comment "Reviewed recurrence prevention scope. A scope extension requires a linked change request." .
+dec:PreventionControlUpdate a owl:Class ; rdfs:subClassOf dec:Evidence ;
+  rdfs:comment "Published record of an updated control under a separately authorized prevention order." .
+dec:ClosureLesson a owl:Class ; rdfs:subClassOf dec:Evidence ;
+  rdfs:comment "Retained lesson tied to verified corrective effectiveness and recurrence prevention evidence." .
+dec:updatedControl a owl:ObjectProperty .
+dec:preventionOrder a owl:ObjectProperty .
+dec:preventionPlan a owl:ObjectProperty ; rdfs:range dec:PreventionPlan .
+dec:preventionRecord a owl:ObjectProperty ; rdfs:range dec:PreventionControlUpdate .
+dec:preventionScope a owl:DatatypeProperty .
+dec:implementedAt a owl:DatatypeProperty .
+dec:lessonSummary a owl:DatatypeProperty .

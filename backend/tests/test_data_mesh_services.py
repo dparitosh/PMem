@@ -12,7 +12,7 @@ from backend.data_product_service.packaging import build_package
 @pytest.fixture(autouse=True)
 def read_credentials(monkeypatch):
     monkeypatch.setenv('AUTH_MODE', 'token')
-    monkeypatch.setenv('DEPO_CREDENTIAL_STORE', 'environment')
+    monkeypatch.setenv('EIF_CREDENTIAL_STORE', 'environment')
     monkeypatch.setenv('GRAPH_READ_TOKEN', 'test-read-token')
 
 def test_catalog_retains_independent_versions(tmp_path: Path, monkeypatch):
@@ -20,7 +20,7 @@ def test_catalog_retains_independent_versions(tmp_path: Path, monkeypatch):
     monkeypatch.setenv("CATALOG_SERVICE_TOKEN", "test-catalog-token")
     client = TestClient(catalog_app, headers={'Authorization': 'Bearer test-read-token'})
     for version in ("1.0.0", "2.0.0"):
-        response = client.put(f"/api/v1/catalog/products/parts/versions/{version}", headers={"X-DEPO-Service-Token": "test-catalog-token"}, json={"name": "Parts", "domain": "Engineering", "owner": "data", "classification": "internal", "steward": "data", "lifecycle_state": "published", "manifest": {"artifacts": [{"artifact_id": f"sha256:{version}", "kind": "test"}]}, "semantic_releases": [{"id": "engineering", "version": version}]})
+        response = client.put(f"/api/v1/catalog/products/parts/versions/{version}", headers={"X-EIF-Service-Token": "test-catalog-token"}, json={"name": "Parts", "domain": "Engineering", "owner": "data", "classification": "internal", "steward": "data", "lifecycle_state": "published", "manifest": {"artifacts": [{"artifact_id": f"sha256:{version}", "kind": "test"}]}, "semantic_releases": [{"asset_id": "engineering", "version": version, "lifecycle_status": "approved"}]})
         assert response.status_code == 200
     product = client.get("/api/v1/catalog/products/parts").json()
     assert len(product["versions"]) == 2
@@ -34,22 +34,34 @@ def test_catalog_rejects_unsigned_writes(tmp_path: Path, monkeypatch):
     assert response.status_code == 403
 
 def test_product_preview_rejects_artifact_outside_allowed_root(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("DATA_PRODUCT_APPROVAL_TOKEN", "test-product-token")
     product_router.root = tmp_path / "products"; product_router.store = InMemoryRegistry(); product_router.approval_store = InMemoryRegistry()
     product_router.artifact_store = ArtifactStore(tmp_path / "artifacts")
     monkeypatch.setenv("DATA_PRODUCT_ALLOWED_ARTIFACT_ROOTS", str(product_router.root))
-    response = TestClient(__import__("backend.data_product_service.app", fromlist=["app"]).app).post("/api/v1/data-products/preview", json={"product_id":"p", "name":"P", "version":"1", "domain":"D", "owner":"O", "artifacts":[{"path":str(tmp_path / "outside.ttl")} ]})
-    assert response.json()["valid"] is False
+    response = TestClient(__import__("backend.data_product_service.app", fromlist=["app"]).app).post("/api/v1/data-products/preview", headers={"X-API-Key": "test-product-token"}, json={"product_id":"p", "name":"P", "version":"1.0.0", "domain":"D", "owner":"O", "classification":"internal", "steward":"O", "lifecycle_state":"draft", "artifacts":[{"path":str(tmp_path / "outside.ttl")} ]})
+    assert response.status_code == 422 and "artifact_id" in response.text  # raw paths are no longer accepted
 
 
-def test_product_preview_accepts_content_addressed_artifact(tmp_path: Path):
+def test_product_preview_accepts_content_addressed_artifact(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("DATA_PRODUCT_APPROVAL_TOKEN", "test-product-token")
+    # The semantic registry and lineage checks are separate services with their own tests.
+    resolved = []
+    async def approved_release(release):
+        resolved.append(release["asset_id"])
+        return {"asset_id": release["asset_id"], "version": release["version"]}
+    async def lineage(payload, artifacts):
+        return {"verified": True}
+    monkeypatch.setattr(product_router, "resolve_approved_release", approved_release)
+    monkeypatch.setattr(product_router, "resolve_lineage", lineage)
     source = tmp_path / "source.ttl"; source.write_text("@prefix x: <urn:x:> .", encoding="utf-8")
     product_router.artifact_store = ArtifactStore(tmp_path / "artifacts")
     artifact = product_router.artifact_store.ingest(source, kind="ontology", media_type="text/turtle")
     response = TestClient(__import__("backend.data_product_service.app", fromlist=["app"]).app).post(
-        "/api/v1/data-products/preview",
+        "/api/v1/data-products/preview", headers={"X-API-Key": "test-product-token"},
         json={"product_id":"p", "name":"P", "version":"1.0.0", "domain":"D", "owner":"O", "classification":"internal", "steward":"O", "lifecycle_state":"published", "semantic_releases":[{"asset_id":"ceim-core", "version":"0.1.0", "lifecycle_status":"approved"}], "artifacts":[{"artifact_id": artifact["artifact_id"]}]},
     )
-    assert response.json()["valid"] is True
+    assert response.json()["valid"] is True, response.text[:400]
+    assert resolved == ["ceim-core"]
 
 
 def test_package_recovery_retains_private_storage_paths(tmp_path: Path):
@@ -96,4 +108,4 @@ def test_artifact_retention_records_tier_hold_and_durable_purge_evidence(tmp_pat
     assert purged.json()["status"] == "purged"
     assert purged.json()["bytes_deleted"] > 0
     history = client.get(f"/api/v1/catalog/artifacts/{artifact['artifact_id']}/retention/history").json()
-    assert [event["event_type"] for event in history["events"]] == ["retention_registered", "retention_updated", "artifact_purged"]
+    assert [event["event_type"] for event in history["events"]] == ["retention_registered", "retention_updated", "purge_requested", "artifact_purged"]

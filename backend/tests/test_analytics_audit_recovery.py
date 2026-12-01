@@ -119,7 +119,7 @@ class AnalyticsAuditFixes(unittest.TestCase):
         with patch.object(router,'_authorize_execution',side_effect=lambda request,payload:('verified',payload)),patch.object(router.job_definitions,'get',return_value=definition),patch.object(router,'_worker_execution_enabled',return_value=False),patch.object(router.handler_registry,'get',return_value=handler):
             response=TestClient(app).post('/api/v1/pipeline/jobs/definitions/xml-load/1.0.0/run',json={})
         self.assertEqual(response.status_code,422)
-        identity=response.headers['x-depo-run-id']
+        identity=response.headers['x-eif-run-id']
         self.assertEqual(self.registry.get(identity)['status'],'failed')
 
     def test_report_returns_immutable_source_binding(self):
@@ -133,7 +133,7 @@ class AnalyticsAuditFixes(unittest.TestCase):
         node=next(n for n in tree.body if getattr(n,'name','')=='xsd_relational_report');node.decorator_list=[]
         scope={'Request':object,'Query':lambda *args,**kwargs:None,'Path':Path}
         exec(compile(ast.Module(body=[node],type_ignores=[]),'<report>','exec'),scope)
-        with patch.dict(sys.modules,{'backend.Services.ontology_upload_manager':manager,'backend.ontology_service.domain.taxonomy':taxonomy}),patch('backend.depo_platform.authorization.graph_read_identity',return_value='reader'):
+        with patch.dict(sys.modules,{'backend.Services.ontology_upload_manager':manager,'backend.ontology_service.domain.taxonomy':taxonomy}),patch('backend.eif_platform.authorization.graph_read_identity',return_value='reader'):
             result=scope['xsd_relational_report'](SimpleNamespace(),'registered')
         self.assertEqual(result['schema_artifact_id'],source['artifact_id'])
 

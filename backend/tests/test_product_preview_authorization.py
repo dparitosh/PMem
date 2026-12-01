@@ -6,7 +6,7 @@ from backend.data_product_service import router as product
 
 def test_publication_checks_approval_before_reading_or_hashing_artifacts(monkeypatch):
     monkeypatch.setenv('AUTH_MODE','token')
-    monkeypatch.setenv('DEPO_CREDENTIAL_STORE','environment')
+    monkeypatch.setenv('EIF_CREDENTIAL_STORE','environment')
     monkeypatch.setenv('DATA_PRODUCT_APPROVAL_TOKEN','test-product-token')
     app=FastAPI();app.include_router(product.router)
     with patch.object(product,'_validate') as validate:
@@ -19,7 +19,7 @@ def test_publication_checks_approval_before_reading_or_hashing_artifacts(monkeyp
 
 def test_product_preview_requires_auth_before_artifact_reads(monkeypatch):
     monkeypatch.setenv('AUTH_MODE', 'token')
-    monkeypatch.setenv('DEPO_CREDENTIAL_STORE', 'environment')
+    monkeypatch.setenv('EIF_CREDENTIAL_STORE', 'environment')
     monkeypatch.setenv('DATA_PRODUCT_APPROVAL_TOKEN', 'test-product-token')
     app=FastAPI(); app.include_router(product.router)
     with patch.object(product, '_validate') as validate:
@@ -30,7 +30,7 @@ def test_product_preview_requires_auth_before_artifact_reads(monkeypatch):
 
 def test_preview_does_not_report_nonexistent_release_as_valid(monkeypatch):
     monkeypatch.setenv('AUTH_MODE', 'token')
-    monkeypatch.setenv('DEPO_CREDENTIAL_STORE', 'environment')
+    monkeypatch.setenv('EIF_CREDENTIAL_STORE', 'environment')
     monkeypatch.setenv('DATA_PRODUCT_APPROVAL_TOKEN', 'test-product-token')
     app=FastAPI(); app.include_router(product.router)
     async def missing(reference): raise ValueError('Referenced semantic release does not exist')

@@ -10,8 +10,8 @@ class ReportingSelectionBody(BaseModel):
     approved_by:str|None=None
     approval_token:str|None=None
 
-from backend.depo_platform.authorization import graph_read_identity,approval_identity
-from backend.depo_platform.request_bodies import ApprovalBody
+from backend.eif_platform.authorization import graph_read_identity,approval_identity
+from backend.eif_platform.request_bodies import ApprovalBody
 from backend.mesh_store import PostgresRegistry
 from . import reporting_store as store
 

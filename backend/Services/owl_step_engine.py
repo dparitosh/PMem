@@ -11,6 +11,7 @@ Integration of lightweight external parser + enhanced PMI parser.
 """
 
 import os
+import re
 import time
 from pathlib import Path
 from typing import Optional, Dict, Any, List
@@ -32,15 +33,15 @@ except ModuleNotFoundError as exc:
 
 try:
     from .ap242_domain_model import (
-        AP242_MBD_BOM_NAMESPACE,
+        AP242_DOMAIN_MODEL_NAMESPACE,
         describe_ap242_domain_model,
-        describe_ap242_mbd_bom,
+        is_ap242_domain_model_namespace,
     )
 except ImportError:
     from ap242_domain_model import (  # type: ignore
-        AP242_MBD_BOM_NAMESPACE,
+        AP242_DOMAIN_MODEL_NAMESPACE,
         describe_ap242_domain_model,
-        describe_ap242_mbd_bom,
+        is_ap242_domain_model_namespace,
     )
 
 # Paths adjusted for backend Services layout
@@ -53,11 +54,11 @@ _STEP_NS_URI = "http://www.step-nc.org/step#"
 _AP242_NS_URI = "http://www.step-nc.org/ap242#"
 _PMI_NS_URI = "http://depo-onto.local/ontology/pmi#"
 _PROV_NS_URI = "http://www.w3.org/ns/prov#"
-_BOM_NS_URI = AP242_MBD_BOM_NAMESPACE.rstrip("/") + "#"
+_DM_NS_URI = AP242_DOMAIN_MODEL_NAMESPACE.rstrip("/#") + "#"  # ISO/TS 10303-4442 ed. 5
 _STEP = Namespace(_STEP_NS_URI)
 _AP242 = Namespace(_AP242_NS_URI)
 _PMI = Namespace(_PMI_NS_URI)
-_BOM = Namespace(_BOM_NS_URI)
+_DM = Namespace(_DM_NS_URI)
 _PROV = Namespace(_PROV_NS_URI)
 
 _AP242_PART_DATA_MODEL_MAPPINGS = {
@@ -70,7 +71,7 @@ _AP242_PART_DATA_MODEL_MAPPINGS = {
     "ASSEMBLY_COMPONENT_USAGE": "PartViewRelationship",
     "SHAPE_REPRESENTATION": "GeometricModel",
     "ADVANCED_BREP_SHAPE_REPRESENTATION": "GeometricModel",
-    "GEOMETRIC_REPRESENTATION_CONTEXT": "GeometricContext",
+    "GEOMETRIC_REPRESENTATION_CONTEXT": "GeometricCoordinateSpace",
     "DIMENSIONAL_SIZE": "GeometricDimension",
     "DIMENSIONAL_LOCATION": "GeometricDimension",
     "GEOMETRIC_TOLERANCE": "GeometricTolerance",
@@ -104,6 +105,44 @@ def _configured_domain_model_path(default_path: Path) -> Path:
         or _read_backend_env_value("DOMAIN_MODEL_PATH")
     )
     return Path(configured) if configured else default_path
+
+_ED5_CLASS_CACHE: Optional[frozenset] = None
+
+
+def _ed5_domain_model_classes() -> frozenset:
+    """Class names of the installed AP242 ed. 5 domain model (DomainModel.xsd), read once.
+
+    Empty when the schema has not been loaded (see config/standards/industry-standard-schemas.json).
+    """
+    global _ED5_CLASS_CACHE
+    if _ED5_CLASS_CACHE is None:
+        names: set = set()
+        repo_root = _BACKEND_DIR.parent
+        configured = _configured_domain_model_path(repo_root / "data" / "domain_models" / "managed_model_based_3d_engineering_domain")
+        for candidate in (configured if configured.suffix.lower() == ".xsd" else configured / "DomainModel.xsd",
+                          repo_root / "data" / "domain_models" / "managed_model_based_3d_engineering_domain" / "DomainModel.xsd"):
+            if candidate.is_file():
+                names.update(re.findall(r'<xsd:complexType\s+name="([A-Za-z0-9_]+)"', candidate.read_text(encoding="utf-8", errors="ignore")))
+                break
+        _ED5_CLASS_CACHE = frozenset(names)
+    return _ED5_CLASS_CACHE
+
+
+def _domain_model_class(entity_type: str, xml_business_objects: bool) -> Optional[str]:
+    """ed. 5 domain model class for a STEP AIM entity type or an AP242 XML business object.
+
+    AP242 XML exports (2016 bo_model or ed. 5 domain_model namespace) already use business-object names;
+    those link to the same-named ed. 5 class when it exists (391 of 403 2016 types do).
+    """
+    mapped = _AP242_PART_DATA_MODEL_MAPPINGS.get(entity_type)
+    if mapped:
+        return mapped
+    if xml_business_objects:
+        # The AP242 XML parser reports business objects in STEP style (PART_VERSION); ed. 5 uses PartVersion.
+        key = entity_type.replace("_", "").lower()
+        return next((name for name in _ed5_domain_model_classes() if name.lower() == key), None)
+    return None
+
 
 # Import STEP parser from backend Services
 try:
@@ -362,12 +401,12 @@ def _generate_step_rdf_ttl(
     if Graph is None:
         raise RuntimeError(
             "rdflib is required for STEP/AP242 ontology generation. "
-            "Run infra\\windows\\install-depo.ps1 or install backend requirements."
+            "Run deploy\infra\\windows\\install-eif.ps1 or install backend requirements."
         ) from _RDFLIB_IMPORT_ERROR
 
     instance_ns = Namespace(_as_namespace_uri(base_uri))
     prefix = (namespace_prefix or "inst").strip() or "inst"
-    if prefix in {"rdf", "rdfs", "owl", "xsd", "sh", "skos", "dcterms", "prov", "step", "ap242", "pmi", "bom"}:
+    if prefix in {"rdf", "rdfs", "owl", "xsd", "sh", "skos", "dcterms", "prov", "step", "ap242", "pmi", "domain_model"}:
         prefix = "inst"
 
     graph = Graph()
@@ -375,7 +414,7 @@ def _generate_step_rdf_ttl(
     graph.bind("step", _STEP)
     graph.bind("ap242", _AP242)
     graph.bind("pmi", _PMI)
-    graph.bind("bom", _BOM)
+    graph.bind("domain_model", _DM)
     graph.bind("skos", SKOS)
     graph.bind("dcterms", DCTERMS)
     graph.bind("prov", _PROV)
@@ -418,11 +457,11 @@ def _generate_step_rdf_ttl(
     )
     _declare_object_property(
         graph,
-        _STEP.mapsToAp242BusinessObjectClass,
-        "maps to AP242 business object class",
+        _STEP.mapsToAp242DomainModelClass,
+        "maps to AP242 domain model class",
         OWL.Class,
         OWL.Class,
-        "Alignment from AP242 AIM/STEP entity classes to AP242 MBD business-object data model classes.",
+        "Alignment from AP242 AIM/STEP entity classes to AP242 ed. 5 domain model (ISO/TS 10303-4442) classes.",
     )
     _declare_object_property(graph, _STEP.representsStepEntity, "represents STEP entity", OWL.Thing, _STEP.Entity)
     _declare_datatype_property(graph, _STEP.stepId, "STEP id", _STEP.Entity, XSD.integer)
@@ -461,6 +500,8 @@ def _generate_step_rdf_ttl(
         _declare_datatype_property(graph, prop, label, domain, range_)
 
     entity_map = {entity.step_id: entity for entity in entities}
+    xml_business_objects = bool(metadata.namespace) and (
+        str(metadata.namespace).rstrip("/#").endswith("/bo_model") or is_ap242_domain_model_namespace(metadata.namespace))
     encountered_types = sorted({etype for entity in entities for etype in _entity_type_candidates(entity)})
     for entity_type in encountered_types:
         ap242_class = _AP242[entity_type]
@@ -472,11 +513,11 @@ def _generate_step_rdf_ttl(
             f"AP242/STEP entity class generated from encountered entity type {entity_type}.",
         )
         graph.add((ap242_class, SKOS.notation, Literal(entity_type)))
-        mapped_bom_class = _AP242_PART_DATA_MODEL_MAPPINGS.get(entity_type)
+        mapped_bom_class = _domain_model_class(entity_type, xml_business_objects)
         if mapped_bom_class:
-            bom_class = _BOM[mapped_bom_class]
+            bom_class = _DM[mapped_bom_class]
             _declare_class(graph, bom_class, mapped_bom_class, OWL.Thing)
-            graph.add((ap242_class, _STEP.mapsToAp242BusinessObjectClass, bom_class))
+            graph.add((ap242_class, _STEP.mapsToAp242DomainModelClass, bom_class))
             graph.add((ap242_class, SKOS.closeMatch, bom_class))
 
     for entity in entities:
@@ -486,9 +527,9 @@ def _generate_step_rdf_ttl(
         graph.add((subject, RDF.type, _STEP.Entity))
         for entity_type in entity_types:
             graph.add((subject, RDF.type, _AP242[entity_type]))
-            mapped_bom_class = _AP242_PART_DATA_MODEL_MAPPINGS.get(entity_type)
+            mapped_bom_class = _domain_model_class(entity_type, xml_business_objects)
             if mapped_bom_class:
-                graph.add((subject, RDF.type, _BOM[mapped_bom_class]))
+                graph.add((subject, RDF.type, _DM[mapped_bom_class]))
         graph.add((subject, RDFS.label, Literal(f"#{entity.step_id} {entity.entity_type}")))
         graph.add((subject, SKOS.notation, Literal(f"#{entity.step_id}")))
         graph.add((subject, _STEP.stepId, Literal(entity.step_id, datatype=XSD.integer)))
@@ -595,31 +636,25 @@ def _add_pmi_instances(graph: Graph, pmi_doc: StepPMIDocument, instance_ns: Name
 def _integrate_domain_models(base_uri: str, prefix: str, schema: Optional[str]) -> str:
     """Integrate with domain models — semantic ingestion from AP242 EXPRESS.
 
-    Locates bom.xsd/DomainModel.xsd and bom.exp/DomainModel.exp. When EXPRESS
-    is found it is fully parsed via the local EXPRESS parser and OWL declarations
-    declarations are emitted as a Turtle fragment.  When only bom.xsd is found
-    a lightweight traceability comment + owl:imports is emitted instead.
+    Locates the AP242 ed. 5 domain model (ISO/TS 10303-4442, SMRL v12):
+    DomainModel.xsd and DomainModel.exp. The superseded 2016 business object
+    model (bom.xsd / bom.exp, ISO/TS 10303-3001) is no longer used. When EXPRESS
+    is found it is fully parsed and OWL declarations are emitted as a Turtle
+    fragment; when only the XSD is found a traceability comment and owl:imports
+    are emitted instead.
     """
     local_mbd3d_path = _BACKEND_DIR / "data" / "MBD3D_BO"
 
     configured_domain_path = _configured_domain_model_path(local_mbd3d_path)
     repo_root = _BACKEND_DIR.parent
     ap242_domain = describe_ap242_domain_model()
-    ap242_bom = describe_ap242_mbd_bom()
-
-    bom_candidates: List[Path] = [
-        local_mbd3d_path / "bom.xsd",
-        local_mbd3d_path / "DomainModel.xsd",
-    ]
-    exp_candidates: List[Path] = [
-        local_mbd3d_path / "DomainModel.exp",
-        local_mbd3d_path / "bom.exp",
-    ]
+    bom_candidates: List[Path] = [local_mbd3d_path / "DomainModel.xsd"]
+    exp_candidates: List[Path] = [local_mbd3d_path / "DomainModel.exp"]
 
     additional_search_roots: List[Path] = []
     for candidate_root in [
         configured_domain_path,
-        configured_domain_path.parent if configured_domain_path.name.lower() in {"bom.xsd", "bom.exp", "domainmodel.xsd", "domainmodel.exp"} else None,
+        configured_domain_path.parent if configured_domain_path.name.lower() in {"domainmodel.xsd", "domainmodel.exp"} else None,
         repo_root,
         repo_root / "data",
     ]:
@@ -634,27 +669,23 @@ def _integrate_domain_models(base_uri: str, prefix: str, schema: Optional[str]) 
         if not root.exists():
             continue
         bom_candidates.extend([
-            root / "bom.xsd",
             root / "DomainModel.xsd",
-            root / "data" / "business_object_models" / "managed_model_based_3d_engineering" / "bom.xsd",
-            root / "business_object_models" / "managed_model_based_3d_engineering" / "bom.xsd",
-            root / "managed_model_based_3d_engineering_domain" / "Domain_model" / "DomainModel.xsd",
-            root / "managed_model_based_3d_engineering_domain" / "Domain_model" / "bom.xsd",
+            root / "data" / "domain_models" / "managed_model_based_3d_engineering_domain" / "DomainModel.xsd",
+            root / "domain_models" / "managed_model_based_3d_engineering_domain" / "DomainModel.xsd",
+            root / "managed_model_based_3d_engineering_domain" / "DomainModel.xsd",
         ])
         exp_candidates.extend([
-            root / "bom.exp",
             root / "DomainModel.exp",
-            root / "data" / "business_object_models" / "managed_model_based_3d_engineering" / "bom.exp",
-            root / "business_object_models" / "managed_model_based_3d_engineering" / "bom.exp",
-            root / "managed_model_based_3d_engineering_domain" / "Domain_model" / "DomainModel.exp",
-            root / "managed_model_based_3d_engineering_domain" / "Domain_model" / "bom.exp",
+            root / "data" / "domain_models" / "managed_model_based_3d_engineering_domain" / "DomainModel.exp",
+            root / "domain_models" / "managed_model_based_3d_engineering_domain" / "DomainModel.exp",
+            root / "managed_model_based_3d_engineering_domain" / "DomainModel.exp",
         ])
 
     bom_ref = next((p for p in bom_candidates if p.exists()), None)
     exp_ref = next((p for p in exp_candidates if p.exists()), None)
 
     if bom_ref is None and exp_ref is None:
-        logger.info("No AP242 domain references found (bom.xsd / DomainModel.exp), skipping integration")
+        logger.info("No AP242 domain model found (DomainModel.xsd / DomainModel.exp), skipping integration")
         return ""
 
     # Header comment block
@@ -662,14 +693,10 @@ def _integrate_domain_models(base_uri: str, prefix: str, schema: Optional[str]) 
         "\n# ── AP242 Domain Model Integration ────────────────────────────────────",
         f"# Detected STEP schema : {schema}",
     ]
-    if bom_ref:
-        ttl_parts.append(f"# AP242 exchange schema (XSD) : {bom_ref}")
-    else:
-        ttl_parts.append(f"# AP242 exchange schema (XSD) : {ap242_domain['xsd_url']}")
-        ttl_parts.append(f"# AP242 domain model edition : {ap242_domain['edition']}")
-        ttl_parts.append(f"# AP242 XSD version : {ap242_domain['xsd_version']}")
-    ttl_parts.append(f"# AP242 MBD BOM schema : {ap242_bom['schema_name']}")
-    ttl_parts.append(f"# AP242 MBD BOM namespace : {ap242_bom['namespace']}")
+    ttl_parts.append(f"# AP242 domain model schema (XSD) : {bom_ref or ap242_domain['xsd_url']}")
+    ttl_parts.append(f"# AP242 domain model edition : {ap242_domain['edition']}")
+    ttl_parts.append(f"# AP242 XSD version : {ap242_domain['xsd_version']}")
+    ttl_parts.append(f"# AP242 domain model namespace : {ap242_domain['namespace']}")
     if exp_ref:
         ttl_parts.append(f"# AP242 semantic authority (EXPRESS) : {exp_ref}")
     ttl_parts.append("")
@@ -735,7 +762,7 @@ def copy_ap242_reference_ontology(output_dir: Path) -> Dict[str, Path]:
             if Graph is None:
                 raise RuntimeError(
                     "rdflib is required to serialize AP242 reference ontology to OWL. "
-                    "Run infra\\windows\\install-depo.ps1 or install backend requirements."
+                    "Run deploy\infra\\windows\\install-eif.ps1 or install backend requirements."
                 ) from _RDFLIB_IMPORT_ERROR
             graph = Graph()
             graph.parse(str(ttl_dst), format="turtle")

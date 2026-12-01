@@ -7,7 +7,7 @@ import { apiClient } from '../services/apiClient';
 vi.mock('../services/apiClient', () => ({ apiClient: { get: vi.fn() } }));
 afterEach(cleanup);
 beforeEach(() => vi.clearAllMocks());
-it.each(['depo:session-replaced', 'depo:session-expired', 'depo:access-verified'])(
+it.each(['eif:session-replaced', 'eif:session-expired', 'eif:access-verified'])(
   'cancels the previous inventory and reloads after %s', async eventName => {
     let finishOld;
     apiClient.get.mockImplementationOnce(() => new Promise(resolve => { finishOld = resolve; }))

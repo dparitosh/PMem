@@ -41,7 +41,7 @@ async def test_existing_controller_retains_policy_result_and_cites_observation()
  assert result['result']['advisory_only'] is True
 
 def test_existing_graph_analyst_has_only_read_recommendation_bindings():
- catalog=json.loads((Path(__file__).resolve().parents[1]/'agentic_service/catalog.json').read_text())
+ catalog=json.loads((Path(__file__).resolve().parents[1]/'agentic_service/catalog.json').read_text(encoding='utf-8'))
  agent=next(a for a in catalog['agents'] if a['id']=='graph-analyst')
  for service,identifier in TOOLS.items():
   tool=next(t for t in catalog['tools'] if t['id']==identifier)
@@ -51,7 +51,7 @@ def test_existing_graph_analyst_has_only_read_recommendation_bindings():
 
 def test_graph_tools_resolve_under_the_canonical_api_base():
  import ast
- from backend.depo_platform.request_bodies import ContextBody
+ from backend.eif_platform.request_bodies import ContextBody
  from backend.agentic_service.proposal_contracts import input_schema
  from pydantic import TypeAdapter
  schema=TypeAdapter(ContextBody).json_schema()
@@ -59,7 +59,7 @@ def test_graph_tools_resolve_under_the_canonical_api_base():
   document={'paths':{'/api/v1/recommendations/'+service:{'post':{'requestBody':{'content':{'application/json':{'schema':schema}}}}}},'$defs':schema.get('$defs',{})}
   resolved=input_schema(document,{'method':'POST','path':'/recommendations/'+service,'id':identifier})
   assert 'scope' in resolved['properties']
- tree=ast.parse((Path(__file__).resolve().parents[1]/'graph_service/context_router.py').read_text())
+ tree=ast.parse((Path(__file__).resolve().parents[1]/'graph_service/context_router.py').read_text(encoding='utf-8'))
  paths={decorator.args[0].value for node in tree.body for decorator in getattr(node,'decorator_list',[]) if isinstance(decorator,ast.Call) and getattr(decorator.func,'attr','')=='post'}
  assert all('/api/v1/recommendations/'+service in paths for service in TOOLS)
 

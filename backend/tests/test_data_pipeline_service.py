@@ -1,4 +1,6 @@
 import hashlib
+from copy import deepcopy
+from uuid import uuid4
 
 from fastapi.testclient import TestClient
 import pytest
@@ -9,20 +11,56 @@ from backend.data_pipeline_service.scheduler import ScheduledJobSupervisor
 from backend.mesh_store import InMemoryRegistry
 
 
+class WorkflowChangeTestStore(InMemoryRegistry):
+    def get(self, key):
+        return deepcopy(super().get(key))
+
+    def put(self, key, value):
+        return super().put(key, deepcopy(value))
+
+
 @pytest.fixture(autouse=True)
 def isolated_artifact_store(monkeypatch, tmp_path):
     # Synchronous handler-contract tests opt in; production defaults to workers.
-    monkeypatch.setenv("DEPO_PIPELINE_EXECUTION_MODE", "inline")
+    monkeypatch.setenv("EIF_PIPELINE_EXECUTION_MODE", "inline")
     monkeypatch.setenv("ARTIFACT_STORAGE", str(tmp_path / "artifacts"))
+    monkeypatch.setattr("backend.data_pipeline_service.definition_changes.store", WorkflowChangeTestStore())
+    monkeypatch.setattr("backend.eif_platform.approval_matrix.configuration", InMemoryRegistry())
     monkeypatch.setattr("backend.data_pipeline_service.router.approval_identity", lambda *args, **kwargs: "test-operator")
     monkeypatch.setattr("backend.data_pipeline_service.router.service_write_identity", lambda *args, **kwargs: "test-author")
     monkeypatch.setattr("backend.data_pipeline_service.speed_router.approval_identity", lambda *args, **kwargs: "test-operator")
     monkeypatch.setattr("backend.data_pipeline_service.router.service_bearer_headers", lambda *args, **kwargs: {"Authorization": "Bearer test-service"})
 
 
+
+def authorize_definition_change(client, job_id, version, operation="approve", parameters=None):
+    root = "/api/v1/pipeline/jobs/definition-changes"
+    identifier = str(uuid4())
+    submitted = client.post(root, json={
+        "request_id": identifier, "job_id": job_id, "version": version,
+        "operation": operation, "reason": "Reviewed workflow fixture", "parameters": parameters or {},
+    })
+    assert submitted.status_code == 201, submitted.text
+    current = submitted.json()
+    for action in ("accept", "authorize"):
+        result = client.post(f"{root}/{identifier}/change", json={
+            "action": action, "expected_revision": current["change_request"]["revision"],
+            "expected_plan_digest": current["current_plan_digest"], "reason": "Reviewed workflow fixture",
+        })
+        assert result.status_code == 200, result.text
+        current = result.json()
+    return identifier
+
+
+def approve_definition(client, job_id, version):
+    change_id = authorize_definition_change(client, job_id, version)
+    return client.post(f"/api/v1/pipeline/jobs/definitions/{job_id}/{version}/approve",
+                       json={"change_request_id": change_id})
+
+
 def test_missing_execution_mode_defaults_to_worker(monkeypatch):
     from backend.data_pipeline_service.router import _worker_execution_enabled
-    monkeypatch.delenv("DEPO_PIPELINE_EXECUTION_MODE", raising=False)
+    monkeypatch.delenv("EIF_PIPELINE_EXECUTION_MODE", raising=False)
     assert _worker_execution_enabled() is True
 
 
@@ -147,7 +185,7 @@ def test_schema_analytics_rejects_non_schema_artifacts(monkeypatch):
 
 def test_neo4j_connector_rejects_an_unsupported_spark_runtime(tmp_path, monkeypatch):
     (tmp_path / "RELEASE").write_text("Spark 4.2.0 built for Hadoop", encoding="utf-8")
-    monkeypatch.setenv("DEPO_SPARK_NEO4J_PACKAGE", "org.neo4j.connectors:spark:6.0.0-s_2.13")
+    monkeypatch.setenv("EIF_SPARK_NEO4J_PACKAGE", "org.neo4j.connectors:spark:6.0.0-s_2.13")
     monkeypatch.setenv("NEO4J_URI", "neo4j://localhost:7687")
     monkeypatch.setenv("NEO4J_USER", "test")
     monkeypatch.setenv("NEO4J_PASS", "test")
@@ -158,7 +196,7 @@ def test_neo4j_connector_rejects_an_unsupported_spark_runtime(tmp_path, monkeypa
 
 def test_neo4j_spark_connector_accepts_aura_style_credential_names(tmp_path, monkeypatch):
     (tmp_path / "RELEASE").write_text("Spark 4.1.2 built for Hadoop", encoding="utf-8")
-    monkeypatch.setenv("DEPO_SPARK_NEO4J_PACKAGE", "org.neo4j.connectors:spark:6.0.0-s_2.13")
+    monkeypatch.setenv("EIF_SPARK_NEO4J_PACKAGE", "org.neo4j.connectors:spark:6.0.0-s_2.13")
     monkeypatch.setenv("NEO4J_URI", "neo4j+s://graph.example")
     monkeypatch.setenv("NEO4J_USERNAME", "aura-user")
     monkeypatch.setenv("NEO4J_PASSWORD", "aura-password")
@@ -173,7 +211,7 @@ def test_neo4j_spark_connector_accepts_aura_style_credential_names(tmp_path, mon
 
 def test_neo4j_spark_connector_supports_explicit_no_auth_mode(tmp_path, monkeypatch):
     (tmp_path / "RELEASE").write_text("Spark 4.1.2 built for Hadoop", encoding="utf-8")
-    monkeypatch.setenv("DEPO_SPARK_NEO4J_PACKAGE", "org.neo4j.connectors:spark:6.0.0-s_2.13")
+    monkeypatch.setenv("EIF_SPARK_NEO4J_PACKAGE", "org.neo4j.connectors:spark:6.0.0-s_2.13")
     monkeypatch.setenv("NEO4J_URI", "neo4j://localhost:7687")
     monkeypatch.setenv("NEO4J_AUTH_MODE", "none")
     monkeypatch.delenv("NEO4J_USER", raising=False)
@@ -211,8 +249,8 @@ def test_versioned_data_job_definition_requires_approval_before_execution(monkey
     blocked = client.post("/api/v1/pipeline/jobs/definitions/qif-quality-summary/1.0.0/run", json={"records": [{"source_standard": "QIF", "canonical_concept": "Part"}]})
     assert blocked.status_code == 409
 
-    approved = client.post("/api/v1/pipeline/jobs/definitions/qif-quality-summary/1.0.0/approve", json={"approved_by": "pipeline-steward"})
-    assert approved.status_code == 200
+    approved = approve_definition(client, "qif-quality-summary", "1.0.0")
+    assert approved.status_code == 200, approved.text
     assert approved.json()["approved_by"] == "pipeline-steward"
 
     completed = client.post("/api/v1/pipeline/jobs/definitions/qif-quality-summary/1.0.0/run", json={"records": [{"source_standard": "QIF", "canonical_concept": "Part"}]})
@@ -254,7 +292,7 @@ def test_configured_ceim_job_enforces_standard_allowlist_and_dispatches(monkeypa
         "allowed_standards": ["ap242"],
     })
     assert created.status_code == 201
-    client.post("/api/v1/pipeline/jobs/definitions/ap242-normalize/1.0.0/approve", json={"approved_by": "pipeline-steward"})
+    approve_definition(client, "ap242-normalize", "1.0.0")
 
     rejected = client.post("/api/v1/pipeline/jobs/definitions/ap242-normalize/1.0.0/run", json={"standard": "qif", "entities": [{"source_type": "Part", "source_id": "1"}]})
     assert rejected.status_code == 422
@@ -283,7 +321,7 @@ def test_configured_unstructured_evidence_job_uses_the_governed_run_surface(monk
         "quality_profile": "semantic-core-v1",
     })
     assert created.status_code == 201
-    client.post("/api/v1/pipeline/jobs/definitions/document-evidence-check/1.0.0/approve", json={"approved_by": "pipeline-steward"})
+    approve_definition(client, "document-evidence-check", "1.0.0")
 
     completed = client.post("/api/v1/pipeline/jobs/definitions/document-evidence-check/1.0.0/run", json={
         "artifact_ids": ["sha256:" + "a" * 64],
@@ -416,7 +454,7 @@ def test_configured_document_enrichment_job_uses_governed_run_surface(monkeypatc
     client = TestClient(app)
     definition = {"job_id": "document-structure", "name": "Document structural enrichment", "version": "1.0.0", "owner": "knowledge-engineering", "job_type": "enrich-document-evidence", "quality_profile": "unstructured-evidence-v1"}
     assert client.post("/api/v1/pipeline/jobs/definitions", json=definition).status_code == 201
-    assert client.post("/api/v1/pipeline/jobs/definitions/document-structure/1.0.0/approve", json={}).status_code == 200
+    assert approve_definition(client, "document-structure", "1.0.0").status_code == 200
     response = client.post("/api/v1/pipeline/jobs/definitions/document-structure/1.0.0/run", json={"documents": [{"artifact_id": "sha256:" + "a" * 64, "document_id": "spec-1", "chunks": [{"chunk_id": "1", "content": "Evidence"}]}]})
     assert response.status_code == 200
     assert response.json()["configured_job"]["job_type"] == "enrich-document-evidence"
@@ -436,7 +474,7 @@ def test_completed_job_can_replay_its_exact_retained_input(monkeypatch):
     client = TestClient(app)
     definition = {"job_id": "replayable-quality", "name": "Replayable quality", "version": "1.0.0", "owner": "data-engineering", "job_type": "interactive-quality-summary", "quality_profile": "semantic-core-v1"}
     assert client.post("/api/v1/pipeline/jobs/definitions", json=definition).status_code == 201
-    assert client.post("/api/v1/pipeline/jobs/definitions/replayable-quality/1.0.0/approve", json={"approved_by": "pipeline-steward"}).status_code == 200
+    assert approve_definition(client, "replayable-quality", "1.0.0").status_code == 200
     first = client.post("/api/v1/pipeline/jobs/definitions/replayable-quality/1.0.0/run", json={"records": [{"source_standard": "QIF", "canonical_concept": "Part"}]})
     assert first.status_code == 200
     assert first.json()["run_manifest"]["input_manifest"]["raw_payload_artifact_id"].startswith("sha256:")
@@ -457,7 +495,7 @@ def test_rdf_quality_job_is_governed_and_read_only(monkeypatch):
     client = TestClient(app)
     definition = {"job_id": "rdf-quality", "name": "RDF quality", "version": "1.0.0", "owner": "data-engineering", "job_type": "rdf-quality-statistics", "quality_profile": "semantic-core-v1"}
     assert client.post("/api/v1/pipeline/jobs/definitions", json=definition).status_code == 201
-    assert client.post("/api/v1/pipeline/jobs/definitions/rdf-quality/1.0.0/approve", json={"approved_by": "pipeline-steward"}).status_code == 200
+    assert approve_definition(client, "rdf-quality", "1.0.0").status_code == 200
     response = client.post("/api/v1/pipeline/jobs/definitions/rdf-quality/1.0.0/run", json={"artifact_id": "sha256:" + "b" * 64})
     assert response.status_code == 200
     assert response.json()["configured_job"]["job_type"] == "rdf-quality-statistics"
@@ -479,7 +517,7 @@ def test_rdf_deduplicate_job_is_governed_and_retains_partitions(monkeypatch):
     client = TestClient(app)
     definition = {"job_id": "rdf-canonicalize", "name": "RDF canonicalization", "version": "1.0.0", "owner": "data-engineering", "job_type": "rdf-deduplicate-serialize", "quality_profile": "semantic-core-v1"}
     assert client.post("/api/v1/pipeline/jobs/definitions", json=definition).status_code == 201
-    assert client.post("/api/v1/pipeline/jobs/definitions/rdf-canonicalize/1.0.0/approve", json={}).status_code == 200
+    assert approve_definition(client, "rdf-canonicalize", "1.0.0").status_code == 200
     response = client.post("/api/v1/pipeline/jobs/definitions/rdf-canonicalize/1.0.0/run", json={"artifact_id": "sha256:" + "c" * 64})
     assert response.status_code == 200
     body = response.json()
@@ -525,10 +563,14 @@ def test_schedule_is_configured_after_a_compatible_retained_run(monkeypatch):
     client = TestClient(app)
     definition = {"job_id": "scheduled-quality", "name": "Scheduled quality", "version": "1.0.0", "owner": "data-engineering", "job_type": "interactive-quality-summary", "quality_profile": "semantic-core-v1"}
     assert client.post("/api/v1/pipeline/jobs/definitions", json=definition).status_code == 201
-    assert client.post("/api/v1/pipeline/jobs/definitions/scheduled-quality/1.0.0/approve", json={}).status_code == 200
+    assert approve_definition(client, "scheduled-quality", "1.0.0").status_code == 200
     run = client.post("/api/v1/pipeline/jobs/definitions/scheduled-quality/1.0.0/run", json={"records": [{"source_standard": "QIF", "canonical_concept": "Part"}]})
     assert run.status_code == 200
-    configured = client.post("/api/v1/pipeline/jobs/definitions/scheduled-quality/1.0.0/schedule", json={"replay_run_id": run.json()["run_manifest"]["run_id"], "interval_seconds": 60, "retry_policy": {"max_attempts": 2, "backoff_seconds": 1}})
+    schedule = {"replay_run_id": run.json()["run_manifest"]["run_id"], "interval_seconds": 60,
+                "retry_policy": {"max_attempts": 2, "backoff_seconds": 1}}
+    change_id = authorize_definition_change(client, "scheduled-quality", "1.0.0", "schedule", schedule)
+    configured = client.post("/api/v1/pipeline/jobs/definitions/scheduled-quality/1.0.0/schedule",
+                             json={**schedule, "change_request_id": change_id})
     assert configured.status_code == 200
     assert configured.json()["schedule"]["replay_run_id"] == run.json()["run_manifest"]["run_id"]
 
@@ -609,7 +651,7 @@ def test_completed_run_records_partition_and_gated_checkpoint_evidence(monkeypat
 def test_worker_mode_queues_without_executing_spark_in_http_request(monkeypatch):
     from backend.data_pipeline_service import job_definitions, run_records
 
-    monkeypatch.setenv("DEPO_PIPELINE_EXECUTION_MODE", "worker")
+    monkeypatch.setenv("EIF_PIPELINE_EXECUTION_MODE", "worker")
     monkeypatch.setattr(job_definitions, "store", InMemoryRegistry())
     monkeypatch.setattr(run_records, "store", InMemoryRegistry())
     monkeypatch.setattr("backend.data_pipeline_service.router.approval_identity", lambda *args, **kwargs: "operator")
@@ -773,13 +815,13 @@ def test_publish_run_reconciles_gateway_error_from_durable_graph_receipt(monkeyp
 
 
 def test_job_definition_write_requires_key_and_ignores_spoofed_owner(monkeypatch):
-    from backend.depo_platform.authorization import service_write_identity
+    from backend.eif_platform.authorization import service_write_identity
     monkeypatch.setattr("backend.data_pipeline_service.router.service_write_identity", service_write_identity)
     monkeypatch.setenv("AUTH_MODE", "token")
     monkeypatch.setenv("DATA_JOB_APPROVAL_TOKEN", "definition-test-key")
     monkeypatch.setenv("DATA_JOB_APPROVAL_TOKEN_ACTOR", "verified-author")
     monkeypatch.delenv("DATA_JOB_APPROVAL_TOKEN_EXPIRES_AT", raising=False)
-    monkeypatch.delenv("DEPO_TOKEN_EXPIRES_AT", raising=False)
+    monkeypatch.delenv("EIF_TOKEN_EXPIRES_AT", raising=False)
     monkeypatch.setattr("backend.data_pipeline_service.job_definitions.store", InMemoryRegistry())
     client = TestClient(app)
     payload = {"job_id":"authenticated-quality", "name":"Quality", "version":"1.0.0", "owner":"spoofed", "job_type":"data-quality-assessment", "quality_profile":"data-quality-core-v1"}
@@ -812,3 +854,86 @@ def test_inline_run_is_not_reclaimed_by_in_memory_worker(monkeypatch):
     registry.put("inline-run", {"run_id": "inline-run", "status": "running"})
     assert run_records.claim_next(worker_id="queue-worker") is None
     assert registry.get("inline-run") == {"run_id": "inline-run", "status": "running"}
+
+
+def test_governed_submission_reuses_run_and_rejects_changed_input(monkeypatch):
+    monkeypatch.setenv("EIF_PIPELINE_EXECUTION_MODE", "worker")
+    monkeypatch.setattr("backend.data_pipeline_service.run_records.store", InMemoryRegistry())
+    definition = {
+        "job_id": "semantic-test", "version": "1.0.0", "job_type": "validate-semantic-batch",
+        "input_contract": "normalized-ceim-v1", "lifecycle_state": "approved", "enabled": True,
+    }
+    monkeypatch.setattr("backend.data_pipeline_service.job_definitions.get", lambda *args: definition)
+    client = TestClient(app)
+    endpoint = "/api/v1/pipeline/jobs/definitions/semantic-test/1.0.0/run"
+    payload = {
+        "representation": "normalized-ceim-v1", "standard": "ap242",
+        "source_system": "PLM", "idempotency_key": "same-source-submission",
+    }
+    first = client.post(endpoint, json=payload)
+    duplicate = client.post(endpoint, json=payload)
+    changed = client.post(endpoint, json={**payload, "source_system": "other"})
+    assert first.status_code == duplicate.status_code == 200
+    assert duplicate.json()["idempotent"] is True
+    assert first.json()["run_manifest"]["run_id"] == duplicate.json()["run_manifest"]["run_id"]
+    assert changed.status_code == 409
+    definition["enabled"] = False
+    recovered = client.post(endpoint, json=payload)
+    assert recovered.status_code == 200
+    assert recovered.json()["run_manifest"]["run_id"] == first.json()["run_manifest"]["run_id"]
+    assert client.post(endpoint, json={**payload, "idempotency_key": "new-submission"}).status_code == 409
+
+
+def test_governed_worker_reads_its_retained_input_without_permitting_replay(monkeypatch):
+    from backend.data_pipeline_service import run_records, worker
+    from backend.ingestion_service import import_change
+
+    monkeypatch.setattr(run_records, "store", InMemoryRegistry())
+    monkeypatch.setattr(worker.worker_status, "put", lambda *args, **kwargs: None)
+    monkeypatch.setattr(worker.runner, "health", lambda: {})
+    monkeypatch.setattr(worker.runner, "shutdown", lambda: None)
+    definition = {
+        "job_id": "reviewed-import", "version": "1.0.0", "job_type": "interactive-quality-summary",
+        "input_contract": "records-v1", "lifecycle_state": "approved", "enabled": True,
+    }
+    monkeypatch.setattr(worker.job_definitions, "get", lambda *args: definition)
+    verified = []
+    monkeypatch.setattr(import_change, "validate_governed_dispatch",
+                        lambda change_id, definition, payload, *, existing_run: verified.append((change_id, existing_run)))
+    monkeypatch.setattr(worker.runner, "transform_quality_summary", lambda payload, **kwargs: {
+        "status": "completed", "quality": {"input_records": len(payload["records"])},
+    })
+    signals = []
+    monkeypatch.setattr(worker.signal, "signal", lambda event, handler: signals.append(handler))
+
+    def stop_after_attempt(event, record, error=None):
+        if event in {"pipeline_run_completed", "pipeline_run_execution_failed"}:
+            signals[0]()
+
+    monkeypatch.setattr(worker, "log_run_event", stop_after_attempt)
+    change_id = str(uuid4())
+    queued = run_records.enqueue(definition, {
+        "import_change_id": change_id, "import_plan_digest": "a" * 64,
+        "records": [{"source_standard": "ap242", "canonical_concept": "Part"}],
+    }, correlation_id="governed-worker-test")
+
+    with pytest.raises(ValueError, match="Start a new change"):
+        run_records.replay_payload(queued)
+    worker.run()
+    assert verified == [(change_id, True)]
+    assert run_records.get(queued["run_id"])["status"] == "completed"
+
+
+def test_file_bound_and_canonical_jobs_require_co_even_without_representation(monkeypatch):
+    from backend.data_pipeline_service import run_records
+
+    monkeypatch.setattr(run_records, "store", InMemoryRegistry())
+    client = TestClient(app)
+    base = "/api/v1/pipeline/jobs/definitions"
+    for job_id, payload in (
+        ("semantic-source-validation", {"standard": "ap242"}),
+        ("custom-file-validation", {"source_file_id": str(uuid4()), "standard": "qif"}),
+    ):
+        response = client.post(f"{base}/{job_id}/1.0.0/run", json=payload)
+        assert response.status_code == 409
+        assert "authorized governed import CO" in response.json()["detail"]

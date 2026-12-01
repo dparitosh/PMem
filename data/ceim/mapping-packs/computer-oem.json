@@ -1,0 +1,25 @@
+{
+  "id": "computer-oem-npi", "version": "1.0.0", "ceim_version": "0.1.0",
+  "description": "Module-owned mapping for the computer OEM NPI demonstration module (backend/plugins/computer_oem_npi). Synthetic, module-owned vocabulary; not an IPC-2581, JEP30, DMTF or OEM schema mapping.",
+  "entities": {
+    "Platform": {"ceim_type": "Product", "properties": {"$source_id": "external_id", "name": "name", "kind": "source_kind", "revision": "revision"}},
+    "EngineeringDefinition": {"ceim_type": "Part", "properties": {"$source_id": "external_id", "name": "name", "kind": "source_kind", "revision": "revision"}},
+    "SystemBoard": {"ceim_type": "Assembly", "properties": {"$source_id": "external_id", "name": "name", "kind": "source_kind", "revision": "revision"}},
+    "ResolvedConfiguration": {"ceim_type": "Configuration", "properties": {"$source_id": "external_id", "name": "name", "status": "status", "content_hash": "content_hash", "revision": "revision"}},
+    "QualificationTest": {"ceim_type": "Test", "properties": {"$source_id": "external_id", "name": "name", "result": "status"}},
+    "EngineeringRule": {"ceim_type": "Requirement", "properties": {"$source_id": "external_id", "name": "name", "version": "revision"}},
+    "SupplierNotice": {"ceim_type": "Change", "properties": {"$source_id": "external_id", "name": "name", "notice_kind": "source_kind", "status": "status"}},
+    "Supplier": {"ceim_type": "Resource", "properties": {"$source_id": "external_id", "name": "name"}},
+    "EvidenceRecord": {"ceim_type": "Document", "properties": {"$source_id": "external_id", "name": "name", "status": "status"}}
+  },
+  "relationships": {
+    "ConfigurationSelects": {"relationship": "HAS_PART"},
+    "PlatformHasBoard": {"relationship": "HAS_PART"},
+    "ConfigurationQualifiedBy": {"relationship": "VERIFIED_BY"},
+    "ConfigurationSatisfiesRule": {"relationship": "SATISFIES"},
+    "NoticeImpacts": {"relationship": "IMPACTS"},
+    "ConfigurationRevisionOf": {"relationship": "DERIVED_FROM"},
+    "DefinitionSourcedFrom": {"relationship": "TRACE_TO"},
+    "EvidenceSupports": {"relationship": "TRACE_TO"}
+  }
+}

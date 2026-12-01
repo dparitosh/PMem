@@ -1,5 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
-from backend.depo_platform.service_log_stream import RotatingServiceStream
+from backend.eif_platform.service_log_stream import RotatingServiceStream
 
 
 def test_partial_writes_unicode_and_concurrent_rotation_are_bounded(tmp_path):
@@ -26,7 +26,7 @@ def test_logging_reconfiguration_cannot_close_the_live_service_stream(tmp_path):
     import logging.config
     import subprocess,sys
     # Run real dictConfig in a child so pytest's capture handlers are unaffected.
-    source="""from backend.depo_platform.service_log_stream import RotatingServiceStream
+    source="""from backend.eif_platform.service_log_stream import RotatingServiceStream
 import logging.config
 from pathlib import Path
 p=Path(__import__('sys').argv[1])
@@ -35,7 +35,7 @@ s.write('before reconfiguration\\n')
 logging.config.dictConfig({'version':1,'handlers':{},'root':{'handlers':[],'level':'INFO'}})
 s.write('after reconfiguration\\n')
 s.close()
-assert 'after reconfiguration' in p.read_text()
+assert 'after reconfiguration' in p.read_text(encoding='utf-8')
 """
     result=subprocess.run([sys.executable,'-c',source,str(tmp_path/'service.err.log')],capture_output=True,text=True)
     assert result.returncode==0,result.stderr

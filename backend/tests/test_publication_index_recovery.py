@@ -7,9 +7,9 @@ from pathlib import Path
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
-from backend.depo_platform.database_setup import verify_source_lookup_index
-from backend.depo_platform.neo4j_setup import verify_indexes, REQUIRED_INDEXES
-from backend.depo_platform.rdf_preparation import prepare_rdf
+from backend.eif_platform.database_setup import verify_source_lookup_index
+from backend.eif_platform.neo4j_setup import verify_indexes, REQUIRED_INDEXES
+from backend.eif_platform.rdf_preparation import prepare_rdf
 from backend.postgres_migrations import MIGRATIONS
 
 class IndexRecoveryTests(unittest.TestCase):
@@ -34,11 +34,11 @@ class IndexRecoveryTests(unittest.TestCase):
                 graph.assert_not_called()
 
     def test_postgres_index_definition_and_validity_are_checked(self):
-        cursor=SimpleNamespace(execute=Mock(),fetchone=Mock(return_value=(True,True,'depo_registry','namespace',"(value ->> 'source'::text)",'key')))
+        cursor=SimpleNamespace(execute=Mock(),fetchone=Mock(return_value=(True,True,'eif_registry','namespace',"(value ->> 'source'::text)",'key')))
         verify_source_lookup_index(cursor,'semantic')
-        cursor.fetchone.return_value=(False,True,'depo_registry','namespace',"value ->> 'source'",'key')
+        cursor.fetchone.return_value=(False,True,'eif_registry','namespace',"value ->> 'source'",'key')
         with self.assertRaises(RuntimeError): verify_source_lookup_index(cursor,'semantic')
-        cursor.fetchone.return_value=(True,True,'depo_registry','key',"value ->> 'source'",'namespace')
+        cursor.fetchone.return_value=(True,True,'eif_registry','key',"value ->> 'source'",'namespace')
         with self.assertRaises(RuntimeError): verify_source_lookup_index(cursor,'semantic')
         self.assertIn(11, [v for v, _, _ in MIGRATIONS])
 
@@ -51,7 +51,7 @@ class IndexRecoveryTests(unittest.TestCase):
         with self.assertRaises(RuntimeError): verify_indexes(rows)
 
     def test_parent_result_processing_observes_preparation_deadline(self):
-        with patch('backend.depo_platform.rdf_preparation.time.monotonic',side_effect=[0,181]), patch('backend.depo_platform.rdf_preparation.subprocess.run',return_value=SimpleNamespace(returncode=0,stdout=pickle.dumps(b'ttl'))), patch.dict('os.environ',{'GRAPH_PUBLICATION_TIMEOUT_SECONDS':'180'}):
+        with patch('backend.eif_platform.rdf_preparation.time.monotonic',side_effect=[0,181]), patch('backend.eif_platform.rdf_preparation.subprocess.run',return_value=SimpleNamespace(returncode=0,stdout=pickle.dumps(b'ttl'))), patch.dict('os.environ',{'GRAPH_PUBLICATION_TIMEOUT_SECONDS':'180'}):
             with self.assertRaises(TimeoutError): prepare_rdf(b'rdf','xml')
 
     def test_missing_registry_receipt_uses_artifact_digest_under_guard(self):

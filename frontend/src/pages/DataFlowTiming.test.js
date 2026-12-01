@@ -33,7 +33,7 @@ test('uncertain replay can recover its same receipt after the definition is disa
  const dialog=openReplay();confirm(dialog);await within(dialog).findByRole('alert');
  const key=api.replay.mock.calls[0][1].idempotency_key;
  api.definitions.mockResolvedValue({data:{definitions:definitions.map(d=>({...d,lifecycle_state:'disabled',enabled:false}))}});
- fireEvent(window,new Event('depo:access-verified'));await waitFor(()=>expect(api.runs).toHaveBeenCalledTimes(2));
+ fireEvent(window,new Event('eif:access-verified'));await waitFor(()=>expect(api.runs).toHaveBeenCalledTimes(2));
  const retry=within(dialog).getByRole('button',{name:'Confirm replay retained run'});expect(retry).toBeEnabled();fireEvent.click(retry);
  await within(dialog).findByText('Replay accepted');expect(api.replay.mock.calls[1][1].idempotency_key).toBe(key);
  expect(api.replay).toHaveBeenCalledTimes(2);
@@ -48,7 +48,7 @@ test('authorization rejection after an uncertain attempt cannot replace its subm
  await within(dialog).findByText('Access temporarily unavailable');
  fireEvent.click(within(dialog).getByRole('button',{name:'Cancel'}));
  // A rejected credential blocks execution until access is revalidated (committed rule).
- act(()=>{fireEvent(window,new Event('depo:access-verified'));});
+ act(()=>{fireEvent(window,new Event('eif:access-verified'));});
  dialog=openReplay();confirm(dialog);await within(dialog).findByText('Replay accepted');
  expect(api.replay.mock.calls.map(call=>call[1].idempotency_key)).toEqual([key,key,key]);
 });

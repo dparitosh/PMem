@@ -14,7 +14,7 @@ test('an unmatched search explains the snapshot boundary without claiming full-g
  fireEvent.click(screen.getByRole('button',{name:'Search'}));
  expect(screen.getByRole('status',{name:'Search outcome'})).toHaveTextContent('No matching business objects in the loaded graph snapshot');
  expect(screen.getByRole('status',{name:'Search outcome'})).toHaveTextContent('does not prove the object is absent from the full graph');
- fireEvent(window, new Event('depo:credentials-cleared'));
+ fireEvent(window, new Event('eif:credentials-cleared'));
  expect(screen.queryByRole('status',{name:'Search outcome'})).toBeNull();
 });
 test('upward traversal stops at the depth budget and shows partial evidence', async () => {
@@ -28,17 +28,21 @@ test('upward traversal stops at the depth budget and shows partial evidence', as
  fireEvent.click(screen.getByRole('button',{name:'Search'}));
  await screen.findByText(/Partial hierarchy: reached the safety limit/);
  expect(graphApi.getTraversal).toHaveBeenCalledTimes(10);
- fireEvent(window, new Event('depo:credentials-cleared'));
+ fireEvent(window, new Event('eif:credentials-cleared'));
  await waitFor(() => expect(screen.queryByText(/Partial hierarchy: reached/)).toBeNull());
 });
 
 test('revision references are not described as physical assembly usage', async () => {
+ graphApi.getTraversal.mockClear();
  const parent={elementId:'master',labels:['Part'],properties:{name:'Root master'}};
  graphApi.getTraversal.mockResolvedValue({data:{nodes:[root,parent],links:[{elementId:'revision-ref',source:'master',target:'root',type:'MASTER_REF'}]}});
  render(<WhereUsedView data={{nodes:[root],links:[]}} />);
  fireEvent.change(screen.getByRole('textbox'), {target:{value:'Root'}});
  fireEvent.click(screen.getByRole('button',{name:'Search'}));
- expect(await screen.findByText(/Upstream source references connect/)).toHaveTextContent('do not establish physical assembly usage');
+ expect(await screen.findByText(/Source record references/)).toHaveTextContent('(1)');
+ expect(screen.getByText(/Assembly usage could not be established/)).toBeVisible();
+ expect(screen.getByText(/Upstream records/)).toHaveTextContent('Upstream records 0');
+ expect(graphApi.getTraversal).toHaveBeenCalledTimes(1);
  expect(screen.queryByText(/is used in/)).toBeNull();
 });
 

@@ -1,9 +1,9 @@
-# DEPO Focused Delivery Tracker
+# EIF Focused Delivery Tracker
 
 ## PostgreSQL analytics and knowledge-graph audit — 2026-09-18
 
 - Confirmed the `semantic` PostgreSQL schema, migrations 1–4, control-plane
-  tables, and `depo_ontology_analytics` view are present.
+  tables, and `eif_ontology_analytics` view are present.
 - Added an approval-gated, idempotent legacy ontology analytics backfill. It
   derives RDF metrics from retained artifacts and records a draft lifecycle;
   it cannot approve or publish an ontology. Applied locally to two AP242
@@ -101,7 +101,7 @@
 
 ## Runtime reliability fixes — 2026-09-17
 
-- Renamed internal `backend.platform` package to `backend.depo_platform`.
+- Renamed internal `backend.platform` package to `backend.eif_platform`.
   This removes the collision with Python's standard-library `platform` module
   when operators run pytest from the `backend` directory.
 - Canonical and speed-path publication timeouts now use bounded, validated
@@ -120,7 +120,7 @@
 - Published run `451c9183-1e06-43b3-bc6c-8380d12b9c6e` through pipeline → CEIM →
   graph API. First request timed out after its graph transaction committed.
 - Added missing composite lookup index on OntologyResource(ontology_id, iri).
-  Re-runnable provisioning DDL: `infra/deployment/neo4j-publication-index.cypher`.
+  Re-runnable provisioning DDL: `deploy/infra/deployment/neo4j-publication-index.cypher`.
   Governed idempotent retry returned HTTP 200; no direct graph-data bypass.
 - Independent PostgreSQL read confirms `published` and checkpoint `advanced`
   at 2026-09-17T08:00:54.770697+00:00. Neo4j read confirms 7304 RDF resources
@@ -171,7 +171,7 @@
 ## PLMXML draft analytics and OSLC closure — 2026-09-16 09:53 IST
 
 - This pass ran approximately 09:49–09:53 IST (3 minutes 49 seconds).
-- Applied migration 4: `semantic.depo_ontology_analytics`, a relational VIEW of
+- Applied migration 4: `semantic.eif_ontology_analytics`, a relational VIEW of
   registered ontology statistics/provenance, not instance-domain analytics tables.
 - Verified SQL row for plmxml_12662e4cec26454b: 5235 classes, 516 object properties,
   3865 datatype properties, lifecycle draft.
@@ -226,7 +226,7 @@
 
 ## PLMXML schema-set audit — 2026-09-16
 
-- Added read-only `tools/diagnostics/validate_schema_set.py`, with local-only
+- Added read-only `deploy/tools/diagnostics/validate_schema_set.py`, with local-only
   schema resolution. Tested the supplied 23 XSDs and InductionMotor XML.
 - All 23 individual schema entry points compile. Individual entry points do
   not validate this multi-extension export (RevisionRule/Terminal coverage).
@@ -597,4 +597,4 @@ remaining release activities.
 
 ## Current environment configuration reference
 
-For current `.env.local` ownership, copy-and-paste update commands, central credential synchronization and Ollama REST settings, use the [environment configuration reference](../deliverables/DEPO_Environment_Configuration_Reference.md#applying-environment-configuration-in-sequence). Use the selected root server file consistently; never copy its secrets into public frontend variables. The [installation guide](../INSTALLATION.md) defines the complete deployment sequence. Earlier findings in this document remain historical audit evidence.
+For current `.env.local` ownership, copy-and-paste update commands, central credential synchronization and Ollama REST settings, use the [environment configuration reference](../deliverables/EIF_Environment_Configuration_Reference.md#applying-environment-configuration-in-sequence). Use the selected root server file consistently; never copy its secrets into public frontend variables. The [installation guide](../INSTALLATION.md) defines the complete deployment sequence. Earlier findings in this document remain historical audit evidence.

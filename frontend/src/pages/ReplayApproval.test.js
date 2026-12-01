@@ -54,7 +54,7 @@ test('failed replay retains row identity and retry reuses its submission key aft
  await within(dialog).findByRole('alert');
  const key=dataPipelineAPI.replay.mock.calls[0][1].idempotency_key;
  dataPipelineAPI.runs.mockResolvedValue({data:{runs:[a]}});
- fireEvent(window,new Event('depo:access-verified'));
+ fireEvent(window,new Event('eif:access-verified'));
  await waitFor(()=>expect(dataPipelineAPI.runs).toHaveBeenCalledTimes(2));
  expect(within(dialog).getAllByText('Job B').length).toBeGreaterThan(0);
  fireEvent.click(within(dialog).getByRole('button',{name:'Confirm replay retained run'}));
@@ -64,7 +64,7 @@ test('failed replay retains row identity and retry reuses its submission key aft
 });
 
 test('credential change closes the action context without submitting',async()=>{
- await openB();fireEvent(window,new Event('depo:credentials-cleared'));
+ await openB();fireEvent(window,new Event('eif:credentials-cleared'));
  await waitFor(()=>expect(screen.queryByRole('dialog')).toBeNull());
  expect(dataPipelineAPI.replay).not.toHaveBeenCalled();
 });

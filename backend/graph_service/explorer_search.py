@@ -1,7 +1,7 @@
 """Parameterized, scoped search of graph objects and relationship evidence."""
 import time
 from .neo4j_publisher import publisher
-from backend.depo_platform.graph_access import graph_projection_reader
+from backend.eif_platform.graph_access import graph_projection_reader
 
 PRIVATE_KEYS=['password','secret','token','apikey','authorization','credential','embedding','vector']
 

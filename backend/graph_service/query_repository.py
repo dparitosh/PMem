@@ -40,7 +40,8 @@ LEGACY_SEARCH = (
     "coalesce(n.uri, n.iri, '') AS iri "
     "WITH n, label, iri, reduce(score = 0, term IN $terms | score + CASE "
     "WHEN toLower(label) = term THEN 5 "
-    "WHEN toLower(label) CONTAINS term OR toLower(iri) CONTAINS term THEN 1 ELSE 0 END) AS score "
+    "WHEN toLower(label) CONTAINS term OR toLower(iri) CONTAINS term OR "
+    "toLower(coalesce(toString(n.part_number), toString(n.partNumber), '')) CONTAINS term THEN 1 ELSE 0 END) AS score "
     "WHERE score > 0 RETURN elementId(n) AS id, label, "
     "coalesce(n.concept_type, head(labels(n)), 'resource') AS type, "
     "coalesce(n.ontology_id, n.source_ontology, n.prefix) AS ontology_id, iri, " + BUSINESS_PROPERTY_PROJECTION + "left(n.description,1000) AS description, left(n.rdf_properties,16384) AS rdf_properties, n.prefix AS prefix, n.updated_at AS updated_at, n.publication_revision AS publication_revision, score "
@@ -141,3 +142,20 @@ MAPPING_TERMS = """WITH EXISTS {
                 collect(DISTINCT coalesce(domain.iri,domain.uri,domain.name)) AS domains,
                 collect(DISTINCT coalesce(range.iri,range.uri,range.name)) AS ranges
             ORDER BY element_id, kind LIMIT 10001"""
+
+# Apply decision eligibility before candidate limits, using the same directed
+# predicates as the decision evidence view.
+DECISION_OPTION_FILTER = (
+    "EXISTS { MATCH (n)-[option]->(candidate) "
+    "WHERE replace(toLower(split(replace(coalesce(option.predicate, type(option)), '#', '/'), '/')[-1]), '_', '') "
+    "IN ['considersalternative','hasalternative','hasoption'] "
+    "AND NOT (candidate:StagedOntologyResource OR candidate:RetainedOntologyIdentity OR candidate:OntologyPublication) "
+    "AND coalesce(candidate.ontology_id,candidate.source_ontology,'') = coalesce(n.ontology_id,n.source_ontology,'') "
+    "AND coalesce(candidate.prefix,candidate.ontology_prefix,'') = coalesce(n.prefix,n.ontology_prefix,'') }"
+)
+ONTOLOGY_DECISION_SEARCH = ONTOLOGY_BUSINESS_SEARCH.replace(
+    'RETURN n LIMIT $candidate_limit', 'AND ' + DECISION_OPTION_FILTER + ' RETURN n LIMIT $candidate_limit')
+LEGACY_DECISION_SEARCH = LEGACY_BUSINESS_SEARCH.replace(
+    'WITH n, coalesce', 'AND ' + DECISION_OPTION_FILTER + ' WITH n, coalesce', 1)
+IMPORTED_DECISION_SEARCH = IMPORTED_INSTANCE_SEARCH.replace(
+    'WITH n, coalesce', 'AND ' + DECISION_OPTION_FILTER + ' WITH n, coalesce', 1)

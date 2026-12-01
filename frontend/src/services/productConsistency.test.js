@@ -15,10 +15,10 @@ describe('shared product collection and evidence boundary', () => {
     expect(original).not.toHaveProperty('ontologies');
   });
   it('keeps XML load readiness and source lineage in a retained pipeline draft', () => {
-    const retained = { product_kind: 'pipeline-evidence', artifacts: [{artifact_id:'receipt'}], analytics_readiness:'structural-data-loaded; business-metrics-not-defined', sources:[{schema:'depo_analytics_test'}] };
+    const retained = { product_kind: 'pipeline-evidence', artifacts: [{artifact_id:'receipt'}], analytics_readiness:'structural-data-loaded; business-metrics-not-defined', sources:[{schema:'eif_analytics_test'}] };
     const draft=productDraftFromRun({run_id:'xml-load',status:'completed',output_manifest:{data_product_draft:retained}});
-    expect(draft).toMatchObject({...retained,sources:expect.arrayContaining([{schema:'depo_analytics_test'},expect.objectContaining({run_id:'xml-load'})])});
-    expect(retained.sources).toEqual([{schema:'depo_analytics_test'}]);
+    expect(draft).toMatchObject({...retained,sources:expect.arrayContaining([{schema:'eif_analytics_test'},expect.objectContaining({run_id:'xml-load'})])});
+    expect(retained.sources).toEqual([{schema:'eif_analytics_test'}]);
   });
   it('preserves the declared total and flags partial retrieval', async () => {
     const result = await loadProductCollection(vi.fn().mockResolvedValue({data:{total:3,products:[{product_id:'a',version:'1'}],next_offset:null}}));

@@ -7,7 +7,7 @@ from backend.artifact_store import ArtifactStore
 @pytest.fixture
 def client(tmp_path,monkeypatch):
  records={}
- monkeypatch.setenv('AUTH_MODE','token');monkeypatch.setenv('DEPO_CREDENTIAL_STORE','environment');monkeypatch.setenv('ONTOLOGY_APPROVAL_TOKEN','author-token')
+ monkeypatch.setenv('AUTH_MODE','token');monkeypatch.setenv('EIF_CREDENTIAL_STORE','environment');monkeypatch.setenv('ONTOLOGY_APPROVAL_TOKEN','author-token')
  store=ArtifactStore(tmp_path/'artifacts');monkeypatch.setattr('backend.artifact_store.ArtifactStore',lambda:store)
  def get(key):
   if key not in records:raise HTTPException(404,'missing')

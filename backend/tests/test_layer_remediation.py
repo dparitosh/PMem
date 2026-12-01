@@ -1,6 +1,6 @@
 import copy
 import pytest
-from backend.depo_platform.semantic_support import assessment, target_conflict
+from backend.eif_platform.semantic_support import assessment, target_conflict
 from backend.agentic_service.bridge_jobs import BridgeJobs, BridgeConflict
 from backend.mesh_store import InMemoryRegistry
 from backend.tests.test_bridge_automation_policy import Source
@@ -20,6 +20,15 @@ def test_incomplete_class_sample_never_establishes_satisfiability():
     assert target_conflict(evidence(target_checks={'urn:Omitted':'unknown'}),candidate)
 
 
+def authorize(jobs,preview,ids,actor='reviewer'):
+    """Mapping publication requires an authorized Change Control request (submit -> accept -> authorize)."""
+    from backend.agentic_service import bridge_change
+    for action in ('submit','accept','authorize'):
+        state=bridge_change.view(jobs,preview['job_id'])
+        bridge_change.transition(jobs,preview['job_id'],action,actor,(state['change_request'] or {}).get('revision',0),
+                                 state['current_plan_digest'],'Review mapping publication',ids if action=='submit' else [])
+
+
 def test_known_semantic_hold_survives_outage_new_preview_and_controller_restart():
     source,graph,store,holds=Source(),Graph(),InMemoryRegistry(),InMemoryRegistry()
     source.rows[0]['target_ontology_iri']='urn:Omitted'
@@ -33,8 +42,10 @@ def test_known_semantic_hold_survives_outage_new_preview_and_controller_restart(
     restarted=BridgeJobs(store,source,graph,policy,holds)
     preview=restarted.preview('model','import','reader')
     assert not restarted.evaluate_policy(preview['job_id'])['accepted_ids']
+    ids=[preview['candidates'][0]['candidate_id']]
     with pytest.raises(ValueError,match='logical contradiction'):
-        restarted.publish(preview['job_id'],[preview['candidates'][0]['candidate_id']],'reviewer')
+        authorize(restarted,preview,ids)
+        restarted.publish(preview['job_id'],ids,'reviewer')
     assert not graph.calls
     current=evidence(target_checks={'urn:Omitted':'satisfiable'})
     assert restarted.evaluate_policy(preview['job_id'])['accepted_ids']
@@ -109,10 +120,10 @@ async def test_companion_pinned_record_never_falls_back_to_other_graph_matches(m
     assert 'no other record was substituted' in result['response']
 
 
-@pytest.mark.parametrize('module',['backend/depo_platform/semantic_support.py',
+@pytest.mark.parametrize('module',['backend/eif_platform/semantic_support.py',
     'backend/ontology_service/semantic_merge.py','backend/agentic_service/selected_record.py'])
 def test_release_rejects_missing_semantic_and_context_helpers(tmp_path,module):
-    from backend.depo_platform.release_code_check import REQUIRED_MODULES,check
+    from backend.eif_platform.release_code_check import REQUIRED_MODULES,check
     for name in REQUIRED_MODULES:
         path=tmp_path/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_text('')
     (tmp_path/module).unlink()
@@ -123,7 +134,7 @@ def test_release_rejects_missing_semantic_and_context_helpers(tmp_path,module):
 def test_real_reasoner_omitted_target_checked_directly(monkeypatch):
     from backend.ontology_service.owl_dl import inspect_graph
     from rdflib import Graph as RDFGraph, RDF, RDFS, OWL, URIRef
-    monkeypatch.setenv('DEPO_REASONER_JAVA',r'C:\Program Files\Microsoft\jdk-25.0.4.101-hotspot\bin\java.exe')
+    monkeypatch.setenv('EIF_REASONER_JAVA',r'C:\Program Files\Microsoft\jdk-25.0.4.101-hotspot\bin\java.exe')
     graph=RDFGraph()
     for i in range(205):
         term=URIRef(f'urn:Bad{i:03d}')
@@ -179,6 +190,7 @@ def test_final_semantic_check_and_publication_share_revision_lock():
     source.semantic_support=lambda identifier:current
     jobs=BridgeJobs(InMemoryRegistry(),source,graph,lambda *args:{'status':'not_configured','blocking':False,'checks':[]},holds)
     preview=jobs.preview('model','import','reader')
+    authorize(jobs,preview,[preview['candidates'][0]['candidate_id']])
     with ThreadPoolExecutor(max_workers=1) as executor:
         future=executor.submit(jobs.publish,preview['job_id'],[preview['candidates'][0]['candidate_id']],'reviewer')
         try:

@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 from typing import Dict, List, Any, Tuple
 from neo4j import Driver
-from backend.depo_platform.graph_access import GraphDatabase
+from backend.eif_platform.graph_access import GraphDatabase
 from dataclasses import dataclass
 from dotenv import load_dotenv
 
@@ -28,9 +28,9 @@ except ImportError:
 
 # Load environment variables
 # Managed deployments use only the injected root configuration.
-if os.getenv('DEPO_ENV_INJECTED', '').lower() != 'true' and not any(
+if os.getenv('EIF_ENV_INJECTED', '').lower() != 'true' and not any(
     os.getenv(key, '').lower() in {'prod', 'production'}
-    for key in ('DEPO_ENV', 'ENVIRONMENT', 'APP_ENV', 'DEPLOYMENT_ENV')
+    for key in ('EIF_ENV', 'ENVIRONMENT', 'APP_ENV', 'DEPLOYMENT_ENV')
 ):
     load_dotenv(Path(__file__).resolve().parents[1] / ".env", override=False)
 
@@ -525,7 +525,7 @@ class Neo4jSchemaCleaner:
         ]
         # A graph reset drops constraints as well as indexes. Restore the same
         # concurrency and publication contract required by release preflight.
-        from backend.depo_platform.neo4j_setup import SCHEMA_FILE, _statements
+        from backend.eif_platform.neo4j_setup import SCHEMA_FILE, _statements
         indexes_to_create.extend(_statements(SCHEMA_FILE.read_text(encoding='utf-8')))
         
         try:
