@@ -31,7 +31,7 @@ def select_schema(cursor) -> str:
     row = cursor.fetchone()
     if not row or not bool(row[0]):
         raise RuntimeError(
-            f"Configured PostgreSQL schema '{schema}' does not exist; run initialize-depo-schema.ps1 first"
+            f"Configured PostgreSQL schema '{schema}' does not exist; run initialize-eif-schema.ps1 first"
         )
     cursor.execute(f'SET search_path TO "{schema}"')
     return schema

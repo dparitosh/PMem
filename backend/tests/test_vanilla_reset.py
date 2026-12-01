@@ -232,7 +232,7 @@ def test_windows_launcher_logs_native_stderr_without_stopping_real_services(tmp_
     shim.write_text('@echo off\necho fixture native readiness note 1>&2\nexit /b 0\n')
     (scripts / 'runtime-config.ps1').write_text('function Import-DepoEnvironment { param($Root,$EnvFile) }\n')
     (scripts / 'service-runtimes.ps1').write_text("function Get-DepoServicePython { param($Root,$ServiceId) return '" + str(shim).replace("'", "''") + "' }\n")
-    (scripts / 'stop-depo-services.ps1').write_text("param($EnvFile)\nWrite-Host 'fixture stop only'\n")
+    (scripts / 'stop-eif-services.ps1').write_text("param($EnvFile)\nWrite-Host 'fixture stop only'\n")
     result = subprocess.run(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(scripts / 'open-vanilla-maintenance.ps1')], capture_output=True, text=True, timeout=30)
     assert result.returncode == 0, result.stdout + result.stderr
     logs = list((tmp_path / 'logs/installation/runs').glob('*.log'))

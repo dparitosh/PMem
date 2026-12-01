@@ -1,6 +1,6 @@
 $ErrorActionPreference='Stop'
 $tokens=$null; $errors=$null
-$tree=[Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'setup-depo.ps1'),[ref]$tokens,[ref]$errors)
+$tree=[Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'setup-eif.ps1'),[ref]$tokens,[ref]$errors)
 if($errors.Count){throw 'Setup script syntax failed'}
 $fn=$tree.Find({param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'ConvertTo-SetupEnvironmentValue'},$true)
 . ([scriptblock]::Create($fn.Extent.Text))
@@ -16,7 +16,7 @@ try {
  $installerCall=$tree.Find({param($node) $node -is [Management.Automation.Language.CommandAst] -and $node.CommandElements.Extent.Text -contains '-ReplaceExistingCredentials:$synchronizeCredentials'},$true)
  if(-not $policyAssignment -or -not $installerCall){throw 'Missing guided credential policy forwarding'}
  $root=$testRoot; $envPath=Join-Path $testRoot '.env.local'; $Python='fixture'; $ForceReinstall=$false
- Set-Content -LiteralPath (Join-Path $testRoot 'deploy/install-depo.ps1') -Value @'
+ Set-Content -LiteralPath (Join-Path $testRoot 'deploy/install-eif.ps1') -Value @'
 param($EnvFile,$Python,[switch]$ForceReinstall,[switch]$StageOntologyUpdates,[switch]$ReplaceExistingCredentials)
 $global:capturedSetupSynchronization=[bool]$ReplaceExistingCredentials
 '@
@@ -46,6 +46,6 @@ $global:capturedSetupSynchronization=[bool]$ReplaceExistingCredentials
 } finally {
  $file=Join-Path $testRoot '.env.local'
  if(Test-Path -LiteralPath $file){Remove-Item -LiteralPath $file -Force}
- Remove-Item -LiteralPath (Join-Path $testRoot 'deploy/install-depo.ps1') -Force
+ Remove-Item -LiteralPath (Join-Path $testRoot 'deploy/install-eif.ps1') -Force
  Remove-Item -LiteralPath $testRoot
 }

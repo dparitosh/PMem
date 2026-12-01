@@ -17,7 +17,7 @@ if ($Production) {
   $required += @('ALLOWED_ORIGINS', 'AUTH_MODE', 'OSLC_BASE_URL')
   if ($values['AUTH_MODE'] -notin @('token','entra')) { throw 'Production requires API-key authentication (AUTH_MODE=token) or a configured gateway identity profile.' }
   if ($values['AUTH_MODE'] -eq 'entra' -and (-not $values['DEPO_TRUSTED_GATEWAY_IPS'] -or $values['DEPO_TRUSTED_GATEWAY_IPS'] -match '<.*>')) { throw 'Gateway identity mode requires DEPO_TRUSTED_GATEWAY_IPS.' }
-  & (Join-Path $root 'deploy/infra/deployment/test-depo-deployment.ps1') -EnvFile $EnvFile -Profile Production -SkipEndpointChecks
+  & (Join-Path $root 'deploy/infra/deployment/test-eif-deployment.ps1') -EnvFile $EnvFile -Profile Production -SkipEndpointChecks
 }
 if ($Bootstrap) {
   $required += @('AUTH_MODE', 'NEO4J_URI', 'NEO4J_DATABASE')
@@ -45,26 +45,26 @@ if (($neo4jSparkEnabled -or $postgresSparkEnabled) -and -not $sparkEnabled) {
 
 # Release preflight must prove the deployed schema is complete without changing
 # it. Migrations run explicitly during InitializeDatabase before services start.
-& (Join-Path $PSScriptRoot 'initialize-depo-schema.ps1') -EnvFile $EnvFile -CheckOnly
+& (Join-Path $PSScriptRoot 'initialize-eif-schema.ps1') -EnvFile $EnvFile -CheckOnly
 if ($Production) {
-  & (Join-Path $PSScriptRoot 'test-depo-neo4j.ps1') -EnvFile $EnvFile -Production
+  & (Join-Path $PSScriptRoot 'test-eif-neo4j.ps1') -EnvFile $EnvFile -Production
   if ($LASTEXITCODE -ne 0) { throw 'Neo4j production preflight failed.' }
 }
 if ($Bootstrap) {
   # Bootstrap provisioning is an explicit installer stage. Release diagnostics
   # remain read-only and prove that the selected database can be queried.
-  & (Join-Path $PSScriptRoot 'test-depo-neo4j.ps1') -EnvFile $EnvFile
+  & (Join-Path $PSScriptRoot 'test-eif-neo4j.ps1') -EnvFile $EnvFile
   if ($LASTEXITCODE -ne 0) { throw 'Neo4j bootstrap preflight failed.' }
 }
 if ($sparkEnabled) {
-  & (Join-Path $PSScriptRoot 'test-depo-spark.ps1') -EnvFile $EnvFile
+  & (Join-Path $PSScriptRoot 'test-eif-spark.ps1') -EnvFile $EnvFile
   if ($LASTEXITCODE -ne 0) { throw 'Spark release preflight failed.' }
   if ($neo4jSparkEnabled) {
-    & (Join-Path $PSScriptRoot 'test-depo-spark.ps1') -EnvFile $EnvFile -Neo4jConnector
+    & (Join-Path $PSScriptRoot 'test-eif-spark.ps1') -EnvFile $EnvFile -Neo4jConnector
     if ($LASTEXITCODE -ne 0) { throw 'Spark Neo4j connector release preflight failed.' }
   }
   if ($postgresSparkEnabled) {
-    & (Join-Path $PSScriptRoot 'test-depo-spark.ps1') -EnvFile $EnvFile -PostgresConnector
+    & (Join-Path $PSScriptRoot 'test-eif-spark.ps1') -EnvFile $EnvFile -PostgresConnector
     if ($LASTEXITCODE -ne 0) { throw 'Spark PostgreSQL connector release preflight failed.' }
   }
 }

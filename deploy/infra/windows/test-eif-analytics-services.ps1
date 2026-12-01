@@ -25,7 +25,7 @@ if ($Gateway) {
   $bases = @{ products="http://${probeHost}:8017/api/v1"; catalog="http://${probeHost}:8016/api/v1"; pipeline="http://${probeHost}:8019/api/v1" }
 }
 & (Join-Path $root 'deploy/infra/postgres/test-postgres-connectivity.ps1') -EnvFile $EnvFile
-& (Join-Path $root 'deploy/infra/windows/initialize-depo-schema.ps1') -EnvFile $EnvFile -CheckOnly
+& (Join-Path $root 'deploy/infra/windows/initialize-eif-schema.ps1') -EnvFile $EnvFile -CheckOnly
 $checks = @(
   @{ Name='products'; Route='/data-products?limit=1&offset=0'; Field='products' },
   @{ Name='catalog'; Route='/catalog/products?limit=1&offset=0'; Field='products' },

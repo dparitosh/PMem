@@ -27,7 +27,7 @@ function Assert-DepoRuntimeIdle([string]$Python) {
     $_.ExecutablePath -and [string]::Equals($_.ExecutablePath, $Python, [StringComparison]::OrdinalIgnoreCase)
   })
   if ($running.Count) {
-    throw 'The selected Python runtime is in use. Stop EIF services before installing dependencies; use update-depo.ps1 for an existing deployment.'
+    throw 'The selected Python runtime is in use. Stop EIF services before installing dependencies; use update-eif.ps1 for an existing deployment.'
   }
 }
 
@@ -38,7 +38,7 @@ function Assert-DepoDeploymentStopped([string]$Root) {
     $runtimes += Join-Path $Root ("backend/.dt_venv-" + $entry.id + '/Scripts/python.exe')
   }
   if (@(Get-DepoProcessSnapshot | Where-Object { $_.ExecutablePath -in $runtimes }).Count) {
-    throw 'EIF backend processes are running. Stop services before installation or schema migration; use update-depo.ps1 for an existing deployment.'
+    throw 'EIF backend processes are running. Stop services before installation or schema migration; use update-eif.ps1 for an existing deployment.'
   }
 }
 

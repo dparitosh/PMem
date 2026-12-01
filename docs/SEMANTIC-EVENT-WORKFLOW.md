@@ -48,7 +48,7 @@ These are references from the retained acquisition, not newly invented identifie
 
 ## Existing deployment upgrade
 
-Use the repository-root `deploy/update-depo.ps1 -EnvFile .env.local` after deploying the matching release files. Migration `deploy/infra/postgres/migrations/017_speed_event_pagination.sql` adds the captured-event pagination index. Existing credentials, records and publications are preserved; no schema reset, event replay or approval is performed automatically.
+Use the repository-root `deploy/update-eif.ps1 -EnvFile .env.local` after deploying the matching release files. Migration `deploy/infra/postgres/migrations/017_speed_event_pagination.sql` adds the captured-event pagination index. Existing credentials, records and publications are preserved; no schema reset, event replay or approval is performed automatically.
 
 The source framework remains the 17-ingestor inventory. Real cloud/warehouse/mail/MCP/Kafka credentials and vendor SDK acceptance are deployment-specific; see [Registered source acquisition](CONNECTOR-SOURCES.md).
 

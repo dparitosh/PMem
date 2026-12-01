@@ -17,7 +17,7 @@ def load(name):
 def test_customer_builders_share_one_policy():
     canonical = load('deploy/infra/deployment/build-release-package.py')
     legacy = load('deploy/tools/build_customer_release.py')
-    for name in ['deploy/Setup-DEPO.cmd', 'deploy/update-depo.ps1', '.node-version', '.nvmrc',
+    for name in ['deploy/Setup-EIF.cmd', 'deploy/update-eif.ps1', '.node-version', '.nvmrc',
                  'deploy/infra/reasoner/target/generated.jar', 'deploy/scripts/load_ontology_to_neo4j.py',
                  'deploy/tools/import/run_commit.py', 'docs/audits/review/captured-prompt.json']:
         assert legacy.permitted(name) == canonical.allowed(name)
@@ -27,7 +27,7 @@ def test_customer_builders_share_one_policy():
 
 def test_dirty_release_refused_before_zip_creation(tmp_path, monkeypatch):
     module = load('deploy/infra/deployment/build-release-package.py')
-    required = ['INSTALLATION.md', 'deploy/install-depo.ps1', 'deploy/infra/deployment/services.json',
+    required = ['INSTALLATION.md', 'deploy/install-eif.ps1', 'deploy/infra/deployment/services.json',
                 'ontology/bill_of_characteristics.ttl', 'ontology/qif_ap242_boc_alignment.ttl']
     for name in required:
         path = tmp_path / name

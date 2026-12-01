@@ -61,7 +61,7 @@ Write-Output 'REVIEW_STAGES_OK'
 ''', encoding='utf-8')
     result = subprocess.run(
         [shell, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(harness),
-         '-Source', str(ROOT / 'deploy/install-depo.ps1'), '-Root', str(tmp_path), '-Mode', mode],
+         '-Source', str(ROOT / 'deploy/install-eif.ps1'), '-Root', str(tmp_path), '-Mode', mode],
         capture_output=True, text=True, timeout=30,
     )
     assert result.returncode == 0, result.stdout + result.stderr

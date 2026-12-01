@@ -17,7 +17,7 @@ def retired_fixture(tmp_path):
     scripts.mkdir(parents=True)
     deployment = tmp_path / 'deploy/infra/deployment'
     deployment.mkdir()
-    (tmp_path / 'deploy/install-depo.ps1').write_text('# fixture root')
+    (tmp_path / 'deploy/install-eif.ps1').write_text('# fixture root')
     script = scripts / 'remove-retired-release-files.ps1'
     shutil.copyfile(ROOT / 'deploy/infra/windows/remove-retired-release-files.ps1', script)
     def invoke(entries, check=False):

@@ -63,14 +63,14 @@ try { Assert-DepoDeploymentStopped -Root $Fixture } catch { $installationBlocked
 
 
 def test_startup_checks_runtime_before_database_and_does_not_migrate():
-    source = (ROOT / 'deploy/infra/windows/start-depo-services.ps1').read_text(encoding='utf-8')
-    assert source.index("Missing runtime for") < source.index("'start-depo-postgres.ps1'")
-    assert "'initialize-depo-schema.ps1') -EnvFile $EnvFile -CheckOnly" in source
+    source = (ROOT / 'deploy/infra/windows/start-eif-services.ps1').read_text(encoding='utf-8')
+    assert source.index("Missing runtime for") < source.index("'start-eif-postgres.ps1'")
+    assert "'initialize-eif-schema.ps1') -EnvFile $EnvFile -CheckOnly" in source
     assert '$startedService.Module $cleanupDeadline' in source
 
 
 def test_dependency_guard_runs_before_pip():
-    source = (ROOT / 'deploy/infra/windows/install-depo.ps1').read_text(encoding='utf-8')
+    source = (ROOT / 'deploy/infra/windows/install-eif.ps1').read_text(encoding='utf-8')
     assert source.index('Assert-DepoRuntimeIdle -Python $venvPython') < source.index('Invoke-DepoInstallCommand -Executable')
 
 
@@ -118,7 +118,7 @@ try { Assert-DepoWindowsManagementAccess } catch { $listenerMessage = $_.Excepti
 def test_frontend_denied_process_inspection_starts_nothing(shell, tmp_path):
     windows = tmp_path / 'deploy' / 'infra' / 'windows'
     windows.mkdir(parents=True)
-    for name in ('start-depo-frontend.ps1', 'deployment-process-guards.ps1',
+    for name in ('start-eif-frontend.ps1', 'deployment-process-guards.ps1',
                  'runtime-config.ps1', 'process-control.ps1'):
         shutil.copy2(ROOT / 'deploy' / 'infra' / 'windows' / name, windows / name)
     python = tmp_path / 'backend' / '.dt_venv' / 'Scripts' / 'python.exe'
@@ -134,7 +134,7 @@ $ErrorActionPreference = 'Stop'
 function Get-CimInstance { throw 'fixture process access denied' }
 function Start-Process { throw 'Unexpected process launch' }
 $message = ''
-try { & (Join-Path $Fixture 'deploy/infra/windows/start-depo-frontend.ps1') }
+try { & (Join-Path $Fixture 'deploy/infra/windows/start-eif-frontend.ps1') }
 catch { $message = $_.Exception.Message }
 @{message=$message; logsCreated=(Test-Path (Join-Path $Fixture 'logs'))} | ConvertTo-Json -Compress
 ''', encoding='utf-8')

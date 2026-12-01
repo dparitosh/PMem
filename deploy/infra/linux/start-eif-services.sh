@@ -107,4 +107,4 @@ for row in "${service_rows[@]}"; do
   echo "$name worker is running with PID $worker_pid."
 done
 trap - ERR INT TERM
-echo "DEPO Linux services are ready. Stop them with deploy/infra/linux/stop-depo-services.sh."
+echo "DEPO Linux services are ready. Stop them with deploy/infra/linux/stop-eif-services.sh."

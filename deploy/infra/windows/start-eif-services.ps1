@@ -103,18 +103,18 @@ foreach ($service in $services) {
 
 if (-not $SkipPostgres) {
   Write-Host 'Checking the selected PostgreSQL runtime...'
-  & (Join-Path $PSScriptRoot 'start-depo-postgres.ps1') -EnvFile $EnvFile -PostgresBinDir $PostgresBinDir -PostgresDataDir $PostgresDataDir
+  & (Join-Path $PSScriptRoot 'start-eif-postgres.ps1') -EnvFile $EnvFile -PostgresBinDir $PostgresBinDir -PostgresDataDir $PostgresDataDir
 }
 
 # Installation and upgrades apply migrations while services are stopped.
 # Ordinary startup only verifies the installed schema and never requires DDL ownership.
 Write-Host 'Verifying installed PostgreSQL schema (read-only)...'
-& (Join-Path $PSScriptRoot 'initialize-depo-schema.ps1') -EnvFile $EnvFile -CheckOnly
+& (Join-Path $PSScriptRoot 'initialize-eif-schema.ps1') -EnvFile $EnvFile -CheckOnly
 
 # Reconcile missing profiles and reject configuration conflicts before any API is launched.
 if ($env:AUTH_MODE -eq 'token' -and $env:DEPO_CREDENTIAL_STORE -eq 'postgres') {
   Write-Host 'Checking registered service credentials...'
-  & (Join-Path $PSScriptRoot 'apply-depo-service-credentials.ps1') -EnvFile $EnvFile
+  & (Join-Path $PSScriptRoot 'apply-eif-service-credentials.ps1') -EnvFile $EnvFile
 }
 
 # Apply CLI overrides after schema initialization reloads the selected file.
@@ -193,7 +193,7 @@ foreach ($service in $services) {
     if ($expectedProcess -and ($null -eq $service.Port -or (Test-DepoListener $recordedPid $python $service.Module $service.Port $BindHost))) {
       if (-not (Test-Path -LiteralPath $fingerprintFile) -or
           (Get-Content -LiteralPath $fingerprintFile -Raw).Trim() -ne $backendFingerprint) {
-        throw "Service '$($service.Name)' was launched with older or unverified backend code. Run stop-depo-services.ps1, then start again; deploy the complete matching release first."
+        throw "Service '$($service.Name)' was launched with older or unverified backend code. Run stop-eif-services.ps1, then start again; deploy the complete matching release first."
       }
       $expectedConfiguration = '{0}:{1}:{2}' -f $configurationFingerprint, $recordedPid, $existing.StartTime.ToUniversalTime().Ticks
       if (-not (Test-Path -LiteralPath $configurationFile) -or
@@ -301,7 +301,7 @@ foreach ($service in $services | Where-Object { $_.Port }) {
         throw "Service '$($service.Name)' read-access verification did not complete (HTTP $probeStatus). $probeAction This is not a confirmed credential rejection. Keep existing credentials; inspect service responsiveness, listener and dependency logs before retrying startup."
       }
       if ($env:DEPO_CREDENTIAL_STORE -eq 'postgres') {
-        throw "Service '$($service.Name)' rejected the root environment GRAPH_READ_TOKEN or its credential check failed. PostgreSQL stores the authoritative key; restart and schema migration preserve existing profiles. Check expiry/revocation and the selected file. If that file contains the intended replacement keys, deliberately run deploy/infra/windows/apply-depo-service-credentials.ps1 -EnvFile '$EnvFile' -ReplaceExisting, then retry startup. That command rotates all key profiles supplied in the file. Otherwise restore the current central read key in the file. Check service logs for database errors; ensure /auth/access exists in the deployed backend."
+        throw "Service '$($service.Name)' rejected the root environment GRAPH_READ_TOKEN or its credential check failed. PostgreSQL stores the authoritative key; restart and schema migration preserve existing profiles. Check expiry/revocation and the selected file. If that file contains the intended replacement keys, deliberately run deploy/infra/windows/apply-eif-service-credentials.ps1 -EnvFile '$EnvFile' -ReplaceExisting, then retry startup. That command rotates all key profiles supplied in the file. Otherwise restore the current central read key in the file. Check service logs for database errors; ensure /auth/access exists in the deployed backend."
       }
       throw "Service '$($service.Name)' does not accept the configured read key. Stop and restart all services after key changes; deploy matching backend modules if /auth/access is missing."
     }
@@ -356,4 +356,4 @@ if ($env:DEPO_PIPELINE_EXECUTION_MODE -eq 'worker') {
   throw
 }
 
-Write-Host "EIF services are ready on $BindHost. Use deploy/infra/windows/stop-depo-services.ps1 to stop them."
+Write-Host "EIF services are ready on $BindHost. Use deploy/infra/windows/stop-eif-services.ps1 to stop them."

@@ -5,7 +5,7 @@ try {
   $deployment = Join-Path $workspace 'deploy/infra/deployment'
   $windows = Join-Path $workspace 'deploy/infra/windows'
   New-Item -ItemType Directory -Path $deployment,$windows -Force | Out-Null
-  Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'invoke-depo-lifecycle.ps1') -Destination $deployment
+  Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'invoke-eif-lifecycle.ps1') -Destination $deployment
   # Stub only configuration reads; never import a real customer environment.
   Set-Content -LiteralPath (Join-Path $windows 'runtime-config.ps1') -Value @'
 function Read-DepoEnvironment([string]$Root,[string]$EnvFile) { return @{NEO4J_URI='bolt://fixture.invalid:7687'} }
@@ -20,30 +20,30 @@ if ($SkipEndpointChecks) { $name += '-configuration' }
 Add-Content -LiteralPath (Join-Path $root 'calls.jsonl') -Value (@{name=$name;env=$EnvFile;spark=[bool]$EnableSpark;profile=$Profile;bin=$PostgresBinDir;data=$PostgresDataDir;startup=$ServiceStartupTimeoutSeconds;production=[bool]$Production;bootstrap=[bool]$Bootstrap} | ConvertTo-Json -Compress)
 if ((Test-Path -LiteralPath (Join-Path $root 'fail-at')) -and (Get-Content -LiteralPath (Join-Path $root 'fail-at')) -eq $name) { exit 17 }
 '@
-  foreach ($name in @('test-depo-deployment','seed-depo-baseline-data-jobs','seed-depo-baseline-semantic-assets')) {
+  foreach ($name in @('test-eif-deployment','seed-eif-baseline-data-jobs','seed-eif-baseline-semantic-assets')) {
     Set-Content -LiteralPath (Join-Path $deployment "$name.ps1") -Value $stub
   }
-  foreach ($name in @('start-depo-services','stop-depo-services','initialize-depo-schema','test-depo-release','test-depo-neo4j')) {
+  foreach ($name in @('start-eif-services','stop-eif-services','initialize-eif-schema','test-eif-release','test-eif-neo4j')) {
     Set-Content -LiteralPath (Join-Path $windows "$name.ps1") -Value $stub
   }
-  $script = Join-Path $deployment 'invoke-depo-lifecycle.ps1'
+  $script = Join-Path $deployment 'invoke-eif-lifecycle.ps1'
   $log = Join-Path $workspace 'calls.jsonl'
   Push-Location ([IO.Path]::GetTempPath())
   try {
     & $script -Action Start -EnvFile 'customer.env' -Profile Production -EnableSpark -ServiceStartupTimeoutSeconds 1200
     $calls = @(Get-Content -LiteralPath $log | ForEach-Object { $_ | ConvertFrom-Json })
-    $expected = 'test-depo-deployment-configuration,test-depo-neo4j,start-depo-services,test-depo-deployment,seed-depo-baseline-data-jobs,seed-depo-baseline-semantic-assets'
+    $expected = 'test-eif-deployment-configuration,test-eif-neo4j,start-eif-services,test-eif-deployment,seed-eif-baseline-data-jobs,seed-eif-baseline-semantic-assets'
     if (($calls.name -join ',') -ne $expected) { throw 'Lifecycle startup sequence mismatch.' }
     if (@($calls | Where-Object { $_.env -ne (Join-Path $workspace 'customer.env') }).Count) { throw 'Environment path changed with caller directory.' }
-    $startCall = $calls | Where-Object { $_.name -eq 'start-depo-services' }
+    $startCall = $calls | Where-Object { $_.name -eq 'start-eif-services' }
     if (-not $startCall.spark) { throw 'Spark option was not forwarded.' }
     if ($startCall.startup -ne 1200) { throw 'Startup timeout override was not forwarded.' }
-    if (-not ($calls | Where-Object { $_.name -eq 'test-depo-neo4j' }).production) { throw 'Schema verification must be read-only Production mode.' }
+    if (-not ($calls | Where-Object { $_.name -eq 'test-eif-neo4j' }).production) { throw 'Schema verification must be read-only Production mode.' }
     Set-Content -LiteralPath $log -Value ''
     & $script -Action Start -EnvFile 'customer.env' -Profile Production -SkipBaselineProvisioning
     $calls = @(Get-Content -LiteralPath $log | Where-Object { $_ } | ForEach-Object { $_ | ConvertFrom-Json })
-    if (($calls.name -join ',') -ne 'test-depo-deployment-configuration,test-depo-neo4j,start-depo-services,test-depo-deployment') { throw 'Baseline suppression changed startup checks or still ran seeds.' }
-    foreach ($failure in @('test-depo-deployment-configuration','test-depo-neo4j','start-depo-services','test-depo-deployment','seed-depo-baseline-data-jobs')) {
+    if (($calls.name -join ',') -ne 'test-eif-deployment-configuration,test-eif-neo4j,start-eif-services,test-eif-deployment') { throw 'Baseline suppression changed startup checks or still ran seeds.' }
+    foreach ($failure in @('test-eif-deployment-configuration','test-eif-neo4j','start-eif-services','test-eif-deployment','seed-eif-baseline-data-jobs')) {
       Set-Content -LiteralPath $log -Value ''
       Set-Content -LiteralPath (Join-Path $workspace 'fail-at') -Value $failure
       $caught = $false
@@ -58,7 +58,7 @@ if ((Test-Path -LiteralPath (Join-Path $root 'fail-at')) -and (Get-Content -Lite
     $call = Get-Content -LiteralPath $log | Where-Object { $_ } | ConvertFrom-Json
     if ($call.bin -ne 'selected-bin' -or $call.data -ne 'selected-data') { throw 'Shutdown paths were not forwarded.' }
     foreach ($action in @('InitializeDatabase','Validate','ReleasePreflight')) {
-      $target = switch ($action) { 'InitializeDatabase' {'initialize-depo-schema'} 'Validate' {'test-depo-deployment'} 'ReleasePreflight' {'test-depo-release'} }
+      $target = switch ($action) { 'InitializeDatabase' {'initialize-eif-schema'} 'Validate' {'test-eif-deployment'} 'ReleasePreflight' {'test-eif-release'} }
       Set-Content -LiteralPath $log -Value ''
       & $script -Action $action -Profile Production -EnvFile 'customer.env'
       $calls = @(Get-Content -LiteralPath $log | Where-Object { $_ } | ConvertFrom-Json)

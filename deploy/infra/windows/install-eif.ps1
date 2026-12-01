@@ -89,7 +89,7 @@ Invoke-DepoDependencyStage -Root $root -Name 'backend' -Fingerprint $dependencyF
   return (Get-DepoInstallFingerprint -Files @() -Values @($inventory))
 }
 if ($isolatedServices) {
-  & (Join-Path $PSScriptRoot 'install-depo-service.ps1') -ServiceId all -EnvFile $EnvFile -Python $venvPython -EnableOcr:$EnableOcr -ForceReinstall:$ForceReinstall
+  & (Join-Path $PSScriptRoot 'install-eif-service.ps1') -ServiceId all -EnvFile $EnvFile -Python $venvPython -EnableOcr:$EnableOcr -ForceReinstall:$ForceReinstall
 } else {
 Push-Location $root
 try {
@@ -136,13 +136,13 @@ if (-not $SkipFrontend) {
         Start-Sleep -Seconds 2
       }
     }
-    if ($npmExitCode -ne 0) { throw 'Frontend locked dependency installation failed after three attempts. Close Vite/Node processes, then rerun install-depo.ps1.' }
+    if ($npmExitCode -ne 0) { throw 'Frontend locked dependency installation failed after three attempts. Close Vite/Node processes, then rerun install-eif.ps1.' }
     } -Probe {
       if (-not (Test-Path -LiteralPath (Join-Path $frontend 'node_modules/.bin/vite.cmd'))) { return $false }
       Invoke-DepoNativeCommand -Executable $nodeRuntime.Npm -NativeArguments @('ls','--depth=0','--offline') -AllowFailure | Out-Null
       return ($LASTEXITCODE -eq 0)
     }
-    & (Join-Path $PSScriptRoot 'build-depo-frontend.ps1') -EnvFile $EnvFile
+    & (Join-Path $PSScriptRoot 'build-eif-frontend.ps1') -EnvFile $EnvFile
   } finally { Pop-Location }
 }
 Write-Host 'Backend installed in backend/.dt_venv.'

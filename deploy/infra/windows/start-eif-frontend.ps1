@@ -15,10 +15,10 @@ $stdout = Join-Path $stateDir 'frontend.out.log'
 $stderr = Join-Path $stateDir 'frontend.err.log'
 
 if (-not (Test-Path -LiteralPath $python -PathType Leaf)) {
-  throw "Project Python runtime was not found: $python. Complete the repository-root deploy/install-depo.ps1 first."
+  throw "Project Python runtime was not found: $python. Complete the repository-root deploy/install-eif.ps1 first."
 }
 if (-not (Test-Path -LiteralPath $index -PathType Leaf)) {
-  throw "Built frontend was not found: $index. Run deploy/infra/windows/build-depo-frontend.ps1 with the same -EnvFile after dependency installation."
+  throw "Built frontend was not found: $index. Run deploy/infra/windows/build-eif-frontend.ps1 with the same -EnvFile after dependency installation."
 }
 . (Join-Path $PSScriptRoot 'runtime-config.ps1')
 . (Join-Path $PSScriptRoot 'process-control.ps1')
@@ -47,7 +47,7 @@ foreach ($key in $routing.Keys) {
   if ($key.StartsWith('VITE_')) { $browserRouting[$key] = $routing[$key] }
 }
 if ($values['DEPO_ROUTING_MODE'] -and (Get-Content -LiteralPath $index -Raw) -notmatch 'depo-runtime-config.js') {
-  throw 'This frontend predates runtime routing. Rebuild using deploy/infra/windows/build-depo-frontend.ps1 with the same -EnvFile.'
+  throw 'This frontend predates runtime routing. Rebuild using deploy/infra/windows/build-eif-frontend.ps1 with the same -EnvFile.'
 }
 $indexFile = Get-Item -LiteralPath $index
 # Configuration, dependency and public asset changes also require a rebuild.
@@ -64,7 +64,7 @@ $buildInputs += @(Get-ChildItem -LiteralPath $frontendRoot -File | Where-Object 
 # Compare content hashes as deployment copies may preserve timestamps.
 $receiptPath = Join-Path $dist 'depo-build-receipt.json'
 if (-not (Test-Path -LiteralPath $receiptPath -PathType Leaf)) {
-  throw 'Frontend build has no build receipt. Run deploy/infra/windows/build-depo-frontend.ps1 with the same -EnvFile from the current release before starting it.'
+  throw 'Frontend build has no build receipt. Run deploy/infra/windows/build-eif-frontend.ps1 with the same -EnvFile from the current release before starting it.'
 }
 $receipt = Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json
 if ($receipt.version -ne 1 -or -not $receipt.inputs) { throw 'Invalid frontend build receipt; rebuild frontend.' }
@@ -88,7 +88,7 @@ function Test-DepoLocalBrowserAccess {
 }
 $indexContent = Get-Content -LiteralPath $index -Raw
 $bundleMatch = [regex]::Match($indexContent, '<script[^>]+src="(/?assets/index-[^"]+\.js)"')
-if (-not $bundleMatch.Success) { throw "Could not identify the production bundle in $index. Run deploy/infra/windows/build-depo-frontend.ps1 with the same -EnvFile." }
+if (-not $bundleMatch.Success) { throw "Could not identify the production bundle in $index. Run deploy/infra/windows/build-eif-frontend.ps1 with the same -EnvFile." }
 $bundleRelativePath = $bundleMatch.Groups[1].Value.TrimStart('/').Replace('/', [IO.Path]::DirectorySeparatorChar)
 $bundlePath = Join-Path $dist $bundleRelativePath
 if (-not (Test-Path -LiteralPath $bundlePath -PathType Leaf)) { throw "Frontend bundle referenced by index.html is missing: $bundlePath" }

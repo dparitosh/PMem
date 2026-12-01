@@ -1,6 +1,6 @@
 # Engineering Intelligence Fabric deployment configuration
 
-Use this with [customer installation](../../INSTALLATION.md). The existing `.env.local` is authoritative; preserve it during upgrades. Never replace customer secrets with a template or use `deploy/configure-depo.ps1 -Force` as an upgrade step.
+Use this with [customer installation](../../INSTALLATION.md). The existing `.env.local` is authoritative; preserve it during upgrades. Never replace customer secrets with a template or use `deploy/configure-eif.ps1 -Force` as an upgrade step.
 
 Optional evaluation data is separate from infrastructure configuration. The [Engineering ODS toolkit](../../deploy/standalone/engineering_ods/README.md) takes service URLs and token **environment-variable names** in its own JSON file. Never copy customer token values, `.env.local` or registration receipts into the toolkit archive. PostgreSQL/Neo4j passwords are not required by the API loader.
 
@@ -13,7 +13,7 @@ Optional evaluation data is separate from infrastructure configuration. The [Eng
 | Remote browsers through APIM | `gateway` | Set the actual APIM gateway base; obtain a product subscription key separately. Follow [API gateway setup](API_GATEWAY_SETUP.md). |
 | Customer reverse proxy | Depends on actual route topology | Use the configured proxy base/suffixes. A non-APIM proxy does not issue Azure subscription keys. |
 
-For a first installation, guided `deploy/Setup-DEPO.cmd` is the normal entry point. Advanced `deploy/configure-depo.ps1` creates root and frontend configuration without installing the application. `-GatewayUrl https://customer-nexus.azure-api.net` now sets root gateway routing as well as the public browser URL; it does not create the gateway or a key. Bootstrap private backend readiness and register the gateway before treating gateway-mode installation as complete.
+For a first installation, guided `deploy/Setup-EIF.cmd` is the normal entry point. Advanced `deploy/configure-eif.ps1` creates root and frontend configuration without installing the application. `-GatewayUrl https://customer-nexus.azure-api.net` now sets root gateway routing as well as the public browser URL; it does not create the gateway or a key. Bootstrap private backend readiness and register the gateway before treating gateway-mode installation as complete.
 
 ## Settings and ownership
 
@@ -61,12 +61,12 @@ Keep the actual private listener, database and application credential settings; 
 ## Change and verify
 
 1. Back up both configuration files and durable application data. Edit only the intended settings.
-2. For a code/schema upgrade, run the repository-root `deploy/update-depo.ps1`; guided Setup is also supported. Existing configuration and records are retained. Use `deploy/configure-depo.ps1 -CheckExisting` for a read-only template comparison, not `-Force`.
+2. For a code/schema upgrade, run the repository-root `deploy/update-eif.ps1`; guided Setup is also supported. Existing configuration and records are retained. Use `deploy/configure-eif.ps1 -CheckExisting` for a read-only template comparison, not `-Force`.
 3. The installer starts ten APIs and three workers. Gateway APIs, TLS proxies, subscriptions and product membership are separate infrastructure tasks; reimport changed OpenAPI after an application upgrade.
-4. Token/PostgreSQL authentication: run `deploy/infra/windows/test-depo-browser-session.ps1 -EnvFile .env.local`; add `-Gateway` only for a configured gateway deployment.
+4. Token/PostgreSQL authentication: run `deploy/infra/windows/test-eif-browser-session.ps1 -EnvFile .env.local`; add `-Gateway` only for a configured gateway deployment.
 5. Test from the intended client network: connect access, open an ontology, inspect a retained run, reconnect, download evidence and exercise streaming. Installation success alone does not establish customer gateway acceptance.
 
-For missing optional settings, `deploy/configure-depo.ps1 -UpdateMissing` preserves existing values while adding template defaults; review those defaults before running features. It neither creates cloud infrastructure nor replaces existing keys.
+For missing optional settings, `deploy/configure-eif.ps1 -UpdateMissing` preserves existing values while adding template defaults; review those defaults before running features. It neither creates cloud infrastructure nor replaces existing keys.
 
 
 ## Customer sandbox: Ollama and Engineering ODS acceptance
@@ -96,9 +96,9 @@ For a remote Ollama server use the approved HTTPS endpoint and `OLLAMA_REQUIRE_H
 3. From the release root, run the explicit inference diagnostics (bounded test prompts, no business tools executed):
 
 ```powershell
-& '.\deploy\infra\windows\test-depo-ollama.ps1' -EnvFile '.env.local' -ProbeGeneration -ProbeChat -ProbeEmbeddings -ProbeProposal
-& '.\deploy\manage-depo.ps1' -Action Restart -EnvFile '.env.local'
-& '.\deploy\infra\windows\test-depo-browser-session.ps1' -EnvFile '.env.local'
+& '.\deploy\infra\windows\test-eif-ollama.ps1' -EnvFile '.env.local' -ProbeGeneration -ProbeChat -ProbeEmbeddings -ProbeProposal
+& '.\deploy\manage-eif.ps1' -Action Restart -EnvFile '.env.local'
+& '.\deploy\infra\windows\test-eif-browser-session.ps1' -EnvFile '.env.local'
 ```
 
 Require each requested capability to pass. Model discovery alone is not agent readiness. Use Agent Control's explicit model capability probe before selecting native tool mode. Measure response time with the real evidence prompts on customer hardware.

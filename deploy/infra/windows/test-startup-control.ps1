@@ -52,9 +52,9 @@ Assert-Startup (($script:killed -join ',') -eq '303,202,101') 'Cleanup did not s
 Assert-Startup (@($script:mockProcesses | Where-Object ProcessId -eq 404).Count -eq 1) 'Unrelated process was removed'
 Assert-Startup ((Get-DepoProbeHost '::') -eq '[::1]') 'IPv6 wildcard probe is incorrect'
 
-$backend=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'start-depo-services.ps1') -Raw
-$frontend=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'start-depo-frontend.ps1') -Raw
-Assert-Startup ($backend.IndexOf("initialize-depo-schema.ps1") -lt $backend.IndexOf('$sparkOptions =')) 'Schema import still overrides runtime switches'
+$backend=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'start-eif-services.ps1') -Raw
+$frontend=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'start-eif-frontend.ps1') -Raw
+Assert-Startup ($backend.IndexOf("initialize-eif-schema.ps1") -lt $backend.IndexOf('$sparkOptions =')) 'Schema import still overrides runtime switches'
 Assert-Startup ($backend.IndexOf('$startedServices +=') -lt $backend.IndexOf('Set-Content -LiteralPath $pidFile')) 'Rollback tracking occurs after PID-file writing'
 Assert-Startup ($backend.IndexOf('if (-not $ready) { throw') -lt $backend.IndexOf('/auth/access')) 'Auth probe still masks readiness failure'
 Assert-Startup (-not $frontend.Contains('LastWriteTimeUtc -gt')) 'Timestamp freshness still overrides build hashes'

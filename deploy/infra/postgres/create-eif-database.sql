@@ -1,5 +1,5 @@
 -- First installation only. Run interactively as the PostgreSQL administrator:
--- psql -U postgres -v depo_role=depo_app -v depo_database=depo -v depo_schema=semantic -f create-depo-database.sql
+-- psql -U postgres -v depo_role=depo_app -v depo_database=depo -v depo_schema=semantic -f create-eif-database.sql
 -- Existing objects cause a failure; this never resets an existing role/password.
 \set ON_ERROR_STOP on
 SET password_encryption = 'scram-sha-256';

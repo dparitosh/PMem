@@ -1,7 +1,7 @@
 # Execute the actual readiness loop against offline process/network fixtures.
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
-$source = Get-Content -LiteralPath (Join-Path $root 'deploy/infra/windows/start-depo-services.ps1') -Raw
+$source = Get-Content -LiteralPath (Join-Path $root 'deploy/infra/windows/start-eif-services.ps1') -Raw
 $start = $source.IndexOf('  $deadline = (Get-Date).AddSeconds($ServiceStartupTimeoutSeconds)')
 $end = $source.IndexOf("  if (`$env:AUTH_MODE -eq 'token')", $start)
 if ($start -lt 0 -or $end -lt 0) { throw 'Readiness loop was not found' }

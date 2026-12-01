@@ -21,7 +21,7 @@ Updated 2026-10-28. Current workspace branch: `codex/windows-setup-audit-fixes`.
 
 
 
-- [Embedded semantic foundation and OWL-DL operation](../EMBEDDED_SEMANTIC_FOUNDATION.md): the later implementation adds versioned offline IDO/DEPO resources, actual bounded HermiT execution and existing-agent tools. This supersedes earlier statements that the adapter was unimplemented; it does not close customer-network, live-model or standards-conformance qualification.
+- [Embedded semantic foundation and OWL-DL operation](../EMBEDDED_SEMANTIC_FOUNDATION.md): the later implementation adds versioned offline IDO/EIF resources, actual bounded HermiT execution and existing-agent tools. This supersedes earlier statements that the adapter was unimplemented; it does not close customer-network, live-model or standards-conformance qualification.
 
 
 The following cleanup/LLM-consolidation sections describe the 2026-10-18 review, whose committed baseline was `3892cab` on `codex/ontology-bridge-stability`. Their counts and deployment statements are historical.

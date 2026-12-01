@@ -1,7 +1,7 @@
 """Retired QIF worker entry point. Recovery belongs to the schema-set service."""
 RETIRED_MESSAGE = (
     'The separate QIF worker is retired. Start backend.qif.app through the '
-    'deployment service manifest or start-depo-services.ps1; the schema-set '
+    'deployment service manifest or start-eif-services.ps1; the schema-set '
     'service owns recovery and execution. See INSTALLATION.md.'
 )
 

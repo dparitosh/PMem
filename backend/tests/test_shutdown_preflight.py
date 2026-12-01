@@ -36,5 +36,5 @@ Write-Output 'CHECKED_ALL'
 
 
 def test_stop_batch_preflight_precedes_graceful_requests():
-    source=(ROOT/'deploy/infra/windows/stop-depo-services.ps1').read_text(encoding='utf-8-sig')
+    source=(ROOT/'deploy/infra/windows/stop-eif-services.ps1').read_text(encoding='utf-8-sig')
     assert source.index('Assert-DepoTrackedServiceIdentities') < source.index('Set-Content')

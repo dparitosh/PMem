@@ -30,7 +30,7 @@ function Assert-Rejected([string]$Expected) {
   if ($message -notlike "*$Expected*") { throw "Expected rejection containing '$Expected'; received '$message'." }
 }
 try {
-  Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'install-depo.ps1') -Destination (Join-Path $testRoot 'deploy/infra/windows')
+  Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'install-eif.ps1') -Destination (Join-Path $testRoot 'deploy/infra/windows')
   Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'native-install-command.ps1') -Destination (Join-Path $testRoot 'deploy/infra/windows')
   # Isolate OS inspection and executable discovery, while exercising the real
   # installer's version/lock checks. No dependency installation is permitted.
@@ -44,7 +44,7 @@ function Get-DepoNodeRuntime {
 '@
   Set-Content -LiteralPath (Join-Path $testRoot 'frontend/package-lock.json') -Value '{}'
   Set-Content -LiteralPath (Join-Path $testRoot 'backend/requirements-lock.txt') -Value ('example==1.0 --hash=sha256:' + ('a' * 64))
-  $script:installer = Join-Path $testRoot 'deploy/infra/windows/install-depo.ps1'
+  $script:installer = Join-Path $testRoot 'deploy/infra/windows/install-eif.ps1'
   $global:depoTestPythonVersion = '3.12.12'
   $global:depoTestPythonBits = '64'
   $global:depoTestNodeVersion = 'v24.0.0'

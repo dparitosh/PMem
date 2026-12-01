@@ -7,7 +7,7 @@ try {
   foreach ($folder in @('deploy/infra/windows','frontend/node_modules/.bin','frontend/dist')) {
     New-Item -ItemType Directory -Path (Join-Path $workspace $folder) -Force | Out-Null
   }
-  foreach ($name in @('build-depo-frontend.ps1','runtime-config.ps1','native-install-command.ps1')) {
+  foreach ($name in @('build-eif-frontend.ps1','runtime-config.ps1','native-install-command.ps1')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination (Join-Path $workspace "deploy/infra/windows/$name")
   }
   # Runtime discovery is independently tested; this fixture must not require
@@ -29,7 +29,7 @@ function Get-DepoNodeRuntime {
   }
   $env:REACT_APP_API_GATEWAY_URL = 'http://old.example'
   $env:DEPO_BROWSER_ROUTING_OVERRIDE_JSON = '{"existing":"value"}'
-  $builder = Join-Path $workspace 'deploy/infra/windows/build-depo-frontend.ps1'
+  $builder = Join-Path $workspace 'deploy/infra/windows/build-eif-frontend.ps1'
   & $builder
   if ($env:REACT_APP_API_GATEWAY_URL -ne 'http://old.example' -or $env:DEPO_BROWSER_ROUTING_OVERRIDE_JSON -ne '{"existing":"value"}') { throw 'Build did not restore the caller environment.' }
   $runtimeFile = Join-Path $workspace 'frontend/dist/depo-runtime-config.js'

@@ -132,15 +132,15 @@ Install it into an IIF-exported FastAPI package:
      from FastAPIAdapter import create_depo_compat_router
      app.include_router(create_depo_compat_router())
 
-   Do not add another prefix; the router already declares the paths expected by the Depo frontend.
+   Do not add another prefix; the router already declares the paths expected by the EIF frontend.
 4. Store workflow JSON files under the exported package storage directory. The workflow_id sent
    by the frontend must match a JSON filename stem, or an id/name/list key inside that JSON.
-5. Set the Depo frontend build environment and restart/rebuild that frontend:
+5. Set the EIF frontend build environment and restart/rebuild that frontend:
 
      REACT_APP_AGENTIC_ENABLED=true
      REACT_APP_AGENTIC_SERVICE_URL=http://127.0.0.1:<IIF_EXPORT_PORT>
 
-The adapter translates Depo inputs to IIF workflow_execute calls. It does not initialize an LLM,
+The adapter translates EIF inputs to IIF workflow_execute calls. It does not initialize an LLM,
 start IIF, or duplicate IIF orchestration. IIF's normal lifespan must initialize the agents first.
 
 Ontology uploads are stored under Uploaded_files/ontology by default and return a server-visible
@@ -154,7 +154,7 @@ Adapter security is optional during local development:
   DEPO_IIF_ADAPTER_SECURITY_ENABLED=false
   DEPO_IIF_ADAPTER_TOKEN=
 
-When enabled, the caller must send Authorization: Bearer <token>. The existing Depo frontend does
+When enabled, the caller must send Authorization: Bearer <token>. The existing EIF frontend does
 not currently attach this token, so keep security disabled locally or add frontend token handling
 before enabling it. Production deployments should place authentication at the gateway or enable
 the adapter security after adding frontend support.

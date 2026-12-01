@@ -1,4 +1,4 @@
-# DEPO plugins
+# EIF plugins
 
 All optional plugin packages live under this directory. The current package is
 `mbse_plugin`, containing the MBSE API/viewer, Teamcenter/SMW mapping support,

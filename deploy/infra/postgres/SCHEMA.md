@@ -117,7 +117,7 @@ ready state. Existing migration files remain immutable.
 The EIF baseline creates `eif_*` relations for control-plane state, credentials,
 semantic datasets, reporting, Engineering ODS, analytics dimensions, facts and
 KPIs. Data product records and workflow state are stored through the EIF registry.
-This baseline changes migration checksums. Do not apply it over a legacy DEPO
+This baseline changes migration checksums. Do not apply it over a legacy EIF
 migration history.
 
 Stop the application services, back up the target, and check for dependent objects

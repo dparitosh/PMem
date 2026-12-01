@@ -29,13 +29,13 @@ $ErrorActionPreference = 'Stop'
 $DepoRoot = Split-Path -Parent $PSScriptRoot  # deploy/ lives under the release root
 if ((Get-ExecutionPolicy) -ne 'Bypass') {
   try { Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force -ErrorAction Stop }
-  catch { throw 'PowerShell policy blocked update. Use deploy/Setup-DEPO.cmd or an approved signed release; machine policy was not changed.' }
+  catch { throw 'PowerShell policy blocked update. Use deploy/Setup-EIF.cmd or an approved signed release; machine policy was not changed.' }
   if ((Get-ExecutionPolicy) -ne 'Bypass') { throw 'Process bypass is overridden by organization policy. Use an approved signed release.' }
 }
 $updateArguments=@{} + $PSBoundParameters
 . (Join-Path $DepoRoot 'deploy/infra/windows/native-install-command.ps1')
 Invoke-DepoLoggedAction -Root $DepoRoot -Name 'update' -AuditEnvFile $EnvFile -Action {
 $global:LASTEXITCODE = 0
-& (Join-Path $DepoRoot 'deploy/infra/windows/update-depo-windows.ps1') @updateArguments
+& (Join-Path $DepoRoot 'deploy/infra/windows/update-eif-windows.ps1') @updateArguments
 if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) { throw "EIF upgrade failed with exit code $LASTEXITCODE." }
 }

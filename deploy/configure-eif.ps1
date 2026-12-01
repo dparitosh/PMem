@@ -13,7 +13,7 @@ $DepoRoot = Split-Path -Parent $PSScriptRoot  # deploy/ lives under the release 
 $root = $DepoRoot
 $server = Join-Path $root '.env.local'
 $browser = Join-Path $root 'frontend\.env.local'
-$serverGenerator = Join-Path $root 'deploy\infra\deployment\new-depo-deployment-config.ps1'
+$serverGenerator = Join-Path $root 'deploy\infra\deployment\new-eif-deployment-config.ps1'
 $browserTemplate = Join-Path $root 'frontend\.env.example'
 
 if ($UpdateMissing) {
@@ -23,7 +23,7 @@ if ($UpdateMissing) {
   $plans = @()
   foreach ($entry in @(@{ Path=$server; Template=(Join-Path $root 'config/deployment.env.example'); Name='Server' }, @{ Path=$browser; Template=$browserTemplate; Name='Frontend' })) {
     $present = Test-Path -LiteralPath $entry.Path -PathType Leaf
-    if (-not $present -and $entry.Name -eq 'Server') { throw "Existing server configuration is required: $($entry.Path). Use deploy/configure-depo.ps1 for a first installation." }
+    if (-not $present -and $entry.Name -eq 'Server') { throw "Existing server configuration is required: $($entry.Path). Use deploy/configure-eif.ps1 for a first installation." }
     $existing = if ($present) { Read-DepoEnvironment -Root $root -EnvFile $entry.Path } else { @{} }
     if ($entry.Name -eq 'Server') { Resolve-DepoNeo4jConfiguration $existing | Out-Null }
     $defaults = Read-DepoEnvironment -Root $root -EnvFile $entry.Template
@@ -45,7 +45,7 @@ if ($UpdateMissing) {
   }
   foreach ($plan in $plans) {
     if (-not $plan.Additions.Count) { Write-Host "$($plan.Name): no missing template settings."; continue }
-    $content = $plan.Original.TrimEnd("`r", "`n") + "`r`n`r`n# Missing settings appended by deploy/configure-depo.ps1 -UpdateMissing; complete customer placeholders.`r`n" + ($plan.Additions -join "`r`n") + "`r`n"
+    $content = $plan.Original.TrimEnd("`r", "`n") + "`r`n`r`n# Missing settings appended by deploy/configure-eif.ps1 -UpdateMissing; complete customer placeholders.`r`n" + ($plan.Additions -join "`r`n") + "`r`n"
     $temporary = $plan.Path + '.' + [guid]::NewGuid().ToString('N') + '.tmp'
     try {
       $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $plan.Path)
@@ -57,7 +57,7 @@ if ($UpdateMissing) {
     }
     Write-Host "$($plan.Name): appended $($plan.Additions.Count) missing settings. Existing values were preserved."
   }
-  Write-Host 'No keys were generated, rotated or synchronized. Complete customer placeholders, then run deploy/diagnose-depo.ps1; this update is not runtime certification.'
+  Write-Host 'No keys were generated, rotated or synchronized. Complete customer placeholders, then run deploy/diagnose-eif.ps1; this update is not runtime certification.'
   return
 }
 
@@ -119,6 +119,6 @@ Set-Content -LiteralPath $browser -Value $content -NoNewline
 Write-Host 'Created exactly two configuration files:' -ForegroundColor Green
 Write-Host "  $server"
 Write-Host "  $browser"
-Write-Host 'Complete the server placeholders, then run .\deploy\diagnose-depo.ps1 -Phase Prerequisites.'
+Write-Host 'Complete the server placeholders, then run .\deploy\diagnose-eif.ps1 -Phase Prerequisites.'
 
 Write-Host 'Configuration steps: docs/installation/CONFIGURATION.md. Gateway provisioning and subscription keys: docs/installation/API_GATEWAY_SETUP.md. Local mode requires neither.'

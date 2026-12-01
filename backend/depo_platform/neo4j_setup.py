@@ -70,9 +70,9 @@ def failure_details(exc: Exception) -> dict:
             missing = reason.removeprefix('Missing Neo4j publication constraints: ').split(', ')
             if set(missing) <= REQUIRED_CONSTRAINTS:
                 result['missing_constraints'] = missing
-                result['action'] = 'Run deploy/infra/windows/test-depo-neo4j.ps1 -Bootstrap with schema creation privileges, then rerun -Production.'
+                result['action'] = 'Run deploy/infra/windows/test-eif-neo4j.ps1 -Bootstrap with schema creation privileges, then rerun -Production.'
         elif reason.startswith('Missing or unavailable Neo4j performance indexes: '):
-            result['action'] = 'Run deploy/infra/windows/test-depo-neo4j.ps1 -Bootstrap to apply the matching release indexes, then rerun -Production.'
+            result['action'] = 'Run deploy/infra/windows/test-eif-neo4j.ps1 -Bootstrap to apply the matching release indexes, then rerun -Production.'
         elif reason.startswith('Incompatible Neo4j publication constraints: '):
             names = reason.removeprefix('Incompatible Neo4j publication constraints: ').split(', ')
             if set(names) <= REQUIRED_CONSTRAINTS:

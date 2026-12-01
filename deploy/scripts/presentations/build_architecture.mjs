@@ -161,7 +161,7 @@ function table(s,headers,rows,widths,y=192,h=422,size=21){
 }
 // 15
 {
- const s=slide('One application installation sequence','A single installer owns frontend dependencies and the backend Python environment.',['INSTALLATION.md','install-depo.ps1','deploy/infra/windows/initialize-depo-schema.ps1']);
+ const s=slide('One application installation sequence','A single installer owns frontend dependencies and the backend Python environment.',['INSTALLATION.md','install-eif.ps1','deploy/infra/windows/initialize-eif-schema.ps1']);
  flow(s,[['1  Provision','PostgreSQL and Neo4j. Add Spark only when required.'],['2  Configure','Root server env and separate public browser env.'],['3  Install','Python dependencies, npm ci and frontend build.',C.blue],['4  Initialize','Apply migrations and check tables and columns.',C.green]],220,178);
  columns(s,[['Runtime baseline','Python 3.11+, Node.js 24+ and npm 10.2+. PySpark comes from the approved Spark distribution.'],['Start and accept','Start services, serve frontend/dist, run Production preflight and verify the customer browser workflow.']],445);
 }
@@ -177,7 +177,7 @@ function table(s,headers,rows,widths,y=192,h=422,size=21){
 }
 // 17
 {
- const s=slide('API-key authentication and trust boundaries','This delivery uses AUTH_MODE=token. Entra and GitHub Actions are not installation requirements.',['backend/depo_platform/authorization.py','backend/agentic_service/configuration.py','deploy/infra/deployment/test-depo-deployment.ps1','config/README.md']);
+ const s=slide('API-key authentication and trust boundaries','This delivery uses AUTH_MODE=token. Entra and GitHub Actions are not installation requirements.',['backend/depo_platform/authorization.py','backend/agentic_service/configuration.py','deploy/infra/deployment/test-eif-deployment.ps1','config/README.md']);
  flow(s,[['User access','Read key for protected evidence and graph queries'],['Approval','Operation key plus approver identity',C.blue],['Service call','Private publication credential stays on the server',C.green]],220,165);
  columns(s,[['Configuration','One root server env. No duplicate keys. VITE settings contain only public browser configuration.'],['Customer controls','HTTPS ingress, distinct strong keys, protected secret storage, rotation and database network restrictions.']],440);
 }

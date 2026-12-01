@@ -6,7 +6,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $resolvedRoot = (Resolve-Path -LiteralPath $Root).Path.TrimEnd('\','/')
-if (-not (Test-Path -LiteralPath (Join-Path $resolvedRoot 'deploy/install-depo.ps1') -PathType Leaf)) {
+if (-not (Test-Path -LiteralPath (Join-Path $resolvedRoot 'deploy/install-eif.ps1') -PathType Leaf)) {
   throw 'Retired-file cleanup requires the application release root.'
 }
 $manifest = Get-Content -LiteralPath (Join-Path $resolvedRoot 'deploy/infra/deployment/retired-files.json') -Raw | ConvertFrom-Json

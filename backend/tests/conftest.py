@@ -6,7 +6,7 @@ Keeping them out of default collection makes `pytest backend/tests` reliable
 while preserving the scripts for explicit acceptance runs.
 
 The maintained Neo4j connectivity/schema diagnostic is
-deploy/infra/windows/test-depo-neo4j.ps1; superseded one-off diagnostics were removed.
+deploy/infra/windows/test-eif-neo4j.ps1; superseded one-off diagnostics were removed.
 """
 
 from __future__ import annotations

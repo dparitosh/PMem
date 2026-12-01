@@ -11,9 +11,9 @@ $ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $selectedEnv=if ([IO.Path]::IsPathRooted($EnvFile)) {$EnvFile} else {Join-Path $root $EnvFile}
 $checks=@(
- @{Name='Deployment and dependency readiness'; Path=(Join-Path $root 'deploy/infra/deployment/test-depo-deployment.ps1'); Arguments=@{EnvFile=$selectedEnv}},
- @{Name='Registered browser session across services'; Path=(Join-Path $PSScriptRoot 'test-depo-browser-session.ps1'); Arguments=@{EnvFile=$selectedEnv;Gateway=$Gateway}},
- @{Name='Ollama generation, embeddings and proposals'; Path=(Join-Path $PSScriptRoot 'test-depo-ollama.ps1'); Arguments=@{EnvFile=$selectedEnv;ProbeGeneration=$true;ProbeEmbeddings=$true;ProbeProposal=$true;TimeoutSeconds=120}}
+ @{Name='Deployment and dependency readiness'; Path=(Join-Path $root 'deploy/infra/deployment/test-eif-deployment.ps1'); Arguments=@{EnvFile=$selectedEnv}},
+ @{Name='Registered browser session across services'; Path=(Join-Path $PSScriptRoot 'test-eif-browser-session.ps1'); Arguments=@{EnvFile=$selectedEnv;Gateway=$Gateway}},
+ @{Name='Ollama generation, embeddings and proposals'; Path=(Join-Path $PSScriptRoot 'test-eif-ollama.ps1'); Arguments=@{EnvFile=$selectedEnv;ProbeGeneration=$true;ProbeEmbeddings=$true;ProbeProposal=$true;TimeoutSeconds=120}}
 )
 $failures=@()
 foreach ($check in $checks) {

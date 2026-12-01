@@ -22,14 +22,14 @@ try {
       'GRAPH_READ_TOKEN','GRAPH_PUBLICATION_TOKEN','INGESTION_WRITE_TOKEN','CATALOG_SERVICE_TOKEN',
       'ONTOLOGY_APPROVAL_TOKEN')) { $lines += "$profile=$([guid]::NewGuid().ToString('N'))" }
   Set-Content -LiteralPath $path -Value $lines
-  & (Join-Path $PSScriptRoot 'test-depo-deployment.ps1') -EnvFile $path -Profile Production -SkipEndpointChecks
+  & (Join-Path $PSScriptRoot 'test-eif-deployment.ps1') -EnvFile $path -Profile Production -SkipEndpointChecks
   Add-Content -LiteralPath $path -Value 'NEO4J_URI=<customer-neo4j-uri>'
-  & (Join-Path $PSScriptRoot 'test-depo-deployment.ps1') -EnvFile $path -Profile Production -SkipEndpointChecks
+  & (Join-Path $PSScriptRoot 'test-eif-deployment.ps1') -EnvFile $path -Profile Production -SkipEndpointChecks
   Set-Content -LiteralPath $path -Value ($lines | Where-Object { $_ -notmatch '^NEO4J_URL=' })
   $env:NEO4J_URI = 'bolt+s://inherited.example.com'
   $rejected = $false
   try {
-    & (Join-Path $PSScriptRoot 'test-depo-deployment.ps1') -EnvFile $path -Profile Production -SkipEndpointChecks
+    & (Join-Path $PSScriptRoot 'test-eif-deployment.ps1') -EnvFile $path -Profile Production -SkipEndpointChecks
   } catch {
     if ($_.Exception.Message -notlike '*Missing Neo4j setting: NEO4J_URI*') { throw }
     $rejected = $true
@@ -38,7 +38,7 @@ try {
   Set-Content -LiteralPath $path -Value ($lines + 'NEO4J_URI=bolt+s://conflicting.example.com')
   $rejected = $false
   try {
-    & (Join-Path $PSScriptRoot 'test-depo-deployment.ps1') -EnvFile $path -Profile Production -SkipEndpointChecks
+    & (Join-Path $PSScriptRoot 'test-eif-deployment.ps1') -EnvFile $path -Profile Production -SkipEndpointChecks
   } catch {
     if ($_.Exception.Message -notlike '*Conflicting Neo4j aliases*') { throw }
     $rejected = $true
@@ -47,7 +47,7 @@ try {
   Set-Content -LiteralPath $path -Value ($lines + 'DEPO_MAX_INGEST_BYTES=524288000cls')
   $rejected = $false
   try {
-    & (Join-Path $PSScriptRoot 'test-depo-deployment.ps1') -EnvFile $path -Profile Production -SkipEndpointChecks
+    & (Join-Path $PSScriptRoot 'test-eif-deployment.ps1') -EnvFile $path -Profile Production -SkipEndpointChecks
   } catch {
     if ($_.Exception.Message -notlike '*DEPO_MAX_INGEST_BYTES must be a positive integer byte count*') { throw }
     $rejected = $true

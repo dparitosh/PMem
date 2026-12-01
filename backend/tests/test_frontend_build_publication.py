@@ -18,8 +18,8 @@ def test_staged_frontend_preserves_open_tab_assets_and_failed_build(tmp_path, fa
         pytest.skip('PowerShell unavailable')
     windows = tmp_path / 'deploy/infra/windows'
     windows.mkdir(parents=True)
-    script = windows / 'build-depo-frontend.ps1'
-    shutil.copy2(ROOT / 'deploy/infra/windows/build-depo-frontend.ps1', script)
+    script = windows / 'build-eif-frontend.ps1'
+    shutil.copy2(ROOT / 'deploy/infra/windows/build-eif-frontend.ps1', script)
     (windows / 'runtime-config.ps1').write_text('''
 function Read-DepoEnvironment { return @{} }
 function Resolve-DepoRouting { return @{} }

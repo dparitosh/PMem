@@ -48,7 +48,7 @@ $evidence = [ordered]@{
 }
 
 $global:LASTEXITCODE = 0
-& (Join-Path $root 'deploy/diagnose-depo.ps1') -Phase All -EnvFile $EnvFile -Profile Production -Python $Python
+& (Join-Path $root 'deploy/diagnose-eif.ps1') -Phase All -EnvFile $EnvFile -Profile Production -Python $Python
 if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) { throw "Production diagnostics failed with exit code $LASTEXITCODE." }
 
 $output = if ([IO.Path]::IsPathRooted($OutputDirectory)) { $OutputDirectory } else { Join-Path $root $OutputDirectory }

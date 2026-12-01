@@ -7,16 +7,16 @@ try {
   Set-Content -LiteralPath $fixture -Value @('DEPO_POSTGRES_MODE=external')
   $previousSpark = $env:DEPO_SPARK_ENABLED
   $env:DEPO_SPARK_ENABLED = 'fixture-preserved'
-  & (Join-Path $root 'deploy/infra/windows/start-depo-postgres.ps1') -EnvFile $fixture
+  & (Join-Path $root 'deploy/infra/windows/start-eif-postgres.ps1') -EnvFile $fixture
   if ($env:DEPO_SPARK_ENABLED -ne 'fixture-preserved') { throw 'Postgres helper modified unrelated runtime settings.' }
   $env:DEPO_SPARK_ENABLED = $previousSpark
   $started = $false
   function Get-Service { param($Name, $ErrorAction) return [pscustomobject]@{ Name=$Name; Status='Running' } }
   function Start-Service { param($Name) throw 'Running service should not be started again.' }
   Set-Content -LiteralPath $fixture -Value @('DEPO_POSTGRES_MODE=service','DEPO_POSTGRES_SERVICE_NAME=fixture-postgres')
-  & (Join-Path $root 'deploy/infra/windows/start-depo-postgres.ps1') -EnvFile $fixture
+  & (Join-Path $root 'deploy/infra/windows/start-eif-postgres.ps1') -EnvFile $fixture
   $parseTokens=$null; $parseErrors=$null
-  $tree=[Management.Automation.Language.Parser]::ParseFile((Join-Path $root 'deploy/certify-depo-release.ps1'),[ref]$parseTokens,[ref]$parseErrors)
+  $tree=[Management.Automation.Language.Parser]::ParseFile((Join-Path $root 'deploy/certify-eif-release.ps1'),[ref]$parseTokens,[ref]$parseErrors)
   if ($parseErrors.Count) { throw ($parseErrors | Out-String) }
   $functionNode=$tree.Find({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Resolve-Evidence'},$true)
   Invoke-Expression $functionNode.Extent.Text

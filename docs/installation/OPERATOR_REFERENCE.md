@@ -40,9 +40,9 @@ After application credential changes, refresh/reconnect browser access. Local mo
 
 ## Guided credential policy
 
-The customer sequence and exact launcher commands are in root `INSTALLATION.md`. Guided `deploy/Setup-DEPO.cmd` / `deploy/infra/windows/setup-depo.ps1 -Action Setup` defaults to `-CredentialPolicy Synchronize`. After PostgreSQL migration, central token credentials are synchronized from root `.env.local`: changed supplied keys and actor/expiry metadata are updated atomically; matching keys and omitted profiles are retained. Keeping the original deployment file preserves its keys. New keys require clients to reconnect. `-CredentialPolicy Validate` rejects mismatches instead. Other authentication/storage modes do not request replacement.
+The customer sequence and exact launcher commands are in root `INSTALLATION.md`. Guided `deploy/Setup-EIF.cmd` / `deploy/infra/windows/setup-eif.ps1 -Action Setup` defaults to `-CredentialPolicy Synchronize`. After PostgreSQL migration, central token credentials are synchronized from root `.env.local`: changed supplied keys and actor/expiry metadata are updated atomically; matching keys and omitted profiles are retained. Keeping the original deployment file preserves its keys. New keys require clients to reconnect. `-CredentialPolicy Validate` rejects mismatches instead. Other authentication/storage modes do not request replacement.
 
-The advanced root `deploy/install-depo.ps1` and updater remain validation-only unless their supported explicit replacement option is supplied; the root installer accepts `-ReplaceExistingCredentials`. Schema migration does not recover or overwrite credential secrets by itself. The credential importer stores salted digests, verifies post-write records and rolls back the batch on a failure. Repeated synchronization of identical profiles does not call key registration again.
+The advanced root `deploy/install-eif.ps1` and updater remain validation-only unless their supported explicit replacement option is supplied; the root installer accepts `-ReplaceExistingCredentials`. Schema migration does not recover or overwrite credential secrets by itself. The credential importer stores salted digests, verifies post-write records and rolls back the batch on a failure. Repeated synchronization of identical profiles does not call key registration again.
 
 ## Import workflow cleanup
 
@@ -185,7 +185,7 @@ only the `semantic` schema.
   -v depo_role=depo_app `
   -v depo_database=depo `
   -v depo_schema=semantic `
-  -f .\deploy\infra\postgres\create-depo-database.sql
+  -f .\deploy\infra\postgres\create-eif-database.sql
 if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL database provisioning failed.' }
 ```
 
@@ -213,7 +213,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA semantic TO depo_ap
 GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA semantic TO depo_app;
 ```
 
-After running `deploy/configure-depo.ps1` in Section 2, configure the application VM:
+After running `deploy/configure-eif.ps1` in Section 2, configure the application VM:
 
 ```powershell
 # Run from the EIF repository root and edit the existing keys in this file.
@@ -423,7 +423,7 @@ Run the Spark setup in this order. Do not jump directly to the final installer:
 | Order | Run | Continue with |
 | --- | --- | --- |
 | 1 | Step A | Confirm `java -version` starts with `21` |
-| 2 | Step B | Confirm both files exist under `C:\DEPO\downloads` |
+| 2 | Step B | Confirm both files exist under `C:\EIF\downloads` |
 | 3 | Step C | Confirm the SHA-512 and GPG checks pass |
 | 4 | Step D | Confirm `spark-submit.cmd`, `pyspark.zip`, the Spark core JAR, approved `winutils.exe`, and `hadoop.dll` exist |
 | 5 | Section 2.3 | Copy the verified paths into the root `.env.local` |
@@ -439,16 +439,16 @@ The exact filenames expected at the end of the Spark setup are:
 
 | Location | Exact filename |
 | --- | --- |
-| `C:\DEPO\downloads` | `spark-4.1.2-bin-hadoop3.tgz` |
-| `C:\DEPO\downloads` | `spark-4.1.2-bin-hadoop3.tgz.sha512` |
-| `C:\DEPO\downloads` | `spark-4.1.2-bin-hadoop3.tgz.asc` |
-| `C:\DEPO\downloads` | `apache-spark-KEYS` |
-| `C:\DEPO\runtime\spark-4.1.2-bin-hadoop3\bin` | `spark-submit.cmd` |
-| `C:\DEPO\runtime\spark-4.1.2-bin-hadoop3\python\lib` | `pyspark.zip` |
-| `C:\DEPO\runtime\spark-4.1.2-bin-hadoop3\python\lib` | `py4j-0.10.9.9-src.zip` |
-| `C:\DEPO\runtime\spark-4.1.2-bin-hadoop3\jars` | `spark-core_2.13-4.1.2.jar` |
-| `C:\DEPO\runtime\hadoop\bin` | `winutils.exe` |
-| `C:\DEPO\runtime\hadoop\bin` | `hadoop.dll` |
+| `C:\EIF\downloads` | `spark-4.1.2-bin-hadoop3.tgz` |
+| `C:\EIF\downloads` | `spark-4.1.2-bin-hadoop3.tgz.sha512` |
+| `C:\EIF\downloads` | `spark-4.1.2-bin-hadoop3.tgz.asc` |
+| `C:\EIF\downloads` | `apache-spark-KEYS` |
+| `C:\EIF\runtime\spark-4.1.2-bin-hadoop3\bin` | `spark-submit.cmd` |
+| `C:\EIF\runtime\spark-4.1.2-bin-hadoop3\python\lib` | `pyspark.zip` |
+| `C:\EIF\runtime\spark-4.1.2-bin-hadoop3\python\lib` | `py4j-0.10.9.9-src.zip` |
+| `C:\EIF\runtime\spark-4.1.2-bin-hadoop3\jars` | `spark-core_2.13-4.1.2.jar` |
+| `C:\EIF\runtime\hadoop\bin` | `winutils.exe` |
+| `C:\EIF\runtime\hadoop\bin` | `hadoop.dll` |
 | JDK installation directory `bin` | `java.exe` |
 
 The Py4J filename can include a Spark-published patch version. Step D's
@@ -497,11 +497,11 @@ release evidence.
 ```powershell
 $sparkVersion = '4.1.2'
 $jdkHome = 'C:\Program Files\Java\jdk-21' # Replace with the JDK 21 folder verified in Step A.
-$sparkHome = "C:\DEPO\runtime\spark-$sparkVersion-bin-hadoop3"
-$sparkArchive = "C:\DEPO\downloads\spark-$sparkVersion-bin-hadoop3.tgz"
+$sparkHome = "C:\EIF\runtime\spark-$sparkVersion-bin-hadoop3"
+$sparkArchive = "C:\EIF\downloads\spark-$sparkVersion-bin-hadoop3.tgz"
 $sparkUrl = 'https://archive.apache.org/dist/spark/spark-4.1.2/spark-4.1.2-bin-hadoop3.tgz'
 
-New-Item -ItemType Directory -Force C:\DEPO\downloads, C:\DEPO\runtime, C:\DEPO\data\spark-output, C:\DEPO\runtime\hadoop\bin | Out-Null
+New-Item -ItemType Directory -Force C:\EIF\downloads, C:\EIF\runtime, C:\EIF\data\spark-output, C:\EIF\runtime\hadoop\bin | Out-Null
 Invoke-WebRequest -Uri $sparkUrl -OutFile $sparkArchive
 Invoke-WebRequest -Uri "$sparkUrl.sha512" -OutFile "$sparkArchive.sha512"
 ```
@@ -524,8 +524,8 @@ download the exact `.asc` and `KEYS` files listed in the table above:
 
 ```powershell
 Invoke-WebRequest -Uri "$sparkUrl.asc" -OutFile "$sparkArchive.asc"
-Invoke-WebRequest -Uri 'https://downloads.apache.org/spark/KEYS' -OutFile 'C:\DEPO\downloads\apache-spark-KEYS'
-gpg --import C:\DEPO\downloads\apache-spark-KEYS
+Invoke-WebRequest -Uri 'https://downloads.apache.org/spark/KEYS' -OutFile 'C:\EIF\downloads\apache-spark-KEYS'
+gpg --import C:\EIF\downloads\apache-spark-KEYS
 gpg --verify "$sparkArchive.asc" $sparkArchive
 if ($LASTEXITCODE -ne 0) { throw 'Spark signature verification failed.' }
 ```
@@ -540,13 +540,13 @@ Use the `tar.exe` included with current Windows. First verify that PowerShell
 can find it, then list the archive contents, and only then extract it. The
 commands stop if `tar.exe` is missing or the expected Spark folder already
 exists. The final `Get-Item` command proves that the exact files required by
-`test-depo-spark.ps1` exist.
+`test-eif-spark.ps1` exist.
 
 ```powershell
 $tar = Get-Command tar.exe -ErrorAction Stop
 & $tar.Source -tzf $sparkArchive | Select-Object -First 10
 if (Test-Path $sparkHome) { throw "Spark folder already exists: $sparkHome. Verify it, or remove it before extracting again." }
-& $tar.Source -xzf $sparkArchive -C C:\DEPO\runtime
+& $tar.Source -xzf $sparkArchive -C C:\EIF\runtime
 if (-not (Test-Path "$sparkHome\bin\spark-submit.cmd")) { throw "Spark extraction did not create $sparkHome" }
 ```
 
@@ -565,7 +565,7 @@ publish an official Windows `winutils.exe` binary with the Spark archive.
 the installed distribution matches before accepting any native helper:
 
 ```powershell
-$sparkHome = 'C:\DEPO\runtime\spark-4.1.2-bin-hadoop3'
+$sparkHome = 'C:\EIF\runtime\spark-4.1.2-bin-hadoop3'
 $expectedHadoopJars = @(
   "$sparkHome\jars\hadoop-client-api-3.4.2.jar",
   "$sparkHome\jars\hadoop-client-runtime-3.4.2.jar"
@@ -587,7 +587,7 @@ Run in PowerShell on the build workstation:
 
 ```powershell
 $hadoopVersion = '3.4.2'
-$downloadRoot = 'C:\DEPO\build-downloads'
+$downloadRoot = 'C:\EIF\build-downloads'
 $sourceArchive = "$downloadRoot\hadoop-$hadoopVersion-src.tar.gz"
 New-Item -ItemType Directory -Force $downloadRoot | Out-Null
 
@@ -627,10 +627,10 @@ manifest creation. From **x64 Native Tools Command Prompt for VS 2019**, run:
 ```powershell
 Set-Location <repository-root>
 powershell -NoProfile -ExecutionPolicy Bypass `
-  -File .\deploy\infra\windows\build-depo-hadoop-windows.ps1 `
-  -BuildRoot 'C:\DEPO\hadoop-build' `
+  -File .\deploy\infra\windows\build-eif-hadoop-windows.ps1 `
+  -BuildRoot 'C:\EIF\hadoop-build' `
   -VcpkgRoot 'C:\vcpkg' `
-  -OutputDirectory 'C:\DEPO\approved\hadoop-3.4.2-windows-x64'
+  -OutputDirectory 'C:\EIF\approved\hadoop-3.4.2-windows-x64'
 ```
 
 Do not use `-SkipSignatureVerification` for a production package. The switch is
@@ -640,7 +640,7 @@ download, checksum, signature, dependency installation, compilation or missing
 output stops the script. A successful run produces:
 
 ```text
-C:\DEPO\approved\hadoop-3.4.2-windows-x64\
+C:\EIF\approved\hadoop-3.4.2-windows-x64\
 ├── build-manifest.json
 └── bin\
     ├── winutils.exe
@@ -657,7 +657,7 @@ commands. Hadoop requires a short source path:
 ```bat
 mkdir C:\hdc
 cd /d C:\hdc
-tar -xzf C:\DEPO\build-downloads\hadoop-3.4.2-src.tar.gz
+tar -xzf C:\EIF\build-downloads\hadoop-3.4.2-src.tar.gz
 
 cd /d C:\
 git clone https://github.com/microsoft/vcpkg.git C:\vcpkg
@@ -683,7 +683,7 @@ $winutils = Get-ChildItem $sourceRoot -Recurse -Filter winutils.exe | Where-Obje
 $hadoopDll = Get-ChildItem $sourceRoot -Recurse -Filter hadoop.dll | Where-Object FullName -Match '\\target\\bin\\hadoop\.dll$' | Select-Object -First 1
 if (-not $winutils -or -not $hadoopDll) { throw 'The Hadoop Windows build did not produce winutils.exe and hadoop.dll.' }
 
-$approvedOutput = 'C:\DEPO\approved\hadoop-3.4.2-windows-x64\bin'
+$approvedOutput = 'C:\EIF\approved\hadoop-3.4.2-windows-x64\bin'
 New-Item -ItemType Directory -Force $approvedOutput | Out-Null
 Copy-Item -LiteralPath $winutils.FullName -Destination "$approvedOutput\winutils.exe"
 Copy-Item -LiteralPath $hadoopDll.FullName -Destination "$approvedOutput\hadoop.dll"
@@ -693,7 +693,7 @@ Get-FileHash "$approvedOutput\winutils.exe", "$approvedOutput\hadoop.dll" -Algor
 Security must scan and approve these two files and their recorded SHA-256
 values. Publish that exact folder in the customer's internal repository. The
 application administrator downloads the approved internal package into
-`C:\DEPO\downloads\hadoop-helper` and continues with Step D2 below.
+`C:\EIF\downloads\hadoop-helper` and continues with Step D2 below.
 
 The customer's security or platform team must provide these exact files through
 its approved software repository or build them from the matching Apache Hadoop
@@ -705,14 +705,14 @@ source and publish them internally:
 | `hadoop.dll` | Required native Hadoop library for the validated Windows runtime |
 
 The internal package owner must provide a SHA-256 value for each file. Copy the
-approved files to a staging folder such as `C:\DEPO\downloads\hadoop-helper`.
+approved files to a staging folder such as `C:\EIF\downloads\hadoop-helper`.
 Do not put either binary in this Git repository and do not copy `hadoop.dll` to
 `C:\Windows\System32`.
 
 Confirm the supplied filenames and calculate the hashes:
 
 ```powershell
-$helperSource = 'C:\DEPO\downloads\hadoop-helper'
+$helperSource = 'C:\EIF\downloads\hadoop-helper'
 Get-Item "$helperSource\winutils.exe", "$helperSource\hadoop.dll"
 Get-FileHash "$helperSource\winutils.exe" -Algorithm SHA256
 Get-FileHash "$helperSource\hadoop.dll" -Algorithm SHA256
@@ -727,28 +727,28 @@ Run the repository installer from the repository root. Replace the two example
 hashes with the approved 64-character SHA-256 values:
 
 ```powershell
-$helperSource = 'C:\DEPO\downloads\hadoop-helper'
+$helperSource = 'C:\EIF\downloads\hadoop-helper'
 $winutilsSha256 = '<approved-64-character-winutils-sha256>'
 $hadoopDllSha256 = '<approved-64-character-hadoop-dll-sha256>'
 
 powershell -NoProfile -ExecutionPolicy Bypass `
-  -File .\deploy\infra\windows\install-depo-winutils.ps1 `
+  -File .\deploy\infra\windows\install-eif-winutils.ps1 `
   -WinutilsPath "$helperSource\winutils.exe" `
   -WinutilsSha256 $winutilsSha256 `
   -HadoopDllPath "$helperSource\hadoop.dll" `
   -HadoopDllSha256 $hadoopDllSha256 `
-  -Destination 'C:\DEPO\runtime\hadoop'
+  -Destination 'C:\EIF\runtime\hadoop'
 ```
 
 The script refuses a hash mismatch and refuses to overwrite an existing helper.
 Use `-Force` only for an approved replacement. It installs the files under
-`C:\DEPO\runtime\hadoop\bin`, removes the downloaded-file block after hash
+`C:\EIF\runtime\hadoop\bin`, removes the downloaded-file block after hash
 approval, runs `winutils.exe ls`, and prints the installed hashes.
 
 Verify the complete runtime layout:
 
 ```powershell
-$hadoopHome = 'C:\DEPO\runtime\hadoop'
+$hadoopHome = 'C:\EIF\runtime\hadoop'
 Get-Item "$sparkHome\bin\spark-submit.cmd",
   "$sparkHome\python\lib\pyspark.zip",
   "$sparkHome\jars\spark-core_2.13-4.1.2.jar",
@@ -769,7 +769,7 @@ backend install in section 3, execute this smoke test:
 
 ```powershell
 # Spark configuration must be present in root .env.local first.
-powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\test-depo-spark.ps1 -EnvFile .env.local
+powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\test-eif-spark.ps1 -EnvFile .env.local
 ```
 
 Continue with the application installer in section 3, then complete section 4.
@@ -814,7 +814,7 @@ sudo install -d -o depo -g depo -m 0750 /var/lib/depo/artifacts /var/lib/depo/sp
 sudo cp -a /tmp/PMem-release/. /opt/depo/app/
 sudo chown -R depo:depo /opt/depo/app
 cd /opt/depo/app
-sudo -u depo bash deploy/infra/linux/diagnose-depo-linux.sh .env.local || true
+sudo -u depo bash deploy/infra/linux/diagnose-eif-linux.sh .env.local || true
 sudo -u depo bash deploy/infra/linux/install-spark-linux.sh --install-root /opt/depo/runtime --download-root /opt/depo/downloads
 ```
 
@@ -831,7 +831,7 @@ tokens are generated automatically and are never printed:
 
 ```bash
 cd /opt/depo/app
-sudo -u depo -H bash deploy/infra/linux/configure-depo-linux.sh /opt/depo/app/.env.local
+sudo -u depo -H bash deploy/infra/linux/configure-eif-linux.sh /opt/depo/app/.env.local
 ```
 
 Enter values in this form when prompted:
@@ -853,7 +853,7 @@ or password:
 
 ```bash
 sudo -u depo -H env NEO4J_AUTH_MODE=none NEO4J_TLS_MODE=disabled NEO4J_ENCRYPTED=false NEO4J_TLS_VERIFY=false \
-  bash deploy/infra/linux/configure-depo-linux.sh /opt/depo/app/.env.local
+  bash deploy/infra/linux/configure-eif-linux.sh /opt/depo/app/.env.local
 ```
 
 Continue only after the release team has supplied the reviewed Linux lock at
@@ -861,10 +861,10 @@ Continue only after the release team has supplied the reviewed Linux lock at
 
 ```bash
 cd /opt/depo/app
-sudo -u depo bash deploy/infra/linux/diagnose-depo-linux.sh /opt/depo/app/.env.local
-sudo -u depo bash deploy/infra/linux/install-depo-linux.sh --env-file /opt/depo/app/.env.local
-sudo -u depo bash deploy/infra/linux/test-depo-spark.sh /opt/depo/app/.env.local
-sudo -u depo bash deploy/infra/linux/start-depo-services.sh /opt/depo/app/.env.local
+sudo -u depo bash deploy/infra/linux/diagnose-eif-linux.sh /opt/depo/app/.env.local
+sudo -u depo bash deploy/infra/linux/install-eif-linux.sh --env-file /opt/depo/app/.env.local
+sudo -u depo bash deploy/infra/linux/test-eif-spark.sh /opt/depo/app/.env.local
+sudo -u depo bash deploy/infra/linux/start-eif-services.sh /opt/depo/app/.env.local
 curl --fail http://127.0.0.1:8013/readyz
 curl --fail http://127.0.0.1:8019/readyz
 ```
@@ -911,9 +911,9 @@ The Linux sequence is:
 | 1 | Install OS prerequisites | Java, Python, Node, GnuPG, curl and tar available |
 | 2 | Run `install-spark-linux.sh` | Apache archive and signature verified, then Spark extracted |
 | 3 | Complete root `.env.local` | EIF, PostgreSQL, Neo4j and Spark configured in one service environment |
-| 4 | Run `install-depo-linux.sh` | Backend virtual environment and frontend production build created |
-| 5 | Run `test-depo-spark.sh` | Spark and enabled connectors execute real read-only jobs |
-| 6 | Run `start-depo-services.sh` | Ten APIs and three workers start and pass readiness checks |
+| 4 | Run `install-eif-linux.sh` | Backend virtual environment and frontend production build created |
+| 5 | Run `test-eif-spark.sh` | Spark and enabled connectors execute real read-only jobs |
+| 6 | Run `start-eif-services.sh` | Ten APIs and three workers start and pass readiness checks |
 
 #### Linux Step A — install operating-system prerequisites
 
@@ -1011,7 +1011,7 @@ overwrite either existing file:
 
 ```bash
 cd /opt/depo/app
-sudo -u depo -H bash deploy/infra/linux/configure-depo-linux.sh /opt/depo/app/.env.local
+sudo -u depo -H bash deploy/infra/linux/configure-eif-linux.sh /opt/depo/app/.env.local
 ```
 
 The generated file uses these Linux-specific values by default:
@@ -1095,7 +1095,7 @@ Run the production installer from the repository root:
 
 ```bash
 cd /opt/depo/app
-sudo -u depo bash deploy/infra/linux/install-depo-linux.sh --env-file /opt/depo/app/.env.local
+sudo -u depo bash deploy/infra/linux/install-eif-linux.sh --env-file /opt/depo/app/.env.local
 ```
 
 The installer creates `backend/.dt_venv`, installs the hash-pinned production
@@ -1112,7 +1112,7 @@ configuration changes:
 
 ```bash
 cd /opt/depo/app
-sudo -u depo bash deploy/infra/linux/test-depo-spark.sh /opt/depo/app/.env.local
+sudo -u depo bash deploy/infra/linux/test-eif-spark.sh /opt/depo/app/.env.local
 ```
 
 With connectors disabled, this executes the deterministic EIF Spark dataframe
@@ -1129,7 +1129,7 @@ Start all ten HTTP services and both workers:
 
 ```bash
 cd /opt/depo/app
-sudo -u depo bash deploy/infra/linux/start-depo-services.sh /opt/depo/app/.env.local
+sudo -u depo bash deploy/infra/linux/start-eif-services.sh /opt/depo/app/.env.local
 ```
 
 The launcher applies and verifies PostgreSQL migrations first. It then waits
@@ -1146,7 +1146,7 @@ curl --fail http://127.0.0.1:8019/api/v1/health
 Stop the deployment cleanly:
 
 ```bash
-sudo -u depo bash deploy/infra/linux/stop-depo-services.sh
+sudo -u depo bash deploy/infra/linux/stop-eif-services.sh
 ```
 
 For an unattended customer deployment, install the supplied hardened `systemd`
@@ -1190,7 +1190,7 @@ assets on the first controlled OCR smoke test:
 ```dotenv
 DOCUMENT_OCR_PROVIDER=easyocr
 DOCUMENT_OCR_LANGUAGES=en
-DOCUMENT_EASYOCR_MODEL_DIR=C:\DEPO\models\easyocr
+DOCUMENT_EASYOCR_MODEL_DIR=C:\EIF\models\easyocr
 DOCUMENT_EASYOCR_ALLOW_DOWNLOAD=true
 DOCUMENT_OCR_GPU=false
 DOCUMENT_MAX_OCR_PAGES=100
@@ -1199,13 +1199,13 @@ DOCUMENT_MAX_OCR_PAGES=100
 Create the model directory, run the smoke test, then set downloads to `false`:
 
 ```powershell
-New-Item -ItemType Directory -Force 'C:\DEPO\models\easyocr' | Out-Null
+New-Item -ItemType Directory -Force 'C:\EIF\models\easyocr' | Out-Null
 $env:DOCUMENT_OCR_PROVIDER='easyocr'
 $env:DOCUMENT_OCR_LANGUAGES='en'
-$env:DOCUMENT_EASYOCR_MODEL_DIR='C:\DEPO\models\easyocr'
+$env:DOCUMENT_EASYOCR_MODEL_DIR='C:\EIF\models\easyocr'
 $env:DOCUMENT_EASYOCR_ALLOW_DOWNLOAD='true'
 & '.\backend\.dt_venv\Scripts\python.exe' -c "from backend.Services.document_processor import _easyocr_reader; r=_easyocr_reader(); print(type(r).__name__)"
-(Get-ChildItem -LiteralPath 'C:\DEPO\models\easyocr' -File).Name
+(Get-ChildItem -LiteralPath 'C:\EIF\models\easyocr' -File).Name
 ```
 
 Change `DOCUMENT_EASYOCR_ALLOW_DOWNLOAD=false` in `.env.local` after the model
@@ -1251,7 +1251,7 @@ Markdown backticks or wrapped value continuations into them. In the root file,
 spaces around `=` and balanced single/double quotes are supported; quotes do not
 expand variables or execute commands. Full-line `#` comments and comments after
 whitespace are supported. Quote a value if a whitespace-plus-`#` sequence is part
-of the value. Keep Windows paths literal, for example `ARTIFACT_STORAGE=C:\DEPO\data\artifacts`.
+of the value. Keep Windows paths literal, for example `ARTIFACT_STORAGE=C:\EIF\data\artifacts`.
 
 Before starting services, validate the root file from the repository root without
 printing any credentials:
@@ -1275,7 +1275,7 @@ server API-key values without printing them. Use an empty `GatewayUrl` only for
 a direct local installation.
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\configure-depo.ps1 `
+powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\configure-eif.ps1 `
   -AuthMode token `
   -GatewayUrl 'https://api.customer.example'
 ```
@@ -1395,13 +1395,13 @@ Invoke-WebRequest http://127.0.0.1:8012/api/v1/metrics | Select-Object -ExpandPr
 
    ```powershell
    Set-Location 'E:\App\PMem'
-   .\deploy\install-depo.ps1 -EnvFile 'E:\App\PMem\.env.local'
+   .\deploy\install-eif.ps1 -EnvFile 'E:\App\PMem\.env.local'
    ```
 
    If preflight reports `Missing Neo4j setting: NEO4J_URI`, complete that selected
    file with the existing database URI (`NEO4J_URI` or `NEO4J_URL`) and database
    name. A valid alias takes precedence over an empty/template canonical value.
-   `deploy/configure-depo.ps1 -UpdateMissing` preserves existing Neo4j aliases instead of
+   `deploy/configure-eif.ps1 -UpdateMissing` preserves existing Neo4j aliases instead of
    appending canonical placeholders over them. Increasing service timeouts does
    not correct a missing configuration setting.
 
@@ -1446,7 +1446,7 @@ Invoke-WebRequest http://127.0.0.1:8012/api/v1/metrics | Select-Object -ExpandPr
    the actual deployment address. Both Bootstrap and Production support HTTP;
    do not include credentials, placeholders, query parameters, fragments or the
    `/oslc` resource suffix. Restart services after changing this published base.
-   Set `ARTIFACT_STORAGE=C:\DEPO\data\artifacts`, create that directory, and
+   Set `ARTIFACT_STORAGE=C:\EIF\data\artifacts`, create that directory, and
    grant the EIF service account Modify permission. The API services and the
    data-pipeline worker must resolve this exact same absolute path.
 4. Keep `AUTH_MODE=token`. This delivery uses API keys; it does not require
@@ -1476,7 +1476,7 @@ environment. Edit a key in place; never append another line with the same key.
 
 ### 2.2 Create the frontend browser file
 
-The `deploy/configure-depo.ps1` command in Section 2.1 already created this file and
+The `deploy/configure-eif.ps1` command in Section 2.1 already created this file and
 set the public API gateway URL. A browser can read every `VITE_*` value, so this
 file must contain no credentials. Open it only to review the generated value.
 
@@ -1499,7 +1499,7 @@ For a local installation without an API gateway, use this command instead of
 the customer-gateway example in Section 2.1:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\configure-depo.ps1 -AuthMode token -GatewayUrl ''
+powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\configure-eif.ps1 -AuthMode token -GatewayUrl ''
 notepad .\frontend\.env.local
 ```
 
@@ -1565,15 +1565,15 @@ then acts only as a client and no longer needs a local Spark JVM or
 `winutils.exe`. PostgreSQL JDBC remains a data-source connector in either
 topology; it is not a substitute for Spark Connect.
 
-Example for an installation under `C:\DEPO\runtime`. This command updates each
+Example for an installation under `C:\EIF\runtime`. This command updates each
 Spark key in place, so it is safe to run again after changing a path:
 
 ```powershell
 $sparkSettings = @{
-  DEPO_SPARK_HOME = 'C:\DEPO\runtime\spark-4.1.2-bin-hadoop3'
+  DEPO_SPARK_HOME = 'C:\EIF\runtime\spark-4.1.2-bin-hadoop3'
   DEPO_JAVA_HOME = 'C:\Program Files\Java\jdk-21'
-  DEPO_HADOOP_HOME = 'C:\DEPO\runtime\hadoop'
-  DEPO_SPARK_OUTPUT_ROOT = 'C:\DEPO\data\spark-output'
+  DEPO_HADOOP_HOME = 'C:\EIF\runtime\hadoop'
+  DEPO_SPARK_OUTPUT_ROOT = 'C:\EIF\data\spark-output'
   DEPO_SPARK_MASTER = 'local[2]'
   DEPO_SPARK_ENABLED = 'false'
   DEPO_SPARK_NEO4J_ENABLED = 'false'
@@ -1626,10 +1626,10 @@ validated by this guide is `postgresql-42.7.13.jar`. Run these commands from an
 elevated PowerShell prompt:
 
 ```powershell
-New-Item -ItemType Directory -Force 'C:\DEPO\drivers' | Out-Null
-Invoke-WebRequest -Uri 'https://jdbc.postgresql.org/download/postgresql-42.7.13.jar' -OutFile 'C:\DEPO\drivers\postgresql-42.7.13.jar'
-Get-Item 'C:\DEPO\drivers\postgresql-42.7.13.jar'
-Get-FileHash 'C:\DEPO\drivers\postgresql-42.7.13.jar' -Algorithm SHA256
+New-Item -ItemType Directory -Force 'C:\EIF\drivers' | Out-Null
+Invoke-WebRequest -Uri 'https://jdbc.postgresql.org/download/postgresql-42.7.13.jar' -OutFile 'C:\EIF\drivers\postgresql-42.7.13.jar'
+Get-Item 'C:\EIF\drivers\postgresql-42.7.13.jar'
+Get-FileHash 'C:\EIF\drivers\postgresql-42.7.13.jar' -Algorithm SHA256
 ```
 
 Record the SHA-256 value in the customer installation evidence and compare it
@@ -1638,7 +1638,7 @@ these two unique lines to the root `.env.local`:
 
 ```dotenv
 DEPO_SPARK_POSTGRES_ENABLED=true
-DEPO_SPARK_POSTGRES_DRIVER_JAR=C:\DEPO\drivers\postgresql-42.7.13.jar
+DEPO_SPARK_POSTGRES_DRIVER_JAR=C:\EIF\drivers\postgresql-42.7.13.jar
 ```
 
 The same root file must already contain the remote PostgreSQL URL, including
@@ -1652,7 +1652,7 @@ DEPO_DATABASE_URL=postgresql://depo_app:<percent-encoded-password>@<database-vm-
 Run the dedicated read-only JDBC test before installation:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\test-depo-spark.ps1 -EnvFile .env.local -PostgresConnector
+powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\test-eif-spark.ps1 -EnvFile .env.local -PostgresConnector
 ```
 
 Success prints `EIF Spark PostgreSQL JDBC smoke test passed.` The probe runs
@@ -1660,7 +1660,7 @@ only `SELECT 1`; it does not create or modify tables. To enable the connector
 through the single installer, use:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\install-depo.ps1 -EnvFile .env.local -Profile Production -EnableSpark -EnablePostgresSparkConnector
+powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\install-eif.ps1 -EnvFile .env.local -Profile Production -EnableSpark -EnablePostgresSparkConnector
 ```
 
 ### 2.4 Confirm the two files before installation
@@ -1678,7 +1678,7 @@ After PostgreSQL, Neo4j, optional Spark, and both `.env.local` files are ready,
 first run the non-mutating prerequisite diagnostic from the repository root:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\diagnose-depo.ps1 -Phase Prerequisites
+powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\diagnose-eif.ps1 -Phase Prerequisites
 ```
 
 After it reports success, run **one** installation command. This is the
@@ -1686,14 +1686,14 @@ supported customer installation path; do not run individual migration, startup,
 or validation scripts by hand.
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\install-depo.ps1 -EnvFile .env.local -Profile Production
+powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\install-eif.ps1 -EnvFile .env.local -Profile Production
 ```
 
 For a Spark deployment, use this command instead. Add the connector and
 scheduler switches only when those customer capabilities are required:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\install-depo.ps1 -EnvFile .env.local -Profile Production -EnableSpark
+powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\install-eif.ps1 -EnvFile .env.local -Profile Production -EnableSpark
 # Optional: -EnableNeo4jSparkConnector -EnablePostgresSparkConnector -EnablePipelineScheduler
 ```
 
@@ -1757,25 +1757,25 @@ test.
 
 ### 3.2 What the installer installs and configures
 
-The repository-root `deploy/install-depo.ps1` is the only customer installation entry
+The repository-root `deploy/install-eif.ps1` is the only customer installation entry
 point. Scripts below `deploy/infra/windows` and `deploy/infra/deployment` are internal stages;
 do not run them individually for a customer installation.
 
 | Component | Runtime module or output | Configuration source | Customer command |
 | --- | --- | --- | --- |
-| Frontend | `frontend/dist` | `frontend/.env.local` (`VITE_*`) | `deploy/install-depo.ps1` |
-| Schema Sets/QIF | `backend.qif.app:app` / 8010 | root `.env.local` | `deploy/install-depo.ps1`; later `deploy/manage-depo.ps1` |
-| Ontology | `backend.ontology_service.app:app` / 8011 | root `.env.local` | `deploy/install-depo.ps1`; later `deploy/manage-depo.ps1` |
-| Agentic | `backend.agentic_service.app:app` / 8012 | root `.env.local` plus agentic settings | `deploy/install-depo.ps1`; later `deploy/manage-depo.ps1` |
-| Graph | `backend.graph_service.app:app` / 8013 | root `.env.local`, Neo4j settings | `deploy/install-depo.ps1`; later `deploy/manage-depo.ps1` |
-| Ingestion | `backend.ingestion_service.app:app` / 8014 | root `.env.local` | `deploy/install-depo.ps1`; later `deploy/manage-depo.ps1` |
-| OSLC | `backend.oslc_service.app:app` / 8015 | root `.env.local` | `deploy/install-depo.ps1`; later `deploy/manage-depo.ps1` |
-| Catalog | `backend.data_catalog_service.app:app` / 8016 | root `.env.local` | `deploy/install-depo.ps1`; later `deploy/manage-depo.ps1` |
-| Data Products | `backend.data_product_service.app:app` / 8017 | root `.env.local` | `deploy/install-depo.ps1`; later `deploy/manage-depo.ps1` |
-| CEIM | `backend.ceim_service.app:app` / 8018 | root `.env.local`, Neo4j settings | `deploy/install-depo.ps1`; later `deploy/manage-depo.ps1` |
-| Data Pipeline | `backend.data_pipeline_service.app:app` / 8019 | root `.env.local`, Spark settings | `deploy/install-depo.ps1`; later `deploy/manage-depo.ps1` |
-| Data-product worker | `backend.data_product_service.worker` | root `.env.local` | `deploy/install-depo.ps1`; later `deploy/manage-depo.ps1` |
-| Data-pipeline worker | `backend.data_pipeline_service.worker` | root `.env.local`, PostgreSQL, artifact storage, optional Spark | `deploy/install-depo.ps1`; later `deploy/manage-depo.ps1` |
+| Frontend | `frontend/dist` | `frontend/.env.local` (`VITE_*`) | `deploy/install-eif.ps1` |
+| Schema Sets/QIF | `backend.qif.app:app` / 8010 | root `.env.local` | `deploy/install-eif.ps1`; later `deploy/manage-eif.ps1` |
+| Ontology | `backend.ontology_service.app:app` / 8011 | root `.env.local` | `deploy/install-eif.ps1`; later `deploy/manage-eif.ps1` |
+| Agentic | `backend.agentic_service.app:app` / 8012 | root `.env.local` plus agentic settings | `deploy/install-eif.ps1`; later `deploy/manage-eif.ps1` |
+| Graph | `backend.graph_service.app:app` / 8013 | root `.env.local`, Neo4j settings | `deploy/install-eif.ps1`; later `deploy/manage-eif.ps1` |
+| Ingestion | `backend.ingestion_service.app:app` / 8014 | root `.env.local` | `deploy/install-eif.ps1`; later `deploy/manage-eif.ps1` |
+| OSLC | `backend.oslc_service.app:app` / 8015 | root `.env.local` | `deploy/install-eif.ps1`; later `deploy/manage-eif.ps1` |
+| Catalog | `backend.data_catalog_service.app:app` / 8016 | root `.env.local` | `deploy/install-eif.ps1`; later `deploy/manage-eif.ps1` |
+| Data Products | `backend.data_product_service.app:app` / 8017 | root `.env.local` | `deploy/install-eif.ps1`; later `deploy/manage-eif.ps1` |
+| CEIM | `backend.ceim_service.app:app` / 8018 | root `.env.local`, Neo4j settings | `deploy/install-eif.ps1`; later `deploy/manage-eif.ps1` |
+| Data Pipeline | `backend.data_pipeline_service.app:app` / 8019 | root `.env.local`, Spark settings | `deploy/install-eif.ps1`; later `deploy/manage-eif.ps1` |
+| Data-product worker | `backend.data_product_service.worker` | root `.env.local` | `deploy/install-eif.ps1`; later `deploy/manage-eif.ps1` |
+| Data-pipeline worker | `backend.data_pipeline_service.worker` | root `.env.local`, PostgreSQL, artifact storage, optional Spark | `deploy/install-eif.ps1`; later `deploy/manage-eif.ps1` |
 
 The authoritative module and port list is
 [`deploy/infra/deployment/services.json`](../../deploy/infra/deployment/services.json). The
@@ -1795,7 +1795,7 @@ stop, fix that step, and rerun only the relevant validation; do not skip ahead.
 From the repository root, run the complete runtime diagnostic:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\diagnose-depo.ps1 `
+powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\diagnose-eif.ps1 `
   -Phase All `
   -EnvFile .env.local `
   -Profile Production
@@ -1829,7 +1829,7 @@ Get-ChildItem .\logs\windows-services\*.pid | ForEach-Object {
 } | Format-Table -AutoSize
 ```
 
-The `deploy/diagnose-depo.ps1 -Phase All` command above checks the health URL of every
+The `deploy/diagnose-eif.ps1 -Phase All` command above checks the health URL of every
 enabled service and fails if any response is not HTTP 200. The authoritative
 inventory is read by the root commands internally. Do not expose internal
 service ports directly to the browser or the public network.
@@ -1875,7 +1875,7 @@ Python runtime, records a PID, checks for a conflicting port, verifies the
 rendered application shell, and does not download another npm package:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\start-depo-frontend.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\start-eif-frontend.ps1
 ```
 
 The defaults are `-BindHost 127.0.0.1 -Port 3000`. An equivalent explicit
@@ -1883,7 +1883,7 @@ command, useful when recording installation evidence, is:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass `
-  -File .\deploy\infra\windows\start-depo-frontend.ps1 `
+  -File .\deploy\infra\windows\start-eif-frontend.ps1 `
   -BindHost 127.0.0.1 `
   -Port 3000
 ```
@@ -1911,8 +1911,8 @@ backend service before opening the UI. Environment-file changes cannot alter
 an already-running Python process:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-depo.ps1 -Action Stop -EnvFile .env.local
-powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-depo.ps1 -Action Start -EnvFile .env.local -Profile Bootstrap -SkipPostgres
+powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-eif.ps1 -Action Stop -EnvFile .env.local
+powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-eif.ps1 -Action Start -EnvFile .env.local -Profile Bootstrap -SkipPostgres
 ```
 
 Verify that a service returns the configured CORS header:
@@ -1949,7 +1949,7 @@ ports private.
 Stop the local frontend with:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\stop-depo-frontend.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\stop-eif-frontend.ps1
 ```
 
 For a customer release, copy or mount `frontend\dist` into the approved HTTPS
@@ -2053,12 +2053,12 @@ After recording supervision/reboot recovery, backup/restore, browser acceptance
 and rollback results as files, produce the final tamper-evident handoff record:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\certify-depo-release.ps1 `
+powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\certify-eif-release.ps1 `
   -EnvFile .env.local `
-  -SupervisorEvidencePath C:\DEPO\evidence\supervisor-reboot.txt `
-  -BackupRestoreEvidencePath C:\DEPO\evidence\backup-restore.txt `
-  -BrowserAcceptanceEvidencePath C:\DEPO\evidence\browser-acceptance.txt `
-  -RollbackEvidencePath C:\DEPO\evidence\rollback.txt
+  -SupervisorEvidencePath C:\EIF\evidence\supervisor-reboot.txt `
+  -BackupRestoreEvidencePath C:\EIF\evidence\backup-restore.txt `
+  -BrowserAcceptanceEvidencePath C:\EIF\evidence\browser-acceptance.txt `
+  -RollbackEvidencePath C:\EIF\evidence\rollback.txt
 ```
 
 The command refuses missing or empty evidence, reruns the complete Production
@@ -2069,8 +2069,8 @@ For a controlled installation or demonstration, stop and restart the complete
 set in this order from the repository root:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-depo.ps1 -Action Stop -EnvFile .env.local
-powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-depo.ps1 -Action Start -EnvFile .env.local -Profile Bootstrap -SkipPostgres
+powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-eif.ps1 -Action Stop -EnvFile .env.local
+powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-eif.ps1 -Action Start -EnvFile .env.local -Profile Bootstrap -SkipPostgres
 ```
 
 `-SkipPostgres` means “do not operate a local PostgreSQL process”; database
@@ -2083,13 +2083,13 @@ implementation stages, not separate customer installation instructions.
 
 ### Updating an existing installation
 
-Use **deploy/Setup-DEPO.cmd → Install / update / repair** for the supported guided update. Take reviewed PostgreSQL, Neo4j and artifact backups first. Keep root/frontend environment files and customer data when placing the matching release. Setup validates before shutdown and reuses verified dependency installations.
+Use **deploy/Setup-EIF.cmd → Install / update / repair** for the supported guided update. Take reviewed PostgreSQL, Neo4j and artifact backups first. Keep root/frontend environment files and customer data when placing the matching release. Setup validates before shutdown and reuses verified dependency installations.
 
 Advanced operators can run the repository-root updater from a PowerShell session started with process-scoped execution-policy bypass:
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\update-depo.ps1 -EnvFile .\.env.local -InstallDependencies
+.\deploy\update-eif.ps1 -EnvFile .\.env.local -InstallDependencies
 ```
 
 Do not manually stop services before running preflight. On failure, read the retained audit log and rerun the same supported command after correcting the error. Never delete environment files, checkpoints or databases as a general repair step. A schema migration failure requires review of migration history and the backup/rollback procedure before trying an older release.
@@ -2098,7 +2098,7 @@ Do not manually stop services before running preflight. On failure, read the ret
 
 For `AUTH_MODE=token` and `DEPO_CREDENTIAL_STORE=postgres`, the PowerShell credential import registers server-side digests. It cannot inject plaintext keys into a browser. Use the new central session connection instead of entering each service key:
 
-1. Run `deploy/infra/windows/apply-depo-service-credentials.ps1 -EnvFile .env.local` and confirm `status: ok`. Start backend and frontend services using the steps below.
+1. Run `deploy/infra/windows/apply-eif-service-credentials.ps1 -EnvFile .env.local` and confirm `status: ok`. Start backend and frontend services using the steps below.
 2. Open the app, navigate to **Admin → Service credentials → Connect registered service credentials**.
 3. Copy only `ADMIN_API_KEY` from the selected root `.env.local` into **Administrator key for connection**. If APIM is enabled, enter the APIM subscription key in its separate field first.
 4. Leave workflow scopes unchecked for read-only browsing. To upload/register ontologies or execute approved workflows, explicitly check **Enable registered upload, execution and approval scopes for this session**.
@@ -2109,31 +2109,31 @@ Deploy matching backend files to all services and rebuild the frontend before us
 
 Knowledge Companion currently provides evidence-grounded ontology resource search. It is not an instance EBOM/MBOM comparison or change-impact engine. Its `/api/v1/chat/capabilities` reports this limit. The selected ontology filters server-side search; browser-provided graph labels are not trusted evidence. Applying a different graph read key in Admin resets the credential-owned chat session. In token mode, Companion forwards the verified caller read key to Graph, so read-key rotation does not require an environment copy for this retrieval path. Other outbound worker/tool credentials still follow their documented server configuration.
 
-On first deployment, the database administrator must first run the database/role/schema provisioning steps in this guide, including `deploy/infra/postgres/create-depo-database.sql`. That file is for **first installation only**: do not rerun it against an existing database. The application installer does not create the PostgreSQL database or schema.
+On first deployment, the database administrator must first run the database/role/schema provisioning steps in this guide, including `deploy/infra/postgres/create-eif-database.sql`. That file is for **first installation only**: do not rerun it against an existing database. The application installer does not create the PostgreSQL database or schema.
 
 After completing root `.env.local` and the frontend configuration steps, run on the application VM:
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\install-depo.ps1 -EnvFile .\.env.local -Profile Production
-.\deploy\infra\windows\start-depo-frontend.ps1 -EnvFile .\.env.local
+.\deploy\install-eif.ps1 -EnvFile .\.env.local -Profile Production
+.\deploy\infra\windows\start-eif-frontend.ps1 -EnvFile .\.env.local
 ```
 
 For an existing installation, arrange and verify the approved database backup first. Stop the frontend and backend before replacing release files or installing dependencies; running processes can lock `node_modules` and retain old code or configuration. Keep root `.env.local`, frontend configuration, durable artifacts and the existing PostgreSQL database. Run:
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\infra\windows\stop-depo-frontend.ps1
-.\deploy\manage-depo.ps1 -Action Stop -EnvFile .\.env.local
+.\deploy\infra\windows\stop-eif-frontend.ps1
+.\deploy\manage-eif.ps1 -Action Stop -EnvFile .\.env.local
 ```
 
 Now deploy the new release files, preserving those customer settings and data. Then run:
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\install-depo.ps1 -EnvFile .\.env.local -Profile Production
+.\deploy\install-eif.ps1 -EnvFile .\.env.local -Profile Production
 .\deploy\infra\postgres\test-postgres-schema.ps1 -EnvFile .\.env.local
-.\deploy\infra\windows\start-depo-frontend.ps1 -EnvFile .\.env.local
+.\deploy\infra\windows\start-eif-frontend.ps1 -EnvFile .\.env.local
 ```
 
 The Windows installer applies pending migrations while backend processes are stopped.
@@ -2157,16 +2157,16 @@ For an already deployed customer environment, preserve root `.env.local`,
 frontend configuration and durable artifacts. After stopping the application
 and completing the DBA backup, copy the matching release files, including
 `backend` and the complete `deploy/infra/postgres/migrations` folder. Do not run
-`initialize-depo-postgres.ps1`, recreate the database, or replace released SQL
+`initialize-eif-postgres.ps1`, recreate the database, or replace released SQL
 files with edited copies. If dependencies changed, follow the full upgrade
 sequence in section 4.7 instead.
 
 ```powershell
-.\deploy\manage-depo.ps1 -Action Stop -EnvFile .env.local
+.\deploy\manage-eif.ps1 -Action Stop -EnvFile .env.local
 .\deploy\infra\postgres\test-postgres-connectivity.ps1 -EnvFile .env.local
 .\deploy\infra\postgres\update-postgres-schema.ps1 -EnvFile .env.local
 .\deploy\infra\postgres\test-postgres-schema.ps1 -EnvFile .env.local
-.\deploy\manage-depo.ps1 -Action Start -EnvFile .env.local -Profile Production -SkipPostgres
+.\deploy\manage-eif.ps1 -Action Start -EnvFile .env.local -Profile Production -SkipPostgres
 ```
 
 `update-postgres-schema.ps1` contacts only the PostgreSQL URL configured in the
@@ -2187,7 +2187,7 @@ rotation. Missing history versions, newer database versions or changed SQL
 checksums require DBA investigation, not deletion of history rows. This
 updates the application control-plane schema; it does not regenerate customer
 analytics product schemas. There is no automatic downgrade migration.
-The automated `deploy/infra/windows/update-depo-windows.ps1` path checks PostgreSQL
+The automated `deploy/infra/windows/update-eif-windows.ps1` path checks PostgreSQL
 table ownership, view read access and migration history, and inspects existing
 Neo4j publication constraints/indexes before stopping application processes.
 These preflight checks are read-only and allow missing objects that pending
@@ -2243,8 +2243,8 @@ To install or validate an individual stopped service without migrating the
 database or starting processes:
 
 ```powershell
-.\deploy\infra\windows\install-depo-service.ps1 -ServiceId catalog -EnvFile .env.local -CheckOnly
-.\deploy\infra\windows\install-depo-service.ps1 -ServiceId catalog -EnvFile .env.local -Python .\backend\.dt_venv\Scripts\python.exe
+.\deploy\infra\windows\install-eif-service.ps1 -ServiceId catalog -EnvFile .env.local -CheckOnly
+.\deploy\infra\windows\install-eif-service.ps1 -ServiceId catalog -EnvFile .env.local -Python .\backend\.dt_venv\Scripts\python.exe
 ```
 
 `-ServiceId all` covers all ten APIs and three workers. The installer rejects
@@ -2300,14 +2300,14 @@ Retain all server read/approval keys. If APIM requires a subscription key, set `
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\infra\windows\stop-depo-frontend.ps1
-.\deploy\infra\windows\stop-depo-services.ps1
+.\deploy\infra\windows\stop-eif-frontend.ps1
+.\deploy\infra\windows\stop-eif-services.ps1
 Set-Location .\frontend
 npm.cmd run build
 Set-Location ..
-.\deploy\infra\windows\start-depo-services.ps1 -EnvFile .env.local
-.\deploy\infra\windows\start-depo-frontend.ps1 -EnvFile .env.local -BindHost 10.0.2.16
-.\deploy\infra\deployment\test-depo-gateway.ps1 -EnvFile .env.local
+.\deploy\infra\windows\start-eif-services.ps1 -EnvFile .env.local
+.\deploy\infra\windows\start-eif-frontend.ps1 -EnvFile .env.local -BindHost 10.0.2.16
+.\deploy\infra\deployment\test-eif-gateway.ps1 -EnvFile .env.local
 ```
 
 The gateway test checks all ten public routes for health, readiness, OpenAPI and unauthenticated browser preflight, then a protected graph read. It performs no writes. Failures identify the service route without displaying credentials. Run it on the VM and, for remote access, from an authorized client network. For Entra testing:
@@ -2315,7 +2315,7 @@ The gateway test checks all ten public routes for health, readiness, OpenAPI and
 ```powershell
 $depoGatewayJwt = Read-Host 'Paste a valid gateway JWT' -AsSecureString
 try {
-    .\deploy\infra\deployment\test-depo-gateway.ps1 -EnvFile .env.local -AccessToken $depoGatewayJwt
+    .\deploy\infra\deployment\test-eif-gateway.ps1 -EnvFile .env.local -AccessToken $depoGatewayJwt
 } finally { Remove-Variable depoGatewayJwt -ErrorAction SilentlyContinue }
 ```
 
@@ -2346,10 +2346,10 @@ Run on the application VM from the repository root. If services already run, sto
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\infra\windows\stop-depo-frontend.ps1
-.\deploy\infra\windows\stop-depo-services.ps1
-.\deploy\infra\windows\start-depo-services.ps1 -EnvFile .env.local
-.\deploy\infra\windows\start-depo-frontend.ps1 -EnvFile .env.local -BindHost 10.0.2.16 -Port 3000
+.\deploy\infra\windows\stop-eif-frontend.ps1
+.\deploy\infra\windows\stop-eif-services.ps1
+.\deploy\infra\windows\start-eif-services.ps1 -EnvFile .env.local
+.\deploy\infra\windows\start-eif-frontend.ps1 -EnvFile .env.local -BindHost 10.0.2.16 -Port 3000
 ```
 
 The frontend must already be built using the installation instructions. Open `http://10.0.2.16:3000` after both launchers report readiness. Remote browsers require customer firewall rules permitting the configured frontend and direct API ports. With a gateway deployment, expose the gateway instead of direct service ports.
@@ -2422,7 +2422,7 @@ Do not print the settings or header variables. For gateway mode, substitute the 
 | 503 actor/expiry configuration | Correct the named server configuration; do not disable authentication. |
 | Health succeeds, protected query fails | Authentication and downstream readiness still need checking; health alone is not a functional test. |
 
-Finally run `.\deploy\diagnose-depo.ps1` after starting services. Never paste `.env.local`, authorization headers or keys into diagnostic tickets. HTTP is supported but does not encrypt credentials; use HTTPS for remote confidential access.
+Finally run `.\deploy\diagnose-eif.ps1` after starting services. Never paste `.env.local`, authorization headers or keys into diagnostic tickets. HTTP is supported but does not encrypt credentials; use HTTPS for remote confidential access.
 
 ## Central origins and API key lifecycle
 
@@ -2445,7 +2445,7 @@ Rotate one existing key without displaying its value:
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\infra\windows\rotate-depo-api-key.ps1 -EnvFile .env.local -Key GRAPH_READ_TOKEN -Actor customer-reader -ValidDays 90
+.\deploy\infra\windows\rotate-eif-api-key.ps1 -EnvFile .env.local -Key GRAPH_READ_TOKEN -Actor customer-reader -ValidDays 90
 ```
 
 The command updates the key, its expiry and actor in the protected environment file. Restart all services/workers sharing the file, then clear and re-enter browser credentials. Old process environments continue using the previous key until restarted. Rotation is explicit; no scheduler is installed.
@@ -2479,14 +2479,14 @@ Run from PowerShell after deploying this release:
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\infra\windows\stop-depo-frontend.ps1
-.\deploy\infra\windows\stop-depo-services.ps1
+.\deploy\infra\windows\stop-eif-frontend.ps1
+.\deploy\infra\windows\stop-eif-services.ps1
 # One-time rebuild if the deployed frontend predates runtime routing:
 Set-Location .\frontend
 npm.cmd run build
 Set-Location ..
-.\deploy\infra\windows\start-depo-services.ps1 -EnvFile .env.local
-.\deploy\infra\windows\start-depo-frontend.ps1 -EnvFile .env.local
+.\deploy\infra\windows\start-eif-services.ps1 -EnvFile .env.local
+.\deploy\infra\windows\start-eif-frontend.ps1 -EnvFile .env.local
 ```
 
 Subsequent routing changes only require restarting the launchers and refreshing the browser. The frontend launcher writes a public `frontend/dist/depo-runtime-config.js` containing only routing URLs. Retain the normal installation/diagnostic prerequisites; this switch does not install dependencies or alter database authentication.
@@ -2520,7 +2520,7 @@ After editing backend configuration, restart backend services with the installat
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\diagnose-depo.ps1 -EnvFile .env.local
+.\deploy\diagnose-eif.ps1 -EnvFile .env.local
 ```
 
 Expected result: every enabled service responds and the diagnostic completes without a failed check. A successful offline package check alone does not prove that PostgreSQL, Neo4j or Azure APIM can be reached.
@@ -2588,7 +2588,7 @@ PowerShell prompt on the application VM:
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\infra\windows\stop-depo-frontend.ps1
+.\deploy\infra\windows\stop-eif-frontend.ps1
 Set-Location .\frontend
 # Close running Vite/Node processes for this frontend before replacing dependencies.
 # Run npm ci only when dependencies have not been installed or the lockfile changed.
@@ -2596,7 +2596,7 @@ if (-not (Test-Path .\node_modules\vite\bin\vite.js)) { npm ci; if ($LASTEXITCOD
 npm run build
 if ($LASTEXITCODE -ne 0) { throw 'Frontend build failed' }
 Set-Location ..
-.\deploy\infra\windows\start-depo-frontend.ps1 -EnvFile .env.local -BindHost 10.0.2.16
+.\deploy\infra\windows\start-eif-frontend.ps1 -EnvFile .env.local -BindHost 10.0.2.16
 ```
 
 Replace `E:\App\PMem` and `10.0.2.16` with your installation path and application
@@ -2665,8 +2665,8 @@ After updating server configuration, restart backend services from the app root:
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\infra\windows\stop-depo-services.ps1
-.\deploy\infra\windows\start-depo-services.ps1 -EnvFile .env.local
+.\deploy\infra\windows\stop-eif-services.ps1
+.\deploy\infra\windows\start-eif-services.ps1 -EnvFile .env.local
 ```
 
 Rebuild and restart the frontend after installing this version, using the
@@ -2861,7 +2861,7 @@ The access check explicitly sends the entered read key and does not depend on th
 
 ### Prevent stale frontend and legacy deployment confusion
 
-The supported customer entry point is root `deploy/install-depo.ps1`. It orchestrates scripts under `deploy/infra/windows` and `deploy/infra/deployment`; `deploy/infra/windows/install-depo.ps1` installs dependencies only. The service inventory in `deploy/infra/deployment/services.json` defines ten APIs and three workers (catalog outbox, data pipeline and agentic workflows). Root `main.py` and `backend/main.py` are retained compatibility/test hosts, not customer startup targets.
+The supported customer entry point is root `deploy/install-eif.ps1`. It orchestrates scripts under `deploy/infra/windows` and `deploy/infra/deployment`; `deploy/infra/windows/install-eif.ps1` installs dependencies only. The service inventory in `deploy/infra/deployment/services.json` defines ten APIs and three workers (catalog outbox, data pipeline and agentic workflows). Root `main.py` and `backend/main.py` are retained compatibility/test hosts, not customer startup targets.
 
 The frontend launcher checks source files, public assets, frontend environment files, Vite configuration and dependency manifests against the built index timestamp. Rebuild after changing any of those inputs. This timestamp check detects common stale builds; it is not a content-hash release attestation and preserved file timestamps can defeat it.
 
@@ -2881,7 +2881,7 @@ Conflicting `VITE_*` and matching `REACT_APP_*` settings now stop the build. Use
 
 Creating a data-job definition (`POST /api/v1/pipeline/jobs/definitions`) now requires the existing `DATA_JOB_APPROVAL_TOKEN` header credential. The backend derives `owner` from `DATA_JOB_APPROVAL_TOKEN_ACTOR`, or `data-job-author` when that optional actor is absent. A caller's owner field cannot impersonate another author. In the API-access dialog import current OpenAPI contracts, then enter the `DATA_JOB_APPROVAL_TOKEN` profile for definition authoring/approval. The baseline seeder uses that key and the selected local/gateway routing configuration; `DATA_PIPELINE_SERVICE_TOKEN` is no longer its credential. Definitions are inserted atomically; an existing job/version returns HTTP 409 and is never overwritten during creation.
 
-`deploy/infra/windows/start-depo-postgres.ps1` starts only the explicitly selected service/portable PostgreSQL runtime. External mode makes no server changes. The installer invokes it before URL connectivity and schema migration; API startup reuses the same helper. Custom `-EnvFile` now also reaches frontend routing preflight.
+`deploy/infra/windows/start-eif-postgres.ps1` starts only the explicitly selected service/portable PostgreSQL runtime. External mode makes no server changes. The installer invokes it before URL connectivity and schema migration; API startup reuses the same helper. Custom `-EnvFile` now also reaches frontend routing preflight.
 
 Every service exposes `/auth/access` for read-key validation without shared-store queries. Token-mode startup and deployment validation require the current `GRAPH_READ_TOKEN` to pass that check on all ten services. An old running process using a different key must be stopped and restarted; a missing `/auth/access` means backend modules must be upgraded together. This detects stale read keys, not every possible configuration change. Restart services after other configuration changes too.
 
@@ -2905,7 +2905,7 @@ This is an intentionally nonpassing template. After executing and reviewing the 
 From the repository root, after successful customer acceptance:
 
 ```powershell
-.\deploy\certify-depo-release.ps1 -EnvFile .env.local -SupervisorEvidencePath release-evidence/supervisor.json -BackupRestoreEvidencePath release-evidence/backup_restore.json -BrowserAcceptanceEvidencePath release-evidence/browser_acceptance.json -RollbackEvidencePath release-evidence/rollback.json
+.\deploy\certify-eif-release.ps1 -EnvFile .env.local -SupervisorEvidencePath release-evidence/supervisor.json -BackupRestoreEvidencePath release-evidence/backup_restore.json -BrowserAcceptanceEvidencePath release-evidence/browser_acceptance.json -RollbackEvidencePath release-evidence/rollback.json
 ```
 
 Offline regression scripts exercise authorization boundaries, insert-only conflict semantics, PostgreSQL runtime selection and evidence rejection. They do not replace real concurrent PostgreSQL requests, live gateway tests or browser workflow acceptance. Do not certify a customer release from offline checks alone.
@@ -2967,7 +2967,7 @@ SELECT line_number, error FROM pg_hba_file_rules WHERE error IS NOT NULL;
 SELECT pg_reload_conf();
 ```
 
-The error query should return zero rows. Retest connectivity before running `.\deploy\infra\windows\initialize-depo-schema.ps1 -EnvFile .\.env.local`. A working database-local pgAdmin connection does not establish remote application access. Never paste the full database URL or password into diagnostic reports.
+The error query should return zero rows. Retest connectivity before running `.\deploy\infra\windows\initialize-eif-schema.ps1 -EnvFile .\.env.local`. A working database-local pgAdmin connection does not establish remote application access. Never paste the full database URL or password into diagnostic reports.
 
 
 ## Windows startup configuration and recovery
@@ -2984,8 +2984,8 @@ DEPO_FRONTEND_PORT=3000
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\infra\windows\start-depo-services.ps1 -EnvFile .\.env.local
-.\deploy\infra\windows\start-depo-frontend.ps1 -EnvFile .\.env.local
+.\deploy\infra\windows\start-eif-services.ps1 -EnvFile .\.env.local
+.\deploy\infra\windows\start-eif-frontend.ps1 -EnvFile .\.env.local
 ```
 
 Backend command-line Spark switches are applied after schema initialization reloads configuration. Non-Spark approved jobs can be scheduled with `DEPO_SPARK_ENABLED=false` and `DEPO_PIPELINE_SCHEDULER_ENABLED=true`; Spark-dependent handlers still require Spark. Readiness and CORS errors are reported before testing API keys.
@@ -2993,8 +2993,8 @@ Backend command-line Spark switches are applied after schema initialization relo
 Frontend content hashes in the build receipt determine whether a rebuild is needed; copying unchanged files with newer timestamps does not require one. Launchers check that the selected port/binding belongs to their verified process tree before accepting reuse. Startup rollback and frontend stop terminate verified descendants before parents, retaining tracking when cleanup fails. PID reuse or an unidentified port owner requires inspection; these scripts do not terminate unrelated processes.
 
 ```powershell
-.\deploy\infra\windows\stop-depo-frontend.ps1
-.\deploy\infra\windows\stop-depo-services.ps1
+.\deploy\infra\windows\stop-eif-frontend.ps1
+.\deploy\infra\windows\stop-eif-services.ps1
 ```
 
 If a tracked backend listener has a different bind address, stop it before changing `DEPO_SERVICE_HOST` or `-BindHost`. A frontend process that has already lost its launcher cannot safely be identified by its port alone; inspect the reported owner rather than killing arbitrary Python processes.
@@ -3016,13 +3016,13 @@ After **Admin → Service credentials → GRAPH_READ_TOKEN → Test and apply** 
 
 For a multi-step agent workflow, validate `AGENTIC_APPROVAL_TOKEN` in Admin, then enter its run ID in **Admin → Agent workflow control** and select **Inspect / refresh**. Pause, resume and cancel requests take effect at the next tool boundary. They retain completed writes and do not extend the original deadline. Standalone ontology review operations are single operations and do not use these controls.
 
-Ontology agents must be permitted to read their retained artifacts. The default `ONTOLOGY_AGENT_ALLOWED_ROOTS=data;ontology;backend/test_data;ontology_uploads` covers repository storage. If `ONTOLOGY_SERVICE_STORAGE` uses another location, add that exact durable directory to the allowed roots. For example, with native ontology storage at `C:\DEPO\data\ontologies`, use:
+Ontology agents must be permitted to read their retained artifacts. The default `ONTOLOGY_AGENT_ALLOWED_ROOTS=data;ontology;backend/test_data;ontology_uploads` covers repository storage. If `ONTOLOGY_SERVICE_STORAGE` uses another location, add that exact durable directory to the allowed roots. For example, with native ontology storage at `C:\EIF\data\ontologies`, use:
 
 ```dotenv
-ONTOLOGY_AGENT_ALLOWED_ROOTS=data;ontology;backend/test_data;ontology_uploads;C:\DEPO\data\ontologies
+ONTOLOGY_AGENT_ALLOWED_ROOTS=data;ontology;backend/test_data;ontology_uploads;C:\EIF\data\ontologies
 ```
 
-Deploy the updated backend and frontend source together, rebuild using `deploy/infra/windows/build-depo-frontend.ps1` as described above, and restart the services and frontend. These controls use the existing PostgreSQL registry; they do not require an additional control table.
+Deploy the updated backend and frontend source together, rebuild using `deploy/infra/windows/build-eif-frontend.ps1` as described above, and restart the services and frontend. These controls use the existing PostgreSQL registry; they do not require an additional control table.
 
 ### Offline Ollama configuration and functional checkpoints
 
@@ -3071,9 +3071,9 @@ From PowerShell on the application VM:
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\infra\windows\stop-depo-services.ps1
-.\deploy\infra\windows\initialize-depo-schema.ps1 -EnvFile .\.env.local
-.\deploy\infra\windows\start-depo-services.ps1 -EnvFile .\.env.local
+.\deploy\infra\windows\stop-eif-services.ps1
+.\deploy\infra\windows\initialize-eif-schema.ps1 -EnvFile .\.env.local
+.\deploy\infra\windows\start-eif-services.ps1 -EnvFile .\.env.local
 ```
 
 Migration 008 creates `eif_api_credentials` (salted key digests, actor, expiry and revocation) and `eif_api_credential_events` (rotation/revocation audit events). No plaintext keys are stored. Migration bootstrap inserts missing profiles only. The separate guided Synchronize policy deliberately updates differing supplied profiles, including revoked profiles; Validate mode rejects them. Services reject database outages rather than falling back to old environment keys.
@@ -3091,7 +3091,7 @@ After migration 008 and setting `DEPO_CREDENTIAL_STORE=postgres`, run this on th
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\infra\windows\apply-depo-service-credentials.ps1 -EnvFile 'E:\App\PMem\.env.local'
+.\deploy\infra\windows\apply-eif-service-credentials.ps1 -EnvFile 'E:\App\PMem\.env.local'
 ```
 
 The script reads only application API-key profiles and their `_ACTOR`/`_EXPIRES_AT` metadata from the selected file, registers missing profiles, and preserves identical records. Missing optional profiles are skipped. An active ADMIN_API_KEY and GRAPH_READ_TOKEN must exist after the batch; otherwise the entire import is rolled back. This command is for AUTH_MODE=token. Each provided key must be a random value of at least 32 characters; expiry must be a future timezone-aware ISO timestamp. A missing actor defaults to `deployment-bootstrap`. Only profile names and results are printed. Secrets are passed over stdin, never command-line arguments or temporary files. The entire batch rolls back on failure.
@@ -3099,7 +3099,7 @@ The script reads only application API-key profiles and their `_ACTOR`/`_EXPIRES_
 If the selected file intentionally replaces existing central keys or metadata, review it first, then run:
 
 ```powershell
-.\deploy\infra\windows\apply-depo-service-credentials.ps1 -EnvFile 'E:\App\PMem\.env.local' -ReplaceExisting
+.\deploy\infra\windows\apply-eif-service-credentials.ps1 -EnvFile 'E:\App\PMem\.env.local' -ReplaceExisting
 ```
 
 Replacement revives revoked profiles and invalidates their old keys. Update every caller's protected outbound environment file and restart callers after deliberate rotation. The script uses the protected PostgreSQL connection in this file and must be run by the deployment administrator with table write privileges; it does not require an API gateway or a running HTTP service.
@@ -3237,7 +3237,7 @@ stopping. Process identity and listener cleanup are still checked afterward.
 From the repository root, run:
 
 ```powershell
-.\deploy\infra\windows\stop-depo-services.ps1 -ShutdownGraceSeconds 30
+.\deploy\infra\windows\stop-eif-services.ps1 -ShutdownGraceSeconds 30
 ```
 
 This allowance does not include Windows process inspection or optional PostgreSQL
@@ -3254,13 +3254,13 @@ Get-ChildItem -LiteralPath .\infra -Filter *.ps1 -Recurse | Unblock-File
 Do not disable execution policy globally. Restarting services does not require
 reinstalling dependencies for this stop-script update.
 
-The repository contains two different files named `deploy/install-depo.ps1`: the root
-file is a launcher; `deploy/infra/windows/install-depo.ps1` installs dependencies and
+The repository contains two different files named `deploy/install-eif.ps1`: the root
+file is a launcher; `deploy/infra/windows/install-eif.ps1` installs dependencies and
 supports `-CheckPrerequisites`. Preserve their original directories when copying
 a release. Never overwrite the nested file with the root launcher. The Windows
 installer now checks this contract before starting deployment stages.
 
-If root `deploy/install-depo.ps1` is missing, restore the complete matching release before installation. Do not substitute an internal dependency helper. If an
+If root `deploy/install-eif.ps1` is missing, restore the complete matching release before installation. Do not substitute an internal dependency helper. If an
 environment entry is rejected, repair the reported line in root `.env.local`:
 use one `KEY=value` per line or a `#` comment, with no shell commands or Markdown.
 Do not create another legacy `.env` file. The dependency installer loads the
@@ -3274,7 +3274,7 @@ the matching release files, run this from the application VM:
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\install-depo.ps1 `
+.\deploy\install-eif.ps1 `
   -EnvFile 'E:\App\PMem\.env.local' `
   -Profile Production `
   -SkipDependencyInstall `
@@ -3299,16 +3299,16 @@ Normal first installation or redeployment, from the application repository root:
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\install-depo.ps1 -EnvFile 'E:\App\PMem\.env.local' -Profile Production
+.\deploy\install-eif.ps1 -EnvFile 'E:\App\PMem\.env.local' -Profile Production
 ```
 
 For an advanced installation where the reviewed file intentionally replaces central credentials, stop running services first, then use the explicit option. Changed supplied profiles are updated; matching profiles are retained. Clients using changed keys must reconnect:
 
 ```powershell
-.\deploy\infra\windows\stop-depo-services.ps1 -EnvFile 'E:\App\PMem\.env.local'
-.\deploy\install-depo.ps1 -EnvFile 'E:\App\PMem\.env.local' -Profile Production -SkipDependencyInstall -ReplaceExistingCredentials
-.\deploy\infra\windows\test-depo-browser-session.ps1 -EnvFile 'E:\App\PMem\.env.local'
-.\deploy\infra\windows\start-depo-frontend.ps1 -EnvFile 'E:\App\PMem\.env.local'
+.\deploy\infra\windows\stop-eif-services.ps1 -EnvFile 'E:\App\PMem\.env.local'
+.\deploy\install-eif.ps1 -EnvFile 'E:\App\PMem\.env.local' -Profile Production -SkipDependencyInstall -ReplaceExistingCredentials
+.\deploy\infra\windows\test-eif-browser-session.ps1 -EnvFile 'E:\App\PMem\.env.local'
+.\deploy\infra\windows\start-eif-frontend.ps1 -EnvFile 'E:\App\PMem\.env.local'
 ```
 
 The complete installer builds and starts the frontend unless skipped; a separate start is unnecessary after successful installation. Manual delegated browser sessions require reconnection after changed keys; local broker mode connects using its configured server credentials.
@@ -3340,7 +3340,7 @@ Ollama timeout configuration is consistently bounded to 1–120 seconds for main
 
 ### Browser connection after credential synchronization
 
-A successful `test-depo-browser-session.ps1` verifies the services; it does not authenticate the browser.
+A successful `test-eif-browser-session.ps1` verifies the services; it does not authenticate the browser.
 
 1. Open the frontend and select **Admin → Service credentials**.
 2. In **Administrator key for connection**, enter the current `ADMIN_API_KEY` accepted by the central PostgreSQL credential store.
@@ -3360,11 +3360,11 @@ From the application repository root, run each command separately and stop on fa
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\infra\windows\stop-depo-services.ps1 -EnvFile 'E:\App\PMem\.env.local'
-.\deploy\infra\windows\apply-depo-service-credentials.ps1 -EnvFile 'E:\App\PMem\.env.local' -Synchronize
+.\deploy\infra\windows\stop-eif-services.ps1 -EnvFile 'E:\App\PMem\.env.local'
+.\deploy\infra\windows\apply-eif-service-credentials.ps1 -EnvFile 'E:\App\PMem\.env.local' -Synchronize
 # Continue only after status: ok.
-.\deploy\infra\windows\start-depo-services.ps1 -EnvFile 'E:\App\PMem\.env.local'
-.\deploy\infra\windows\test-depo-browser-session.ps1 -EnvFile 'E:\App\PMem\.env.local'
+.\deploy\infra\windows\start-eif-services.ps1 -EnvFile 'E:\App\PMem\.env.local'
+.\deploy\infra\windows\test-eif-browser-session.ps1 -EnvFile 'E:\App\PMem\.env.local'
 ```
 
 Then reconnect in Admin using the synchronized ADMIN_API_KEY. Select workflow scopes when uploads or execution are needed. The PowerShell script cannot sign a browser in. Without `-Synchronize`, the script creates missing profiles and validates existing values, refusing conflicts. Database/Neo4j passwords and Ollama/APIM outbound keys are not application credential profiles and remain in server configuration.
@@ -3443,7 +3443,7 @@ For an already installed application, run this read-only audit from the reposito
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\configure-depo.ps1 -CheckExisting
+.\deploy\configure-eif.ps1 -CheckExisting
 ```
 
 It reports settings absent from the server or frontend environment file and rejects conflicting populated VITE_/REACT_APP_ aliases. It preserves both files, hides values and does not generate or synchronize keys. Review missing settings against config/deployment.env.example and frontend/.env.example. The ordinary generator does not upgrade existing files; do not use -Force to update customer settings.
@@ -3459,13 +3459,13 @@ Use this sequence after updating an existing installation or completing the firs
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\infra\windows\stop-depo-frontend.ps1
-.\deploy\infra\windows\stop-depo-services.ps1
+.\deploy\infra\windows\stop-eif-frontend.ps1
+.\deploy\infra\windows\stop-eif-services.ps1
 # Copy the reviewed release files into this repository directory now.
 .\deploy\infra\postgres\update-postgres-schema.ps1 -EnvFile .\.env.local
-.\deploy\infra\windows\build-depo-frontend.ps1 -EnvFile .\.env.local
-.\deploy\infra\windows\start-depo-services.ps1 -EnvFile .\.env.local
-.\deploy\infra\windows\start-depo-frontend.ps1 -EnvFile .\.env.local
+.\deploy\infra\windows\build-eif-frontend.ps1 -EnvFile .\.env.local
+.\deploy\infra\windows\start-eif-services.ps1 -EnvFile .\.env.local
+.\deploy\infra\windows\start-eif-frontend.ps1 -EnvFile .\.env.local
 ```
 
    Stop if a command reports failure. A first installation must use the prerequisite and dependency installation sequence earlier in this guide before these checks.
@@ -3473,13 +3473,13 @@ Set-Location E:\App\PMem
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\infra\windows\test-depo-analytics-services.ps1 -EnvFile .\.env.local -RequireWorker
+.\deploy\infra\windows\test-eif-analytics-services.ps1 -EnvFile .\.env.local -RequireWorker
 ```
 
 For gateway routing, use the same selected environment file and add `-Gateway`:
 
 ```powershell
-.\deploy\infra\windows\test-depo-analytics-services.ps1 -EnvFile .\.env.local -Gateway -RequireWorker
+.\deploy\infra\windows\test-eif-analytics-services.ps1 -EnvFile .\.env.local -Gateway -RequireWorker
 ```
 
 Checkpoint: PostgreSQL verification and all three protected list APIs pass. Empty lists are valid for a new installation. The worker check confirms execution readiness, not successful execution of a customer job. If the read key differs from the central credential store, follow the deliberate synchronization/rotation procedure in this guide. Do not disable authentication to hide the failure.
@@ -3542,9 +3542,9 @@ For an existing installation, retain the existing environment file and central k
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\install-depo.ps1 -EnvFile .\.env.local -Profile Production -SkipDependencyInstall
-.\deploy\infra\windows\start-depo-frontend.ps1 -EnvFile .\.env.local
-.\deploy\infra\windows\test-depo-analytics-services.ps1 -EnvFile .\.env.local -RequireWorker
+.\deploy\install-eif.ps1 -EnvFile .\.env.local -Profile Production -SkipDependencyInstall
+.\deploy\infra\windows\start-eif-frontend.ps1 -EnvFile .\.env.local
+.\deploy\infra\windows\test-eif-analytics-services.ps1 -EnvFile .\.env.local -RequireWorker
 ```
 
 `-SkipDependencyInstall` preserves installed packages and still rebuilds the frontend. Use it only when the release dependency locks have not changed. If they changed, omit the switch. `-SkipFrontend` explicitly omits frontend installation and build. A missing dependency or failed build stops installation before service startup.
@@ -3575,7 +3575,7 @@ COMPANION_LLM_ENABLED=true
 
 Use the model actually installed on the server. Companion and ontology LLM initialization select `/api/generate` for that explicit operation. A root URL defaults to `/api/chat`. Model discovery uses `/api/tags`; a 404 leaves generation unverified. Embeddings separately require a compatible embedding route. The gateway must accept the configured header. Code cannot remove an upstream subscription requirement.
 
-Deploy the updated files to the customer VM, apply these entries to its existing root `.env.local` without duplicates, then stop and start backend services using `deploy/manage-depo.ps1`. Ollama keys are outside the PostgreSQL application-key store. No frontend rebuild is required for these server settings alone.
+Deploy the updated files to the customer VM, apply these entries to its existing root `.env.local` without duplicates, then stop and start backend services using `deploy/manage-eif.ps1`. Ollama keys are outside the PostgreSQL application-key store. No frontend rebuild is required for these server settings alone.
 
 ### Ollama generation and tool-chat capability
 
@@ -3589,11 +3589,11 @@ Run the saved `.ps1` file; do not paste its contents line by line at the console
 ```powershell
 Set-Location 'E:\App\PMem'
 # Read-only model-list check:
-.\deploy\infra\windows\test-depo-ollama.ps1 -EnvFile .\.env.local
+.\deploy\infra\windows\test-eif-ollama.ps1 -EnvFile .\.env.local
 # Also send a small prompt to the configured /api/generate or /api/chat operation:
-.\deploy\infra\windows\test-depo-ollama.ps1 -EnvFile .\.env.local -ProbeGeneration -TimeoutSeconds 60
+.\deploy\infra\windows\test-eif-ollama.ps1 -EnvFile .\.env.local -ProbeGeneration -TimeoutSeconds 60
 # Optional separate native chat completion test (does not verify tool calls):
-.\deploy\infra\windows\test-depo-ollama.ps1 -EnvFile .\.env.local -ProbeGeneration -ProbeChat -TimeoutSeconds 60
+.\deploy\infra\windows\test-eif-ollama.ps1 -EnvFile .\.env.local -ProbeGeneration -ProbeChat -TimeoutSeconds 60
 ```
 
 Discovery and generation are tested independently. A model-list 404 remains a
@@ -3666,8 +3666,8 @@ After deploying these lifecycle changes, stop and start the backend services onc
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\infra\windows\stop-depo-services.ps1
-.\deploy\infra\windows\start-depo-services.ps1 -EnvFile .\.env.local
+.\deploy\infra\windows\stop-eif-services.ps1
+.\deploy\infra\windows\start-eif-services.ps1 -EnvFile .\.env.local
 ```
 
 Workers stop before APIs. Newly launched processes receive a local stop request and drain through their existing SIGINT handlers. The stop helper waits 60 seconds before forced termination; old processes without the cooperative runtime retain the force-stop behavior. A forced stop cannot undo writes: reconcile interrupted runs before retrying mutations.
@@ -3746,8 +3746,8 @@ Malformed records, duplicate identifiers, non-finite numbers, unresolved Part-28
 ### Generated Turtle cache on installation and upgrade
 
 Generated OWL/Turtle cache files are stored under `ARTIFACT_STORAGE\ttl_cache`.
-For `ARTIFACT_STORAGE=C:\DEPO\data\artifacts`, this is
-`C:\DEPO\data\artifacts\ttl_cache`. All services must use the same durable
+For `ARTIFACT_STORAGE=C:\EIF\data\artifacts`, this is
+`C:\EIF\data\artifacts\ttl_cache`. All services must use the same durable
 storage configuration and their service account needs read/write permission.
 The local development default is `data\artifacts\ttl_cache` under the repository.
 
@@ -3758,7 +3758,7 @@ replacing newer durable files (example from the repository root):
 
 ```powershell
 $source = 'E:\App\PMem\backend\ttl_cache'
-$destination = 'C:\DEPO\data\artifacts\ttl_cache'
+$destination = 'C:\EIF\data\artifacts\ttl_cache'
 New-Item -ItemType Directory -Path $destination -Force | Out-Null
 if (Test-Path -LiteralPath $source) {
     Get-ChildItem -LiteralPath $source -Filter '*.ttl' -File | ForEach-Object {
@@ -3798,22 +3798,22 @@ DATA_PRODUCT_STORAGE=E:\App\PMem\data\products
 Do not move retained packages without a coordinated update to their PostgreSQL
 storage references. Existing product records keep their stored download paths.
 For a new customer, the default is `ARTIFACT_STORAGE\products`; for example,
-`ARTIFACT_STORAGE=C:\DEPO\data\artifacts` creates packages under
-`C:\DEPO\data\artifacts\products\packages`. The service account needs read/write
+`ARTIFACT_STORAGE=C:\EIF\data\artifacts` creates packages under
+`C:\EIF\data\artifacts\products\packages`. The service account needs read/write
 access and this directory must survive application redeployment. Alternatively,
-set `DATA_PRODUCT_STORAGE=C:\DEPO\data\products` to select a separate durable root.
+set `DATA_PRODUCT_STORAGE=C:\EIF\data\products` to select a separate durable root.
 
 3. From the application VM, run the following commands in order. Stop at any error:
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\infra\windows\stop-depo-frontend.ps1
-.\deploy\infra\windows\stop-depo-services.ps1 -EnvFile .\.env.local
+.\deploy\infra\windows\stop-eif-frontend.ps1
+.\deploy\infra\windows\stop-eif-services.ps1 -EnvFile .\.env.local
 .\deploy\infra\postgres\update-postgres-schema.ps1 -EnvFile .\.env.local
 .\deploy\infra\postgres\test-postgres-schema.ps1 -EnvFile .\.env.local
-.\deploy\infra\windows\build-depo-frontend.ps1 -EnvFile .\.env.local
-.\deploy\infra\windows\start-depo-services.ps1 -EnvFile .\.env.local
-.\deploy\infra\windows\start-depo-frontend.ps1 -EnvFile .\.env.local
+.\deploy\infra\windows\build-eif-frontend.ps1 -EnvFile .\.env.local
+.\deploy\infra\windows\start-eif-services.ps1 -EnvFile .\.env.local
+.\deploy\infra\windows\start-eif-frontend.ps1 -EnvFile .\.env.local
 ```
 
 4. Reconnect in Admin. Check **Services & catalogs** against your configured
@@ -3839,7 +3839,7 @@ Unavailable service probes are reported in Admin while healthy services remain u
 
 ### Existing environment files missing deployment settings
 
-From the repository root run ` .\deploy\configure-depo.ps1 -CheckExisting` to list missing settings without changing values. Compare the root file with `config/deployment.env.example`. Do not use `-Force` to repair an existing customer file: it replaces configuration and can generate different keys. Complete the database URL, application host, allowed origins, durable artifact path and application keys using customer-approved values, then run `.\deploy\infra\deployment\test-depo-deployment.ps1 -EnvFile .\.env.local -Profile Production -SkipEndpointChecks`. No services need to be running for this configuration check.
+From the repository root run ` .\deploy\configure-eif.ps1 -CheckExisting` to list missing settings without changing values. Compare the root file with `config/deployment.env.example`. Do not use `-Force` to repair an existing customer file: it replaces configuration and can generate different keys. Complete the database URL, application host, allowed origins, durable artifact path and application keys using customer-approved values, then run `.\deploy\infra\deployment\test-eif-deployment.ps1 -EnvFile .\.env.local -Profile Production -SkipEndpointChecks`. No services need to be running for this configuration check.
 
 
 ### Update an existing configuration without replacing customer values
@@ -3848,14 +3848,14 @@ Run these commands in PowerShell on the application VM. The first command select
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\configure-depo.ps1 -UpdateMissing
-.\deploy\configure-depo.ps1 -CheckExisting
+.\deploy\configure-eif.ps1 -UpdateMissing
+.\deploy\configure-eif.ps1 -CheckExisting
 ```
 
 `-UpdateMissing` appends settings absent from the current server and frontend files. It preserves existing values, recognizes frontend aliases and the Ollama API URL, and does not generate or rotate credentials. It requires the existing root `.env.local`; if the frontend file is missing, it creates `frontend/.env.local` from the current template settings. It cannot discover customer database addresses, application roles, passwords, public service addresses or allowed browser origins. Complete any customer placeholders in the root `.env.local` using your actual infrastructure values before continuing.
 
 ```powershell
-.\deploy\diagnose-depo.ps1 -Phase Prerequisites
+.\deploy\diagnose-eif.ps1 -Phase Prerequisites
 ```
 
 After the configuration and dependencies are ready, follow the installation or redeployment sequence above. Live endpoint validation fetches the running services' OpenAPI documents and rejects JSON object bodies without named fields or an explicitly documented dynamic-record contract. A static API inventory or a passing schema test does not certify database connectivity or successful CRUD workflows.
@@ -3883,8 +3883,8 @@ In Admin → API access, enter the current administrator key and select **Enable
 **Clear Cache** invalidates application caches without deleting graph data. **Reset Graph Only** deletes graph data and recreates indexes and required publication constraints while retaining uploaded files. Partial registry reconciliation is displayed as a warning after reset; inspect service logs before republishing. **Full Schema Cleanup** also removes indexes, constraints and legacy ontology upload metadata. After full cleanup, run from the repository root before publishing again:
 
 ```powershell
-.\deploy\infra\windows\test-depo-neo4j.ps1 -EnvFile .\.env.local -Bootstrap
-.\deploy\infra\windows\test-depo-neo4j.ps1 -EnvFile .\.env.local -Production
+.\deploy\infra\windows\test-eif-neo4j.ps1 -EnvFile .\.env.local -Bootstrap
+.\deploy\infra\windows\test-eif-neo4j.ps1 -EnvFile .\.env.local -Production
 ```
 
 Use the configured Neo4j database and a role permitted to create schema. Cleanup targets that database; do not execute a destructive reset merely to test connectivity. An error from schema creation or PostgreSQL reconciliation must be corrected before treating the operation as complete.
@@ -3988,11 +3988,11 @@ upgrading from a release that predates fingerprint tracking.
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\infra\windows\stop-depo-services.ps1
+.\deploy\infra\windows\stop-eif-services.ps1
 # Deploy the complete matching backend and infra release files here.
 .\backend\.dt_venv\Scripts\python.exe -B .\backend\depo_platform\release_code_check.py
 if ($LASTEXITCODE -ne 0) { throw 'Backend code update is incomplete.' }
-.\deploy\infra\windows\start-depo-services.ps1 -EnvFile .\.env.local
+.\deploy\infra\windows\start-eif-services.ps1 -EnvFile .\.env.local
 ```
 
 The check is offline and needs no database credentials. It detects old/mixed XSD
@@ -4105,7 +4105,7 @@ Set-Location E:\App\PMem
 Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue |
     Where-Object { $_.LocalPort -ge 8010 -and $_.LocalPort -le 8019 } |
     Select-Object LocalAddress, LocalPort, OwningProcess
-.\deploy\infra\windows\start-depo-services.ps1 -EnvFile .\.env.local
+.\deploy\infra\windows\start-eif-services.ps1 -EnvFile .\.env.local
 ```
 
 If startup fails, correct the first reported error before retrying. If listeners
@@ -4209,7 +4209,7 @@ dependencies installed, copy and paste this command in PowerShell:
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\infra\windows\update-depo-windows.ps1 -EnvFile 'E:\App\PMem\.env.local' -LlmTimeoutSeconds 300
+.\deploy\infra\windows\update-eif-windows.ps1 -EnvFile 'E:\App\PMem\.env.local' -LlmTimeoutSeconds 300
 ```
 
 The updater raises Ollama's request timeout to at least 300 seconds, the agent
@@ -4245,8 +4245,8 @@ For a database-only upgrade, without rebuilding or starting services:
 ```powershell
 Set-Location E:\App\PMem
 .\deploy\infra\postgres\update-postgres-schema.ps1 -EnvFile 'E:\App\PMem\.env.local'
-.\deploy\infra\windows\test-depo-neo4j.ps1 -EnvFile 'E:\App\PMem\.env.local' -Bootstrap
-.\deploy\infra\windows\test-depo-neo4j.ps1 -EnvFile 'E:\App\PMem\.env.local' -Production
+.\deploy\infra\windows\test-eif-neo4j.ps1 -EnvFile 'E:\App\PMem\.env.local' -Bootstrap
+.\deploy\infra\windows\test-eif-neo4j.ps1 -EnvFile 'E:\App\PMem\.env.local' -Production
 ```
 
 PostgreSQL verification expects 11 migrations and 9 operational indexes. Neo4j
@@ -4255,7 +4255,7 @@ Provisioning needs schema privileges; normal runtime checks are read-only.
 For Ollama generation testing after redeployment, use:
 
 ```powershell
-.\deploy\infra\windows\test-depo-ollama.ps1 -EnvFile 'E:\App\PMem\.env.local' -ProbeChat
+.\deploy\infra\windows\test-eif-ollama.ps1 -EnvFile 'E:\App\PMem\.env.local' -ProbeChat
 ```
 
 An external gateway's own request timeout must also allow the configured Ollama
@@ -4392,7 +4392,7 @@ customer deployment step; exporting does not modify APIM.
 Optional OCR installation is available through the supported Windows entry point:
 
 ```powershell
-.\deploy\install-depo.ps1 -EnvFile '.env.local' -EnableOcr
+.\deploy\install-eif.ps1 -EnvFile '.env.local' -EnableOcr
 ```
 
 Omit `-EnableOcr` for text-only installations. The switch forwards through both
@@ -4571,14 +4571,14 @@ repository root; do not run both installers or recreate the database.
 
 ```powershell
 # Read-only checks: no service shutdown, migrations or configuration changes.
-.\deploy\update-depo.ps1 -EnvFile 'E:\App\PMem\.env.local' -PreflightOnly
+.\deploy\update-eif.ps1 -EnvFile 'E:\App\PMem\.env.local' -PreflightOnly
 
 # During the maintenance window: dependencies, pending migrations, frontend
 # rebuild, service restart, authenticated route checks and release preflight.
-.\deploy\update-depo.ps1 -EnvFile 'E:\App\PMem\.env.local' -InstallDependencies
+.\deploy\update-eif.ps1 -EnvFile 'E:\App\PMem\.env.local' -InstallDependencies
 ```
 
-The updater delegates to `deploy/infra/windows/update-depo-windows.ps1` and the existing
+The updater delegates to `deploy/infra/windows/update-eif-windows.ps1` and the existing
 installer. It preserves credential profiles, does not rotate keys, and skips
 baseline seeding on upgrade. Timeout changes require an explicit
 `-LlmTimeoutSeconds` argument. Use `-SkipFrontend` only when frontend build and
@@ -4608,7 +4608,7 @@ resubmitting a publication write:
 
 ```powershell
 $ontologyId = Read-Host 'Retained ontology ID to verify'
-.\deploy\infra\windows\test-depo-browser-session.ps1 -EnvFile 'E:\App\PMem\.env.local' -OntologyId $ontologyId -RequirePublished
+.\deploy\infra\windows\test-eif-browser-session.ps1 -EnvFile 'E:\App\PMem\.env.local' -OntologyId $ontologyId -RequirePublished
 ```
 
 This checks current authenticated ontology routes and the published graph receipt.
@@ -4648,12 +4648,12 @@ The semantic-inventory update uses existing PostgreSQL JSONB catalog records; it
 
 ### Windows setup and lifecycle audit logs
 
-Use `deploy/Setup-DEPO.cmd` for install/update/repair, start, stop or restart. Its PowerShell bypass applies only to the launched process and does not change the machine execution policy.
+Use `deploy/Setup-EIF.cmd` for install/update/repair, start, stop or restart. Its PowerShell bypass applies only to the launched process and does not change the machine execution policy.
 
 Each setup, installation and lifecycle action prints its audit-log path immediately. Logs are retained after failure and retry:
 
 - Application actions: `logs/installation/runs/<action>-<timestamp>-<run-id>.log` and the matching `.jsonl` file beneath the application folder.
-- The supplied upgrade launcher also logs package validation and copy failures beneath `logs/installation/runs` beside its package folder (the directory containing `deploy/Setup-DEPO.cmd`).
+- The supplied upgrade launcher also logs package validation and copy failures beneath `logs/installation/runs` beside its package folder (the directory containing `deploy/Setup-EIF.cmd`).
 - Dependency installer output remains under `logs/installation`; service stdout and stderr remain under `logs/windows-services`.
 
 The text log captures PowerShell output, warnings, errors and failure location/stack information. JSONL records include UTC time, run ID, action and a final `succeeded` or `failed` event. Native nonzero exits fail the action. Inspect the earliest failure before any cleanup messages; an absent listener after cleanup does not identify the original cause. Retrying creates a separate run log and retains previous evidence.
@@ -4697,15 +4697,15 @@ Ontology merge proposals use lexical-context-v1 scoring for terms with identical
 
 First-run connection values are validated and serialized before key generation. Configuration is generated in an isolated directory inside the release, parsed, and moved into root `.env.local` only after success; failed staging is removed so a rerun can prompt again. Existing configuration is retained. Passwords are hidden and unsupported multiline or ambiguous quoting is rejected without echoing the value. Portable PostgreSQL status accepts the expected stopped-server exit code; start failures still stop installation, and informational native stderr is logged without replacing the exit-code decision.
 
-Use `deploy/Setup-DEPO.cmd` from File Explorer, or `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\setup-depo.ps1 -Action Setup` from the release root. For routine operation choose Start/Stop/Restart in that launcher. Stop and Restart stop tracked application processes; database servers remain running. These are process launchers, not Windows-service registration for all PMem APIs. PostgreSQL service startup may require an elevated Windows session; process ownership checks remain mandatory. Keep the exact error and `logs/installation/runs` log when requesting support.
+Use `deploy/Setup-EIF.cmd` from File Explorer, or `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\setup-eif.ps1 -Action Setup` from the release root. For routine operation choose Start/Stop/Restart in that launcher. Stop and Restart stop tracked application processes; database servers remain running. These are process launchers, not Windows-service registration for all PMem APIs. PostgreSQL service startup may require an elevated Windows session; process ownership checks remain mandatory. Keep the exact error and `logs/installation/runs` log when requesting support.
 
 
-Direct `setup-depo.ps1`, root `deploy/install-depo.ps1`, and `deploy/manage-depo.ps1` invocations establish process-scoped execution-policy Bypass before loading helpers. This protects nested script loading only after the entry script starts. If Windows blocks that entry script itself, use `deploy/Setup-DEPO.cmd` or an explicit `powershell.exe -NoProfile -ExecutionPolicy Bypass -File ...` command. Organization Group Policy remains authoritative and can require an approved signed release; no launcher changes machine-wide policy.
+Direct `setup-eif.ps1`, root `deploy/install-eif.ps1`, and `deploy/manage-eif.ps1` invocations establish process-scoped execution-policy Bypass before loading helpers. This protects nested script loading only after the entry script starts. If Windows blocks that entry script itself, use `deploy/Setup-EIF.cmd` or an explicit `powershell.exe -NoProfile -ExecutionPolicy Bypass -File ...` command. Organization Group Policy remains authoritative and can require an approved signed release; no launcher changes machine-wide policy.
 
 
 ### Large ontology regeneration and merge reviews
 
-After deploying converter updates with deploy/Setup-DEPO.cmd (option 1), generate a **new review draft** from the original schemas. Existing publications are retained until an approved replacement is published. Generated XSD association nodes carry source-file provenance and descriptions identifying them as projection constructs; a declared XSD version is preserved in the ontology header.
+After deploying converter updates with deploy/Setup-EIF.cmd (option 1), generate a **new review draft** from the original schemas. Existing publications are retained until an approved replacement is published. Generated XSD association nodes carry source-file provenance and descriptions identifying them as projection constructs; a declared XSD version is preserved in the ontology header.
 
 QIF global references resolve before property classification. Unresolved types stop conversion. List-valued properties retain XML lexical text with explicit limitations: source XSD validation is still required for item types, ordering, facets, identity constraints and compositor semantics.
 
@@ -4736,11 +4736,11 @@ This runner does not generate executable code, select arbitrary URLs, change ide
 
 Document import now preserves Word paragraphs and nested table cells in source order, and PowerPoint text, tables and grouped shapes. Table cells carry source-location markers in extracted text. PDF native/OCR text remains page-based; visual figure understanding and scanned table structure are not claimed. Ontology review uses one retained artifact snapshot for intake, structure review and bridge planning. Artifact matching no longer indexes only the first 500 terms per kind, and restored instance metadata no longer silently samples only the first 1,000 rows. Existing publication receipts and previously ingested documents are not migrated; re-import affected source documents to regenerate missing evidence.
 
-After applying this update, restart the backend services, workflow worker and frontend through the existing Setup-DEPO launcher. The installer retains database data and environment credentials. Test an investigation with a known source ID, verify a deliberately failed read can use a compatible registered alternative, and inspect its retained observations before relying on the result.
+After applying this update, restart the backend services, workflow worker and frontend through the existing Setup-EIF launcher. The installer retains database data and environment credentials. Test an investigation with a known source ID, verify a deliberately failed read can use a compatible registered alternative, and inspect its retained observations before relying on the result.
 
 ## Customer installation acceptance checklist
 
-Release packaging must include deploy/Setup-DEPO.cmd, its guided setup and checkpoint helpers, dependency locks and migrations. Build the customer artifact from the reviewed release commit; validate that artifact with `deploy/infra/deployment/test-installation-package.ps1`. A local assembled patch package does not prove the Git release is complete.
+Release packaging must include deploy/Setup-EIF.cmd, its guided setup and checkpoint helpers, dependency locks and migrations. Build the customer artifact from the reviewed release commit; validate that artifact with `deploy/infra/deployment/test-installation-package.ps1`. A local assembled patch package does not prove the Git release is complete.
 
 Before customer rollout, test the release on a clean Windows machine, including a checkout path with spaces and a restricted execution policy. Verify first install, unchanged rerun, interrupted dependency installation/resume, a rejected upgrade with the existing application still available, database connectivity failures, migration failure recovery, credential preservation and redacted audit logs. Exercise Start, Stop and Restart plus a browser import-to-publication workflow. Validate database/artifact backup and restore separately.
 
@@ -4757,7 +4757,7 @@ The existing `ontology-governor` prepares merge/instance-link plans and requests
 2. Optionally create a UTF-8 JSON policy file outside the source schemas and set `ONTOLOGY_GOVERNANCE_POLICY_FILE` to its absolute path in `.env.local`. It must be a JSON object no larger than 64 KiB. Supported overrides are `require_definitions` (boolean), `require_batch_provenance` (boolean), `upper_class_iris` (absolute IRI array), `approved_identity_pairs` (arrays of two absolute IRIs), and `identity_context_predicates` (absolute IRI array). Leave the file setting absent to use profile defaults. An unknown field or invalid profile fails validation.
 3. Foundation alignment is disabled until approved foundation IRIs are supplied. When configured, declared classes need a subclass path to an approved category. Configure only a coherent enterprise foundation; preserve the original imported standard and use reviewed bridge axioms. Cycles and multiple inheritance are review findings, not automatic OWL contradictions.
 4. Identity is held for domain review unless explicitly allowlisted in the server policy. An allowlist does not override contradictory OWL declarations, failed SHACL, or configured lifecycle/viewpoint mismatches. Configured identity-context values must be present for both selected terms. Never use this list merely because labels or match scores agree.
-5. After changing `.env.local`, restart using the repository-root `deploy/manage-depo.ps1 -Action Restart -EnvFile .env.local`. Use the supported launcher or a permitted PowerShell session. Existing reviewed plans bind their policy fingerprint; regenerate plans after policy or evaluator changes.
+5. After changing `.env.local`, restart using the repository-root `deploy/manage-eif.ps1 -Action Restart -EnvFile .env.local`. Use the supported launcher or a permitted PowerShell session. Existing reviewed plans bind their policy fingerprint; regenerate plans after policy or evaluator changes.
 6. In Ontology Junction, generate a plan. After semantic validation completes, the UI runs the existing Steward and displays its report, policy profile, findings, validation coverage, proposed version impact and provenance. Approval remains blocked if the report fails, is incomplete, or belongs to another plan. The server reevaluates policy before creating the merged artifact.
 
 Version impact is a conservative recommendation relative to the target, not an automatic `owl:versionIRI` rewrite or a compatibility guarantee. Audit provenance is retained separately from the original ontology. No partial ontology graph is committed when blockers exist. Instance-link policy reports classification evidence and source snapshots; it does not claim validation of every instance against all SHACL shapes. Term retirement/migration, linguistic definition quality and domain role modeling still require reviewed domain decisions. Maintenance cleanup remains a separate authorized Admin operation.
@@ -4773,7 +4773,7 @@ See [Shared semantic services and ontology agents](../SEMANTIC_AGENT_ARCHITECTUR
 
 ### Configure shared decision policies after setup
 
-1. Start the deployed application with the supported `deploy/manage-depo.ps1` launcher and connect the existing governed access in Admin. PostgreSQL must be reachable; assessments use the existing registry table and need no additional schema migration.
+1. Start the deployed application with the supported `deploy/manage-eif.ps1` launcher and connect the existing governed access in Admin. PostgreSQL must be reachable; assessments use the existing registry table and need no additional schema migration.
 2. Use the authenticated Ontology service `POST /api/v1/ontologies/policies` contract (also available in its API documentation). Give each policy a stable `policy_id`, an explicit `operations` array and native `rules`. Do not paste credentials into request examples or documentation.
 3. For example, a policy body for instance links is `{"policy_id":"instance-link-score","operations":["instance_bridge"],"rules":{"min_confidence":0.95,"required_outcomes":["flagged"],"required_metadata":["decision_maker","preview_digest","candidate_id"]},"active":true}`. This adds a stricter shared rule; it does not weaken the existing validated-only gate. Omitted native rule fields use the documented Semantica defaults.
 4. Keep minimum-score policies scoped to decisions with actual matching evidence. Ontology unions and general recommendation advice have no established confidence; they are recorded with zero confidence and will be held by a positive minimum. For metadata-only merge policy use `min_confidence: 0` explicitly and require `artifact_sha256`, `source_ontology_ids`, and `decision_maker`. Native metadata checks verify presence, not domain correctness.
@@ -4800,8 +4800,8 @@ The authoritative inventory is `deploy/infra/deployment/services.json`. Keep its
 | `ceim` | 8018 | Canonical engineering normalization and approved publication |
 | `data-pipeline` | 8019 | Data jobs, schedules and speed-path reconciliation |
 
-1. From the repository root, select the existing `.env.local`. Set `DEPO_SERVICE_RUNTIME_MODE=shared` for the shared Python environment or `isolated` for service-specific environments. Use the existing root `deploy/Setup-DEPO.cmd` installer for dependency installation; changing source does not justify deleting environments or databases. Reviewed locks are under `backend/dependency-profiles/`; do not install arbitrary newer package versions in customer environments.
-2. In a permitted PowerShell session start using `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-depo.ps1 -Action Start -EnvFile .\.env.local`. This is process-scoped policy handling; a machine signing policy may still require an administrator-approved release. The launcher also manages `data-product-outbox`, `data-pipeline-worker`, and `agentic-workflow-worker`; these workers do not expose HTTP listener ports.
+1. From the repository root, select the existing `.env.local`. Set `DEPO_SERVICE_RUNTIME_MODE=shared` for the shared Python environment or `isolated` for service-specific environments. Use the existing root `deploy/Setup-EIF.cmd` installer for dependency installation; changing source does not justify deleting environments or databases. Reviewed locks are under `backend/dependency-profiles/`; do not install arbitrary newer package versions in customer environments.
+2. In a permitted PowerShell session start using `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-eif.ps1 -Action Start -EnvFile .\.env.local`. This is process-scoped policy handling; a machine signing policy may still require an administrator-approved release. The launcher also manages `data-product-outbox`, `data-pipeline-worker`, and `agentic-workflow-worker`; these workers do not expose HTTP listener ports.
 3. For each configured service base, check `/healthz`, `/readyz`, `/openapi.json`, and `/odata/$metadata`. For example use `http://127.0.0.1:8011/readyz` for Ontology readiness. `/healthz` proves the listener is alive; `/readyz` tests configured dependencies and returns 503 when unavailable. Development readiness can omit unconfigured stores; production requires the declared dependency configuration. Neither endpoint proves a business dataset has been loaded or a workflow succeeded.
 4. The Graph and Agentic policy adapters call `ONTOLOGY_SERVICE_URL` using the existing `ONTOLOGY_APPROVAL_TOKEN`. Keep that credential consistent with the selected central credential store. The native policy engine remains owned by Ontology. A peer/authentication/storage failure holds affected writes; do not disable authentication to make a failing call pass. Gateways require explicit service URLs and their configured subscription header. Private peer clients do not inherit operating-system HTTP proxies or follow redirects.
 5. `DECISION_POLICY_TIMEOUT_SECONDS` defaults to 30 (range 1-120). `SYSML_V2_SNAPSHOT_TIMEOUT_SECONDS` defaults to 300 (range 1-3600) for an entire paginated repository snapshot; per-request phase timeouts remain separate. Configure these in the selected environment file and restart the affected services after changes. Speed-path publication uses the existing graph-publication budget and bounded response reads. A timeout can leave a committed downstream result: verify the retained publication receipt before retrying.
@@ -4812,7 +4812,7 @@ On Windows the artifact store supports extended filesystem paths, including deep
 
 ### Guided work and retained page tasks
 
-1. Start using the repository-root `deploy/manage-depo.ps1` or its supported launcher. Keep `AGENTIC_EXECUTION_MODE=worker`, `AUTH_MODE=token`, PostgreSQL and the existing `agentic-workflow-worker` running for durable read investigations. Configure a supported model provider and its credentials in the selected environment file. A provider quota or configuration failure is reported; it is not a successful investigation.
+1. Start using the repository-root `deploy/manage-eif.ps1` or its supported launcher. Keep `AGENTIC_EXECUTION_MODE=worker`, `AUTH_MODE=token`, PostgreSQL and the existing `agentic-workflow-worker` running for durable read investigations. Configure a supported model provider and its credentials in the selected environment file. A provider quota or configuration failure is reported; it is not a successful investigation.
 2. Open a page and expand **Guided work & tasks**. The compact panel explains that page's sequence and lists agent tasks created with a page tag under the current authenticated identity. On investigation pages, expand **Start a scoped investigation or reviewed action**, optionally enter the exact ontology/source ID, select the existing agent, and describe the question. The optional ID is explicit task scope; it is not inferred from a different page's selector.
 3. Start a read-only investigation to see the retained plan, actions, failures, selected evidence and conclusion. Read goals cannot write or publish. Plans describe intended work; only completed observations establish tool execution. A completed action does not establish downstream publication.
 4. Navigate away and return, then open the retained task. The server checks ownership on history and detail reads. If submission loses its response, use **Recover submitted investigation**; the saved submission identity returns the original goal without queueing another. Keep the same source and question when recovering. Changing the source creates a separate browser bookmark. Clearing credentials closes the task view; it does not delete server history.
@@ -4823,8 +4823,8 @@ On Windows the artifact store supports extended filesystem paths, including deep
 
 ### Verify Explorer search and data workspaces after an update
 
-1. Start from the repository folder using `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-depo.ps1 -Action Start -EnvFile .\.env.local`. When Neo4j is configured, the lifecycle checks publication constraints and required performance indexes before launching services. A healthy listener alone does not establish schema readiness.
-2. If that stage reports missing constraints/indexes, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\test-depo-neo4j.ps1 -EnvFile .\.env.local -Bootstrap` using the configured database identity with schema privileges. Then run the same command with `-Production` instead of `-Bootstrap`. These commands use `backend/depo_platform/neo4j_setup.py` and `deploy/infra/deployment/neo4j-publication-index.cypher`; they create missing release objects idempotently and do not delete records. Incompatible definitions or duplicate data require diagnosis; do not drop constraints or reset the graph to bypass validation.
+1. Start from the repository folder using `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-eif.ps1 -Action Start -EnvFile .\.env.local`. When Neo4j is configured, the lifecycle checks publication constraints and required performance indexes before launching services. A healthy listener alone does not establish schema readiness.
+2. If that stage reports missing constraints/indexes, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\test-eif-neo4j.ps1 -EnvFile .\.env.local -Bootstrap` using the configured database identity with schema privileges. Then run the same command with `-Production` instead of `-Bootstrap`. These commands use `backend/depo_platform/neo4j_setup.py` and `deploy/infra/deployment/neo4j-publication-index.cypher`; they create missing release objects idempotently and do not delete records. Incompatible definitions or duplicate data require diagnosis; do not drop constraints or reset the graph to bypass validation.
 3. Open Graph Explorer, select the intended scope and search a known node ID/name, relationship type, property name or value. Relationship hits show their endpoints. Best Match/Many Matches are removed: the view retains a bounded matching set and picks a focus node automatically. Search accepts up to 500 characters; a trailing `*` is treated as the same substring search, not a Cypher/Lucene expression. Universal engineering search uses bounded substring scans and shortened property previews, so it does not promise indexed query speed for arbitrary keys. Timeout/service errors explicitly identify the loaded-view fallback as incomplete. Existing publication and maintenance barriers still apply.
 4. Open Data Catalog to discover retained import sources and registered ontologies independently of product publication. Search governed product versions by name, domain, owner, status or ID, then select a row or the detail selector to inspect ownership and provenance. A source record does not establish a complete or approved graph.
 5. Open Data Products to check retained packages and pending catalog delivery. Expand **Review pipeline evidence** for a completed run, or **Review structural analytics** for a retained schema draft. Inspect the structural plan and define/approve business dimensions and KPI formulas through the existing analytics workflow. Importing an ontology does not automatically populate a warehouse or publish a product. Technical records and Governor recommendations are available on demand.
@@ -4858,12 +4858,12 @@ Workspace tabs support Left/Right, Home and End. Switching tabs preserves local 
 
 The graph tool derives advice from bounded Neo4j traversal or heuristic ranking. The ontology policy service uses `semantica.ContextGraph.enforce_decision_policy`; the Graph Analyst can also investigate through its existing semantic-context and graph read tools. This does not establish calibrated probability, full engineering impact coverage or automatic learned memory. The retained goal scratchpad is PostgreSQL-backed.
 
-The agent mode requires the matching backend `read_goal_capabilities.recommendation_evidence=1`, registered recommendation tools, configured model provider and durable workflow worker. If the page says the updated backend is pending, restart PMem using the repository-root `deploy/manage-depo.ps1 -Action Restart -EnvFile .env.local`, then retry readiness. Do not remove process-safety checks. Missing graph context and provider failures must be resolved before live inference can be accepted.
+The agent mode requires the matching backend `read_goal_capabilities.recommendation_evidence=1`, registered recommendation tools, configured model provider and durable workflow worker. If the page says the updated backend is pending, restart PMem using the repository-root `deploy/manage-eif.ps1 -Action Restart -EnvFile .env.local`, then retry readiness. Do not remove process-safety checks. Missing graph context and provider failures must be resolved before live inference can be accepted.
 
 
 ### Windows restart permissions and process visibility
 
-Use the repository-root `deploy/manage-depo.ps1` for Start, Stop or Restart. Being signed in with an account named Admin does not guarantee that the current PowerShell process is elevated.
+Use the repository-root `deploy/manage-eif.ps1` for Start, Stop or Restart. Being signed in with an account named Admin does not guarantee that the current PowerShell process is elevated.
 
 Before changing a running deployment, the lifecycle command checks tracked-process identity visibility. If Windows hides an executable path or command line, the command requests elevation through Windows UAC once and repeats the same action, selected environment file, profile and skip options. Accept the Windows prompt to continue. The original command waits only for the elevated lifecycle process (not its long-running service descendants); audit logs remain under `logs/installation/runs/`.
 
@@ -4897,8 +4897,8 @@ There is no automatic graph-reset replay. Inspect graph state and the per-store 
 After deploying matching service/frontend code, run the maintained deployment and browser-session diagnostics from the repository root:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\deployment\test-depo-deployment.ps1 -EnvFile .\.env.local
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\test-depo-browser-session.ps1 -EnvFile .\.env.local
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\deployment\test-eif-deployment.ps1 -EnvFile .\.env.local
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\test-eif-browser-session.ps1 -EnvFile .\.env.local
 ```
 
 These verify connectivity/configuration/access; they do not certify ontology mapping or generated answer accuracy. Do not use the removed `backend/tests/customer_acceptance_test.py` legacy script. Use the domain fixtures and live matrix in release acceptance.
@@ -4910,9 +4910,9 @@ Customer release also requires a real backup/restore drill into disposable Postg
 
 Apply the complete release before starting services. Keep the existing `.env.local`; do not replace credentials or reset either database.
 
-1. From the repository root, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\install-depo.ps1 -EnvFile .\.env.local`. Use the existing setup menu if it manages your installation. The PostgreSQL stage applies pending migrations, including `deploy/infra/postgres/migrations/013_registry_workflow_lookup.sql`, and verifies the recorded migration checksums and index definitions. Migration 13 adds registry status/recent and data-job identity indexes; it does not rewrite workflow records.
-2. The Neo4j schema bootstrap uses `deploy/infra/deployment/neo4j-publication-index.cypher` and `backend/depo_platform/neo4j_setup.py`. On an existing deployment, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\test-depo-neo4j.ps1 -EnvFile .\.env.local -Bootstrap` before launching the updated graph service. It adds TEXT indexes on derived `OntologyResource.search_label` and `search_iri`, a FULLTEXT index for retained graph/document excerpts, and backfills the two derived fields in batches of 5,000. Original labels and IRIs remain unchanged. An interrupted backfill resumes on the same command. Allow database schema privileges and time for the indexes/backfill to finish.
-3. Run the same Neo4j check with `-Production` instead of `-Bootstrap`. Then run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-depo.ps1 -Action Restart -EnvFile .\.env.local`. Database servers remain running. Deploy the graph and agentic services together so their new read contracts agree.
+1. From the repository root, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\install-eif.ps1 -EnvFile .\.env.local`. Use the existing setup menu if it manages your installation. The PostgreSQL stage applies pending migrations, including `deploy/infra/postgres/migrations/013_registry_workflow_lookup.sql`, and verifies the recorded migration checksums and index definitions. Migration 13 adds registry status/recent and data-job identity indexes; it does not rewrite workflow records.
+2. The Neo4j schema bootstrap uses `deploy/infra/deployment/neo4j-publication-index.cypher` and `backend/depo_platform/neo4j_setup.py`. On an existing deployment, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\test-eif-neo4j.ps1 -EnvFile .\.env.local -Bootstrap` before launching the updated graph service. It adds TEXT indexes on derived `OntologyResource.search_label` and `search_iri`, a FULLTEXT index for retained graph/document excerpts, and backfills the two derived fields in batches of 5,000. Original labels and IRIs remain unchanged. An interrupted backfill resumes on the same command. Allow database schema privileges and time for the indexes/backfill to finish.
+3. Run the same Neo4j check with `-Production` instead of `-Bootstrap`. Then run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-eif.ps1 -Action Restart -EnvFile .\.env.local`. Database servers remain running. Deploy the graph and agentic services together so their new read contracts agree.
 4. Select a business object in Graph Explorer and investigate it. The existing Graph Analyst can read `/api/v1/graph/business-context` and `/api/v1/graph/document-evidence`. Reads require existing graph authorization. The selected node identity is retained in the goal scope; no new agent or approval bypass is added.
 5. Check the returned coverage: context is limited to 1–2 hops and at most 100 business objects. `source_reference` is not proof of engineering impact. Indexed excerpts report `no_evidence` or `not_indexed` when appropriate; an ONLINE index does not establish document ingestion, current source revisions or vector retrieval.
 
@@ -4921,8 +4921,8 @@ See business-context audit and measured database plans for validation and remain
 
 ### XMI import, browser access and PLM Companion verification
 
-1. Deploy the matching backend, frontend source and Windows scripts. Rebuild the frontend using `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\build-depo-frontend.ps1 -EnvFile .\.env.local`, then restart with the root `deploy/manage-depo.ps1 -Action Restart -EnvFile .\.env.local`. Preserve credentials and databases. No additional database migration is required for this patch.
-2. `deploy/infra/windows/start-depo-frontend.ps1` now checks the actual local credential broker and ontology health/catalog reads before reporting readiness in local mode. Failure means the browser access path is not ready even if port 3000 answers. Use the same environment file and supported setup credential synchronization; do not paste keys into browser logs or disable API authorization. Manual/APIM modes are separate and keep their configured login.
+1. Deploy the matching backend, frontend source and Windows scripts. Rebuild the frontend using `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\build-eif-frontend.ps1 -EnvFile .\.env.local`, then restart with the root `deploy/manage-eif.ps1 -Action Restart -EnvFile .\.env.local`. Preserve credentials and databases. No additional database migration is required for this patch.
+2. `deploy/infra/windows/start-eif-frontend.ps1` now checks the actual local credential broker and ontology health/catalog reads before reporting readiness in local mode. Failure means the browser access path is not ready even if port 3000 answers. Use the same environment file and supported setup credential synchronization; do not paste keys into browser logs or disable API authorization. Manual/APIM modes are separate and keep their configured login.
 3. Refresh the browser after a frontend upgrade. A rejected expired/rotated delegated session can reconnect through the configured local broker; explicit logout remains respected. No failed upload or publication is automatically replayed.
 4. Import the original MagicDraw XMI as a new Create ontology workflow. Embedded vendor archive snapshots are excluded and recorded in provenance. Real primary-model duplicate IDs and unresolved nonstandard external references still fail with validation errors. No source file is edited by this repair.
 5. Ask “Find product and assembly information with source references” and “Which parts have PMI?” in Knowledge Companion. Expect business-instance rows and numbered evidence, or an explicit missing-association answer. A schema definition is not an instance. Check generation status separately: an unavailable/invalid LLM does not turn metadata matches into a supported PLM answer.
@@ -4932,20 +4932,20 @@ See [PLM Companion response contract](../PLM_COMPANION_RESPONSE_CONTRACT.md) for
 
 ## Existing customer update: indexes and PMI rules
 
-The exact root filename is **deploy/update-depo.ps1** (PowerShell), not update-depo.psl. This command updates the installation on the machine where it runs; it does not upload code to another customer host or pull a new Git branch automatically.
+The exact root filename is **deploy/update-eif.ps1** (PowerShell), not update-depo.psl. This command updates the installation on the machine where it runs; it does not upload code to another customer host or pull a new Git branch automatically.
 
 1. Back up both databases, the deployed environment files and durable artifacts. Verify the restore procedure. Place the complete matching release in the customer's application directory, retaining its configuration and data. Partial copies of the PMI helper, mapping pack or index scripts are not a supported release.
 2. From the installation root, run the read-only preflight while the application is still running:
 
    ```powershell
    Set-Location -LiteralPath 'E:\App\PMem'
-   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\update-depo.ps1 -EnvFile .\.env.local -PreflightOnly
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\update-eif.ps1 -EnvFile .\.env.local -PreflightOnly
    ```
 
 3. Resolve preflight errors, then update in a maintenance window:
 
    ```powershell
-   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\update-depo.ps1 -EnvFile .\.env.local
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\update-eif.ps1 -EnvFile .\.env.local
    ```
 
    Add `-InstallDependencies` when the matching release changes dependency locks or the required runtime is missing. The default reuses existing dependencies and rebuilds the frontend against the customer's own `.env`/`.env.local` inputs. Use an account allowed to inspect tracked processes and listeners. Keys are validated and retained; this update path does not silently rotate them. Do not use an environment copied from another deployment to bypass a mismatch.
@@ -5008,8 +5008,8 @@ Configure this before exposing a workstation installation to remote browsers. A 
 5. From the release root, validate routes and restart the application:
 
    ```powershell
-   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\deployment\test-depo-gateway.ps1 -EnvFile .\.env.local
-   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-depo.ps1 -Action Restart -EnvFile .\.env.local
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\deployment\test-eif-gateway.ps1 -EnvFile .\.env.local
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-eif.ps1 -Action Restart -EnvFile .\.env.local
    ```
 
    The diagnostic checks gateway health/readiness, API contracts and CORS. Entra deployments must supply a valid `-AccessToken` as a SecureString; see the operator reference. The frontend launcher regenerates `frontend/dist/depo-runtime-config.js` from root routing settings. Older releases without runtime routing support require a matching source update and frontend rebuild first.
@@ -5047,8 +5047,8 @@ A request to an API route must reach the service, not fall back to the frontend 
 
 ```powershell
 Set-Location -LiteralPath 'E:\App\PMem'
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\deployment\test-depo-gateway.ps1 -EnvFile .\.env.local
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-depo.ps1 -Action Restart -EnvFile .\.env.local
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\deployment\test-eif-gateway.ps1 -EnvFile .\.env.local
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-eif.ps1 -Action Restart -EnvFile .\.env.local
 ```
 
 **Step 4 — Verify from the remote user's browser.** Open `http://azdtlabs.southindia.cloudapp.azure.com:2200/`, press Ctrl+F5 and reconnect access. In DevTools → Network, confirm ontology requests use `/ontology/api/v1/ontologies` on the public host and return JSON. Confirm agent and import requests use `/agentic/` and `/ingestion/`. If requests still target `10.0.2.16:8011`, check that the public proxy serves the updated frontend and `depo-runtime-config.js`; a stale public deployment/cache can retain old routing even when the private frontend was restarted.
@@ -5068,12 +5068,12 @@ For a frontend-only source correction, after backing up and replacing the matchi
 
 ```powershell
 Set-Location E:\App\PMem
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\build-depo-frontend.ps1 -EnvFile .\.env.local
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\build-eif-frontend.ps1 -EnvFile .\.env.local
 # Continue only when the build succeeds.
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-depo.ps1 -Action Restart -EnvFile .\.env.local
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-eif.ps1 -Action Restart -EnvFile .\.env.local
 ```
 
-For a complete release, use the normal `deploy/update-depo.ps1` procedure instead. Refresh the customer browser with Ctrl+F5 after a successful restart. Verify the JavaScript asset changed and test **Recommendations → Analyse with agent**, import history, and ontology access separately. A working investigation ID does not prove that the configured model or API credentials are available.
+For a complete release, use the normal `deploy/update-eif.ps1` procedure instead. Refresh the customer browser with Ctrl+F5 after a successful restart. Verify the JavaScript asset changed and test **Recommendations → Analyse with agent**, import history, and ontology access separately. A working investigation ID does not prove that the configured model or API credentials are available.
 
 ### Deploying the page reliability and authorization fixes
 
@@ -5084,7 +5084,7 @@ Deploy the matching backend and frontend release together. Ontology browsing, st
 3. From that repository root, run the existing updater with that deployment's environment file. For example, in `E:\App\PMem`:
 
    ```powershell
-   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\update-depo.ps1 -EnvFile .\.env.local
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\update-eif.ps1 -EnvFile .\.env.local
    ```
 
    The updater already delegates dependency/build, existing database/index checks and managed service restart to the installer. This release idempotently provisions `idx_depo_ontologyresource_source_scope` for retained source-ontology lookups; no PostgreSQL migration or credential rotation is added. Do not pass `-SkipFrontend` for this release. If update fails, retain its reported audit log and rerun the same command after correcting the reported cause.
@@ -5130,7 +5130,7 @@ The enable flag defaults to `true`; the host list is optional and, when provided
 
 ## Advanced operations and customer release
 
-The [operator reference](../installation/OPERATOR_REFERENCE.md) covers manual/gateway setup, schema maintenance, service isolation, Linux, optional Spark/OCR and detailed verification. Operator entry points are root `deploy/configure-depo.ps1`, `deploy/install-depo.ps1`, `deploy/update-depo.ps1`, `deploy/manage-depo.ps1`, `deploy/diagnose-depo.ps1` and `deploy/certify-depo-release.ps1`. Scripts under `infra` implement supported stages and optional features.
+The [operator reference](../installation/OPERATOR_REFERENCE.md) covers manual/gateway setup, schema maintenance, service isolation, Linux, optional Spark/OCR and detailed verification. Operator entry points are root `deploy/configure-eif.ps1`, `deploy/install-eif.ps1`, `deploy/update-eif.ps1`, `deploy/manage-eif.ps1`, `deploy/diagnose-eif.ps1` and `deploy/certify-eif-release.ps1`. Scripts under `infra` implement supported stages and optional features.
 
 Build releases from the reviewed commit and validate the actual artifact. Before customer rollout, test a clean Windows machine, paths with spaces, execution policy, first install, unchanged rerun, interrupted installation/resume, rejected upgrade without shutdown, credential retention, backup/restore, restart and import-to-publication. Record separate database, browser and LLM acceptance evidence. Local regression tests alone do not certify a customer release.
 
@@ -5138,7 +5138,7 @@ Build releases from the reviewed commit and validate the actual artifact. Before
 
 The [governed mapping feedback workflow](../GOVERNED_LEARNING.md) uses the existing agentic service and PostgreSQL registry. No new migration, credential, broker or LLM provider is needed. Deploy `backend/agentic_service/learning_review.py` and `learning_router.py` together with their service/catalog/frontend changes; release preflight requires both modules. In Semantic Bridge, expand **Learning from reviewed mappings** after publication. Verify feedback → pending hint → authorized approval → revision-scoped reuse → revocation. An amended assessment must preserve the original audit record and invalidate hints based on that older assessment. Do not label review counts as model accuracy or enable model training to test this flow.
 
-For the L0–L4 semantic/context fixes, deploy the complete release using the existing repository-root `deploy/update-depo.ps1`; no PostgreSQL schema reset or credential rotation is required. Release preflight now also requires `backend/depo_platform/semantic_support.py`, `backend/ontology_service/semantic_merge.py` and `backend/agentic_service/selected_record.py`. Keep the bundled `backend/ontology_service/resources/reasoner/depo-owl-dl.jar` and its `manifest.json` from the same release.
+For the L0–L4 semantic/context fixes, deploy the complete release using the existing repository-root `deploy/update-eif.ps1`; no PostgreSQL schema reset or credential rotation is required. Release preflight now also requires `backend/depo_platform/semantic_support.py`, `backend/ontology_service/semantic_merge.py` and `backend/agentic_service/selected_record.py`. Keep the bundled `backend/ontology_service/resources/reasoner/depo-owl-dl.jar` and its `manifest.json` from the same release.
 
 After restart, verify Data Flow run selection and Data Products version selection before opening the Companion. Switching the selected record must reset its conversation; a failed selected-record read must not display an unrelated record. A semantic hold surviving reconnect/restart is intentional: resolve the class/model conflict and create a new reviewed proposal. For an incomplete unsatisfiable-class list, run the ontology consistency operation with the exact `target_iri`; an absent class remains unknown. If publication reports a graph/artifact revision mismatch, review and republish the retained ontology rather than clearing credentials or deleting data. See L0–L4 remediation and storage ownership.
 
@@ -5152,7 +5152,7 @@ After installation, use the [operator reference](../installation/OPERATOR_REFERE
 
 ## Taxonomy browser performance update (29 October 2026)
 
-Deploy the complete release through the repository-root `deploy/update-depo.ps1` with the existing customer environment file. Include `backend/ontology_service/domain/taxonomy.py`, `backend/ontology_service/domain/taxonomy_cache.py`, `backend/ingestion_service/api/ontology_browser.py`, `backend/depo_platform/release_code_check.py` and the rebuilt frontend together. Do not copy only the frontend bundle; the new browser uses taxonomy limit/offset/query parameters. Startup rejects a release missing the cache module.
+Deploy the complete release through the repository-root `deploy/update-eif.ps1` with the existing customer environment file. Include `backend/ontology_service/domain/taxonomy.py`, `backend/ontology_service/domain/taxonomy_cache.py`, `backend/ingestion_service/api/ontology_browser.py`, `backend/depo_platform/release_code_check.py` and the rebuilt frontend together. Do not copy only the frontend bundle; the new browser uses taxonomy limit/offset/query parameters. Startup rejects a release missing the cache module.
 
 Ontology Junction requests 500 terms per slice. Use Previous/Next terms or the taxonomy search field to access additional retained terms. Relationships and hierarchy describe the displayed slice, not a complete logical closure. Export remains available for the retained artifact.
 
@@ -5162,19 +5162,19 @@ The first browse builds a disposable gzip cache beside the retained ontology art
 
 The workflow follow-up patch also updates `backend/data_pipeline_service/router.py` and `frontend/src/pages/DataFlowPage.js`: access revalidation supersedes pending page reads, and retrying a retained replay reference can recover its existing status even if the original input has expired. Current authorization and actor/source/run identity checks still apply; fresh execution still requires approved job definitions and retained inputs.
 
-Workflow reconnect/replay fixes must be deployed as a matching frontend and backend release using repository-root `deploy/update-depo.ps1`, then restart application services. This includes `backend/data_pipeline_service/router.py`, `run_records.py`, `backend/depo_platform/request_bodies.py`, and the rebuilt Import/Data Flow frontend. No schema drop, credential rotation, new dependency or migration is required. Replay requests may include `idempotency_key`; retries with the same actor, source run and key return the retained run. Clients that omit the key retain the existing new-run-per-request behavior. The UI retains an unconfirmed replay reference in same-tab session storage; after clearing browser storage or using another tab, inspect retained runs before resubmitting. Cancelling a browser request does not cancel or roll back server execution.
+Workflow reconnect/replay fixes must be deployed as a matching frontend and backend release using repository-root `deploy/update-eif.ps1`, then restart application services. This includes `backend/data_pipeline_service/router.py`, `run_records.py`, `backend/depo_platform/request_bodies.py`, and the rebuilt Import/Data Flow frontend. No schema drop, credential rotation, new dependency or migration is required. Replay requests may include `idempotency_key`; retries with the same actor, source run and key return the retained run. Clients that omit the key retain the existing new-run-per-request behavior. The UI retains an unconfirmed replay reference in same-tab session storage; after clearing browser storage or using another tab, inspect retained runs before resubmitting. Cancelling a browser request does not cancel or roll back server execution.
 
-The OSLC service supplies the central Change Control page. Deploy `backend/oslc_service/change_control.py` with the matching OSLC app and rebuilt frontend through the normal repository-root `deploy/update-depo.ps1` process. Release preflight rejects a package missing this module. No new dependency, credential or PostgreSQL schema migration is required; existing retained records are read from their owned namespaces. The page does not grant approvals, publish data, delete history or automatically convert historical records into change orders. See `docs/architecture/OSLC_LIFECYCLE_RELEASE.md` for API scope and the remaining central CR/CO enforcement phase.
+The OSLC service supplies the central Change Control page. Deploy `backend/oslc_service/change_control.py` with the matching OSLC app and rebuilt frontend through the normal repository-root `deploy/update-eif.ps1` process. Release preflight rejects a package missing this module. No new dependency, credential or PostgreSQL schema migration is required; existing retained records are read from their owned namespaces. The page does not grant approvals, publish data, delete history or automatically convert historical records into change orders. See `docs/architecture/OSLC_LIFECYCLE_RELEASE.md` for API scope and the remaining central CR/CO enforcement phase.
 # Existing deployments: optional XML analytics permissions
 
-The control-plane role created by `deploy/infra/postgres/create-depo-database.sql`
+The control-plane role created by `deploy/infra/postgres/create-eif-database.sql`
 owns its application schema but cannot create additional analytics schemas.
 Installing updated code does not change that privilege automatically.
 
 Before enabling versioned XML analytics, have the database owner review and run:
 
 ```powershell
-psql -U postgres -d depo -v depo_role=depo_app -f deploy/infra/postgres/enable-depo-analytics.sql
+psql -U postgres -d depo -v depo_role=depo_app -f deploy/infra/postgres/enable-eif-analytics.sql
 ```
 
 Replace `depo` and `depo_app` with the existing database and runtime role.
@@ -5184,7 +5184,7 @@ until a separately reviewed pre-provisioned-schema implementation is available.
 Existing workflows, credentials and records must be preserved during upgrade.
 
 For isolated acceptance testing, an administrator can run
-`deploy/infra/postgres/create-depo-test-database.sql` with `-v depo_role=depo_app`.
+`deploy/infra/postgres/create-eif-test-database.sql` with `-v depo_role=depo_app`.
 Set `DEPO_TEST_DATABASE_URL` privately to `depo_acceptance_test`, then run
 `python -m pytest backend/tests/test_xml_analytics_postgres.py -q`.
 The test creates uniquely named schemas and rolls back its test objects.
@@ -5240,7 +5240,7 @@ captures under `docs/audits/`, while preserving authored Markdown audits,
 foundation resources and mapping configuration. Keep old served frontend assets
 until existing browser sessions have finished using them.
 
-`deploy/infra/windows/build-depo-frontend.ps1` builds in a temporary staging directory,
+`deploy/infra/windows/build-eif-frontend.ps1` builds in a temporary staging directory,
 copies new assets into `frontend/dist`, and replaces `index.html` last. A failed
 compilation leaves the served release intact. It retains old hashed assets for
 already-open tabs; do not manually purge `dist/assets` while users are active.
@@ -5268,11 +5268,11 @@ and current limits, see [REST source setup](../REST-SOURCES.md).
 
 ### Analytics discovery after an upgrade
 
-The standard `deploy/update-depo.ps1` applies migration `014_analytics_discovery.sql`. Open **Data Products → Available analytics** to inspect existing completed XML analytics loads and their operational tables, dimensions and aggregate KPI views. Imported schema designs and published packages have separate counts. No reload or database reset is required for existing receipt-backed datasets. See [Analytics products and consumption](../ANALYTICS-PRODUCTS.md) for the supported end-user sequence and limitations.
+The standard `deploy/update-eif.ps1` applies migration `014_analytics_discovery.sql`. Open **Data Products → Available analytics** to inspect existing completed XML analytics loads and their operational tables, dimensions and aggregate KPI views. Imported schema designs and published packages have separate counts. No reload or database reset is required for existing receipt-backed datasets. See [Analytics products and consumption](../ANALYTICS-PRODUCTS.md) for the supported end-user sequence and limitations.
 
 ### Registered RDF analytics upgrade
 
-The standard repository-root `deploy/update-depo.ps1` applies `deploy/infra/postgres/migrations/015_semantic_datasets.sql` without recreating the application database. It adds versioned entity, namespace and typed property-value tables. In **Data Products → Available analytics**, select a registered Catalog/Metadata RDF source. If needed choose **Prepare workflow draft for review**, then approve that definition in Data Flow before execution. Preparation and analysis run in the existing data-pipeline worker. No credentials or approvals are created automatically. Existing XML analytics remain under **Other imports and XML analytics**. See [Semantic analytics](../SEMANTIC_ANALYTICS.md) for supported analyses, limits and validation scope.
+The standard repository-root `deploy/update-eif.ps1` applies `deploy/infra/postgres/migrations/015_semantic_datasets.sql` without recreating the application database. It adds versioned entity, namespace and typed property-value tables. In **Data Products → Available analytics**, select a registered Catalog/Metadata RDF source. If needed choose **Prepare workflow draft for review**, then approve that definition in Data Flow before execution. Preparation and analysis run in the existing data-pipeline worker. No credentials or approvals are created automatically. Existing XML analytics remain under **Other imports and XML analytics**. See [Semantic analytics](../SEMANTIC_ANALYTICS.md) for supported analyses, limits and validation scope.
 
 ### Analytics configurations and source-change assessment
 
@@ -5286,7 +5286,7 @@ After updating an existing installation, open Data Products → Available analyt
 
 ### Reporting models and graph snapshot upgrade
 
-This release adds `deploy/infra/postgres/migrations/016_business_marts.sql`. Run the existing repository-root `deploy/update-depo.ps1` with the deployment's existing `-EnvFile`; it applies the migration and verifies reporting-table columns, keys and indexes before restarting services. Do not drop PostgreSQL schemas or delete retained inputs. Existing environment credentials and graph publications are preserved.
+This release adds `deploy/infra/postgres/migrations/016_business_marts.sql`. Run the existing repository-root `deploy/update-eif.ps1` with the deployment's existing `-EnvFile`; it applies the migration and verifies reporting-table columns, keys and indexes before restarting services. Do not drop PostgreSQL schemas or delete retained inputs. Existing environment credentials and graph publications are preserved.
 
 After upgrade, review the separate native **Governed business reporting tables** (`semantic-business-mart`) and **Published graph snapshot** (`graph-source-snapshot`) definitions in Data Flow before approving them. An approved read-only analysis definition does not authorize these writes. End users create named analytics model drafts in Data Products; model approval requires `DATA_JOB_APPROVAL_TOKEN`, model authoring uses `ONTOLOGY_APPROVAL_TOKEN`, and job execution uses `DATA_JOB_EXECUTION_TOKEN`. The worker calls the configured Graph and Metadata Registry services using registered server credentials. Never put keys into model definitions.
 
@@ -5323,12 +5323,12 @@ ingestor audit.
 
 ## Optional registered source connectors
 
-See [Registered source acquisition](../CONNECTOR-SOURCES.md) for the 17-ingestor inventory, Admin selection workflow, PostgreSQL receipt storage and optional SDK setup. Use `deploy/infra/windows/install-depo-connectors.ps1` with a reviewed hash-pinned lock after stopping services; `-CheckOnly` validates the lock without changing the runtime. Existing deployments receive the application code through the normal repository-root `deploy/update-depo.ps1 -EnvFile .env.local`. Connector secrets remain server configuration; upgrading does not create source accounts, approve jobs, acquire data or publish products.
+See [Registered source acquisition](../CONNECTOR-SOURCES.md) for the 17-ingestor inventory, Admin selection workflow, PostgreSQL receipt storage and optional SDK setup. Use `deploy/infra/windows/install-eif-connectors.ps1` with a reviewed hash-pinned lock after stopping services; `-CheckOnly` validates the lock without changing the runtime. Existing deployments receive the application code through the normal repository-root `deploy/update-eif.ps1 -EnvFile .env.local`. Connector secrets remain server configuration; upgrading does not create source accounts, approve jobs, acquire data or publish products.
 
 
 ## Semantic event recovery upgrade
 
-The normal `deploy/update-depo.ps1 -EnvFile .env.local` flow applies migration `017_speed_event_pagination.sql` and the matching worker/API/frontend files. Do not drop the PostgreSQL schema or clear retained event artifacts. Equal capture retries reconcile to existing evidence; conflicting captures are held. Existing partial event reviews require their original retained event selection and reviewer for recovery. [Semantic event workflow](../SEMANTIC-EVENT-WORKFLOW.md) documents the new Data Flow Event reviews tab and connector normalization job. Agent access remains separately configured; no LLM is required for event processing or selected-record Companion answers.
+The normal `deploy/update-eif.ps1 -EnvFile .env.local` flow applies migration `017_speed_event_pagination.sql` and the matching worker/API/frontend files. Do not drop the PostgreSQL schema or clear retained event artifacts. Equal capture retries reconcile to existing evidence; conflicting captures are held. Existing partial event reviews require their original retained event selection and reviewer for recovery. [Semantic event workflow](../SEMANTIC-EVENT-WORKFLOW.md) documents the new Data Flow Event reviews tab and connector normalization job. Agent access remains separately configured; no LLM is required for event processing or selected-record Companion answers.
 
 
 ### Replay execution access and ontology read checks
@@ -5357,7 +5357,7 @@ Routine successful reads are DEBUG to limit polling noise. Writes, failures and 
 
 ### Frontend/session refactor upgrade
 
-Deploy the complete matching release and run the normal repository-root `deploy/update-depo.ps1` with the existing environment file. Keep the frontend build enabled: this release adds the shared URL-view hook, session signals and route chunks. Backend preflight requires `backend/depo_platform/service_log_stream.py`; package preflight also requires `frontend/src/app/useRouteView.js`. Do not copy only windows_runtime.py or only a built JavaScript entry file.
+Deploy the complete matching release and run the normal repository-root `deploy/update-eif.ps1` with the existing environment file. Keep the frontend build enabled: this release adds the shared URL-view hook, session signals and route chunks. Backend preflight requires `backend/depo_platform/service_log_stream.py`; package preflight also requires `frontend/src/app/useRouteView.js`. Do not copy only windows_runtime.py or only a built JavaScript entry file.
 
 The Windows launcher now gives the runtime exclusive ownership of application `.out.log`/`.err.log` files so rotation works. Check `.bootstrap.err.log` if initialization fails before those files receive output. No new environment setting, package, database migration or credential rotation is required. Existing workflow receipts remain authoritative after reconnect; switching pages or browser history never approves work.
 
@@ -5391,7 +5391,7 @@ For retained snapshot listing, merge a `syncs:*` grant for the verified read ide
 Apply grant-policy changes to the OSLC API **and** Data Pipeline API/worker using the same selected root environment. The standard repository-root restart handles those processes together without stopping database servers:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-depo.ps1 -Action Restart -EnvFile .\.env.local -SkipBaselineProvisioning
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-eif.ps1 -Action Restart -EnvFile .\.env.local -SkipBaselineProvisioning
 ```
 
 The restart applies configuration; it does not create a provider, grant permission or approve a workflow. Do not disable authentication to resolve a missing lifecycle resource grant.
@@ -5503,7 +5503,7 @@ New publication requests also require a verified absent graph receipt and an idl
 
 The frozen configuration is visible inside the release. OSLC clients can read its configuration context, selections and version-resource endpoints in JSON/Turtle/RDF/XML/JSON-LD; a mismatched Configuration-Context or stale If-Match is rejected. A TRS reset requires **Review unchanged scope after TRS reset**, followed by acceptance/authorization again. Prior baseline/order evidence remains retained. Rebase does not substitute changed source or operation content. Already-dispatched native work must be verified before cancelling future work.
 
-Upgrade the shared release guard, all affected native services, OSLC and frontend together. Existing PostgreSQL generic registry/indexes and approval profiles are reused; no new migration, database, service, worker or package is needed. Release-package checks reject missing files. Stop/build/restart through deploy/manage-depo.ps1 after source changes. Transient read-only endpoint probes retry at most three times; authorization failures and configuration fingerprint mismatches are never bypassed. This local feature does not certify external customer-provider acceptance or full optional OSLC Config conformance.
+Upgrade the shared release guard, all affected native services, OSLC and frontend together. Existing PostgreSQL generic registry/indexes and approval profiles are reused; no new migration, database, service, worker or package is needed. Release-package checks reject missing files. Stop/build/restart through deploy/manage-eif.ps1 after source changes. Transient read-only endpoint probes retry at most three times; authorization failures and configuration fingerprint mismatches are never bypassed. This local feature does not certify external customer-provider acceptance or full optional OSLC Config conformance.
 
 ## External IIF graph-control integration (2026-11-15)
 
@@ -5662,9 +5662,9 @@ Graph Analytics is now under **Decision intelligence → Memory insights → Gra
 
 ## Release-specific data preservation
 
-Lineage/projection updates include `backend/depo_platform/product_lineage.py` and `artifact_references.py`. Deploy them with the owning catalog/product/graph code through the normal `deploy/update-depo.ps1` workflow and restart services; release preflight verifies their presence. No new PostgreSQL table, credential rotation or automatic data deletion is required. Product source references now resolve through configured `ONTOLOGY_SERVICE_URL` and `DATA_PIPELINE_SERVICE_URL`. Retention refuses referenced/provenanced artifacts; do not bypass that protection by deleting files manually. See lineage and projection qualification.
+Lineage/projection updates include `backend/depo_platform/product_lineage.py` and `artifact_references.py`. Deploy them with the owning catalog/product/graph code through the normal `deploy/update-eif.ps1` workflow and restart services; release preflight verifies their presence. No new PostgreSQL table, credential rotation or automatic data deletion is required. Product source references now resolve through configured `ONTOLOGY_SERVICE_URL` and `DATA_PIPELINE_SERVICE_URL`. Retention refuses referenced/provenanced artifacts; do not bypass that protection by deleting files manually. See lineage and projection qualification.
 
-For ontology upgrades, follow [Ontology release versions](../ONTOLOGY_RELEASES.md): register a replacement, declare its family/version/predecessor, validate and review, then approve/publish separately. `deploy/update-depo.ps1` installs the code; it does not invent versions or migrate mappings automatically. Release records use the existing PostgreSQL registry table. Preserve that table, ontology files and graph receipts together in backups; see local recovery qualification and remaining gates.
+For ontology upgrades, follow [Ontology release versions](../ONTOLOGY_RELEASES.md): register a replacement, declare its family/version/predecessor, validate and review, then approve/publish separately. `deploy/update-eif.ps1` installs the code; it does not invent versions or migrate mappings automatically. Release records use the existing PostgreSQL registry table. Preserve that table, ontology files and graph receipts together in backups; see local recovery qualification and remaining gates.
 
 For a destructive test-environment reset, use [Reset to vanilla state](../VANILLA_RESET.md). This separately confirmed Admin operation clears application records, agent/workflow history and retained uploads while preserving credentials and the embedded foundation. Installation and update never perform this reset automatically.
 

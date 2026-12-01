@@ -26,7 +26,7 @@ function Invoke-DepoVisibleManagement {
   if($ElevatedRetry -or (Test-DepoAdministrator)) {
     throw 'Windows still hides tracked process identities in the elevated session. No lifecycle action was started. Inspect Windows CIM/WMI and process-access policy; do not delete PID files or disable ownership checks.'
   }
-  $scriptPath = Join-Path $Root 'deploy/manage-depo.ps1'
+  $scriptPath = Join-Path $Root 'deploy/manage-eif.ps1'
   $selectedEnv = if([IO.Path]::IsPathRooted($EnvFile)){$EnvFile}else{Join-Path $Root $EnvFile}
   # Encode a command made exclusively from individually quoted literal arguments.
   # This preserves spaces, apostrophes and the selected environment without shell interpolation.
@@ -41,7 +41,7 @@ function Invoke-DepoVisibleManagement {
   try {
     $child = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe') -Verb RunAs -WindowStyle Hidden -PassThru -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand',$encoded) -ErrorAction Stop
   } catch {
-    throw 'Windows elevation was cancelled or unavailable. No lifecycle action was started. Open PowerShell with Run as administrator and rerun the same manage-depo.ps1 command.'
+    throw 'Windows elevation was cancelled or unavailable. No lifecycle action was started. Open PowerShell with Run as administrator and rerun the same manage-eif.ps1 command.'
   }
   # Start-Process -Wait also waits for newly launched service descendants.
   # Wait only for the lifecycle process; PMem services intentionally remain alive.

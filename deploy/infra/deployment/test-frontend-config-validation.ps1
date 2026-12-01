@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $fixture = Join-Path $root ('.release-test-tmp\browser-' + [guid]::NewGuid().ToString('N'))
-$validator = Join-Path $PSScriptRoot 'test-depo-frontend-config.ps1'
+$validator = Join-Path $PSScriptRoot 'test-eif-frontend-config.ps1'
 function Assert-BrowserRejected([string[]]$Lines, [string]$Expected) {
   Set-Content -LiteralPath $fixture -Value $Lines
   $message = ''

@@ -76,7 +76,7 @@ their OpenAPI documents through APIM.
 
 ```powershell
 az login
-.\deploy\infra\azure-apim\register-depo-apis.ps1 `
+.\deploy\infra\azure-apim\register-eif-apis.ps1 `
   -ResourceGroup "<resource-group>" `
   -SubscriptionId "<subscription-id>" `
   -ApimServiceName "<apim-name>" `
@@ -127,7 +127,7 @@ OLLAMA_DISCOVERY_ENABLED=false
 
 With discovery disabled, Admin reports `generation_unverified`, not a failed
 model-list operation or verified availability. Test the native POST operations
-from the application VM with `test-depo-ollama.ps1 -ProbeGeneration -ProbeChat`.
+from the application VM with `test-eif-ollama.ps1 -ProbeGeneration -ProbeChat`.
 Generation, chat and embedding routes must be verified independently; the
 Use `-ProbeEmbeddings -ProbeProposal -ProbeStreaming` to test the embedding
 vector, structured JSON proposal, and completed NDJSON response separately.
@@ -143,7 +143,7 @@ OData API. It validates Microsoft Entra ID bearer tokens against the supplied
 OpenID Connect document and applies a per-subscription/IP rate limit.
 
 ```powershell
-.\deploy\infra\azure-apim\register-depo-policies.ps1 `
+.\deploy\infra\azure-apim\register-eif-policies.ps1 `
   -SubscriptionId "<subscription-id>" `
   -ResourceGroup "<resource-group>" `
   -ApimServiceName "<apim-name>" `
@@ -162,7 +162,7 @@ Run this from the same private network that APIM uses to reach the services.
 It verifies liveness, OpenAPI, and OData metadata before import.
 
 ```powershell
-.\deploy\infra\azure-apim\test-depo-service-contracts.ps1 `
+.\deploy\infra\azure-apim\test-eif-service-contracts.ps1 `
   -OntologyServiceUrl "https://ontology.internal.example" `
   -GraphServiceUrl "https://graph.internal.example" `
   -IngestionServiceUrl "https://ingestion.internal.example" `

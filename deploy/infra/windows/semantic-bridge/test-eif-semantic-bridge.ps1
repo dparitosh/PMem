@@ -2,10 +2,10 @@
 .SYNOPSIS
 Semantic Bridge unit tests or deployed backend integration tests.
 .EXAMPLE
-.\test-depo-semantic-bridge.ps1 -Mode Integration -Scenario OntologyMerge -EnvFile 'E:\App\PMem\.env.local'
+.\test-eif-semantic-bridge.ps1 -Mode Integration -Scenario OntologyMerge -EnvFile 'E:\App\PMem\.env.local'
 Prompts for source/target IDs and the task. Saves previews; does not apply them.
 .EXAMPLE
-.\test-depo-semantic-bridge.ps1 -Mode Integration -Scenario InstanceMapping -ExecuteAutomation -Gateway
+.\test-eif-semantic-bridge.ps1 -Mode Integration -Scenario InstanceMapping -ExecuteAutomation -Gateway
 Exercises the UI's policy-approved mapping workflow through configured gateway routes.
 .NOTES
 Integration mode requires semantic-bridge-integration.ps1 beside this script.

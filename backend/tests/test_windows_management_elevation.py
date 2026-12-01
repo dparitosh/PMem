@@ -57,7 +57,7 @@ catch {$failure=$_.Exception.Message}
 
 
 def test_preflight_precedes_any_stop_or_start():
- source=(ROOT/'deploy/manage-depo.ps1').read_text(encoding='utf-8')
+ source=(ROOT/'deploy/manage-eif.ps1').read_text(encoding='utf-8')
  assert source.index('Invoke-DepoVisibleManagement')<source.index('function Invoke-ManagedStep')
- source=(ROOT/'deploy/infra/windows/stop-depo-frontend.ps1').read_text(encoding='utf-8')
+ source=(ROOT/'deploy/infra/windows/stop-eif-frontend.ps1').read_text(encoding='utf-8')
  assert source.index('Windows did not expose the identity')<source.index('if ($recorded -and -not (Test-ProjectFrontend')

@@ -7,7 +7,7 @@ $previousWarnings = $WarningPreference
 try {
   $WarningPreference = 'SilentlyContinue'
   New-Item -ItemType Directory -Force -Path (Join-Path $fixture 'deploy/infra/windows'), (Join-Path $fixture 'frontend'), (Join-Path $fixture 'config') | Out-Null
-  Copy-Item -LiteralPath (Join-Path $root 'deploy/configure-depo.ps1') -Destination (Join-Path $fixture 'deploy')
+  Copy-Item -LiteralPath (Join-Path $root 'deploy/configure-eif.ps1') -Destination (Join-Path $fixture 'deploy')
   Copy-Item -LiteralPath (Join-Path $root 'deploy/infra/windows/runtime-config.ps1') -Destination (Join-Path $fixture 'deploy/infra/windows/runtime-config.ps1')
   Copy-Item -LiteralPath (Join-Path $root 'config/deployment.env.example') -Destination (Join-Path $fixture 'config/deployment.env.example')
   Copy-Item -LiteralPath (Join-Path $root 'frontend/.env.example') -Destination (Join-Path $fixture 'frontend/.env.example')
@@ -17,9 +17,9 @@ try {
   Set-Content -LiteralPath $browser -Value 'VITE_AGENTIC_SERVICE_URL=http://fixture:8012'
   $serverHash = (Get-FileHash -LiteralPath $server).Hash
   $browserHash = (Get-FileHash -LiteralPath $browser).Hash
-  & (Join-Path $fixture 'deploy/configure-depo.ps1') -CheckExisting
+  & (Join-Path $fixture 'deploy/configure-eif.ps1') -CheckExisting
   if ((Get-FileHash -LiteralPath $server).Hash -ne $serverHash -or (Get-FileHash -LiteralPath $browser).Hash -ne $browserHash) { throw 'Read-only audit modified configuration.' }
-  & (Join-Path $fixture 'deploy/configure-depo.ps1') -UpdateMissing
+  & (Join-Path $fixture 'deploy/configure-eif.ps1') -UpdateMissing
   . (Join-Path $fixture 'deploy/infra/windows/runtime-config.ps1')
   $updatedServer = Read-DepoEnvironment -Root $fixture -EnvFile $server
   $updatedBrowser = Read-DepoEnvironment -Root $fixture -EnvFile $browser
@@ -32,17 +32,17 @@ try {
   if (-not $updatedServer.ContainsKey('DEPO_DATABASE_URL') -or -not $updatedBrowser.ContainsKey('VITE_API_GATEWAY_URL')) { throw 'Missing template fields were not appended.' }
   $serverHash = (Get-FileHash -LiteralPath $server).Hash
   $browserHash = (Get-FileHash -LiteralPath $browser).Hash
-  & (Join-Path $fixture 'deploy/configure-depo.ps1') -UpdateMissing
+  & (Join-Path $fixture 'deploy/configure-eif.ps1') -UpdateMissing
   if ((Get-FileHash -LiteralPath $server).Hash -ne $serverHash -or (Get-FileHash -LiteralPath $browser).Hash -ne $browserHash) { throw 'Repeated update changed complete configuration.' }
   $savedBrowser = [IO.File]::ReadAllText($browser)
   Remove-Item -LiteralPath $browser
-  & (Join-Path $fixture 'deploy/configure-depo.ps1') -UpdateMissing
+  & (Join-Path $fixture 'deploy/configure-eif.ps1') -UpdateMissing
   $newBrowser = Read-DepoEnvironment -Root $fixture -EnvFile $browser
   if (-not $newBrowser.ContainsKey('VITE_API_GATEWAY_URL')) { throw 'Missing frontend configuration was not created.' }
   [IO.File]::WriteAllText($browser, $savedBrowser)
   Add-Content -LiteralPath $browser -Value 'REACT_APP_AGENTIC_SERVICE_URL=http://conflicting:8012'
   $rejected = $false
-  try { & (Join-Path $fixture 'deploy/configure-depo.ps1') -CheckExisting } catch { if ($_.Exception.Message -notlike '*Conflicting frontend aliases*') { throw }; $rejected = $true }
+  try { & (Join-Path $fixture 'deploy/configure-eif.ps1') -CheckExisting } catch { if ($_.Exception.Message -notlike '*Conflicting frontend aliases*') { throw }; $rejected = $true }
   if (-not $rejected) { throw 'Conflicting browser aliases were accepted.' }
   Write-Output 'PASS: existing-configuration audit and missing-setting update preserve both files, retain aliases, are idempotent and reject conflicting aliases.'
 } finally {

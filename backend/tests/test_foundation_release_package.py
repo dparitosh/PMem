@@ -12,7 +12,7 @@ spec.loader.exec_module(module)
 
 
 def test_customer_package_includes_verified_generated_worker_and_foundation(tmp_path):
-    names={'INSTALLATION.md','deploy/install-depo.ps1','deploy/infra/deployment/services.json',
+    names={'INSTALLATION.md','deploy/install-eif.ps1','deploy/infra/deployment/services.json',
         'ontology/bill_of_characteristics.ttl','ontology/qif_ap242_boc_alignment.ttl',
         'backend/ontology_service/owl_dl.py','backend/ontology_service/foundation.py',
         'backend/ontology_service/offline_imports.py',

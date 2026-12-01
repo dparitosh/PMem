@@ -17,7 +17,7 @@ DEVELOPMENT_ONLY = {'deploy/scripts/load_ontology_to_neo4j.py',
                     'deploy/scripts/load_mbse_xmi_instances.py', 'deploy/scripts/load_xpdmxml_instances.py',
                     'deploy/scripts/generate_lifecycle_demo.py', 'deploy/scripts/generate_engineering_demo.py',
                     'deploy/scripts/synthetic_analytics.py', 'deploy/scripts/synthetic-kpis.example.json',
-                    'deploy/scripts/Test-SyntheticAnalytics.ps1', 'deploy/infra/windows/test-depo-demo-readiness.ps1'}
+                    'deploy/scripts/Test-SyntheticAnalytics.ps1', 'deploy/infra/windows/test-eif-demo-readiness.ps1'}
 
 
 def allowed(name):
@@ -58,7 +58,7 @@ def package(root, output=None):
             raise ValueError('Resolve Git merge conflicts before packaging')
         tracked.append(name)
     files = [name for name in tracked if name and allowed(name)]
-    required = {'INSTALLATION.md', 'deploy/install-depo.ps1', 'deploy/infra/deployment/services.json',
+    required = {'INSTALLATION.md', 'deploy/install-eif.ps1', 'deploy/infra/deployment/services.json',
                 'ontology/bill_of_characteristics.ttl', 'ontology/qif_ap242_boc_alignment.ttl'}
     if not required.issubset(files):
         raise ValueError('Tracked release is missing required installation or ontology assets')

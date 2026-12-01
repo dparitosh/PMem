@@ -59,7 +59,7 @@ for item in manifest['workers']:
 PY
 )
 if [[ "${DEPO_SPARK_ENABLED:-false}" == 'true' ]]; then
-  "$SCRIPT_DIR/test-depo-spark.sh" "$ENV_FILE"
+  "$SCRIPT_DIR/test-eif-spark.sh" "$ENV_FILE"
 fi
 echo 'DEPO Linux installation validation passed.'
-echo "Start services: bash deploy/infra/linux/start-depo-services.sh '$ENV_FILE'"
+echo "Start services: bash deploy/infra/linux/start-eif-services.sh '$ENV_FILE'"

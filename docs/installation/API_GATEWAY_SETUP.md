@@ -44,7 +44,7 @@ $registration = @{
   CeimServiceUrl='https://ceim.internal.example'
   DataPipelineServiceUrl='https://pipeline.internal.example'
 }
-& .\deploy\infra\azure-apim\register-depo-apis.ps1 @registration
+& .\deploy\infra\azure-apim\register-eif-apis.ps1 @registration
 ```
 
 The script selects the specified Azure subscription and stops on a failed CLI operation. It imports ten OpenAPI APIs and ten OData APIs; it does not create their backends. It uses IDs `depo-<manifest-service-id>` and `depo-<manifest-service-id>-odata`. The schema-set service ID is `schema-sets`, while its public suffix is `qif`.
@@ -72,7 +72,7 @@ One product subscription works only for APIs included in that product. A key sco
 
 ## 5. Configure policies for the chosen authentication mode
 
-For the default **`AUTH_MODE=token`**, preserve `Authorization` and `X-API-Key` through APIM. APIM checks `Ocp-Apim-Subscription-Key`; Engineering Intelligence Fabric independently checks its registered credentials/delegated session. Do not run `register-depo-policies.ps1` for this mode: it installs Entra JWT validation, which rejects Engineering Intelligence Fabric opaque session tokens.
+For the default **`AUTH_MODE=token`**, preserve `Authorization` and `X-API-Key` through APIM. APIM checks `Ocp-Apim-Subscription-Key`; Engineering Intelligence Fabric independently checks its registered credentials/delegated session. Do not run `register-eif-policies.ps1` for this mode: it installs Entra JWT validation, which rejects Engineering Intelligence Fabric opaque session tokens.
 
 For an intentionally designed **Entra** deployment, use the Entra policy helper only after configuring issuer/audience, backend trusted gateway IPs and approved roles. The helper replaces API policies; merge customer CORS, routing and other policies deliberately. Current durable agent worker mode requires token authentication; Entra is a separate deployment qualification, not a drop-in change to the default setup.
 
@@ -119,7 +119,7 @@ DEPO_APIM_SUBSCRIPTION_KEY=YOUR-ACTIVE-APIM-SUBSCRIPTION-KEY
 
 Keep existing database settings and application credentials. Keep `DEPO_SERVICE_HOST` set for the actual listener/proxy topology; changing the gateway URL does not change listener binding. Do not copy keys into `frontend/.env.local`, `VITE_*`, command history, screenshots or tickets. If custom service suffixes are used, configure the corresponding `DEPO_GATEWAY_<SERVICE>_PATH` overrides; exclude `/api/v1` from suffix overrides. See [Configuration guide](CONFIGURATION.md).
 
-From the repository root, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\update-depo.ps1`. The normal update preserves configuration, applies pending schema migrations, builds and restarts. It does not update APIM. Connect the browser through Admin API access with the configured gateway subscription and application access. A server-side APIM key does not automatically provision a browser session or insert a key into browser build variables. Where browser-readable gateway keys are prohibited, use an approved same-origin backend proxy instead.
+From the repository root, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\update-eif.ps1`. The normal update preserves configuration, applies pending schema migrations, builds and restarts. It does not update APIM. Connect the browser through Admin API access with the configured gateway subscription and application access. A server-side APIM key does not automatically provision a browser session or insert a key into browser build variables. Where browser-readable gateway keys are prohibited, use an approved same-origin backend proxy instead.
 
 ### Example with an Azure VM frontend on port 2200
 
@@ -146,7 +146,7 @@ PMem also derives its backend service URLs from the configured gateway base. Ver
 For token/PostgreSQL deployments run:
 
 ```powershell
-& .\deploy\infra\windows\test-depo-browser-session.ps1 -EnvFile .\.env.local -Gateway
+& .\deploy\infra\windows\test-eif-browser-session.ps1 -EnvFile .\.env.local -Gateway
 ```
 
 This checks temporary read-only delegated access without printing keys. Test from the actual remote browser as well: login, ontology list, retained job status, approved worker execution, download, reconnect and streaming. A portal test alone does not establish browser CORS or session validity. After code upgrades, reimport changed OpenAPI contracts, review policies/product membership, and repeat checks.

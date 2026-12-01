@@ -11,8 +11,8 @@ Allow 30–40 minutes: orientation (3), sources/meaning (8), connections (8), de
 From an already installed release's root, the operator runs:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-depo.ps1 -Action Start -EnvFile .\.env.local
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\diagnose-depo.ps1 -Phase Runtime -EnvFile .\.env.local
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-eif.ps1 -Action Start -EnvFile .\.env.local
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\diagnose-eif.ps1 -Phase Runtime -EnvFile .\.env.local
 ```
 
 Open the frontend URL printed by the launcher. In **Admin → API access**, connect registered services. Connect execution/approval scopes for the intended demo; maintenance access is unnecessary and is not a substitute for those scopes. Check API and worker readiness. Spark is needed only for configured Spark jobs. Without an available LLM, demonstrate deterministic retrieval/SQL and retained status; defer live model planning and generation acceptance. Keep credentials out of slides, screenshots and chat.
@@ -156,10 +156,10 @@ From the customer install root (example):
 
 ```powershell
 Set-Location E:\App\PMem
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\update-depo.ps1 -EnvFile .\.env.local -PreflightOnly
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\update-depo.ps1 -EnvFile .\.env.local
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\diagnose-depo.ps1 -Phase Runtime -EnvFile .\.env.local
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\test-depo-browser-session.ps1 -EnvFile .\.env.local
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\update-eif.ps1 -EnvFile .\.env.local -PreflightOnly
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\update-eif.ps1 -EnvFile .\.env.local
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\diagnose-eif.ps1 -Phase Runtime -EnvFile .\.env.local
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\test-eif-browser-session.ps1 -EnvFile .\.env.local
 ```
 
 Use `-InstallDependencies` when backend requirements changed or isolated runtimes are missing; frontend lockfile compatibility is checked automatically. Default update preserves timeouts; `-LlmTimeoutSeconds` explicitly requests a configuration update.

@@ -16,7 +16,7 @@ Two XSD files -> registered ontologies -> governed merge draft -> TTL/OWL
 -----------------------------------------------------------------------
 From E:\App\PMem\infra\windows\semantic-bridge:
 
-.\test-depo-semantic-bridge.ps1 -Mode Integration -XsdInputs -ExecuteAutomation -EnvFile 'E:\App\PMem\.env.local' -OutputDirectory 'E:\App\PMem\logs\bridge-results'
+.\test-eif-semantic-bridge.ps1 -Mode Integration -XsdInputs -ExecuteAutomation -EnvFile 'E:\App\PMem\.env.local' -OutputDirectory 'E:\App\PMem\logs\bridge-results'
 
 You will be asked for source/target XSD file paths and a task prompt.
 Alternatively supply -SourceXsdPath, -TargetXsdPath and -TaskPrompt.
@@ -29,7 +29,7 @@ Uploads create retained ontology records even when the later merge fails.
 
 Existing registered inputs
 --------------------------
-.\test-depo-semantic-bridge.ps1 -Mode Integration -Interactive -ExecuteAutomation
+.\test-eif-semantic-bridge.ps1 -Mode Integration -Interactive -ExecuteAutomation
 
 Choose OntologyMerge or InstanceMapping, then source and target from API lists.
 Use -Gateway to exercise DEPO_ROUTING_MODE=gateway / DEPO_API_GATEWAY_URL routes.
@@ -63,8 +63,8 @@ streaming and worker restart recovery remain outside scope.
 
 Local tests
 -----------
-.\test-depo-semantic-bridge.ps1 -Suite Backend
-.\test-depo-semantic-bridge.ps1 -Suite Frontend
+.\test-eif-semantic-bridge.ps1 -Suite Backend
+.\test-eif-semantic-bridge.ps1 -Suite Frontend
 .\test-semantic-bridge-runner.ps1 -PythonPath 'E:\App\PMem\backend\.dt_venv\Scripts\python.exe'
 
 The first two commands use mocked unit/component tests, not deployed services.

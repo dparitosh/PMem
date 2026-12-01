@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$stopScript = Join-Path $PSScriptRoot 'stop-depo-frontend.ps1'
+$stopScript = Join-Path $PSScriptRoot 'stop-eif-frontend.ps1'
 $tokens = $null; $parseErrors = $null
 $tree = [Management.Automation.Language.Parser]::ParseFile($stopScript, [ref]$tokens, [ref]$parseErrors)
 if ($parseErrors) { throw $parseErrors[0] }

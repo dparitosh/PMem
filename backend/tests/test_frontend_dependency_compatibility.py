@@ -25,7 +25,7 @@ def test_frontend_locked_dependency_probe_detects_missing_and_changed_versions(t
 def test_upgrade_enables_checkpointed_installer_before_shutdown(tmp_path):
     shell=shutil.which('powershell.exe')
     if not shell:pytest.skip('Windows PowerShell unavailable')
-    text=(ROOT/'deploy/infra/windows/update-depo-windows.ps1').read_text(encoding='utf-8')
+    text=(ROOT/'deploy/infra/windows/update-eif-windows.ps1').read_text(encoding='utf-8')
     begin=text.index('# Detect changed locked frontend dependencies')
     end=text.index('if ($EnableOcr',begin)
     assert end<text.index("Write-Host 'Read-only database upgrade checks passed")

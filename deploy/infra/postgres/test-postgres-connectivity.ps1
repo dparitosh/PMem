@@ -17,7 +17,7 @@ if (-not $databaseSettings['DEPO_DATABASE_URL'] -and -not $databaseSettings['DAT
 Import-DepoEnvironment -Root $root -EnvFile $EnvFile
 $python = Join-Path $root 'backend\.dt_venv\Scripts\python.exe'
 if (-not (Test-Path -LiteralPath $python -PathType Leaf)) {
-  throw 'Backend Python runtime is missing. Run install-depo.ps1 before the connectivity test.'
+  throw 'Backend Python runtime is missing. Run install-eif.ps1 before the connectivity test.'
 }
 Push-Location $root
 try {

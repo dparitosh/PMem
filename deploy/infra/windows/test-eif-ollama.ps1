@@ -21,7 +21,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 if ([string]::IsNullOrWhiteSpace($PSScriptRoot)) {
-  throw 'Run the saved test-depo-ollama.ps1 file; do not paste its source line by line. Example: & "E:\App\PMem\infra\windows\test-depo-ollama.ps1" -EnvFile "E:\App\PMem\.env.local" -ProbeGeneration'
+  throw 'Run the saved test-eif-ollama.ps1 file; do not paste its source line by line. Example: & "E:\App\PMem\infra\windows\test-eif-ollama.ps1" -EnvFile "E:\App\PMem\.env.local" -ProbeGeneration'
 }
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $readerPath = Join-Path $PSScriptRoot 'runtime-config.ps1'

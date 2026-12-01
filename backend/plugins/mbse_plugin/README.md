@@ -20,9 +20,9 @@ powershell -ExecutionPolicy Bypass -File .\scripts\manage-plugin.ps1 -Action Ins
 
 Prerequisites: Python 3.11+ with pip/venv. Installation downloads declared Python
 dependencies. No database, Java, Cameo or Teamcenter installation is needed for
-offline SMW preview. Governed imports require a reachable DEPO ingestion service
-and an approved data job. This optional service is managed separately from DEPO's
-main lifecycle; start DEPO first when imports are needed.
+offline SMW preview. Governed imports require a reachable EIF ingestion service
+and an approved data job. This optional service is managed separately from EIF's
+main lifecycle; start EIF first when imports are needed.
 
 Use the same `-InstallDir` on every command to select another runtime location.
 Configure creates `.runtime/config.json` with a generated plugin token, ingestion

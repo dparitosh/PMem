@@ -1,7 +1,7 @@
 # Offline regression checks; no network requests or customer credentials.
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
-$diagnostic = Join-Path $root 'deploy/infra/windows/test-depo-ollama.ps1'
+$diagnostic = Join-Path $root 'deploy/infra/windows/test-eif-ollama.ps1'
 $fixture = New-TemporaryFile
 $fixtureState = @{ calls = (New-Object 'System.Collections.Generic.List[object]'); missingTags = $false; malformedModels = $false; arrayTags = $false; arrayGeneration = $false }
 function Invoke-WebRequest {

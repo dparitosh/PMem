@@ -2093,6 +2093,398 @@
         "23097e30e84796af11f38814357a724257aa5aa2777ab4e51061d2f964fca7c8",
         "6bc958d688dce98d3b7a18fc5d1401d044394a86b3d444d1999933089807d15c"
       ]
+    },
+    {
+      "path": "deploy/Setup-DEPO.cmd",
+      "sha256": [
+        "12d97b997e83dca792b9d15b4e674617b1a9295a09aff56502897bff682a75a4",
+        "a8ef096bcfa140b1e146a69028e4f9653134a8e04efbb135626b4cb81ab9f269"
+      ]
+    },
+    {
+      "path": "deploy/certify-depo-release.ps1",
+      "sha256": [
+        "0a794284e6f93c34c7944e8484948e0e922e33b8b3deaa6ae819f7d4e00a7427",
+        "b0d3eaa0673c1b72b5e2fa16cb492b7046c9b2b29827ed13da31ea03cc53e8e0"
+      ]
+    },
+    {
+      "path": "deploy/configure-depo.ps1",
+      "sha256": [
+        "0983f519b737ea84c2f7c9091875c54c679e4374e782e97290cdbefb8701442d",
+        "8f413b8f38b9464ddb3705deaca65ddd8a10d0f7dc3360d2aae2d0f4fde97e00"
+      ]
+    },
+    {
+      "path": "deploy/diagnose-depo.ps1",
+      "sha256": [
+        "84452a0660522cf2e6072715b54f3a82c73a000d8b3896b2c979c651fca9b185",
+        "8d58b3e76e6f5e526ad9d8802f17125f784a81a9e197d27d59a149f96882e39b"
+      ]
+    },
+    {
+      "path": "deploy/infra/azure-apim/register-depo-apis.ps1",
+      "sha256": [
+        "7eeb6c0b893507c27c1343edc16dcccf43d9bd7f8082a39f690aa8b697563e6e",
+        "cc4da8379b574110598cc19e3fb8c8c94478ae9d4e3b284bfa8ccfb56d3c4b88"
+      ]
+    },
+    {
+      "path": "deploy/infra/azure-apim/register-depo-policies.ps1",
+      "sha256": [
+        "09fc16fe5425284926efe66db7a182b23346d6841a4bc433d27222ab1fe3dce4",
+        "b1ea9ed378506b993e242750dbae8a218d6fea04e55c50f5b8e043ac9e42c17c"
+      ]
+    },
+    {
+      "path": "deploy/infra/azure-apim/test-depo-service-contracts.ps1",
+      "sha256": [
+        "c1b13520a8656a65891b58cd419b230bccdadcf6e6a084fdeb9077c75c74fae4",
+        "e926a9a28e265e644f3416681d37f9714f3f0e7cbf280a3a3f4b7659f45ae0c9"
+      ]
+    },
+    {
+      "path": "deploy/infra/deployment/invoke-depo-lifecycle.ps1",
+      "sha256": [
+        "4d0950eff67035ba540283e65c9dbbc9d85fdb276af2de7584c062c8b53339ce",
+        "63da95d2c9a77d0fe36714dcf428efa13d146f08bbe4c38ffd94689d55bb6bb1"
+      ]
+    },
+    {
+      "path": "deploy/infra/deployment/new-depo-deployment-config.ps1",
+      "sha256": [
+        "6d96c3c836c3b1e208ac330f83f7b56f8c6ac58f769ce577753c0429d6ef58e1",
+        "b1994ee823cf032331ee5146afa9d7dabb69462f14612379126add6e004bb4c3"
+      ]
+    },
+    {
+      "path": "deploy/infra/deployment/seed-depo-baseline-data-jobs.ps1",
+      "sha256": [
+        "09ab0dc67b04c6e46e1bab17ade283d53f0e81cd292894c2d448f390260e6af7",
+        "b6be4b5e26765e63f18e4aaf7a91f609789ce12e806dd3bf26eeb59d25e77ad0"
+      ]
+    },
+    {
+      "path": "deploy/infra/deployment/seed-depo-baseline-semantic-assets.ps1",
+      "sha256": [
+        "7c09f8aaea8cda6c9c56b7a71776313e7cf93e2f30b2ebaf0ac9026c20c42b83",
+        "93ef3d2b940deb9b5e31de0011552e17d2f67760925da6594112234c7f840773"
+      ]
+    },
+    {
+      "path": "deploy/infra/deployment/set-depo-admin-key.ps1",
+      "sha256": [
+        "1cb2e943887e2e9a29032bf120d5b7c4ae853412bd56de8306e87d66af1ec1d7",
+        "8d88b6a66e82962cbe78bdf96474e545000f1b1c74f1a7b5a151652f5e638d1b"
+      ]
+    },
+    {
+      "path": "deploy/infra/deployment/test-depo-deployment.ps1",
+      "sha256": [
+        "0b1436ba704d8dd2ce3d8cd84a62f0b496f289d05cf3425f1e14abc0b7e0463e",
+        "14e8450c1f3bfd3b841ad962f94c43b1d6301e5b412540375104a7bacf60fb10"
+      ]
+    },
+    {
+      "path": "deploy/infra/deployment/test-depo-frontend-config.ps1",
+      "sha256": [
+        "00e03be03495d193c628c8c3d0e51b530cb3c5cd91dd4719b916fa372d02de25",
+        "c5d7659273c8278f753c5ddbeaac724571f93c699a2b69945ac0be009a96322a"
+      ]
+    },
+    {
+      "path": "deploy/infra/deployment/test-depo-gateway.ps1",
+      "sha256": [
+        "814419e4e9d59dd114ee0552ca811e36e955e8c5eb55bfcb1b57eacb9e97b9b6",
+        "c673e6deaf7e51a89c3e4eaf212ecf798faecdf4ddd7676953375fecc30df041"
+      ]
+    },
+    {
+      "path": "deploy/infra/deployment/test-depo-lifecycle.ps1",
+      "sha256": [
+        "4d246a5d5bd1fee2d0b376c98adbdd350c38eed24b42e268ae43ba8c4f61ba48",
+        "aa1696eea0ae6faf5893d7e7a7dc75c8513c528441d012394e2329bef8b26179"
+      ]
+    },
+    {
+      "path": "deploy/infra/linux/configure-depo-linux.sh",
+      "sha256": [
+        "2e8cfdeb7fe088721a8044765cff4c1f2abb525d54ba324cf3c40855fe93f091",
+        "6b29f99b65eb84275c459d6d093909a15de8594d995987f16a03a64eb3311a8d"
+      ]
+    },
+    {
+      "path": "deploy/infra/linux/diagnose-depo-linux.sh",
+      "sha256": [
+        "66427027f42c3488541b4e297e13d7eb8ba0668fb4a75ac3829aef68b64d1668",
+        "8bbd64aea3ab7ebda7e5b8603f86c339e38bc298d7486158706549f9470de6e3"
+      ]
+    },
+    {
+      "path": "deploy/infra/linux/install-depo-linux.sh",
+      "sha256": [
+        "cd472afdacbc8c4867aed5b5b4c97ea2a45e469e3652841ff2289b4bb5d38588",
+        "e9e67394b8eb7ff130b282817545b346370c6a0bb7467d031389b2148c6d66b4"
+      ]
+    },
+    {
+      "path": "deploy/infra/linux/start-depo-services.sh",
+      "sha256": [
+        "41c80d24c2af2b2674ab0a970f7912e15c15dbdfa815bda07d26f1cd8fbccd6f",
+        "83a3101bec56b17753c0389e68ab001ef2fa29ae90aa0d6473f5683ea09d3815"
+      ]
+    },
+    {
+      "path": "deploy/infra/linux/stop-depo-services.sh",
+      "sha256": [
+        "947f4ae33e9fd1fd9b37787552c3cc9c94eafcb330620a33d28fb9c775f2f520",
+        "a38b41f473c9feef5629daaca2a63605a6a4338358a4e09719fc5ab2f93e3e7c"
+      ]
+    },
+    {
+      "path": "deploy/infra/linux/test-depo-spark.sh",
+      "sha256": [
+        "b7cb1b8abc4a5d2ff4f29c4341924cc7148cf1ecb9068c43460305e814d07041",
+        "cab4fde8a59e444dc12d5b3f2ba5430ddb104762aba689088d88f5c14c24786c"
+      ]
+    },
+    {
+      "path": "deploy/infra/postgres/create-depo-database.sql",
+      "sha256": [
+        "31308de56e85af33170539923652a0cb536a9951c8a9f52e5e1b9a49abd7db26",
+        "e40a11bb019c74a50056e9e265e022e9e7971f1fa2d788aaaf8eee8ecb021160"
+      ]
+    },
+    {
+      "path": "deploy/infra/postgres/create-depo-test-database.sql",
+      "sha256": [
+        "9fc88b832212e18fc077a4894834d969f768ebe79263acb9d0dde6943c7b0abd",
+        "c22778f47c276412f6227cfdb70160b7ca451160c0ffaa0b483a40058b57e76b"
+      ]
+    },
+    {
+      "path": "deploy/infra/postgres/enable-depo-analytics.sql",
+      "sha256": [
+        "0f07a0da538be2db289d1ded3b8e039580589311b6ddf84ab5a9784f8d10311c",
+        "7f2abf31fd3cd47a04c4a7e227d854683b284e48c50748bae2efd2d05f404fa7"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/apply-depo-service-credentials.ps1",
+      "sha256": [
+        "ca559231af33e859742ce85a8f8a89a622f7c28b3f1a1b37cc03e85d0c3993b9",
+        "d18b4da84fc1cc984d435724bd6623fabbdc8c3a243242dc324e4bd80c733073"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/build-depo-frontend.ps1",
+      "sha256": [
+        "60788f9a1d43f3daf1aaf74746bc03edf5499a7a4c57eb8404eb2505431e4e7f",
+        "d50b61c4686d991c038d0b35bfccb1777e7e9ed249b545426a1288d45a64484a"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/build-depo-hadoop-windows.ps1",
+      "sha256": [
+        "7036fc7e020436d696b572067d8f4e69d6f4eb25523dcc7e7476b370f564ee6a",
+        "f0f7cd50179386e24129150a90d9645cb2806d947dba3b510d9e56a85ca74f21"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/initialize-depo-postgres.ps1",
+      "sha256": [
+        "be6b37a327b86fca60d75625ce060b899bb8bf4cd212e83ac8544f64c63ba77b",
+        "fcf2a25718afc19a1b25dcfec8aa1d6a4b7e3fd67593310ab23915aa5c39d8ec"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/initialize-depo-schema.ps1",
+      "sha256": [
+        "6485d809dc4f530dfeb602ce2f4b5db82a3ad4677d1fb985e6fd71e32af60374",
+        "b9c3f69ce9d95892dfd85fabc2aecc92e56f57da45b972bd6c90dc0dd025ee38"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/install-depo-connectors.ps1",
+      "sha256": [
+        "452598df4ac689ac12d76c923a6b53a6397f0130ce7a706dc333975624abb173",
+        "950ad20c7bb8b56f5b81f23e5bb235125bfa9f26ab59cc5f9c430b4f5be992b7"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/install-depo-service.ps1",
+      "sha256": [
+        "9c1ad412ae6a4415206f732979b825f36f238425d81310d68d533587713ebe12",
+        "d5b008e5719bc6f830955dd4ddec8c4fe733450c8b9cf4cc5f871e26ec2599aa"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/install-depo-winutils.ps1",
+      "sha256": [
+        "397c58b1e68e032242f5142780f609cdf1cf52623630432f37178f93ddbf339b",
+        "933706d3be8a138fc51ccb594360631ffaebd0a5cfd56799d24b8e7014bd0816"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/install-depo.ps1",
+      "sha256": [
+        "3a6387ac0bd73730053f49b7431131224aac450ed99b0a8393af66a873e4e760",
+        "aacce977cd6ccac6c11473548db5609363600b8f89a794aebc05827d4bc78a68"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/rotate-depo-api-key.ps1",
+      "sha256": [
+        "0390f3f60bc69d5992b4a8a2d6532545ac6d4bb329d7554ca91c1b6bf3b076ec",
+        "4b2579209aa95b93e823676cd911469354676d829144a48847d2df023ee6cc7e"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/semantic-bridge/test-depo-semantic-bridge.ps1",
+      "sha256": [
+        "ed2ae832fd121c3683a3bedb58e737a7135b67fac6ceb3a0b74ef9fc1b10a645",
+        "f066e096de32aa1dd331f9eb5dc3aa371d9afed4fb24648baddb1ccd1e9fe697"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/setup-depo.ps1",
+      "sha256": [
+        "845c21ab00841a1727e7184042dfe92c47e98198f5279b2fed1edbdce79b26bd",
+        "faf09ff6bd99a5164c38f129a90c69a50ef5e8932c0cce2d71081587d88d111a"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/start-depo-frontend.ps1",
+      "sha256": [
+        "9bc69bd48c89ff4d7b3c71ab53fa279092e9055012ba4a61e85ae1ae6eeb6628",
+        "fb05180f77dad6593be8f7d9aeb8a0cef864a316a0832adf1cb38dd44fc88cbd"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/start-depo-postgres.ps1",
+      "sha256": [
+        "52e9ee59dbe67195b152c0c679755533a7cc575bfc87ea3790b65e567e92f987",
+        "b2f2c72b90df6cfa606b6e6e5fb0840b6e5694f2d17a95e81385bbd0c082872c"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/start-depo-services.ps1",
+      "sha256": [
+        "a28c0d99080f44db4ee39eb750a609d57f13b36a8d7239a6a9ee0548017f5b0c",
+        "eedb0aae35b186a71f5f2ea1968379ce026811367c3bb364efcebb5552d48110"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/stop-depo-frontend.ps1",
+      "sha256": [
+        "1ced4b4d964caaf1d256d82fd5f99ff2258f37585897de38cae63ebdb7443ea6",
+        "568c0ddbf4127d6bb425a60a3e5b0a1e09d01004a137e1eeea6513e86115d4a1"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/stop-depo-services.ps1",
+      "sha256": [
+        "8c5064d33a03559678f40caaaecb3afc3eb2dab873a32ccd6c2a82502654f3aa",
+        "b0bac01fa890f95e2910279f73a906716887ef5d89b4378bd4493be6ff358d9c"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/test-depo-analytics-services.ps1",
+      "sha256": [
+        "176967974b9922b7f33a45d19f164e2c28dbb4e5e4569ea192905046135c7b4a",
+        "4826822b5626c1305ddb08c4d038932ce470266be26f87d2619bafa4d2228532"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/test-depo-browser-session.ps1",
+      "sha256": [
+        "07cb865a885b7720e0284751bd4c54c95af47f76dbee25a7a15f39e641022c56",
+        "2378514f9608757adbb103ea315e37f93d98062864932a2b48f374fb2e3118d7"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/test-depo-demo-readiness.ps1",
+      "sha256": [
+        "2551769d04e339796303b14f9bc92355f41659381643a647bad9c7ae2baf1ad0",
+        "407d3056cc965ac31dd654467680354350b481f7fd01c6779797a26627ddf628"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/test-depo-neo4j.ps1",
+      "sha256": [
+        "4aa8af94c0353c043599770c4156fcdb0af7a969c1ed2937ff537a9dbff0b7d9",
+        "ed5078a437b1fddb13225b8c45ee20a732a708ef5d945925bc64fc7e79ab078a"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/test-depo-ollama.ps1",
+      "sha256": [
+        "582bdd2d32ad4ac3a652533ac2b22fbefbd6f586e6e2911b4e8f5b54bc4e35a5",
+        "d175b217fe3a0382cecae0cf7f8e919fea61573c32c1a2dd77dcbffbff869abf"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/test-depo-release.ps1",
+      "sha256": [
+        "16246fa588ddcadcf2f808287754fded95b3bb503e2e2c99f2c9d51a9f40ac22",
+        "31e25d944462180b0308dac1c6677727bc93ebb781e8ff07f251ac3168052d22"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/test-depo-routing.ps1",
+      "sha256": [
+        "15e7ae1928bc3aa8c93e93d5e3d62d9a3134bd53c31d87246baaefd0f2fc4321",
+        "6b024d94c553526bcdc03a123568b4f76366df2c9fc084f4740785e9c8394c55"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/test-depo-spark.ps1",
+      "sha256": [
+        "1d6ae170b6d2a3b4687aff37c9f1ae65df3ebe7a2e04d4958d6c53599e2f5278",
+        "551e0335d1dd673c5f1e9024ab220c1696da140c315f80685ff8f0264165c6b7"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/test-depo-update.ps1",
+      "sha256": [
+        "1917912534153ea8cb1e4231e7a3117fc99a0baf46a904652192cac8f8c9192e",
+        "de31ad1166d6ee021100ad1154ea782dd7b54e5fd1584b1101220d9ee1fe065e"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/update-depo-runtime-timeouts.ps1",
+      "sha256": [
+        "9523135759b28ee15c8776b257facbcbbbcae9e37af53398c42526d7e268e7dd",
+        "ca9e5ff18ee2d1d7ddabecbc5dd593e52d41fe136b21232c74ce23bc4613d342"
+      ]
+    },
+    {
+      "path": "deploy/infra/windows/update-depo-windows.ps1",
+      "sha256": [
+        "b0faff0ab9c053079f7eeb7c119eff7e88f76841c8b2e3f5dd3a54d3194e2ea6",
+        "ff1335e6f68ea261708f7df97ef55b1ad8fa6667e13dc8035614e4c8797869b6"
+      ]
+    },
+    {
+      "path": "deploy/install-depo.ps1",
+      "sha256": [
+        "3b6a41c5f455bf69910219b4b9d5db307768799f2299bac4b4486e4b1856e41b",
+        "41ec6802f661159ca19ef4c4d83be76cdbe2f917aed35a53c89823bc2ee5abcf"
+      ]
+    },
+    {
+      "path": "deploy/manage-depo.ps1",
+      "sha256": [
+        "1740ece0ccbcfef879bf36b243e44d19550f90137e0e296da9662e9762a1c46b",
+        "cfa073694cc3606176f16bd6e02ca3e6e2a2a3ec4fa511554831e219349427df"
+      ]
+    },
+    {
+      "path": "deploy/update-depo.ps1",
+      "sha256": [
+        "37ccf69631681ae3bdf9f03ef43adefccfbe2379d8bd52ef541c60c45e58c839",
+        "7328bf1bffe6d52903a8719d5855e2b29e9f3bf88bf7ae13dde85e60d0cdcb61"
+      ]
     }
   ]
 }

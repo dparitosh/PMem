@@ -92,7 +92,7 @@ class ArchitectureTests(TestCase):
         exec(compile(tree,str(source),'exec'),scope)
         names={scope['rel'](p) for p in scope['files']()}
         self.assertIn('frontend/buildReceipt.mjs',names)
-        self.assertIn('deploy/infra/windows/start-depo-services.ps1',names)
+        self.assertIn('deploy/infra/windows/start-eif-services.ps1',names)
         self.assertTrue(any(p.startswith('deploy/infra/postgres/migrations/') and p.endswith('.sql') for p in names))
         self.assertFalse(any('/dist/' in p for p in names))
 

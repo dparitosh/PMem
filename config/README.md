@@ -1,7 +1,7 @@
 # Environment configuration
 
 Use one server configuration, `.env.local` at the repository root. Generate it
-with `deploy/infra/deployment/new-depo-deployment-config.ps1`; it reads
+with `deploy/infra/deployment/new-eif-deployment-config.ps1`; it reads
 `config/deployment.env.example` and generates distinct bootstrap secrets. The
 generator refuses to overwrite an existing file unless `-Force` is supplied.
 Start services through the deployment lifecycle script with `-EnvFile .env.local`.

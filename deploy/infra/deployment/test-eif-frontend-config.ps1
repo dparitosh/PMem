@@ -15,7 +15,7 @@ if (Test-Path -LiteralPath $rootPath -PathType Leaf) {
 $browserPath = if ([IO.Path]::IsPathRooted($EnvFile)) { $EnvFile } else { Join-Path $root $EnvFile }
 if (-not (Test-Path -LiteralPath $browserPath -PathType Leaf)) {
   if ($unifiedRouting) { Write-Host 'Frontend routing validated from root environment; no frontend environment file required.'; return }
-  throw 'Missing frontend/.env.local. Run .\configure-depo.ps1 for a new installation, or copy frontend/.env.example to frontend/.env.local and configure it before rebuilding.'
+  throw 'Missing frontend/.env.local. Run .\configure-eif.ps1 for a new installation, or copy frontend/.env.example to frontend/.env.local and configure it before rebuilding.'
 }
 $browser = Read-DepoEnvironment -Root $root -EnvFile $browserPath
 foreach ($key in $browser.Keys) {

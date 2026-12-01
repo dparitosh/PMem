@@ -13,13 +13,13 @@ def test_offline_lifecycle_fixture_matches_current_prerequisites():
     if not shell:
         pytest.skip('Windows PowerShell required')
     result = subprocess.run([shell, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
-                             str(ROOT/'deploy/infra/deployment/test-depo-lifecycle.ps1')],
+                             str(ROOT/'deploy/infra/deployment/test-eif-lifecycle.ps1')],
                             capture_output=True, text=True, timeout=60)
     assert result.returncode == 0, result.stdout + result.stderr
     assert 'PASS: lifecycle automatic sequence' in result.stdout
 
 
-@pytest.mark.parametrize('missing', ['deploy/Setup-DEPO.cmd', 'deploy/infra/windows/setup-depo.ps1', 'deploy/infra/windows/install-checkpoints.ps1', 'backend/depo_platform/import_cleanup.py', 'backend/data_pipeline_service/connector_semantics.py', 'deploy/infra/postgres/migrations/017_speed_event_pagination.sql'])
+@pytest.mark.parametrize('missing', ['deploy/Setup-EIF.cmd', 'deploy/infra/windows/setup-eif.ps1', 'deploy/infra/windows/install-checkpoints.ps1', 'backend/depo_platform/import_cleanup.py', 'backend/data_pipeline_service/connector_semantics.py', 'deploy/infra/postgres/migrations/017_speed_event_pagination.sql'])
 def test_release_gate_rejects_missing_guided_entrypoint(tmp_path, missing):
     shell = shutil.which('powershell.exe')
     if not shell:
@@ -39,7 +39,7 @@ def test_release_gate_rejects_missing_guided_entrypoint(tmp_path, missing):
 
 
 def test_direct_entrypoints_set_process_policy_before_loading_helpers():
-    for name in ('deploy/infra/windows/setup-depo.ps1', 'deploy/install-depo.ps1', 'deploy/manage-depo.ps1', 'deploy/update-depo.ps1', 'deploy/diagnose-depo.ps1'):
+    for name in ('deploy/infra/windows/setup-eif.ps1', 'deploy/install-eif.ps1', 'deploy/manage-eif.ps1', 'deploy/update-eif.ps1', 'deploy/diagnose-eif.ps1'):
         text = (ROOT / name).read_text(encoding='utf-8')
         assert text.index('Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass') < text.index(". (Join-Path")
         assert 'organization policy' in text
@@ -47,15 +47,15 @@ def test_direct_entrypoints_set_process_policy_before_loading_helpers():
 
 
 def test_first_setup_validates_before_generating_and_promotes_after_parsing():
-    text = (ROOT / 'deploy/infra/windows/setup-depo.ps1').read_text(encoding='utf-8')
-    assert text.index('foreach($key in @($updates.Keys))') < text.index("new-depo-deployment-config.ps1') -OutputPath $envPath")
+    text = (ROOT / 'deploy/infra/windows/setup-eif.ps1').read_text(encoding='utf-8')
+    assert text.index('foreach($key in @($updates.Keys))') < text.index("new-eif-deployment-config.ps1') -OutputPath $envPath")
     assert text.index('$null=Read-DepoEnvironment -Root $root -EnvFile $envPath') < text.index('Move-Item -LiteralPath $envPath -Destination $finalEnvPath')
     assert "'.setup-'" in text
     assert 'Remove-Item -LiteralPath $stagingDir' in text
 
 
 def test_portable_postgres_uses_exit_code_wrapper_for_status_and_start():
-    text = (ROOT / 'deploy/infra/windows/start-depo-postgres.ps1').read_text(encoding='utf-8')
+    text = (ROOT / 'deploy/infra/windows/start-eif-postgres.ps1').read_text(encoding='utf-8')
     assert "@('status','-D',$PostgresDataDir) -AllowFailure" in text
     assert "@('start','-D',$PostgresDataDir" in text
     assert '& $pgCtl' not in text
@@ -82,13 +82,13 @@ def test_root_update_preserves_arguments_and_logs_failures(tmp_path, failure):
         pytest.skip('Windows PowerShell required')
     windows = tmp_path / 'deploy/infra/windows'
     windows.mkdir(parents=True)
-    shutil.copyfile(ROOT / 'deploy/update-depo.ps1', tmp_path / 'deploy/update-depo.ps1')
+    shutil.copyfile(ROOT / 'deploy/update-eif.ps1', tmp_path / 'deploy/update-eif.ps1')
     shutil.copyfile(ROOT / 'deploy/infra/windows/native-install-command.ps1', windows / 'native-install-command.ps1')
     (tmp_path / '.env.local').write_text('ADMIN_API_KEY=audit-test-secret-123456\n')
-    (windows / 'update-depo-windows.ps1').write_text('''param([string]$EnvFile,[string]$Python,[string]$Profile,[switch]$PreflightOnly)
+    (windows / 'update-eif-windows.ps1').write_text('''param([string]$EnvFile,[string]$Python,[string]$Profile,[switch]$PreflightOnly)
 @{EnvFile=$EnvFile;Python=$Python;Profile=$Profile;PreflightOnly=[bool]$PreflightOnly} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $PSScriptRoot '../../../arguments.json')
 ''' + ("throw 'failure audit-test-secret-123456'" if failure else '$global:LASTEXITCODE=0'))
-    command = "function Get-ExecutionPolicy { 'Bypass' }; & '" + str(tmp_path / 'deploy/update-depo.ps1').replace("'", "''") + "'"
+    command = "function Get-ExecutionPolicy { 'Bypass' }; & '" + str(tmp_path / 'deploy/update-eif.ps1').replace("'", "''") + "'"
     result = subprocess.run([shell, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', command,
                              '-Python', 'SelectedPython', '-EnvFile', 'custom.env', '-Profile', 'Bootstrap', '-PreflightOnly'], capture_output=True, text=True)
     assert (result.returncode != 0) == failure, result.stderr

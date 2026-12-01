@@ -40,6 +40,6 @@ if ($AuthMode -ne 'token') {
 }
 Set-Content -LiteralPath $target -Value $content -NoNewline
 if ([IO.Path]::GetFileName($target) -eq '.env.local') {
-  & (Join-Path $PSScriptRoot 'set-depo-admin-key.ps1') -EnvFile $OutputPath
+  & (Join-Path $PSScriptRoot 'set-eif-admin-key.ps1') -EnvFile $OutputPath
 }
 Write-Host "Created $target with generated bootstrap secrets. Set database and graph credentials before starting services. Secrets were not printed."

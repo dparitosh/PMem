@@ -28,7 +28,7 @@ a database backup before applying a new release.
 All public traffic terminates at Azure API Management with TLS and Entra token
 validation. EIF services must bind only to a private interface. Configure
 `ALLOWED_ORIGINS` and `OSLC_BASE_URL` with the customer HTTPS hostnames.
-Run `deploy/infra/windows/test-depo-release.ps1 -Production` against the deployment
+Run `deploy/infra/windows/test-eif-release.ps1 -Production` against the deployment
 environment before handoff. Configure Neo4j with a customer-managed
 least-privilege graph role and a verified TLS URI (`neo4j+s://` or `bolt+s://`)
 by default. A trusted private on-premises network may instead use `neo4j://` or

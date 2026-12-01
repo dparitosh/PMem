@@ -49,17 +49,17 @@ $requiredFiles = @(
   'frontend/src/utils/acquisitionReceipt.js', 'frontend/src/Components/DataSources.css', 'frontend/src/Components/OslcSourcesPanel.js',
   'backend/depo_platform/service_log_stream.py', 'frontend/src/app/useRouteView.js',
   'deploy/infra/postgres/migrations/017_speed_event_pagination.sql', 'backend/data_pipeline_service/connector_semantics.py', 'frontend/src/Components/EventReviewPanel.js',
-  'deploy/Setup-DEPO.cmd', 'deploy/infra/windows/setup-depo.ps1', 'deploy/infra/windows/install-checkpoints.ps1',
+  'deploy/Setup-EIF.cmd', 'deploy/infra/windows/setup-eif.ps1', 'deploy/infra/windows/install-checkpoints.ps1',
   'docs/installation/OPERATOR_REFERENCE.md',
   'backend/depo_platform/import_cleanup.py', 'backend/depo_platform/ontology_maintenance.py',
   'backend/Services/unified_data_import.py', 'backend/Services/workflow_artifact_service.py',
   'backend/qif/task_service.py', 'backend/routes/admin_routes.py',
-  'deploy/infra/windows/service-runtimes.ps1', 'deploy/infra/windows/install-depo-service.ps1',
+  'deploy/infra/windows/service-runtimes.ps1', 'deploy/infra/windows/install-eif-service.ps1',
   'deploy/infra/windows/deployment-process-guards.ps1',
   'backend/depo_platform/service_smoke.py', 'backend/dependency-profiles/platform-tools.txt',
   'backend/dependency-profiles/ocr.txt', 'backend/dependency-profiles/windows-metadata.json',
   'deploy/infra/windows/native-install-command.ps1',
-  'deploy/infra/windows/update-depo-windows.ps1', 'deploy/infra/windows/update-depo-runtime-timeouts.ps1',
+  'deploy/infra/windows/update-eif-windows.ps1', 'deploy/infra/windows/update-eif-runtime-timeouts.ps1',
   'deploy/infra/postgres/migrations/011_registry_source_lookup_index.sql',
   'deploy/infra/postgres/migrations/012_ontology_catalog_pagination.sql',
   'backend/depo_platform/release_code_check.py',
@@ -76,16 +76,16 @@ $requiredFiles = @(
   'backend/ceim/decision_validation.py', 'data/ceim/ceim-decision-v1.ttl', 'data/ceim/ceim-decision-v1-shapes.ttl',
   'backend/graph_service/business_context.py', 'backend/graph_service/document_evidence.py',
   'deploy/infra/postgres/migrations/013_registry_workflow_lookup.sql',
-  'INSTALLATION.md', 'deploy/configure-depo.ps1', 'deploy/install-depo.ps1', 'deploy/diagnose-depo.ps1',
-  'deploy/manage-depo.ps1', 'deploy/update-depo.ps1', 'deploy/certify-depo-release.ps1', 'backend/requirements-lock.txt',
+  'INSTALLATION.md', 'deploy/configure-eif.ps1', 'deploy/install-eif.ps1', 'deploy/diagnose-eif.ps1',
+  'deploy/manage-eif.ps1', 'deploy/update-eif.ps1', 'deploy/certify-eif-release.ps1', 'backend/requirements-lock.txt',
   'frontend/package-lock.json', 'deploy/infra/deployment/services.json',
-  'deploy/infra/postgres/create-depo-database.sql', 'deploy/infra/postgres/update-postgres-schema.ps1',
+  'deploy/infra/postgres/create-eif-database.sql', 'deploy/infra/postgres/update-postgres-schema.ps1',
   'deploy/infra/postgres/test-postgres-schema.ps1', 'deploy/infra/postgres/test-postgres-connectivity.ps1',
-  'deploy/infra/postgres/test-postgres-odbc.ps1', 'deploy/infra/windows/start-depo-frontend.ps1',
-  'deploy/infra/windows/stop-depo-frontend.ps1', 'deploy/infra/windows/rotate-depo-api-key.ps1',
-  'deploy/infra/windows/apply-depo-service-credentials.ps1', 'deploy/infra/windows/test-depo-browser-session.ps1', 'deploy/infra/windows/build-depo-frontend.ps1', 'backend/depo_platform/credential_import.py', 'backend/depo_platform/browser_credentials.py',
-  'deploy/infra/windows/process-control.ps1', 'frontend/public/depo-runtime-config.js', 'deploy/infra/windows/test-depo-routing.ps1'
-  'deploy/infra/windows/test-depo-analytics-services.ps1', 'deploy/infra/postgres/migrations/009_analytics_registry_pagination.sql'
+  'deploy/infra/postgres/test-postgres-odbc.ps1', 'deploy/infra/windows/start-eif-frontend.ps1',
+  'deploy/infra/windows/stop-eif-frontend.ps1', 'deploy/infra/windows/rotate-eif-api-key.ps1',
+  'deploy/infra/windows/apply-eif-service-credentials.ps1', 'deploy/infra/windows/test-eif-browser-session.ps1', 'deploy/infra/windows/build-eif-frontend.ps1', 'backend/depo_platform/credential_import.py', 'backend/depo_platform/browser_credentials.py',
+  'deploy/infra/windows/process-control.ps1', 'frontend/public/depo-runtime-config.js', 'deploy/infra/windows/test-eif-routing.ps1'
+  'deploy/infra/windows/test-eif-analytics-services.ps1', 'deploy/infra/postgres/migrations/009_analytics_registry_pagination.sql'
   'deploy/infra/postgres/migrations/010_credential_integrity.sql'
 )
 foreach ($relative in $requiredFiles) {

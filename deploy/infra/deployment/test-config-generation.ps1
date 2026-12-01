@@ -9,10 +9,10 @@ $testRoot = Join-Path $testParent ('config-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path (Join-Path $testRoot 'deploy/infra/deployment'), (Join-Path $testRoot 'config') | Out-Null
 try {
   Copy-Item -LiteralPath (Join-Path $root 'config/deployment.env.example') -Destination (Join-Path $testRoot 'config/deployment.env.example')
-  foreach ($name in @('new-depo-deployment-config.ps1', 'set-depo-admin-key.ps1')) {
+  foreach ($name in @('new-eif-deployment-config.ps1', 'set-eif-admin-key.ps1')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination (Join-Path $testRoot 'deploy/infra/deployment')
   }
-  $generator = Join-Path $testRoot 'deploy/infra/deployment/new-depo-deployment-config.ps1'
+  $generator = Join-Path $testRoot 'deploy/infra/deployment/new-eif-deployment-config.ps1'
   & $generator
   $config = Join-Path $testRoot '.env.local'
   if (-not (Test-Path -LiteralPath $config)) { throw 'Default .env.local was not generated.' }

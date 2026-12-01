@@ -143,7 +143,7 @@ CaptureJob ──► ParseJob ──► NormalizeJob ──► ValidateJob ─�
 
 ## Enterprise Lambda reference topology
 
-This is the accepted topology for DEPO. It preserves one semantic contract
+This is the accepted topology for EIF. It preserves one semantic contract
 between the complete/replayable batch view and the provisional low-latency
 view; neither path may create a different ontology or write the graph outside
 the governed publication boundary.

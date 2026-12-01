@@ -102,13 +102,13 @@ Location: `deploy/tools/build_customer_release.py:12`, `:21`, `:39`;
 
 Root cause: the older walk-based packager is still documented, while the current
 operator reference points at `deploy/infra/deployment/build-release-package.py`. The old
-root whitelist excludes `deploy/Setup-DEPO.cmd` and `deploy/update-depo.ps1` (also `.node-version`
+root whitelist excludes `deploy/Setup-EIF.cmd` and `deploy/update-eif.ps1` (also `.node-version`
 and `.nvmrc`). Its required-input check does not catch those omissions. Its folder
 rules also admit generated `deploy/infra/reasoner/target/*` JARs alongside the canonical
 verified runtime JAR.
 
-Reproduction: call `permitted(Path('deploy/Setup-DEPO.cmd'))` and
-`permitted(Path('deploy/update-depo.ps1'))`: both return false.
+Reproduction: call `permitted(Path('deploy/Setup-EIF.cmd'))` and
+`permitted(Path('deploy/update-eif.ps1'))`: both return false.
 `permitted(Path('deploy/infra/reasoner/target/depo-owl-dl-1.0.0-shaded.jar'))` returns true.
 No archive was built during the audit.
 

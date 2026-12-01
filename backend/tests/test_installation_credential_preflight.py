@@ -18,7 +18,7 @@ def test_credential_option_is_validated_before_installation_side_effects(tmp_pat
         pytest.skip('Windows PowerShell required')
     windows = tmp_path / 'deploy/infra/windows'
     windows.mkdir(parents=True)
-    shutil.copyfile(ROOT/'deploy/install-depo.ps1', tmp_path/'deploy/install-depo.ps1')
+    shutil.copyfile(ROOT/'deploy/install-eif.ps1', tmp_path/'deploy/install-eif.ps1')
     shutil.copyfile(ROOT/'deploy/infra/windows/native-install-command.ps1', windows/'native-install-command.ps1')
     (tmp_path/'.env.local').write_text('AUTH_MODE='+mode+'\nDEPO_CREDENTIAL_STORE='+store+'\n')
     (windows/'runtime-config.ps1').write_text(
@@ -28,7 +28,7 @@ Set-Content -LiteralPath (Join-Path $PSScriptRoot '../../../process-guards-impor
 function Assert-DepoWindowsManagementAccess { throw 'VALID_OPTION_REACHED_PROCESS_PREFLIGHT' }
 function Assert-DepoDeploymentStopped { throw 'Unexpected stopped check' }
 """)
-    command = "function Get-ExecutionPolicy { 'Bypass' }; & '" + str(tmp_path/'deploy/install-depo.ps1').replace("'", "''") + "'"
+    command = "function Get-ExecutionPolicy { 'Bypass' }; & '" + str(tmp_path/'deploy/install-eif.ps1').replace("'", "''") + "'"
     result = subprocess.run([shell,'-NoProfile','-ExecutionPolicy','Bypass','-Command',command,
                              '-SkipDependencyInstall','-SkipFrontend','-ReplaceExistingCredentials'],
                             capture_output=True,text=True,timeout=30)

@@ -7,7 +7,7 @@ and configure them separately; start EIF before using plugin imports.
 
 Follow the [single installation sequence](../INSTALLATION.md)
 from the repository root. It is the only normative EIF installation procedure.
-Use `deploy/Setup-DEPO.cmd` for guided setup, or root `deploy/install-depo.ps1` for advanced configuration. The root installer orchestrates the lifecycle and
+Use `deploy/Setup-EIF.cmd` for guided setup, or root `deploy/install-eif.ps1` for advanced configuration. The root installer orchestrates the lifecycle and
 owns dependency installation, frontend build, database initialization,
 service startup, validation, and release preflight. PostgreSQL, Neo4j and
 optional Java/Spark runtimes must be provisioned before that command.
@@ -30,7 +30,7 @@ the runtime-path placeholders with approved installation paths. Set `DEPO_SPARK_
 `DEPO_HADOOP_HOME`, `DEPO_SPARK_OUTPUT_ROOT`, and `DEPO_SPARK_MASTER` for the host.
 
 The supported installer runs this smoke test itself. Enable it with
-`-EnableSpark` on root `deploy/install-depo.ps1`; add the connector
+`-EnableSpark` on root `deploy/install-eif.ps1`; add the connector
 and scheduler switches only when their customer capability has been approved.
 
 The connector switch requires Spark. Connector dependency resolution needs
@@ -61,7 +61,7 @@ Open `http://127.0.0.1:3000/#/data-flow` and verify health, definitions, run
 details, quality and lineage. Replay additionally requires an authorized
 execution identity through the gateway. This command is for local development;
 customer deployments serve `frontend/dist` with the supplied
-`deploy/infra/windows/start-depo-frontend.ps1` launcher or a customer-managed static web
+`deploy/infra/windows/start-eif-frontend.ps1` launcher or a customer-managed static web
 server. HTTP private-network token mode and gateway mode follow INSTALLATION.md. Stop the local web server
 with Ctrl+C. Do not expose Vite's development server as the customer web server.
 

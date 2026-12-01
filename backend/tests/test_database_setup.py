@@ -173,7 +173,7 @@ def test_runtime_schema_selection_rejects_missing_schema(monkeypatch):
     cursor = MagicMock()
     cursor.fetchone.return_value = (False,)
 
-    with pytest.raises(RuntimeError, match='initialize-depo-schema.ps1'):
+    with pytest.raises(RuntimeError, match='initialize-eif-schema.ps1'):
         postgres_schema.select_schema(cursor)
 
 

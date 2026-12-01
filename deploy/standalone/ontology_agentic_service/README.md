@@ -26,7 +26,7 @@ The supported runtime uses the repository's single `backend/requirements.txt` ma
 so merging it cannot overwrite IIF's existing registry package markers.
 
 `FastAPIAdapter` is an optional router for an IIF-exported FastAPI package. It implements the
-existing Depo frontend's agentic API contract without creating a second application.
+existing EIF frontend's agentic API contract without creating a second application.
 
 See [HOW_TO_BUILD_AND_TEST_WORKFLOWS.txt](HOW_TO_BUILD_AND_TEST_WORKFLOWS.txt) for the complete
 agent/tool mapping, configuration, drag-and-drop examples, and validation commands.

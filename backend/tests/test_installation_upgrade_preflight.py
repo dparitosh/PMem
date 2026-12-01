@@ -67,10 +67,10 @@ class UpgradePreflightTests(unittest.TestCase):
             neo.verify_constraints([])
 
     def test_database_checks_precede_shutdown(self):
-        source = (ROOT / 'deploy/infra/windows/update-depo-windows.ps1').read_text(encoding='utf-8')
-        stop = source.index("'stop-depo-services.ps1'")
-        self.assertLess(source.index("'initialize-depo-schema.ps1'"), stop)
-        self.assertLess(source.index("'test-depo-neo4j.ps1'"), stop)
+        source = (ROOT / 'deploy/infra/windows/update-eif-windows.ps1').read_text(encoding='utf-8')
+        stop = source.index("'stop-eif-services.ps1'")
+        self.assertLess(source.index("'initialize-eif-schema.ps1'"), stop)
+        self.assertLess(source.index("'test-eif-neo4j.ps1'"), stop)
         self.assertLess(source.index('backend.agentic_service.configuration --preflight'), stop)
         self.assertLess(source.index('backend.agentic_service.configuration --preflight'), source.index('if ($PreflightOnly)'))
 

@@ -2,7 +2,7 @@
 
 Use **Admin → Maintenance → Preview vanilla reset** to inspect application record and retained-file counts. Preview does not delete data. The reset button remains disabled during ordinary operation.
 
-This is a destructive application reset, not PostgreSQL schema repair. It keeps the existing schema, migrations, indexes, service credentials and credential audit, browser access, environment files, embedded IDO/DEPO foundation, Java reasoner, operational policies, federation configuration and installation/reset logs. It removes application graph nodes/relationships, application registry records (including workflow runs, agent memory/history, validation and publication evidence), metadata assets/events/outbox, chat/runtime records, retained product packages, ontology uploads and task files in the listed application-owned folders. Shipped standards/reference files remain. Original source folders outside the application, such as `D:\GenAI_Projects\SPLM_Folder`, remain.
+This is a destructive application reset, not PostgreSQL schema repair. It keeps the existing schema, migrations, indexes, service credentials and credential audit, browser access, environment files, embedded IDO/EIF foundation, Java reasoner, operational policies, federation configuration and installation/reset logs. It removes application graph nodes/relationships, application registry records (including workflow runs, agent memory/history, validation and publication evidence), metadata assets/events/outbox, chat/runtime records, retained product packages, ontology uploads and task files in the listed application-owned folders. Shipped standards/reference files remain. Original source folders outside the application, such as `D:\GenAI_Projects\SPLM_Folder`, remain.
 
 ## Sequence on a single Windows application host
 
@@ -22,7 +22,7 @@ This is a destructive application reset, not PostgreSQL schema repair. It keeps 
 8. After successful completion, press **Ctrl+C** in the maintenance console, then start normally:
 
    ```powershell
-   powershell.exe -NoProfile -ExecutionPolicy Bypass -File "E:\App\PMem\manage-depo.ps1" -Action Start -EnvFile "E:\App\PMem\.env.local"
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File "E:\App\PMem\manage-eif.ps1" -Action Start -EnvFile "E:\App\PMem\.env.local"
    ```
 
 9. Refresh the browser and reconnect API access if needed. Check Import, Ontology Junction, Catalog and Admin agent history. Normal baseline provisioning can recreate shipped baseline jobs/assets; it does not restore customer imports or agent history. Other browser tabs retain their own local drafts until refreshed/cleared.

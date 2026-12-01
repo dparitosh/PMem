@@ -39,11 +39,11 @@ switch ($Action) {
         throw '-LocalInsecureDemo requires AUTH_MODE=disabled, DEPO_ALLOW_INSECURE_LOCAL_AUTH=true and a loopback service host in the selected file.'
       }
     }
-    Invoke-DepoLifecycleStep 'Configuration preflight' (Join-Path $PSScriptRoot 'test-depo-deployment.ps1') @{EnvFile=$EnvFile; Profile=$Profile; SkipEndpointChecks=$true}
+    Invoke-DepoLifecycleStep 'Configuration preflight' (Join-Path $PSScriptRoot 'test-eif-deployment.ps1') @{EnvFile=$EnvFile; Profile=$Profile; SkipEndpointChecks=$true}
     . (Join-Path $root 'deploy/infra/windows/runtime-config.ps1')
     $schemaValues = Read-DepoEnvironment -Root $root -EnvFile $EnvFile
     if ($schemaValues.NEO4J_URI -or $schemaValues.NEO4J_URL) {
-      Invoke-DepoLifecycleStep 'Neo4j publication constraints and indexes' (Join-Path $root 'deploy/infra/windows/test-depo-neo4j.ps1') @{EnvFile=$EnvFile; Production=$true}
+      Invoke-DepoLifecycleStep 'Neo4j publication constraints and indexes' (Join-Path $root 'deploy/infra/windows/test-eif-neo4j.ps1') @{EnvFile=$EnvFile; Production=$true}
     }
     $startParameters = @{ EnvFile = $EnvFile; ServiceStartupTimeoutSeconds = $ServiceStartupTimeoutSeconds }
     if ($PostgresBinDir) { $startParameters.PostgresBinDir = $PostgresBinDir }
@@ -52,25 +52,25 @@ switch ($Action) {
     foreach ($option in @('EnableSpark','EnableNeo4jSparkConnector','EnablePostgresSparkConnector','EnablePipelineScheduler')) {
       if ($PSBoundParameters.ContainsKey($option)) { $startParameters[$option] = $PSBoundParameters[$option] }
     }
-    Invoke-DepoLifecycleStep 'Backend service startup' (Join-Path $root 'deploy/infra/windows/start-depo-services.ps1') $startParameters
-    Invoke-DepoLifecycleStep 'Endpoint validation' (Join-Path $PSScriptRoot 'test-depo-deployment.ps1') @{EnvFile=$EnvFile; Profile=$Profile}
+    Invoke-DepoLifecycleStep 'Backend service startup' (Join-Path $root 'deploy/infra/windows/start-eif-services.ps1') $startParameters
+    Invoke-DepoLifecycleStep 'Endpoint validation' (Join-Path $PSScriptRoot 'test-eif-deployment.ps1') @{EnvFile=$EnvFile; Profile=$Profile}
     if (-not $SkipBaselineProvisioning) {
-      Invoke-DepoLifecycleStep 'Baseline data jobs' (Join-Path $PSScriptRoot 'seed-depo-baseline-data-jobs.ps1') @{EnvFile=$EnvFile}
-      Invoke-DepoLifecycleStep 'Baseline semantic assets' (Join-Path $PSScriptRoot 'seed-depo-baseline-semantic-assets.ps1') @{EnvFile=$EnvFile}
+      Invoke-DepoLifecycleStep 'Baseline data jobs' (Join-Path $PSScriptRoot 'seed-eif-baseline-data-jobs.ps1') @{EnvFile=$EnvFile}
+      Invoke-DepoLifecycleStep 'Baseline semantic assets' (Join-Path $PSScriptRoot 'seed-eif-baseline-semantic-assets.ps1') @{EnvFile=$EnvFile}
     }
   }
-  "InitializeDatabase" { Invoke-DepoLifecycleStep 'Database initialization' (Join-Path $root 'deploy/infra/windows/initialize-depo-schema.ps1') @{EnvFile=$EnvFile} }
+  "InitializeDatabase" { Invoke-DepoLifecycleStep 'Database initialization' (Join-Path $root 'deploy/infra/windows/initialize-eif-schema.ps1') @{EnvFile=$EnvFile} }
   "Stop" {
     $stopParameters = @{EnvFile=$EnvFile}
     if ($PostgresBinDir) { $stopParameters.PostgresBinDir=$PostgresBinDir }
     if ($PostgresDataDir) { $stopParameters.PostgresDataDir=$PostgresDataDir }
-    Invoke-DepoLifecycleStep 'Backend service shutdown' (Join-Path $root 'deploy/infra/windows/stop-depo-services.ps1') $stopParameters
+    Invoke-DepoLifecycleStep 'Backend service shutdown' (Join-Path $root 'deploy/infra/windows/stop-eif-services.ps1') $stopParameters
   }
-  "Validate" { Invoke-DepoLifecycleStep 'Deployment validation' (Join-Path $PSScriptRoot 'test-depo-deployment.ps1') @{EnvFile=$EnvFile; Profile=$Profile} }
+  "Validate" { Invoke-DepoLifecycleStep 'Deployment validation' (Join-Path $PSScriptRoot 'test-eif-deployment.ps1') @{EnvFile=$EnvFile; Profile=$Profile} }
   "ReleasePreflight" {
     $releaseParameters = @{ EnvFile = $EnvFile }
     if ($Profile -eq "Production") { $releaseParameters.Production = $true } else { $releaseParameters.Bootstrap = $true }
     if ($LocalInsecureDemo) { $releaseParameters.LocalInsecureDemo = $true }
-    Invoke-DepoLifecycleStep 'Release preflight' (Join-Path $root 'deploy/infra/windows/test-depo-release.ps1') $releaseParameters
+    Invoke-DepoLifecycleStep 'Release preflight' (Join-Path $root 'deploy/infra/windows/test-eif-release.ps1') $releaseParameters
   }
 }

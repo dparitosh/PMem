@@ -82,7 +82,7 @@ function Invoke-WebRequest {
     [IO.File]::WriteAllText($OutFile,$content)
     return @{StatusCode=200;Headers=@{'Content-Type'=$media}}
 }
-$runner=Join-Path $PSScriptRoot 'test-depo-semantic-bridge.ps1'
+$runner=Join-Path $PSScriptRoot 'test-eif-semantic-bridge.ps1'
 foreach ($case in @('preview','merge','mapping','llm','receipt','xsd','xsd-bundle','sequence','exports','expiry','upload-timeout','upload-json')) {
     $global:bridgeFixtureFailure=if ($case -in @('llm','receipt','sequence','exports','expiry','upload-timeout','upload-json')) {$case} else {''}
     $global:bridgeFixtureScenario=if ($case -in @('mapping','receipt')) {'InstanceMapping'} else {'OntologyMerge'}

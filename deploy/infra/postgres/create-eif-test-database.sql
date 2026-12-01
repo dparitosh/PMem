@@ -1,5 +1,5 @@
 -- Run with psql as the PostgreSQL administrator:
--- psql -U postgres -v depo_role=depo_app -f create-depo-test-database.sql
+-- psql -U postgres -v depo_role=depo_app -f create-eif-test-database.sql
 -- Reuses an existing role; never changes its password or production grants.
 \set ON_ERROR_STOP on
 \if :{?depo_role}

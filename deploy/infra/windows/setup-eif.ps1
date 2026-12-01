@@ -7,7 +7,7 @@ Write-Host 'Gateway setup is separate: docs/installation/API_GATEWAY_SETUP.md. L
 # This changes only this process; enforced organization policy remains authoritative.
 if ((Get-ExecutionPolicy) -ne 'Bypass') {
   try { Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force -ErrorAction Stop }
-  catch { throw 'PowerShell policy blocked setup. Run Setup-DEPO.cmd from the release root. If organization Group Policy enforces signing, use an approved signed release or contact your administrator; machine policy was not changed.' }
+  catch { throw 'PowerShell policy blocked setup. Run Setup-EIF.cmd from the release root. If organization Group Policy enforces signing, use an approved signed release or contact your administrator; machine policy was not changed.' }
   if ((Get-ExecutionPolicy) -ne 'Bypass') {
     throw 'Process execution-policy bypass is overridden by organization policy. Use an approved signed release; machine policy was not changed.'
   }
@@ -33,7 +33,7 @@ if($Action -eq 'Menu') {
   }
 }
 if($Action -ne 'Setup') {
-  & (Join-Path $root 'deploy/manage-depo.ps1') -Action $Action
+  & (Join-Path $root 'deploy/manage-eif.ps1') -Action $Action
   return
 }
 . (Join-Path $PSScriptRoot 'runtime-config.ps1')
@@ -61,12 +61,12 @@ function Invoke-DepoSetupPreflight([string]$Root, [string]$EnvPath, [string]$Pyt
   }
   if ($mode -eq 'existing') {
     # Reuse the same read-only upgrade checks as the advanced customer path.
-    Invoke-SetupCheck 'deploy/infra/windows/update-depo-windows.ps1' @{EnvFile=$EnvPath; Python=$Python; PreflightOnly=$true; InstallDependencies=$true}
+    Invoke-SetupCheck 'deploy/infra/windows/update-eif-windows.ps1' @{EnvFile=$EnvPath; Python=$Python; PreflightOnly=$true; InstallDependencies=$true}
   } else {
     Invoke-SetupCheck 'deploy/infra/deployment/test-installation-package.ps1' @{}
-    Invoke-SetupCheck 'deploy/infra/deployment/test-depo-deployment.ps1' @{EnvFile=$EnvPath; Profile='Production'; SkipEndpointChecks=$true}
-    Invoke-SetupCheck 'deploy/infra/deployment/test-depo-frontend-config.ps1' @{RootEnvFile=$EnvPath}
-    Invoke-SetupCheck 'deploy/infra/windows/install-depo.ps1' @{EnvFile=$EnvPath; Python=$Python; CheckPrerequisites=$true}
+    Invoke-SetupCheck 'deploy/infra/deployment/test-eif-deployment.ps1' @{EnvFile=$EnvPath; Profile='Production'; SkipEndpointChecks=$true}
+    Invoke-SetupCheck 'deploy/infra/deployment/test-eif-frontend-config.ps1' @{RootEnvFile=$EnvPath}
+    Invoke-SetupCheck 'deploy/infra/windows/install-eif.ps1' @{EnvFile=$EnvPath; Python=$Python; CheckPrerequisites=$true}
   }
   $configuration=Read-DepoEnvironment -Root $Root -EnvFile $EnvPath
   $storage=$configuration['ARTIFACT_STORAGE']
@@ -140,7 +140,7 @@ if (-not (Test-Path -LiteralPath $envPath)) {
   New-Item -ItemType Directory -Path $stagingDir -ErrorAction Stop | Out-Null
   $envPath=Join-Path $stagingDir '.env.local'
   try {
-  & (Join-Path $root 'deploy/infra/deployment/new-depo-deployment-config.ps1') -OutputPath $envPath -AuthMode token
+  & (Join-Path $root 'deploy/infra/deployment/new-eif-deployment-config.ps1') -OutputPath $envPath -AuthMode token
   $lines=[Collections.Generic.List[string]]::new()
   foreach($line in [IO.File]::ReadAllLines($envPath)) {
     if($line -match '^([A-Z0-9_]+)=') {
@@ -170,13 +170,13 @@ $synchronizeCredentials=($CredentialPolicy -eq 'Synchronize' -and $setupConfigur
 if($synchronizeCredentials) { Write-Host 'Credential policy: Synchronize. Changed supplied application profiles will be updated from root .env.local after migration; matching and omitted profiles are retained. Changed keys require clients to reconnect.' }
 else { Write-Host 'Credential replacement is disabled for this setup; existing central profiles must match when central token storage is enabled.' }
 Write-Host 'Preflight passed. Stopping tracked PMem processes before upgrade; database servers remain running.'
-foreach($name in @('stop-depo-frontend','stop-depo-services')) {
+foreach($name in @('stop-eif-frontend','stop-eif-services')) {
   $global:LASTEXITCODE=0
   & (Join-Path $PSScriptRoot ($name+'.ps1'))
   if($LASTEXITCODE -ne 0){throw "Managed shutdown failed: $name"}
 }
 $global:LASTEXITCODE=0
-& (Join-Path $root 'deploy/install-depo.ps1') -EnvFile $envPath -Python $Python -ForceReinstall:$ForceReinstall -StageOntologyUpdates -ReplaceExistingCredentials:$synchronizeCredentials
+& (Join-Path $root 'deploy/install-eif.ps1') -EnvFile $envPath -Python $Python -ForceReinstall:$ForceReinstall -StageOntologyUpdates -ReplaceExistingCredentials:$synchronizeCredentials
 if ($LASTEXITCODE -ne 0) { throw 'Installation failed; see the reported stage and audit log.' }
 Write-Host "Setup finished. Credential policy: $CredentialPolicy. PostgreSQL migrations and Neo4j schema provisioning were handled by the installer."
 

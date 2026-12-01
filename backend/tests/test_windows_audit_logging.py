@@ -139,7 +139,7 @@ def test_actual_npm_retry_block_retains_warning_and_obeys_exit(tmp_path, exit_co
         pytest.skip("Windows PowerShell required")
     stub = tmp_path / 'npm.cmd'
     stub.write_text('@echo off\necho npm warn deprecated fixture-warning 1>&2\nexit /b ' + str(exit_code) + '\n')
-    source = (ROOT / 'deploy/infra/windows/install-depo.ps1').read_text(encoding='utf-8')
+    source = (ROOT / 'deploy/infra/windows/install-eif.ps1').read_text(encoding='utf-8')
     begin = source.index('    for ($attempt = 1;')
     end = source.index('    } -Probe {', begin)
     block = source[begin:end]
@@ -171,7 +171,7 @@ def test_npm_build_stderr_is_not_a_powershell_failure(tmp_path, exit_code):
 def test_service_relaunch_preserves_prior_redirected_logs(tmp_path):
     shell=shutil.which('powershell.exe')
     if not shell: pytest.skip('Windows PowerShell required')
-    source=(ROOT/'deploy/infra/windows/start-depo-services.ps1').read_text(encoding='utf-8')
+    source=(ROOT/'deploy/infra/windows/start-eif-services.ps1').read_text(encoding='utf-8')
     begin=source.index('  $priorLogs =')
     end=source.index('  $process = Start-Process',begin)
     out=tmp_path/'pipeline.out.log';err=tmp_path/'pipeline.err.log'

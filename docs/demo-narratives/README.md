@@ -6,8 +6,8 @@ evidence, and customer-specific variants can be added without mixing concerns.
 
 ## Presenter preparation
 
-1. Start the backend with `deploy/infra/windows/start-depo-services.ps1`.
-2. Start the UI with `deploy/infra/windows/start-depo-frontend.ps1`.
+1. Start the backend with `deploy/infra/windows/start-eif-services.ps1`.
+2. Start the UI with `deploy/infra/windows/start-eif-frontend.ps1`.
 3. Confirm PostgreSQL and Neo4j are ready; enable Spark only for a Spark demo.
 4. Use a non-production dataset and approved demo API keys.
 5. Complete each page's readiness checks before presenting it.

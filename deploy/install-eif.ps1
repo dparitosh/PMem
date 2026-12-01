@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Advanced complete installation of backend and frontend; guided users run deploy/Setup-DEPO.cmd.
+Advanced complete installation of backend and frontend; guided users run deploy/Setup-EIF.cmd.
 
 .DESCRIPTION
 This is the supported Windows release entry point. It does not generate secrets
@@ -36,7 +36,7 @@ $DepoRoot = Split-Path -Parent $PSScriptRoot  # deploy/ lives under the release 
 # This changes only this process; enforced organization policy remains authoritative.
 if ((Get-ExecutionPolicy) -ne 'Bypass') {
   try { Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force -ErrorAction Stop }
-  catch { throw 'PowerShell policy blocked setup. Run deploy/Setup-DEPO.cmd from the release root. If organization Group Policy enforces signing, use an approved signed release or contact your administrator; machine policy was not changed.' }
+  catch { throw 'PowerShell policy blocked setup. Run deploy/Setup-EIF.cmd from the release root. If organization Group Policy enforces signing, use an approved signed release or contact your administrator; machine policy was not changed.' }
   if ((Get-ExecutionPolicy) -ne 'Bypass') {
     throw 'Process execution-policy bypass is overridden by organization policy. Use an approved signed release; machine policy was not changed.'
   }
@@ -48,18 +48,18 @@ $windows = Join-Path $root 'deploy/infra/windows'
 Invoke-DepoLoggedAction -Root $root -Name 'install' -AuditEnvFile $EnvFile -Action {
 $envPath = if ([IO.Path]::IsPathRooted($EnvFile)) { $EnvFile } else { Join-Path $root $EnvFile }
 if (-not $SkipDependencyInstall) {
-  $dependencyInstaller = Join-Path $windows 'install-depo.ps1'
+  $dependencyInstaller = Join-Path $windows 'install-eif.ps1'
   if (-not (Test-Path -LiteralPath $dependencyInstaller -PathType Leaf)) {
-    throw 'Incomplete release: deploy/infra/windows/install-depo.ps1 is missing. Restore the complete release with its folder structure.'
+    throw 'Incomplete release: deploy/infra/windows/install-eif.ps1 is missing. Restore the complete release with its folder structure.'
   }
   $installerTokens = $null
   $installerErrors = $null
   $installerAst = [System.Management.Automation.Language.Parser]::ParseFile($dependencyInstaller, [ref]$installerTokens, [ref]$installerErrors)
-  if ($installerErrors.Count -gt 0) { throw 'Dependency installer contains syntax errors. Restore deploy/infra/windows/install-depo.ps1 from the matching release.' }
+  if ($installerErrors.Count -gt 0) { throw 'Dependency installer contains syntax errors. Restore deploy/infra/windows/install-eif.ps1 from the matching release.' }
   $installerParameters = @($installerAst.ParamBlock.Parameters | ForEach-Object { $_.Name.VariablePath.UserPath })
   foreach ($requiredParameter in @('CheckPrerequisites', 'EnvFile', 'Python', 'SkipFrontend', 'EnableOcr')) {
     if ($requiredParameter -notin $installerParameters) {
-      throw "Mismatched release: deploy/infra/windows/install-depo.ps1 lacks -$requiredParameter. Restore the matching dependency installer, not the repository-root launcher. Preserve environment files and the database."
+      throw "Mismatched release: deploy/infra/windows/install-eif.ps1 lacks -$requiredParameter. Restore the matching dependency installer, not the repository-root launcher. Preserve environment files and the database."
     }
   }
 }
@@ -90,9 +90,9 @@ Invoke-DepoStage 'Stopped backend verification (before installation or migration
   Assert-DepoDeploymentStopped -Root $root
 }
 Invoke-DepoStage 'Deployment configuration preflight (before dependency installation)' {
-  & (Join-Path $root 'deploy\infra\deployment\test-depo-deployment.ps1') -EnvFile $envPath -Profile $Profile -SkipEndpointChecks
+  & (Join-Path $root 'deploy\infra\deployment\test-eif-deployment.ps1') -EnvFile $envPath -Profile $Profile -SkipEndpointChecks
   if (-not $SkipFrontend) {
-    & (Join-Path $root 'deploy\infra\deployment\test-depo-frontend-config.ps1') -RootEnvFile $envPath
+    & (Join-Path $root 'deploy\infra\deployment\test-eif-frontend-config.ps1') -RootEnvFile $envPath
   }
 }
 Invoke-DepoStage 'Retired vendor file cleanup (reviewed hashes only)' {
@@ -130,16 +130,16 @@ if ($effectiveSpark) {
 
 if (-not $SkipDependencyInstall) {
   Invoke-DepoStage 'Prerequisites' {
-    & (Join-Path $windows 'install-depo.ps1') -Python $Python -SkipFrontend:$SkipFrontend -EnableOcr:$EnableOcr -CheckPrerequisites -EnvFile $envPath
+    & (Join-Path $windows 'install-eif.ps1') -Python $Python -SkipFrontend:$SkipFrontend -EnableOcr:$EnableOcr -CheckPrerequisites -EnvFile $envPath
   }
   Invoke-DepoStage 'Application dependencies and frontend build' {
-    & (Join-Path $windows 'install-depo.ps1') -Python $Python -SkipFrontend:$SkipFrontend -EnableOcr:$EnableOcr -EnvFile $envPath -ForceReinstall:$ForceReinstall
+    & (Join-Path $windows 'install-eif.ps1') -Python $Python -SkipFrontend:$SkipFrontend -EnableOcr:$EnableOcr -EnvFile $envPath -ForceReinstall:$ForceReinstall
   }
 }
 
 if ($SkipDependencyInstall -and -not $SkipFrontend) {
   Invoke-DepoStage 'Frontend rebuild using installed dependencies' {
-    & (Join-Path $windows 'build-depo-frontend.ps1') -EnvFile $envPath
+    & (Join-Path $windows 'build-eif-frontend.ps1') -EnvFile $envPath
   }
 }
 if (-not $SkipFrontend -and -not (Test-Path -LiteralPath (Join-Path $root 'frontend/dist/index.html') -PathType Leaf)) {
@@ -147,7 +147,7 @@ if (-not $SkipFrontend -and -not (Test-Path -LiteralPath (Join-Path $root 'front
 }
 
 Invoke-DepoStage 'Deployment configuration validation' {
-  & (Join-Path $root 'deploy\infra\deployment\test-depo-deployment.ps1') -EnvFile $envPath -Profile $Profile -SkipEndpointChecks
+  & (Join-Path $root 'deploy\infra\deployment\test-eif-deployment.ps1') -EnvFile $envPath -Profile $Profile -SkipEndpointChecks
 }
 # Copies only the AP242 / AP239 / QIF schema files listed in config/standards/industry-standard-schemas.json
 # (from SMRL_SOURCE_DIR / QIF_SOURCE_DIR) and records their digests in data/standard-schemas.lock.json.
@@ -175,7 +175,7 @@ if ($SkipDependencyInstall) {
   }
 }
 Invoke-DepoStage 'Selected PostgreSQL runtime startup' {
-  & (Join-Path $windows 'start-depo-postgres.ps1') -EnvFile $envPath
+  & (Join-Path $windows 'start-eif-postgres.ps1') -EnvFile $envPath
 }
 Invoke-DepoStage 'PostgreSQL URL connectivity' {
   & (Join-Path $root 'deploy\infra\postgres\test-postgres-connectivity.ps1') -EnvFile $envPath
@@ -193,7 +193,7 @@ Invoke-DepoStage 'Detect first installation or existing database' {
   } finally { Pop-Location }
 }
 Invoke-DepoStage 'PostgreSQL schema migration' {
-  & (Join-Path $root 'deploy\infra\deployment\invoke-depo-lifecycle.ps1') -Action InitializeDatabase -EnvFile $envPath -Profile $Profile
+  & (Join-Path $root 'deploy\infra\deployment\invoke-eif-lifecycle.ps1') -Action InitializeDatabase -EnvFile $envPath -Profile $Profile
 }
 Invoke-DepoStage 'Object identity metadata upgrade (no approval or publication)' {
   Import-DepoEnvironment -Root $root -EnvFile $envPath
@@ -208,29 +208,29 @@ Invoke-DepoStage 'Object identity metadata upgrade (no approval or publication)'
 if ($settings['AUTH_MODE'] -eq 'token' -and $settings['DEPO_CREDENTIAL_STORE'] -eq 'postgres') {
   $credentialStage = if ($ReplaceExistingCredentials) { 'Central credential synchronization from selected environment (before service launch)' } else { 'Central credential validation (before service launch)' }
   Invoke-DepoStage $credentialStage {
-    & (Join-Path $windows 'apply-depo-service-credentials.ps1') -EnvFile $envPath -ReplaceExisting:$ReplaceExistingCredentials
+    & (Join-Path $windows 'apply-eif-service-credentials.ps1') -EnvFile $envPath -ReplaceExisting:$ReplaceExistingCredentials
   }
 }
 Invoke-DepoStage 'Neo4j schema provisioning and validation' {
   # The schema file is idempotent. Provision it before the read-only release
   # preflight so a first Production installation cannot fail on missing indexes.
-  & (Join-Path $windows 'test-depo-neo4j.ps1') -EnvFile $envPath -Bootstrap
+  & (Join-Path $windows 'test-eif-neo4j.ps1') -EnvFile $envPath -Bootstrap
   if ($Profile -eq 'Production') {
-    & (Join-Path $windows 'test-depo-neo4j.ps1') -EnvFile $envPath -Production
+    & (Join-Path $windows 'test-eif-neo4j.ps1') -EnvFile $envPath -Production
   }
 }
 if ($effectiveSpark) {
   Invoke-DepoStage 'Spark runtime smoke test' {
-    & (Join-Path $windows 'test-depo-spark.ps1') -EnvFile $envPath
+    & (Join-Path $windows 'test-eif-spark.ps1') -EnvFile $envPath
   }
   if ($effectiveConnector) {
     Invoke-DepoStage 'Spark Neo4j connector smoke test' {
-      & (Join-Path $windows 'test-depo-spark.ps1') -EnvFile $envPath -Neo4jConnector
+      & (Join-Path $windows 'test-eif-spark.ps1') -EnvFile $envPath -Neo4jConnector
     }
   }
   if ($effectivePostgresConnector) {
     Invoke-DepoStage 'Spark PostgreSQL connector smoke test' {
-      & (Join-Path $windows 'test-depo-spark.ps1') -EnvFile $envPath -PostgresConnector
+      & (Join-Path $windows 'test-eif-spark.ps1') -EnvFile $envPath -PostgresConnector
     }
   }
 }
@@ -241,13 +241,13 @@ Invoke-DepoStage 'Service startup and endpoint validation' {
   if ($effectivePostgresConnector) { $startParameters.EnablePostgresSparkConnector = $true }
   if ($effectiveScheduler) { $startParameters.EnablePipelineScheduler = $true }
   if ($SkipBaselineProvisioning) { $startParameters.SkipBaselineProvisioning = $true }
-  & (Join-Path $root 'deploy\infra\deployment\invoke-depo-lifecycle.ps1') @startParameters
+  & (Join-Path $root 'deploy\infra\deployment\invoke-eif-lifecycle.ps1') @startParameters
 }
 if ($settings['AUTH_MODE'] -eq 'token' -and $settings['DEPO_CREDENTIAL_STORE'] -eq 'postgres') {
   Invoke-DepoStage 'Central browser-session authentication verification' {
-    & (Join-Path $windows 'test-depo-browser-session.ps1') -EnvFile $envPath
+    & (Join-Path $windows 'test-eif-browser-session.ps1') -EnvFile $envPath
     if ($settings['DEPO_ROUTING_MODE'] -eq 'gateway') {
-      & (Join-Path $windows 'test-depo-browser-session.ps1') -EnvFile $envPath -Gateway
+      & (Join-Path $windows 'test-eif-browser-session.ps1') -EnvFile $envPath -Gateway
     }
   }
 }
@@ -255,18 +255,18 @@ if (-not $SkipReleasePreflight) {
   Invoke-DepoStage 'Release preflight' {
     $releaseParameters = @{Action='ReleasePreflight'; EnvFile=$envPath; Profile=$Profile}
     if ($Profile -eq 'Bootstrap' -and $settings.AUTH_MODE -eq 'disabled') { $releaseParameters.LocalInsecureDemo = $true }
-    & (Join-Path $root 'deploy\infra\deployment\invoke-depo-lifecycle.ps1') @releaseParameters
+    & (Join-Path $root 'deploy\infra\deployment\invoke-eif-lifecycle.ps1') @releaseParameters
   }
 }
 
 if ($settings['AUTH_MODE'] -eq 'token' -and $settings['DEPO_CREDENTIAL_STORE'] -eq 'postgres') {
-  Write-Host 'Next: verify central browser authentication with deploy/infra/windows/test-depo-browser-session.ps1 using the same -EnvFile.'
+  Write-Host 'Next: verify central browser authentication with deploy/infra/windows/test-eif-browser-session.ps1 using the same -EnvFile.'
   if ($settings['DEPO_BROWSER_AUTH_MODE'] -eq 'local') { Write-Host 'The local frontend connects registered credentials automatically; no API-key copy/paste is required.' }
   else { Write-Host 'Use Admin to connect the configured browser identity for manual or gateway access.' }
 }
 if (-not $SkipFrontend) {
   Invoke-DepoStage 'Frontend startup and readiness' {
-    & (Join-Path $windows 'start-depo-frontend.ps1') -EnvFile $envPath
+    & (Join-Path $windows 'start-eif-frontend.ps1') -EnvFile $envPath
   }
   Write-Host 'Frontend is ready. Remaining installation and upgrade-review stages will run next.'
 
