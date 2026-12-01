@@ -156,7 +156,7 @@ def test_handler_contract_is_exposed():
 def test_source_list_is_paged_and_rejects_unbounded_limit(registered):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
-    from backend.depo_platform.authorization import graph_read_identity
+    from backend.eif_platform.authorization import graph_read_identity
     from backend.data_pipeline_service.rest_router import router
     for index in range(120): sources.store.create(f'source-{index:03}',{'source_id':f'source-{index:03}'})
     app=FastAPI();app.include_router(router);app.dependency_overrides[graph_read_identity]=lambda:'reader'
@@ -170,7 +170,7 @@ def test_source_list_is_paged_and_rejects_unbounded_limit(registered):
 
 def test_pipeline_openapi_passes_deployment_contract_gate():
     from backend.data_pipeline_service.app import app
-    from backend.depo_platform.openapi_contract import contract_errors, normalize_openapi
+    from backend.eif_platform.openapi_contract import contract_errors, normalize_openapi
     assert contract_errors(normalize_openapi(app.openapi())) == []
 
 

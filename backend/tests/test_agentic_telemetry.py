@@ -34,4 +34,4 @@ def test_agent_telemetry_summarizes_runs_tools_and_evidence():
     assert summary["evidence_total"] == 3
     assert summary["status"] == "degraded"
     assert summary["alerts"][0]["code"] == "AGENT_FAILURE_RATE_HIGH"
-    assert "depo_agent_failure_ratio 0.5" in telemetry.prometheus()
+    assert "eif_agent_failure_ratio 0.5" in telemetry.prometheus()

@@ -10,8 +10,8 @@ import unittest
 from unittest.mock import Mock, patch
 
 from fastapi import HTTPException
-from backend.depo_platform import metadata_service
-from backend.depo_platform.metadata_validation import validate_asset_state
+from backend.eif_platform import metadata_service
+from backend.eif_platform.metadata_validation import validate_asset_state
 
 
 class MetadataStateTests(unittest.TestCase):
@@ -40,7 +40,7 @@ class MetadataStateTests(unittest.TestCase):
     def test_valid_update_preserves_identity_actor_and_revision(self):
         repo=SimpleNamespace(get=lambda _: {**self.asset(),'revision':2},save=Mock(return_value={'revision':3,'publication_status':'pending'}))
         module=SimpleNamespace(MetadataConflict=type('MetadataConflict',(ValueError,),{}))
-        with patch.object(metadata_service,'repository',return_value=repo),patch.dict(sys.modules,{'backend.depo_platform.metadata_repository':module}):
+        with patch.object(metadata_service,'repository',return_value=repo),patch.dict(sys.modules,{'backend.eif_platform.metadata_repository':module}):
             result=metadata_service.update('asset',{'name':'Pump revised'},'verified',expected_revision=2)
         self.assertEqual(result['revision'],3)
         self.assertEqual(result['name'],'Pump revised')
@@ -89,7 +89,7 @@ class BridgeConstraintDialectTests(unittest.TestCase):
             graph.run.side_effect=run;graph.execute_write.reset_mock()
             @contextmanager
             def lock(_ontology):yield True  # projection lock is covered by its own tests
-            with self.subTest(kind=kind),patch.dict(sys.modules,{'neo4j':neo}),patch('backend.depo_platform.graph_publication_lock.publication_lock',lock):
+            with self.subTest(kind=kind),patch.dict(sys.modules,{'neo4j':neo}),patch('backend.eif_platform.graph_publication_lock.publication_lock',lock):
                 if accepted:self.assertEqual(scope['publish'](command),{'published':True})
                 else:
                     with self.assertRaisesRegex(RuntimeError,'constraint is missing'):scope['publish'](command)

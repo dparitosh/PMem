@@ -45,7 +45,7 @@ class IntegrationBlockerTests(TestCase):
         self.assertEqual(calls,[])
         self.assertEqual(scope['create_job_definition']({'owner':'spoofed'},'authorized')['owner'],'server-actor')
     def test_every_factory_app_has_protected_access(self):
-        tree=ast.parse(Path('backend/depo_platform/service_runtime.py').read_text(encoding='utf-8'))
+        tree=ast.parse(Path('backend/eif_platform/service_runtime.py').read_text(encoding='utf-8'))
         node=next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name=='authenticated_access')
         self.assertEqual(ast.unparse(node.args.defaults[0]),'Depends(graph_read_identity)')
 

@@ -1,7 +1,7 @@
 """Content-addressed artifact storage shared by producer services."""
 from __future__ import annotations
 
-from backend.depo_platform.execution_guard import ensure_execution_allowed
+from backend.eif_platform.execution_guard import ensure_execution_allowed
 import hashlib
 import json
 import os

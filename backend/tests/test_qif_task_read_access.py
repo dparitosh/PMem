@@ -35,6 +35,6 @@ def test_reference_reads_remain_public_and_task_contract_requires_read_profile(c
     http,_=client
     assert http.get('/api/v1/qif/health').status_code==200
     operation=app.openapi()['paths']['/api/v1/qif/tasks']['get']
-    assert operation['x-depo-authorization']['credential_profiles']==['GRAPH_READ_TOKEN']
+    assert operation['x-eif-authorization']['credential_profiles']==['GRAPH_READ_TOKEN']
     assert operation['security']
     assert 'not XSD validation' in app.openapi()['paths']['/api/v1/qif/instances/check']['post']['summary']

@@ -7,9 +7,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 from backend.mesh_store import PostgresRegistry
 from backend.Services.oslc_service import OSLCService
-from backend.depo_platform.authorization import graph_read_identity, approval_identity
-from backend.depo_platform.service_urls import service_url
-from backend.depo_platform.network import gateway_subscription_headers
+from backend.eif_platform.authorization import graph_read_identity, approval_identity
+from backend.eif_platform.service_urls import service_url
+from backend.eif_platform.network import gateway_subscription_headers
 from .representation import represent
 
 AUTO='http://open-services.net/ns/auto#'

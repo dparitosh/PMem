@@ -4,7 +4,7 @@ import pytest
 
 from backend.graph_service import business_context, document_evidence
 from backend.Services.graph_view_service import GraphViewService
-from backend.depo_platform.neo4j_setup import REQUIRED_INDEXES, verify_indexes
+from backend.eif_platform.neo4j_setup import REQUIRED_INDEXES, verify_indexes
 from backend.agentic_service.goal_runner import SCOPE_KEYS
 from backend.graph_service import context_router
 

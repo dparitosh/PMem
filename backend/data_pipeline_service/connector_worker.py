@@ -27,7 +27,7 @@ def main():
         kind,resource,settings=resolved(source)
         from .connector_adapters import acquire
         # SDK diagnostics must not become browser output or retained credentials.
-        with tempfile.TemporaryDirectory(prefix='depo-connector-') as directory:
+        with tempfile.TemporaryDirectory(prefix='eif-connector-') as directory:
             previous=Path.cwd();os.chdir(directory);tempfile.tempdir=directory
             finished=threading.Event()
             def limit_resources():

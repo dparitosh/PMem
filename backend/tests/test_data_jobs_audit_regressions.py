@@ -9,7 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 from contextlib import nullcontext
-from backend.depo_platform.network import bounded_timeout_seconds
+from backend.eif_platform.network import bounded_timeout_seconds
 
 from backend.data_pipeline_service.schema_limits import read_schema_bytes
 

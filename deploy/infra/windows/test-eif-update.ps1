@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 $originalEnvironment = @{}
 Get-ChildItem Env: | ForEach-Object { $originalEnvironment[$_.Name] = $_.Value }
-$workspace = Join-Path ([IO.Path]::GetTempPath()) ('depo-update-test-' + [Guid]::NewGuid().ToString('N'))
+$workspace = Join-Path ([IO.Path]::GetTempPath()) ('eif-update-test-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path (Join-Path $workspace 'deploy/infra/windows') -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $workspace 'backend/.dt_venv/Scripts') -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $workspace 'deploy/infra/deployment') -Force | Out-Null
@@ -26,7 +26,7 @@ param([string]$EnvFile, [string]$RootEnvFile, [string]$Profile, [int]$ServiceSta
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 Add-Content -LiteralPath (Join-Path $root 'order.txt') -Value ([IO.Path]::GetFileNameWithoutExtension($PSCommandPath))
 if ((Split-Path -Leaf $PSScriptRoot) -eq 'deploy' -and $PSCommandPath -like '*install-eif.ps1' -and (Test-Path -LiteralPath (Join-Path $root 'fail-install'))) { throw 'simulated migration failure' }
-if ($PSCommandPath -like '*test-depo-*' -and (Test-Path -LiteralPath (Join-Path $root 'fail-preflight'))) { throw 'simulated preflight failure' }
+if ($PSCommandPath -like '*test-eif-*' -and (Test-Path -LiteralPath (Join-Path $root 'fail-preflight'))) { throw 'simulated preflight failure' }
 if ([IO.Path]::GetFileName($PSCommandPath) -eq 'install-eif.ps1' -and (Split-Path -Leaf $PSScriptRoot) -ne 'deploy') {
   if (-not $CheckPrerequisites) { throw 'Prerequisite stage attempted installation.' }
   if (Test-Path -LiteralPath (Join-Path $root 'fail-prerequisite')) { throw 'simulated prerequisite failure' }
@@ -45,33 +45,33 @@ if ([IO.Path]::GetFileName($PSCommandPath) -eq 'install-eif.ps1' -and (Split-Pat
   Set-Content -LiteralPath $envFile -Value @('# Preserve this comment','OTHER_SETTING=kept','LLM_REQUEST_TIMEOUT_SECONDS=30','AGENTIC_TOOL_TIMEOUT_SECONDS=30','AGENTIC_RUN_TIMEOUT_SECONDS=300')
   & (Join-Path $scripts 'update-eif-windows.ps1') -EnvFile $envFile -LlmTimeoutSeconds 300
   . (Join-Path $scripts 'runtime-config.ps1')
-  $values = Read-DepoEnvironment -Root $workspace -EnvFile $envFile
+  $values = Read-EifEnvironment -Root $workspace -EnvFile $envFile
   if ($values.LLM_REQUEST_TIMEOUT_SECONDS -ne '300' -or $values.AGENTIC_TOOL_TIMEOUT_SECONDS -ne '330' -or $values.AGENTIC_RUN_TIMEOUT_SECONDS -ne '1440' -or $values.OTHER_SETTING -ne 'kept') { throw 'Timeout or preserved setting mismatch.' }
   if ((Get-Content -LiteralPath (Join-Path $workspace 'order.txt')) -join ',' -ne 'test-installation-package,test-eif-deployment,test-eif-frontend-config,install-eif,agentic-preflight,initialize-eif-schema,test-eif-neo4j,stop-eif-frontend,stop-eif-services,install-eif') { throw 'Upgrade sequence mismatch.' }
   $beforeFailure = [IO.File]::ReadAllText($envFile)
   Set-Content -LiteralPath (Join-Path $workspace 'order.txt') -Value ''
   & (Join-Path $scripts 'update-eif-windows.ps1') -EnvFile $envFile -PreflightOnly
-  if ((Get-Content -LiteralPath (Join-Path $workspace 'order.txt')) -match '^stop-depo-') { throw 'Preflight-only stopped services.' }
+  if ((Get-Content -LiteralPath (Join-Path $workspace 'order.txt')) -match '^stop-eif-') { throw 'Preflight-only stopped services.' }
   if ([IO.File]::ReadAllText($envFile) -ne $beforeFailure) { throw 'Preflight-only modified settings.' }
   Set-Content -LiteralPath (Join-Path $workspace 'order.txt') -Value ''
   Set-Content -LiteralPath (Join-Path $workspace 'fail-agentic') -Value 'fail'
   $failed = $false
   try { & (Join-Path $scripts 'update-eif-windows.ps1') -EnvFile $envFile } catch { $failed = $true }
-  if (-not $failed -or ((Get-Content -LiteralPath (Join-Path $workspace 'order.txt')) -match '^stop-depo-')) { throw 'Agentic configuration failure must preserve running services.' }
+  if (-not $failed -or ((Get-Content -LiteralPath (Join-Path $workspace 'order.txt')) -match '^stop-eif-')) { throw 'Agentic configuration failure must preserve running services.' }
   if ([IO.File]::ReadAllText($envFile) -ne $beforeFailure) { throw 'Agentic configuration failure modified settings.' }
   Remove-Item -LiteralPath (Join-Path $workspace 'fail-agentic')
   Set-Content -LiteralPath (Join-Path $workspace 'order.txt') -Value ''
   Set-Content -LiteralPath (Join-Path $workspace 'fail-preflight') -Value 'fail'
   $failed = $false
   try { & (Join-Path $scripts 'update-eif-windows.ps1') -EnvFile $envFile } catch { $failed = $true }
-  if (-not $failed -or ((Get-Content -LiteralPath (Join-Path $workspace 'order.txt')) -match '^stop-depo-')) { throw 'Preflight failure must preserve running services.' }
+  if (-not $failed -or ((Get-Content -LiteralPath (Join-Path $workspace 'order.txt')) -match '^stop-eif-')) { throw 'Preflight failure must preserve running services.' }
   if ([IO.File]::ReadAllText($envFile) -ne $beforeFailure) { throw 'Preflight failure modified the environment file.' }
   Remove-Item -LiteralPath (Join-Path $workspace 'fail-preflight')
   Set-Content -LiteralPath (Join-Path $workspace 'order.txt') -Value ''
   Set-Content -LiteralPath (Join-Path $workspace 'fail-prerequisite') -Value 'fail'
   $failed = $false
   try { & (Join-Path $scripts 'update-eif-windows.ps1') -EnvFile $envFile } catch { $failed = $true }
-  if (-not $failed -or ((Get-Content -LiteralPath (Join-Path $workspace 'order.txt')) -match '^stop-depo-')) { throw 'Prerequisite failure must preserve running services.' }
+  if (-not $failed -or ((Get-Content -LiteralPath (Join-Path $workspace 'order.txt')) -match '^stop-eif-')) { throw 'Prerequisite failure must preserve running services.' }
   if ([IO.File]::ReadAllText($envFile) -ne $beforeFailure) { throw 'Prerequisite failure modified settings.' }
   Remove-Item -LiteralPath (Join-Path $workspace 'fail-prerequisite')
   $invalidTimeoutFile = Join-Path $workspace 'invalid-timeout.env'
@@ -89,7 +89,7 @@ if ([IO.Path]::GetFileName($PSCommandPath) -eq 'install-eif.ps1' -and (Split-Pat
   if ([IO.File]::ReadAllText($envFile) -ne $before) { throw 'Repeated timeout update was not idempotent.' }
   & (Join-Path $scripts 'update-eif-runtime-timeouts.ps1') -EnvFile $envFile -LlmTimeoutSeconds 600
   & (Join-Path $scripts 'update-eif-runtime-timeouts.ps1') -EnvFile $envFile -LlmTimeoutSeconds 300
-  $values = Read-DepoEnvironment -Root $workspace -EnvFile $envFile
+  $values = Read-EifEnvironment -Root $workspace -EnvFile $envFile
   if ($values.LLM_REQUEST_TIMEOUT_SECONDS -ne '600' -or $values.AGENTIC_TOOL_TIMEOUT_SECONDS -ne '630') { throw 'Higher existing budgets were reduced.' }
   Set-Content -LiteralPath (Join-Path $workspace 'order.txt') -Value ''
   Set-Content -LiteralPath (Join-Path $workspace 'fail-install') -Value 'fail'
@@ -104,6 +104,6 @@ if ([IO.Path]::GetFileName($PSCommandPath) -eq 'install-eif.ps1' -and (Split-Pat
   foreach ($entry in $originalEnvironment.GetEnumerator()) { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, 'Process') }
   $resolved = [IO.Path]::GetFullPath($workspace)
   $boundary = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\'
-  if (-not $resolved.StartsWith($boundary, [StringComparison]::OrdinalIgnoreCase) -or [IO.Path]::GetFileName($resolved) -notlike 'depo-update-test-*') { throw 'Refusing cleanup outside the isolated test workspace.' }
+  if (-not $resolved.StartsWith($boundary, [StringComparison]::OrdinalIgnoreCase) -or [IO.Path]::GetFileName($resolved) -notlike 'eif-update-test-*') { throw 'Refusing cleanup outside the isolated test workspace.' }
   Remove-Item -LiteralPath $resolved -Recurse -Force
 }

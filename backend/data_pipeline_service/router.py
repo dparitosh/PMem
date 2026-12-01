@@ -1,16 +1,16 @@
 """OpenAPI contract for Spark-backed EIF data jobs."""
 from __future__ import annotations
 
-from backend.depo_platform.request_bodies import DocumentWorkflowBody, JobInputBody
+from backend.eif_platform.request_bodies import DocumentWorkflowBody, JobInputBody
 
-from backend.depo_platform.request_bodies import ApprovalBody, JobDefinitionBody, JobPublicationBody, ScheduleBody
-from backend.depo_platform.request_bodies import ReplayBody
+from backend.eif_platform.request_bodies import ApprovalBody, JobDefinitionBody, JobPublicationBody, ScheduleBody
+from backend.eif_platform.request_bodies import ReplayBody
 from contextlib import nullcontext
 import uuid
 
 import json
 import os
-from backend.depo_platform.service_urls import service_url
+from backend.eif_platform.service_urls import service_url
 from typing import Any
 
 import httpx
@@ -19,9 +19,9 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from backend.artifact_store import ArtifactStore
-from backend.depo_platform.ontology_maintenance import ontology_writer
-from backend.depo_platform.authorization import approval_identity, graph_read_identity, service_write_identity
-from backend.depo_platform.network import bounded_timeout_seconds, service_bearer_headers, gateway_subscription_headers
+from backend.eif_platform.ontology_maintenance import ontology_writer
+from backend.eif_platform.authorization import approval_identity, graph_read_identity, service_write_identity
+from backend.eif_platform.network import bounded_timeout_seconds, service_bearer_headers, gateway_subscription_headers
 
 from . import definition_changes
 from . import job_definitions
@@ -155,18 +155,18 @@ def execute_configured_job(definition: dict[str, Any], payload: dict[str, Any], 
         if standard not in definition.get("allowed_standards", []):
             run_records.failed(run, "The request standard is not allowed by this data-job definition")
             error = ValueError("The request standard is not allowed by this data-job definition")
-            error.depo_run_id = run["run_id"]
+            error.eif_run_id = run["run_id"]
             raise error
     try:
         from .execution import execute_immediate_job
         result, persisted = execute_immediate_job(definition, payload, run)
     except Exception as exc:
-        exc.depo_run_id = run['run_id']
+        exc.eif_run_id = run['run_id']
         try:
             # Record the failure after leaving the expired execution context.
             run_records.failed(run, str(exc))
         except Exception as persistence_error:
-            persistence_error.depo_run_id = run['run_id']
+            persistence_error.eif_run_id = run['run_id']
             raise
         raise
     from .analytics_evidence import run_result
@@ -334,8 +334,8 @@ def disable_job_schedule(job_id: str, version: str, payload: ApprovalBody, reque
 
 
 def _run_identity_headers(exc):
-    run_id = getattr(exc, 'depo_run_id', None)
-    return {'X-DEPO-Run-ID': run_id, 'X-DEPO-Run-Kind': 'pipeline'} if run_id else None
+    run_id = getattr(exc, 'eif_run_id', None)
+    return {'X-EIF-Run-ID': run_id, 'X-EIF-Run-Kind': 'pipeline'} if run_id else None
 
 
 @router.post("/jobs/definitions/{job_id}/{version}/run", summary="Run an approved, enabled configured data job")
@@ -479,7 +479,7 @@ def get_job_run(run_id: str, request: Request = None) -> dict[str, Any]:
             analytics_inputs = {key: retained.get(key) for key in ('schema_artifact_id', 'xml_artifact_id', 'schema_dependencies')}
         except (RuntimeError, ValueError, OSError):
             pass  # Retained status remains readable if the original payload is unavailable.
-    from backend.depo_platform.semantic_support import read_support
+    from backend.eif_platform.semantic_support import read_support
     intent = (record.get('output_manifest') or {}).get('publication_intent') or {}
     ontology_id = intent.get('ontology_id') or ((record.get('output_manifest') or {}).get('publication') or {}).get('ontology_id')
     return {**_with_import_origin(record, {}), 'analytics_inputs': analytics_inputs, 'semantic_support': read_support(ontology_id, dict(request.headers) if request else {}),
@@ -537,7 +537,7 @@ async def _publish_job_run_locked(run_id, payload, request, actor):
         ceim_root = ceim_url if ceim_url.endswith("/api/v1") else f"{ceim_url}/api/v1"
         forwarded_headers = {
             key: value for key, value in request.headers.items()
-            if key.lower() in {"x-ms-client-principal", "x-depo-principal-id", "x-depo-roles"}
+            if key.lower() in {"x-ms-client-principal", "x-eif-principal-id", "x-eif-roles", "x-depo-principal-id", "x-depo-roles"}
         }
         forwarded_headers.update(service_bearer_headers(
             "CEIM_PUBLISH_APPROVAL_TOKEN", service_name="CEIM", endpoint=ceim_root,
@@ -663,10 +663,10 @@ def reconcile_analytics_evidence(run_id: str, request: Request, payload: Approva
             from .analytics_evidence import run_result
             return run_result(result, persisted)
     except (ValueError, OSError, RuntimeError) as exc:
-        raise HTTPException(503, 'Analytics evidence recovery unavailable; inspect the retained run before retrying', headers={'X-DEPO-Run-ID': run_id, 'X-DEPO-Run-Kind': 'pipeline'}) from exc
+        raise HTTPException(503, 'Analytics evidence recovery unavailable; inspect the retained run before retrying', headers={'X-EIF-Run-ID': run_id, 'X-EIF-Run-Kind': 'pipeline'}) from exc
 
 
-from backend.depo_platform.request_bodies import PipelineChangeSubmission,PipelineChangeCommand
+from backend.eif_platform.request_bodies import PipelineChangeSubmission,PipelineChangeCommand
 
 
 def _pipeline_release_actor(request: Request):
@@ -693,7 +693,7 @@ async def pipeline_change_command(run_id: str,payload: PipelineChangeCommand,req
     return await command(run_id,payload,request,actor)
 
 
-from backend.depo_platform.request_bodies import DefinitionChangeSubmission, MergeChangeCommand
+from backend.eif_platform.request_bodies import DefinitionChangeSubmission, MergeChangeCommand
 
 @router.post('/jobs/definition-changes',status_code=201,summary='Submit a retained workflow maintenance CR')
 def submit_definition_change(payload: DefinitionChangeSubmission,request: Request):

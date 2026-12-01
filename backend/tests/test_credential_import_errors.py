@@ -2,7 +2,7 @@ import io
 import json
 from unittest.mock import patch
 
-from backend.depo_platform import credential_import as ci
+from backend.eif_platform import credential_import as ci
 
 
 def test_unexpected_failure_reports_its_type_and_no_key_values(capsys, monkeypatch):

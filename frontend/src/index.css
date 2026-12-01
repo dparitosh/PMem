@@ -86,8 +86,8 @@ html[data-ix-color-schema='dark'] {
 
 html[data-ix-color-schema='dark'] body,
 html[data-ix-color-schema='dark'] #root,
-html[data-ix-color-schema='dark'] .depo-ix-page,
-html[data-ix-color-schema='dark'] .depo-ix-page__body {
+html[data-ix-color-schema='dark'] .eif-ix-page,
+html[data-ix-color-schema='dark'] .eif-ix-page__body {
   background: var(--ui-page);
   color: var(--ui-text);
 }
@@ -140,20 +140,20 @@ ix-card-title {
   overflow-wrap: anywhere;
 }
 
-html[data-ix-color-schema='dark'] :where(.depo-page, .depo-ix-page)
+html[data-ix-color-schema='dark'] :where(.eif-page, .eif-ix-page)
   :is(div, span, p, strong, small, label)[style*='color: rgb(82, 96, 109)'],
-html[data-ix-color-schema='dark'] :where(.depo-page, .depo-ix-page)
+html[data-ix-color-schema='dark'] :where(.eif-page, .eif-ix-page)
   :is(div, span, p, strong, small, label)[style*='color: rgb(51, 78, 104)'],
-html[data-ix-color-schema='dark'] :where(.depo-page, .depo-ix-page)
+html[data-ix-color-schema='dark'] :where(.eif-page, .eif-ix-page)
   :is(div, span, p, strong, small, label)[style*='color: rgb(31, 41, 51)'],
-html[data-ix-color-schema='dark'] :where(.depo-page, .depo-ix-page)
+html[data-ix-color-schema='dark'] :where(.eif-page, .eif-ix-page)
   :is(div, span, p, strong, small, label)[style*='color: rgb(44, 44, 44)'] {
   color: var(--ui-text) !important;
 }
 
-html[data-ix-color-schema='dark'] :where(.depo-page, .depo-ix-page)
+html[data-ix-color-schema='dark'] :where(.eif-page, .eif-ix-page)
   :is(div, span, p, small, label)[style*='color: rgb(127, 140, 141)'],
-html[data-ix-color-schema='dark'] :where(.depo-page, .depo-ix-page)
+html[data-ix-color-schema='dark'] :where(.eif-page, .eif-ix-page)
   :is(div, span, p, small, label)[style*='color: rgb(149, 165, 166)'] {
   color: var(--ui-muted) !important;
 }

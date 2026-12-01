@@ -4,7 +4,7 @@ Captures ontology metadata and stores files for reuse
 """
 
 
-from backend.depo_platform.ontology_maintenance import ontology_writer
+from backend.eif_platform.ontology_maintenance import ontology_writer
 import os
 import json
 import time
@@ -24,10 +24,10 @@ logger = logging.getLogger(__name__)
 
 try:
     from backend.Services.ontology_identity import normalize_ontology_entry, normalize_ontology_entries
-    from backend.depo_platform.ontology_namespace import ontology_prefix as derive_prefix_from_namespace
+    from backend.eif_platform.ontology_namespace import ontology_prefix as derive_prefix_from_namespace
 except Exception:  # pragma: no cover - script mode fallback
     from Services.ontology_identity import normalize_ontology_entry, normalize_ontology_entries
-    from backend.depo_platform.ontology_namespace import ontology_prefix as derive_prefix_from_namespace
+    from backend.eif_platform.ontology_namespace import ontology_prefix as derive_prefix_from_namespace
 
 
 class OntologyUploadManager:
@@ -398,7 +398,7 @@ class OntologyUploadManager:
             if user_prefix:
                 prefix = user_prefix
 
-            ontology_uri = source_namespace or f"urn:depo-ontology:{prefix}"
+            ontology_uri = source_namespace or f"urn:eif-ontology:{prefix}"
 
             # Create metadata with version info
             metadata = {
@@ -526,7 +526,7 @@ class OntologyUploadManager:
             now = time.time()
             generation = None
             if cls._LIST_CACHE_ENABLED:
-                from backend.depo_platform.maintenance import cache_generation
+                from backend.eif_platform.maintenance import cache_generation
                 generation = cache_generation()
                 if generation is None or generation != cls._list_cache_generation:
                     cls._invalidate_list_cache()

@@ -1,10 +1,10 @@
 """Minimal, direct Neo4j publisher with no dependency on the legacy graph proxy."""
 from __future__ import annotations
 
-from backend.depo_platform.ontology_maintenance import ontology_writer
-from backend.depo_platform.rdf_preparation import prepare_rdf
-from backend.depo_platform.graph_publication_lock import graph_publication
-from backend.depo_platform.graph_access import ontology_projection_reader, graph_projection_reader
+from backend.eif_platform.ontology_maintenance import ontology_writer
+from backend.eif_platform.rdf_preparation import prepare_rdf
+from backend.eif_platform.graph_publication_lock import graph_publication
+from backend.eif_platform.graph_access import ontology_projection_reader, graph_projection_reader
 
 import os
 import logging
@@ -18,7 +18,7 @@ import threading
 from typing import Any
 
 from neo4j import GraphDatabase, Query, unit_of_work
-from backend.depo_platform.network import bounded_timeout_seconds
+from backend.eif_platform.network import bounded_timeout_seconds
 from rdflib import Literal, URIRef
 from rdflib.namespace import OWL, RDF, RDFS
 from semantica.kg import GraphAnalyzer
@@ -98,7 +98,7 @@ class Neo4jPublisher:
             relationship: f"MERGE (source)-[edge:{relationship} {{ontology_id: $ontology_id}}]->(target) SET edge.predicate = row.predicate"
             for relationship in ceim_relationships.values()
         })
-        from backend.depo_platform.network import graph_write_timeout_seconds, graph_activation_timeout_seconds
+        from backend.eif_platform.network import graph_write_timeout_seconds, graph_activation_timeout_seconds
         @unit_of_work(timeout=graph_write_timeout_seconds() + graph_activation_timeout_seconds())
         def publish_transaction(tx):
             # The permanent, uniquely constrained receipt key serializes writers.
@@ -165,7 +165,7 @@ class Neo4jPublisher:
                         artifact_sha256=hashlib.sha256(content).hexdigest())
                     if result is not None:
                         return result
-                from backend.depo_platform.graph_access import projection_access
+                from backend.eif_platform.graph_access import projection_access
                 with projection_access():
                     session.execute_write(publish_transaction)
         logger.warning('Ontology publication phase=completed ontology_id=%s elapsed_seconds=%.3f', ontology_id, time.monotonic() - started)
@@ -177,8 +177,8 @@ class Neo4jPublisher:
         }
 
     def _publish_staged_initial(self, session, **kwargs):
-        from backend.depo_platform.neo4j_setup import CONSTRAINT_DEFINITIONS
-        from backend.depo_platform.operations import current_operation
+        from backend.eif_platform.neo4j_setup import CONSTRAINT_DEFINITIONS
+        from backend.eif_platform.operations import current_operation
         for name in ('uq_ontologystagedresource_identity', 'uq_ontologypublication_identity', 'uq_ontologyresource_identity'):
             label, properties = CONSTRAINT_DEFINITIONS[name]
             operation = current_operation()
@@ -192,7 +192,7 @@ class Neo4jPublisher:
                     or schema['properties'] != properties):
                 raise RuntimeError(f'Publication constraint is incompatible: {name}')
         from .staged_publication import publish_initial
-        from backend.depo_platform.network import graph_write_timeout_seconds, graph_activation_timeout_seconds
+        from backend.eif_platform.network import graph_write_timeout_seconds, graph_activation_timeout_seconds
         return publish_initial(session, **kwargs,
             timeout=graph_write_timeout_seconds(), activation_timeout=graph_activation_timeout_seconds(),
             unit_of_work=unit_of_work, query_factory=Query)
@@ -224,10 +224,10 @@ class Neo4jPublisher:
                 self._read_driver = self._driver()
             driver = self._read_driver
         from contextlib import nullcontext
-        from backend.depo_platform.graph_access import projection_access
+        from backend.eif_platform.graph_access import projection_access
         # Receipt polling must remain available while activation is hidden.
         with (nullcontext() if _publication_receipt else projection_access()), driver.session(database=self.database) as session:
-            from backend.depo_platform.network import bounded_timeout_seconds
+            from backend.eif_platform.network import bounded_timeout_seconds
             timeout = bounded_timeout_seconds("GRAPH_QUERY_TIMEOUT_SECONDS", default=30, maximum=300)
             if _timeout_seconds is not None:
                 timeout=min(timeout,float(_timeout_seconds))
@@ -247,10 +247,10 @@ class Neo4jPublisher:
         if offset is not None or limit is not None:
             if type(offset) is not int or not 0 <= offset <= 100000 or type(limit) is not int or not 1 <= limit <= 10000:
                 raise ValueError('Select a mapping page of 1 to 10000 terms within the 100000-term read budget')
-            from backend.depo_platform.graph_access import projection_access
+            from backend.eif_platform.graph_access import projection_access
             with projection_access():
                 revisions=self._session_rows("MATCH (p:OntologyPublication {ontology_id:$scope}) WHERE p.current=true AND p.status='published' RETURN p.publication_id AS id, p.artifact_sha256 AS artifact ORDER BY id",scope=scope)
-                from backend.depo_platform.bridge_contract import digest
+                from backend.eif_platform.bridge_contract import digest
                 revision=digest(revisions) if revisions else None
                 query=cypher.MAPPING_TERMS.replace('LIMIT 10001','SKIP toInteger($offset) LIMIT toInteger($read_limit)')
                 rows=self._session_rows(query,**parameters,offset=offset,read_limit=limit+1)

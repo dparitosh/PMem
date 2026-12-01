@@ -42,11 +42,11 @@ export default function RequirementsWorkbench({ filter = "", onNavigate }) {
 
   useEffect(() => {
     const refresh = () => loadGraphRequirements();
-    window.addEventListener('depo:credentials-changed', refresh);
-    window.addEventListener('depo:credentials-cleared', refresh);
+    window.addEventListener('eif:credentials-changed', refresh);
+    window.addEventListener('eif:credentials-cleared', refresh);
     return () => {
-      window.removeEventListener('depo:credentials-changed', refresh);
-      window.removeEventListener('depo:credentials-cleared', refresh);
+      window.removeEventListener('eif:credentials-changed', refresh);
+      window.removeEventListener('eif:credentials-cleared', refresh);
     };
   }, [loadGraphRequirements]);
 

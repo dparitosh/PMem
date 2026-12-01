@@ -13,7 +13,7 @@ function RecoveryRun({ run, onDismiss }) {
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     const reset = () => { sequence.current++; setState(null); setError(''); setBusy(false); };
-    const events = ['depo:credentials-changed', 'depo:credentials-cleared', 'depo:session-expired'];
+    const events = ['eif:credentials-changed', 'eif:credentials-cleared', 'eif:session-expired'];
     events.forEach(event => window.addEventListener(event, reset));
     return () => events.forEach(event => window.removeEventListener(event, reset));
   }, []);
@@ -44,8 +44,8 @@ export default function RunRecoveryNotice() {
         const next = [...previous, run]; saveRecoveryRuns(next); return next;
       });
     };
-    window.addEventListener('depo:run-recovery', receive);
-    return () => window.removeEventListener('depo:run-recovery', receive);
+    window.addEventListener('eif:run-recovery', receive);
+    return () => window.removeEventListener('eif:run-recovery', receive);
   }, []);
   return <>{runs.map(run => <RecoveryRun key={`${run.kind}:${run.runId}`} run={run} onDismiss={() => setRuns(previous => {
     const next = previous.filter(item => item.runId !== run.runId || item.kind !== run.kind);

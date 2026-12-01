@@ -1,6 +1,6 @@
 """Native merge CR/CO state. One retained preview, one lock, no second executor."""
 from copy import deepcopy
-from backend.depo_platform.change_requests import event, REVIEW_ACTIONS
+from backend.eif_platform.change_requests import event, REVIEW_ACTIONS
 from .merge_plan import merge_plan_digest, PLAN_SCHEMA, valid_merge_order
 
 
@@ -113,7 +113,7 @@ def execute(service, identifier, actor, revision, plan):
         return service._with_source_locks(identifier, lambda: service._apply(identifier, actor))
 
 
-from backend.depo_platform.release_chain import guarded as release_guard
+from backend.eif_platform.release_chain import guarded as release_guard
 
 @release_guard(lambda service,identifier,*args,**kwargs:('merges',identifier,service.registry))
 def guarded_apply(service, identifier, actor, approval_policy=None, publish_requested=False):

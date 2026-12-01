@@ -24,7 +24,7 @@ def test_embedded_foundation_is_original_versioned_offline_reference():
     assert foundation_summary()['alignment_approved'] is False
 
 
-def test_real_ido_plus_depo_foundation_is_consistent_and_coherent():
+def test_real_ido_plus_eif_foundation_is_consistent_and_coherent():
     require_engine()
     meta, graph = foundation()
     result = owl_dl.inspect_graph(graph,artifact_sha256=meta['bundle_sha256'])

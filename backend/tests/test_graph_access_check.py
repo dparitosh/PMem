@@ -2,7 +2,7 @@ import ast, unittest, os, hmac
 from unittest.mock import patch
 from types import SimpleNamespace
 from pathlib import Path
-from backend.depo_platform.openapi_contract import credential_profiles
+from backend.eif_platform.openapi_contract import credential_profiles
 class GraphAccessTest(unittest.TestCase):
     def test_access_requires_read_identity_without_graph_query(self):
         tree=ast.parse(Path('backend/graph_service/router.py').read_text(encoding='utf-8'))
@@ -16,7 +16,7 @@ class GraphAccessTest(unittest.TestCase):
         self.assertEqual(credential_profiles(scope['access'], [graph_read_identity],method='GET',path='/graph/access'),['GRAPH_READ_TOKEN'])
     def test_authentication_distinguishes_configuration_header_and_mismatch(self):
         from fastapi import HTTPException
-        from backend.depo_platform import authorization
+        from backend.eif_platform import authorization
         env={'AUTH_MODE':'token','EIF_CREDENTIAL_STORE':'environment'}
         with patch.dict(os.environ, {**env,'GRAPH_READ_TOKEN':' correct '}, clear=True),              patch.object(authorization,'require_active_token',lambda key: None):
             self.assertEqual(authorization.graph_read_identity(SimpleNamespace(headers={'authorization':'Bearer correct'})), 'service-token-reader')

@@ -9,7 +9,7 @@ from backend.agentic_service.catalog_contract import validate_catalog
 
 class PromptSecurityTests(unittest.TestCase):
     def test_redacts_named_credentials_known_values_and_database_passwords(self):
-        original = {'context': {'INGESTION_WRITE_TOKEN':'unknown-value'}, 'task':'Bearer private.jwt and ADMIN_API_KEY=other-secret', 'prompt_details':{'user_prompt':'Configured fixture-secret-value postgresql://user:dbsecret@host/depo'}}
+        original = {'context': {'INGESTION_WRITE_TOKEN':'unknown-value'}, 'task':'Bearer private.jwt and ADMIN_API_KEY=other-secret', 'prompt_details':{'user_prompt':'Configured fixture-secret-value postgresql://user:dbsecret@host/eif'}}
         with patch.dict(os.environ, {'ADMIN_API_KEY':'fixture-secret-value'}):
             safe = protect(original)
         for value in ['unknown-value','private.jwt','other-secret','fixture-secret-value','dbsecret']:

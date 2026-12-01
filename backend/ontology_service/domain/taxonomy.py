@@ -250,7 +250,7 @@ class OntologyTaxonomyService:
         graph = Graph()
         parsed_ok = False
         parse_errors: List[str] = []
-        from backend.depo_platform.upload_limits import ontology_upload_limit
+        from backend.eif_platform.upload_limits import ontology_upload_limit
         from backend.ontology_service.catalog import validate_rdf_input
         try:
             with file_path.open('rb') as source:
@@ -343,7 +343,7 @@ class OntologyTaxonomyService:
                     property_uris.setdefault(target, 'rdf-property')
                     property_edges.append((subject, target, edge_type))
 
-        from backend.depo_platform.ontology_semantics import is_individual, kind
+        from backend.eif_platform.ontology_semantics import is_individual, kind
         individual_uris = {s for s in graph.subjects() if isinstance(s, URIRef) and is_individual(graph, s)}
         datatype_uris = {s for s in class_uris if kind(graph, s) == 'datatype'}
         class_uris -= datatype_uris

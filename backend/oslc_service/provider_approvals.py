@@ -8,8 +8,8 @@ from urllib.parse import urlsplit
 import httpx
 from pydantic import BaseModel, ConfigDict, StringConstraints, ValidationError
 
-from backend.depo_platform.bridge_contract import digest
-from backend.depo_platform.service_urls import service_url
+from backend.eif_platform.bridge_contract import digest
+from backend.eif_platform.service_urls import service_url
 from .client import OSLCClient
 
 

@@ -94,7 +94,7 @@ const mockSchemaChange = () => {
 
 describe('DataImportPipeline workflow routing', () => {
   it('committing preview state keeps polling until completion and exposes the bridge artifact', async () => {
-    localStorage.setItem('depo.import.jobs.v2',JSON.stringify({files:[{fileId:'source',createdAt:new Date().toISOString(),name:'requirements.xml',persisted:true,workflowId:'instance.import'}],
+    localStorage.setItem('eif.import.jobs.v2',JSON.stringify({files:[{fileId:'source',createdAt:new Date().toISOString(),name:'requirements.xml',persisted:true,workflowId:'instance.import'}],
       pipelineStatus:{source:{taskId:'running',status:'ready_for_commit',stage:'load',committing:true,progress:83}},startedFiles:['source']}));
     let reads=0;
     apiClient.get.mockImplementation(url=>Promise.resolve({data:url.endsWith('/preview')?{row_count:22,columns:['name'],sample_rows:[]}:
@@ -110,7 +110,7 @@ describe('DataImportPipeline workflow routing', () => {
 
   it('task-scoped load review opens the exact centralized CR without typed approver', async () => {
     setCredentialProfile('INGESTION_WRITE_TOKEN','test-write-token');
-    localStorage.setItem('depo.import.jobs.v2',JSON.stringify({files:[
+    localStorage.setItem('eif.import.jobs.v2',JSON.stringify({files:[
       {fileId:'first',name:'requirements.xml',persisted:true,workflowId:'instance.import'},
       {fileId:'last',name:'bop.xml',persisted:true,workflowId:'instance.import'}],
       pipelineStatus:{first:{taskId:'task-first',status:'ready_for_commit',stage:'validate',progress:75},
@@ -135,7 +135,7 @@ describe('DataImportPipeline workflow routing', () => {
   });
 
   it('restored ontology source can be reattached without losing its saved metadata', async () => {
-    localStorage.setItem('depo.import.jobs.v2', JSON.stringify({files:[{fileId:'restored', name:'schema.xsd', size:6, sourceDigest:await fileSha256(new File(['schema'],'schema.xsd')), persisted:true, workflowId:'ontology.create', ontologyName:'Saved ontology', fileType:'xsd', generationType:'owl', pendingMetadata:false}], pipelineStatus:{restored:{status:'pending',stage:'upload',progress:0}}, startedFiles:[]}));
+    localStorage.setItem('eif.import.jobs.v2', JSON.stringify({files:[{fileId:'restored', name:'schema.xsd', size:6, sourceDigest:await fileSha256(new File(['schema'],'schema.xsd')), persisted:true, workflowId:'ontology.create', ontologyName:'Saved ontology', fileType:'xsd', generationType:'owl', pendingMetadata:false}], pipelineStatus:{restored:{status:'pending',stage:'upload',progress:0}}, startedFiles:[]}));
     await renderPipeline();
     fireEvent.click(screen.getByRole('button',{name:'Create ontology',exact:true}));
     const input = await screen.findByLabelText('Re-attach source');
@@ -146,7 +146,7 @@ describe('DataImportPipeline workflow routing', () => {
   });
 
   it('unverified restored submissions cannot be reattached for a blind retry', async () => {
-    localStorage.setItem('depo.import.jobs.v2', JSON.stringify({files:[{fileId:'uncertain',name:'schema.xsd',persisted:true,workflowId:'ontology.create'}],pipelineStatus:{uncertain:{status:'outcome_unknown',stage:'error',outcomeUnknown:true}},startedFiles:[]}));
+    localStorage.setItem('eif.import.jobs.v2', JSON.stringify({files:[{fileId:'uncertain',name:'schema.xsd',persisted:true,workflowId:'ontology.create'}],pipelineStatus:{uncertain:{status:'outcome_unknown',stage:'error',outcomeUnknown:true}},startedFiles:[]}));
     await renderPipeline();
     expect(screen.queryByLabelText('Re-attach source')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button',{name:/^Create ontology(?: Suggested)?$/}));
@@ -180,7 +180,7 @@ describe('DataImportPipeline workflow routing', () => {
   });
 
   it('clears only finished history belonging to the selected workflow', async()=>{
-    localStorage.setItem('depo.import.jobs.v2',JSON.stringify({files:[{fileId:'failed-instance',name:'failed.csv',persisted:true,workflowId:'instance.import'},{fileId:'vocabulary',name:'vocabulary.xsd',persisted:true,workflowId:'ontology.create'}],pipelineStatus:{'failed-instance':{status:'failed',stage:'error'},vocabulary:{status:'completed',stage:'verify',registered:true,taskId:'registered-vocabulary'}},startedFiles:[]}));
+    localStorage.setItem('eif.import.jobs.v2',JSON.stringify({files:[{fileId:'failed-instance',name:'failed.csv',persisted:true,workflowId:'instance.import'},{fileId:'vocabulary',name:'vocabulary.xsd',persisted:true,workflowId:'ontology.create'}],pipelineStatus:{'failed-instance':{status:'failed',stage:'error'},vocabulary:{status:'completed',stage:'verify',registered:true,taskId:'registered-vocabulary'}},startedFiles:[]}));
     await renderPipeline();
     expect(screen.getByText('failed.csv')).toBeInTheDocument();
     expect(screen.queryByText('vocabulary.xsd')).not.toBeInTheDocument();
@@ -420,7 +420,7 @@ describe('DataImportPipeline workflow routing', () => {
     fireEvent.change(document.querySelector('input[type="file"]'), {target:{files:[first,second]}});
     await waitFor(() => expect(finish).toBeDefined());
     await act(async () => {
-      window.dispatchEvent(location === 'same tab' ? new Event('dt-schema-cleaned') : new StorageEvent('storage', { key: 'depo.import.jobs.v2', newValue: null }));
+      window.dispatchEvent(location === 'same tab' ? new Event('dt-schema-cleaned') : new StorageEvent('storage', { key: 'eif.import.jobs.v2', newValue: null }));
       finish(xml);
       await flushAsyncEffects();
     });
@@ -461,7 +461,7 @@ describe('DataImportPipeline workflow routing', () => {
 
 
 test('restored errors count as attention and instance jobs stay off ontology stages', async () => {
-  localStorage.setItem('depo.import.jobs.v2', JSON.stringify({
+  localStorage.setItem('eif.import.jobs.v2', JSON.stringify({
     files: [
       {fileId:'failed-schema',name:'failed.xsd',workflowId:'ontology.create',persisted:true},
       {fileId:'instance',name:'instance.xml',workflowId:'instance.import',persisted:true},
@@ -483,7 +483,7 @@ test('restored errors count as attention and instance jobs stay off ontology sta
 });
 
 test('retained STEP validation does not claim graph loading completed', async () => {
-  localStorage.setItem('depo.import.jobs.v2', JSON.stringify({
+  localStorage.setItem('eif.import.jobs.v2', JSON.stringify({
     files:[{fileId:'step-review',name:'Assembly.stp',workflowId:'instance.import',persisted:true}],
     pipelineStatus:{'step-review':{governedImport:true,status:'completed',backendStage:'completed',stage:'complete',progress:100,committed:false}},
     startedFiles:[],

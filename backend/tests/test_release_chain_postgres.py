@@ -8,8 +8,8 @@ import pytest
 from fastapi import HTTPException
 from backend.tests.test_reporting_trs_postgres import reporting_db
 from backend.artifact_store import ArtifactStore
-from backend.depo_platform import release_chain as chain
-from backend.depo_platform.request_bodies import ReleaseChangeSubmission,ReleaseChangeCommand,PipelineChangeCommand
+from backend.eif_platform import release_chain as chain
+from backend.eif_platform.request_bodies import ReleaseChangeSubmission,ReleaseChangeCommand,PipelineChangeCommand
 from backend.oslc_service import release_changes as release,notifications,trs_snapshot
 from backend.Services.oslc_trs_service import OSLCTRSService as trs
 from backend.data_pipeline_service import router as pipeline,run_records,publication_change as pipeline_change

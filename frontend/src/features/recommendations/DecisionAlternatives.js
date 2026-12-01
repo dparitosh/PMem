@@ -99,7 +99,7 @@ export default function DecisionAlternatives({ready, allowLinkedCase = false}) {
   useEffect(()=>()=>{request.current?.abort();generation.current+=1;},[]);
   const reset=()=>{request.current?.abort();generation.current+=1;setBusy(false);setSelection(null);setMatches(null);setError('');};
   useEffect(()=>{
-    const events=['depo:credentials-changed','depo:credentials-cleared','depo:session-expired','depo:session-replaced','depo:access-rejected','depo:ontologies-changed'];
+    const events=['eif:credentials-changed','eif:credentials-cleared','eif:session-expired','eif:session-replaced','eif:access-rejected','eif:ontologies-changed'];
     events.forEach(event=>window.addEventListener(event,reset));
     return()=>events.forEach(event=>window.removeEventListener(event,reset));
   },[]);

@@ -1,5 +1,5 @@
 """Ingestion-owned mapping source access; accessed through its private peer API."""
-from backend.depo_platform.bridge_contract import digest, canonical_lookup, BridgeConflict
+from backend.eif_platform.bridge_contract import digest, canonical_lookup, BridgeConflict
 
 
 class LocalBridgeSource:

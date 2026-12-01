@@ -16,7 +16,7 @@ from typing import Any
 
 from backend.artifact_store import ArtifactStore
 from backend.mesh_store import PostgresRegistry
-from backend.depo_platform.ontology_maintenance import ontology_writer
+from backend.eif_platform.ontology_maintenance import ontology_writer
 
 
 store = PostgresRegistry("data_job_runs")
@@ -28,7 +28,7 @@ def _now() -> str:
 
 def execution_deadline(record):
     """Queueing and retries consume the original run budget; leases cannot extend it."""
-    from backend.depo_platform.network import bounded_timeout_seconds
+    from backend.eif_platform.network import bounded_timeout_seconds
     started = datetime.fromisoformat(record['started_at'])
     if started.tzinfo is None:
         raise ValueError('Pipeline start time must include timezone')
@@ -126,7 +126,7 @@ def start(definition: dict[str, Any], payload: dict[str, Any], *, correlation_id
         "output_manifest": None,
     }
     if isinstance(store, PostgresRegistry):
-        from backend.depo_platform.resource_identity import identify, resolve_object, file_reference
+        from backend.eif_platform.resource_identity import identify, resolve_object, file_reference
         identity=identify('RUN','data-pipeline',run_id,name=payload.get('source_system') or definition.get('name',''),links={'workflow_id':definition['job_id']})
         record.update(object_uuid=identity['object_id'],run_number=identity['number'])
         if payload.get('source_file_id'):
@@ -136,7 +136,7 @@ def start(definition: dict[str, Any], payload: dict[str, Any], *, correlation_id
             record['input_manifest']['file_references']=[file_reference(source)]
     if isinstance(payload.get('source_name'),str) and payload['source_name'].strip():record['source_name']=payload['source_name'][:500]
     record["deadline_at"] = execution_deadline(record)
-    from backend.depo_platform.run_labels import present
+    from backend.eif_platform.run_labels import present
     record = present(record)
     return store.put(run_id, record)
 
@@ -176,7 +176,7 @@ def claim_next(*, worker_id: str, lease_seconds: int = 300) -> dict[str, Any] | 
 def heartbeat(record: dict[str, Any], *, worker_id: str, lease_seconds: int = 300) -> dict[str, Any]:
     if record.get("worker_id") != worker_id or record.get("status") != "running":
         raise ValueError("Worker no longer owns this run lease")
-    from backend.depo_platform.operations import remaining_seconds
+    from backend.eif_platform.operations import remaining_seconds
     remaining_seconds(execution_deadline(record))
     now = datetime.now(timezone.utc)
     lease = {**(record.get("lease") or {}), "heartbeat_at": now.isoformat(),
@@ -252,7 +252,7 @@ def replay_payload(record: dict[str, Any]) -> dict[str, Any]:
 
 
 def _retain_analytics_evidence_pending(record, result, *, expected_record=None):
-    from backend.depo_platform.execution_guard import ensure_execution_allowed
+    from backend.eif_platform.execution_guard import ensure_execution_allowed
     ensure_execution_allowed()
     receipt = result.get('ods_receipt')
     if record.get('job_type') != 'xml-analytics-materialize' or not isinstance(receipt, dict) or receipt.get('status') != 'completed':
@@ -384,17 +384,17 @@ def publication_succeeded(record: dict[str, Any], publication: dict[str, Any]) -
 
 
 def get(run_id: str) -> dict[str, Any] | None:
-    from backend.depo_platform.run_labels import present
+    from backend.eif_platform.run_labels import present
     record = store.get(run_id)
     return present(record) if record else None
 
 
 def list_runs(*, limit: int = 100) -> list[dict[str, Any]]:
     if hasattr(store, 'page'):
-        from backend.depo_platform.run_labels import present
+        from backend.eif_platform.run_labels import present
         return [present(row) for row in store.page(limit=max(1, min(limit, 1000)), order_field='started_at')[1]]
     records = sorted(store.all().values(), key=lambda item: item.get("started_at", ""), reverse=True)
-    from backend.depo_platform.run_labels import present
+    from backend.eif_platform.run_labels import present
     return [present(row) for row in records[:max(1, min(limit, 1000))]]
 
 

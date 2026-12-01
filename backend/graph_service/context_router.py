@@ -1,8 +1,8 @@
 """Read-only context endpoints backed by the configured Neo4j graph."""
 from __future__ import annotations
 
-from backend.depo_platform.request_bodies import ContextBody
-from backend.depo_platform.decision_policy import assess_recommendation
+from backend.eif_platform.request_bodies import ContextBody
+from backend.eif_platform.decision_policy import assess_recommendation
 
 from typing import Any
 import re
@@ -10,7 +10,7 @@ import re
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from starlette.concurrency import run_in_threadpool
 
-from backend.depo_platform.authorization import graph_read_identity
+from backend.eif_platform.authorization import graph_read_identity
 from .neo4j_publisher import publisher
 
 router = APIRouter(tags=["graph-context"], dependencies=[Depends(graph_read_identity)])
@@ -345,7 +345,7 @@ def manufacturing_context(payload: ContextBody, request: Request = None) -> dict
 
 
 def _semantic_recommendation(result, payload, request):
-    from backend.depo_platform.semantic_support import read_support
+    from backend.eif_platform.semantic_support import read_support
     support = read_support((payload.get('scope') or {}).get('ontology_id'), dict(request.headers) if request else {})
     return {**result, 'semantic_support': support,
             'engineering_action_authorized': False}

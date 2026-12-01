@@ -1,9 +1,9 @@
 """Standalone ingestion service retaining the existing SPA contract."""
 from __future__ import annotations
 
-from backend.depo_platform.request_bodies import SourceProfileBody, SourceRecordBody, BridgeSourceBody
+from backend.eif_platform.request_bodies import SourceProfileBody, SourceRecordBody, BridgeSourceBody
 
-from backend.depo_platform.request_bodies import SysmlCommitBody
+from backend.eif_platform.request_bodies import SysmlCommitBody
 
 from pathlib import Path
 import os
@@ -15,7 +15,7 @@ from .profiles import profiles
 from .workflow import workflow
 from .neo4j_writer import writer
 from .schema_conversion import converter
-from backend.depo_platform.upload_limits import ontology_upload_limit
+from backend.eif_platform.upload_limits import ontology_upload_limit
 from .engineering_workflow import workflow as engineering_workflow, EngineeringDependencyFailure
 from .ap242_mbd import ap242_mbd
 from .ap242_reference import AP242ReferenceValidator
@@ -25,7 +25,7 @@ import json
 import httpx
 from starlette.concurrency import run_in_threadpool
 from defusedxml import ElementTree as ET
-from backend.depo_platform.authorization import service_write_identity
+from backend.eif_platform.authorization import service_write_identity
 
 
 async def _read_bounded_upload(file: UploadFile, limit: int = MAX_UPLOAD_BYTES) -> bytes:
@@ -66,7 +66,7 @@ def bridge_import_metadata(import_task_id: str) -> dict:
 @router.post('/bridge/source', summary='Private peer access to retained instance mapping sources')
 def bridge_source(payload: BridgeSourceBody) -> dict:
     from .bridge_source import LocalBridgeSource
-    from backend.depo_platform.bridge_contract import BridgeConflict
+    from backend.eif_platform.bridge_contract import BridgeConflict
     if any(len(payload[key]) > 200 for key in ('ontology_id','import_task_id')) or len(payload.get('mappings',[])) > 2000:
         raise HTTPException(422, 'Bridge source identifiers or mapping count exceed limits')
     source = LocalBridgeSource()
@@ -87,7 +87,7 @@ def bridge_source(payload: BridgeSourceBody) -> dict:
 @router.get("/reports/xsd-relational", summary="Build a read-only relational projection of a registered XSD")
 def xsd_relational_report(request: Request, ontology_id: str = Query(..., min_length=1, max_length=200)) -> dict:
     from backend.Services.ontology_upload_manager import OntologyUploadManager
-    from backend.depo_platform.authorization import graph_read_identity
+    from backend.eif_platform.authorization import graph_read_identity
     graph_read_identity(request)
     from backend.Services.xsd_analytics_plan import build_analytics_schema_plan
     from backend.Services.xsd_relational_report import build_xsd_relational_report
@@ -141,7 +141,7 @@ def xsd_relational_report(request: Request, ontology_id: str = Query(..., min_le
 
 @router.post("/sysml-v2/import-commit", summary="Stage the configured SysML v2 commit on a draft change request")
 async def import_sysml_commit(request: Request, payload: SysmlCommitBody) -> dict:
-    from backend.depo_platform.authorization import approval_identity
+    from backend.eif_platform.authorization import approval_identity
     from .sysml_repository import read_snapshot
     from .tracked_import import stage_governed_content
 
@@ -205,7 +205,7 @@ async def run_governed_import(
     change_id: str = Form("", pattern=r'^(?:|[0-9a-f-]{36})$'),
     configuration_id: str = Form("", max_length=64),
 ) -> dict:
-    from backend.depo_platform.authorization import approval_identity
+    from backend.eif_platform.authorization import approval_identity
     from .tracked_import import stage_governed_content
 
     actor = approval_identity(request, {}, token_env="INGESTION_WRITE_TOKEN")
@@ -346,7 +346,7 @@ async def run_engineering_workflow(
                 raise HTTPException(413, 'Schema dependency closure exceeds configured ontology/schema-set limit')
             schema_files[path] = data
         if change_id:
-            from backend.depo_platform.authorization import approval_identity
+            from backend.eif_platform.authorization import approval_identity
             from .tracked_import import stage_schema_set
 
             if not register_ontology or policy_exception_ids or not enforce_quality:
@@ -512,7 +512,7 @@ async def ingest_data(
     # New clients must use governed-import and the canonical publication path.
     if os.getenv("EIF_ALLOW_DIRECT_TABULAR_WRITES", "false").lower() != "true":
         raise HTTPException(status_code=409, detail="Direct tabular writes are disabled; submit the source through governed-import")
-    from backend.depo_platform.authorization import service_write_identity
+    from backend.eif_platform.authorization import service_write_identity
     service_write_identity(request, token_env="INGESTION_WRITE_TOKEN", default_actor="ingestion-service")
     try:
         node_defs, rel_defs, index_defs, constraint_defs = [json.loads(item) for item in (nodeDefinitions, relationshipDefinitions, indexes, constraints)]

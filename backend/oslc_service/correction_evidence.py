@@ -4,7 +4,7 @@ import json
 
 from fastapi import HTTPException
 
-from backend.depo_platform.bridge_contract import digest
+from backend.eif_platform.bridge_contract import digest
 
 DEC = 'https://depo.example.org/ceim/decision/1.0/'
 QM_TEST_RESULT = 'http://open-services.net/ns/qm#TestResult'

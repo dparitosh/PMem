@@ -124,7 +124,7 @@ def graph_context_prompt(result, goal=""):
     """Compact business assertions; retain identity and predicate maps for citations."""
     if not isinstance(result, dict) or not isinstance(result.get('nodes'), list) or not isinstance(result.get('relationships'), list):
         return result
-    from backend.depo_platform.graph_evidence_contract import search_properties
+    from backend.eif_platform.graph_evidence_contract import search_properties
     original_count = len(result['nodes'])
     comparison_projection = False
     if re.search(r'\b(compare|comparison|alternatives|options)\b', goal, re.I):
@@ -321,7 +321,7 @@ def validate_action(record, proposal, tools):
 
 
 def semantic_completion(record, inputs):
-    from backend.depo_platform.semantic_support import assessment
+    from backend.eif_platform.semantic_support import assessment
     rows = []
     for item in record['observations']:
         if item.get('id') not in inputs['evidence_steps'] or item.get('tool_id') not in {'ontology.consistency.check', 'ontology.semantic.evidence'}:

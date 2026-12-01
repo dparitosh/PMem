@@ -9,7 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 from backend.Services.agent_memory_service import AgentMemoryService as Memory, _stable_id
-from backend.depo_platform import agent_memory_config as config
+from backend.eif_platform import agent_memory_config as config
 
 
 class MemoryRegressions(unittest.TestCase):

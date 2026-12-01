@@ -21,7 +21,7 @@ export default function AgentProposalPanel({ agentIds, context = null, title = '
   const [task, setTask] = useState(''), [proposal, setProposal] = useState(null);
   const [actor, setActor] = useState(''), [reviewed, setReviewed] = useState(false);
   const [busy, setBusy] = useState(false), [message, setMessage] = useState('');
-  const [savedId, setSavedId] = useState(() => { try { return sessionStorage.getItem('depo:agent-recommendation') || ''; } catch { return ''; } });
+  const [savedId, setSavedId] = useState(() => { try { return sessionStorage.getItem('eif:agent-recommendation') || ''; } catch { return ''; } });
   const [execution, setExecution] = useState(null);
   const [attachment, setAttachment] = useState(null);
   const runOperation = operationForUrl(buildSemanticServiceUrl('agentic', '/api/v1/runs'), 'post');
@@ -35,7 +35,7 @@ export default function AgentProposalPanel({ agentIds, context = null, title = '
   }, [allowedAgentKey]);
   useEffect(() => { reset(); setAttachment(null); if (context || agentIds) setSavedId(''); }, [contextKey]);
   useEffect(() => {
-    const events = ['depo:credentials-changed', 'depo:credentials-cleared', 'depo:session-replaced', 'depo:session-expired'];
+    const events = ['eif:credentials-changed', 'eif:credentials-cleared', 'eif:session-replaced', 'eif:session-expired'];
     const invalidate = () => { reset(); setActor(''); setAgents([]); setAgent(''); setSavedId(''); setTask(''); setAttachment(null); };
     events.forEach(event => window.addEventListener(event, invalidate));
     return () => { request.current?.abort(); events.forEach(event => window.removeEventListener(event, invalidate)); };
@@ -66,7 +66,7 @@ export default function AgentProposalPanel({ agentIds, context = null, title = '
         if (!validProposal(response.data) || response.data.command.agent_id !== agent) throw new Error('Invalid agent proposal.');
         if (!controller.signal.aborted) {
           setProposal(response.data); setSavedId(response.data.recommendation_id || '');
-          try { if (response.data.recommendation_id) sessionStorage.setItem('depo:agent-recommendation', response.data.recommendation_id); } catch { /* optional bookmark */ }
+          try { if (response.data.recommendation_id) sessionStorage.setItem('eif:agent-recommendation', response.data.recommendation_id); } catch { /* optional bookmark */ }
         }
       } else if (action === 'reload') {
         response = await agenticClient.get(url(`agent-recommendations/${encodeURIComponent(savedId.trim())}`), options);
@@ -103,11 +103,11 @@ export default function AgentProposalPanel({ agentIds, context = null, title = '
       }
     } catch (error) {
       if (!controller.signal.aborted) {
-        const runId = error.response?.headers?.get?.('X-DEPO-Run-ID') || error.response?.headers?.['x-depo-run-id'];
+        const runId = error.response?.headers?.get?.('X-EIF-Run-ID') || error.response?.headers?.['x-eif-run-id'];
         const detail = error.response?.data?.detail;
         if (typeof detail?.recommendation_id === 'string') {
           setSavedId(detail.recommendation_id);
-          try { sessionStorage.setItem('depo:agent-recommendation', detail.recommendation_id); } catch { /* optional bookmark */ }
+          try { sessionStorage.setItem('eif:agent-recommendation', detail.recommendation_id); } catch { /* optional bookmark */ }
         }
         setMessage(apiErrorMessage(error) +
           (runId ? ` Agent run: ${runId}. Inspect telemetry before retrying a write.` : ''));
@@ -115,30 +115,30 @@ export default function AgentProposalPanel({ agentIds, context = null, title = '
     }
     finally { if (!controller.signal.aborted) setBusy(false); }
   };
-  return <section aria-label="Agent recommendations" className="depo-panel depo-agent-recommendations">
-    <div className="depo-panel__header"><h3><Bot size={20} aria-hidden="true" /> {title}</h3><span className="depo-badge">Review before execution</span></div>
-    <div className="depo-panel__body">
-    <ol className="depo-action-steps" aria-label="Recommendation steps">
+  return <section aria-label="Agent recommendations" className="eif-panel eif-agent-recommendations">
+    <div className="eif-panel__header"><h3><Bot size={20} aria-hidden="true" /> {title}</h3><span className="eif-badge">Review before execution</span></div>
+    <div className="eif-panel__body">
+    <ol className="eif-action-steps" aria-label="Recommendation steps">
       <li><ListChecks size={18} aria-hidden="true" /><span><strong>1. Select</strong><small>Choose an agent for your task</small></span></li>
       <li><MessageSquare size={18} aria-hidden="true" /><span><strong>2. Describe</strong><small>Request a permitted action</small></span></li>
       <li><ShieldCheck size={18} aria-hidden="true" /><span><strong>3. Review</strong><small>Check inputs and approve execution</small></span></li>
     </ol>
-    <p className="depo-agent-intro">Recommendations propose actions. Execution requires your review and any applicable approval.</p>
+    <p className="eif-agent-intro">Recommendations propose actions. Execution requires your review and any applicable approval.</p>
     <details><summary>Who recommends and who approves?</summary><p>The agent proposes a permitted action. The approver is the person authorised to review and accept its inputs. A recommendation does not grant approval.</p></details>
-    <div className="depo-agent-compose">
-    <div className="depo-agent-selection">
+    <div className="eif-agent-compose">
+    <div className="eif-agent-selection">
     <button disabled={busy} onClick={() => { reset(); operate('load'); }}>Load agents</button>
     <label>Agent <select aria-label="Recommendation agent" disabled={busy || !agents.length} value={agent} onChange={event => { reset(); setAgent(event.target.value); }}>{!agents.length && <option value="">Load agents to select an agent</option>}{agents.map(item => <option key={item.id} value={item.id}>{item.name || item.id}</option>)}</select></label>
     {agent && <p>{agents.find(item => item.id === agent)?.description} {agents.find(item => item.id === agent)?.registration_status}</p>}
     {agents.find(item => item.id === agent)?.system_prompt && <details><summary>Agent instructions from the catalog</summary><pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{agents.find(item => item.id === agent).system_prompt}</pre></details>}
     </div>
-    <div className="depo-agent-task">
+    <div className="eif-agent-task">
     <label>Task <textarea aria-label="Recommendation task" placeholder="Describe the outcome you need and the ontology or data to use…" rows={4} maxLength={8000} disabled={busy} value={task} onChange={event => { reset(); setTask(event.target.value); }} /></label>
     <label>Source attachment (for import tasks)<input type="file" disabled={busy} onChange={event => { reset(); setAttachment(event.target.files?.[0] || null); }} /></label>
     <button disabled={busy || !agent || !task.trim()} onClick={() => operate('suggest')}>Get recommendation</button>
     </div>
     </div>
-    <details className="depo-saved-recommendation" open={!!savedId}><summary>Open a saved recommendation</summary>
+    <details className="eif-saved-recommendation" open={!!savedId}><summary>Open a saved recommendation</summary>
     <label>Saved recommendation ID <input aria-label="Saved recommendation ID" value={savedId} disabled={busy} onChange={event => { reset(); setSavedId(event.target.value); }} /></label>
     <button disabled={busy || !savedId.trim()} onClick={() => { setProposal(null); setReviewed(false); operate('reload'); }}>Load saved recommendation</button>
     </details>
@@ -152,8 +152,8 @@ export default function AgentProposalPanel({ agentIds, context = null, title = '
     {busy && <><button onClick={reset}>Stop waiting</button><p>Stopping the wait does not undo an execution. Inspect agent telemetry before retrying a write.</p></>}
     {message && <p role="status">{message}</p>}
     {execution && <><button onClick={() => {
-      try { sessionStorage.setItem('depo:admin-tab', 'agents'); sessionStorage.setItem('depo:inspect-agent-run', JSON.stringify({ run_id: execution.run_id, execution_kind: execution.execution_kind, status: execution.status })); } catch { /* navigation remains available */ }
-      window.dispatchEvent(new CustomEvent('depo:inspect-agent-run', {detail:execution}));
+      try { sessionStorage.setItem('eif:admin-tab', 'agents'); sessionStorage.setItem('eif:inspect-agent-run', JSON.stringify({ run_id: execution.run_id, execution_kind: execution.execution_kind, status: execution.status })); } catch { /* navigation remains available */ }
+      window.dispatchEvent(new CustomEvent('eif:inspect-agent-run', {detail:execution}));
       window.location.hash = '#/admin';
     }}>{execution.execution_kind === 'workflow' ? 'Inspect workflow execution' : 'Inspect standalone execution'}</button><TaskProgress run={execution} kind={execution.execution_kind === 'workflow' ? 'workflow' : 'tool'} /></>}
     </div>

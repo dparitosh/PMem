@@ -7,7 +7,7 @@ import json
 from decimal import Decimal, localcontext
 from psycopg.types.json import Jsonb
 from backend.mesh_store import PostgresRegistry
-from backend.depo_platform.execution_guard import ensure_execution_allowed
+from backend.eif_platform.execution_guard import ensure_execution_allowed
 from .analytics_models import validate_definition
 from .business_analytics import analyse_business, ROLES
 

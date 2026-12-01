@@ -1,9 +1,9 @@
 """Catalog and bounded execution for independently extensible agents/tools."""
 from __future__ import annotations
 
-from backend.depo_platform.request_bodies import ApprovalBody, CompensationBody, DtManifestBody, DtRunBody, ToolRunBody, ToolSuggestionBody, WorkflowRunBody
+from backend.eif_platform.request_bodies import ApprovalBody, CompensationBody, DtManifestBody, DtRunBody, ToolRunBody, ToolSuggestionBody, WorkflowRunBody
 
-from backend.depo_platform.request_bodies import AgentPlanBody, OntologyAgentBody, OslcRetrievalBody, ReconcileWorkflowBody, SemanticWorkflowBody, WorkflowControlBody, WorkflowPlanBody
+from backend.eif_platform.request_bodies import AgentPlanBody, OntologyAgentBody, OslcRetrievalBody, ReconcileWorkflowBody, SemanticWorkflowBody, WorkflowControlBody, WorkflowPlanBody
 import asyncio, base64, binascii, json, os, time
 import logging
 from string import Formatter
@@ -18,10 +18,10 @@ from fastapi import APIRouter, HTTPException, Request, Depends, Query
 from .workflow_errors import workflow_error
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response, StreamingResponse
-from backend.depo_platform.authorization import approval_identity, graph_read_identity
+from backend.eif_platform.authorization import approval_identity, graph_read_identity
 from backend.mesh_store import PostgresRegistry
 from .workflow_control import checkpoint as workflow_checkpoint, WorkflowCancelled, execution_heartbeat, last_activity
-from backend.depo_platform.network import bounded_timeout_seconds
+from backend.eif_platform.network import bounded_timeout_seconds
 from .companion import companion
 from .chat_request import ChatRequest
 from .stream_errors import stream_failure
@@ -254,17 +254,17 @@ async def dt_run(payload: DtRunBody, request: Request) -> dict:
             logger.exception('Unable to persist interrupted DT run')
         if isinstance(exc, asyncio.CancelledError) or not isinstance(exc, Exception):
             raise
-        raise HTTPException(503, 'DT dispatch outcome uncertain; reconcile before retrying', headers={'X-DEPO-Run-ID': run_id}) from exc
+        raise HTTPException(503, 'DT dispatch outcome uncertain; reconcile before retrying', headers={'X-EIF-Run-ID': run_id}) from exc
     record["finished_at"] = _now()
     try:
         return await _agent_io(dt_run_store.put, run_id, record)
     except Exception as exc:
-        raise HTTPException(503, 'DT terminal state unavailable; reconcile before retrying', headers={'X-DEPO-Run-ID': run_id}) from exc
+        raise HTTPException(503, 'DT terminal state unavailable; reconcile before retrying', headers={'X-EIF-Run-ID': run_id}) from exc
 
 
 @router.get("/integrations/dt-requirements-design/runs/{run_id}")
 def dt_run_status(run_id: str, request: Request) -> dict:
-    from backend.depo_platform.authorization import service_write_identity
+    from backend.eif_platform.authorization import service_write_identity
     service_write_identity(request, token_env="AGENTIC_APPROVAL_TOKEN", default_actor="dt-agent")
     record = dt_run_store.get(run_id)
     if not record:
@@ -328,10 +328,10 @@ def _ontology_agent_call(operation, payload: dict[str, Any]) -> dict:
         return {**result, 'run_id': observation['run_id'], 'telemetry_run_id': observation['run_id']}
     except ValueError as exc:
         _finish_observation(observation, started, status='failed', error_type=type(exc).__name__)
-        raise HTTPException(status_code=422, detail=str(exc), headers={'X-DEPO-Run-ID': observation['run_id']}) from exc
+        raise HTTPException(status_code=422, detail=str(exc), headers={'X-EIF-Run-ID': observation['run_id']}) from exc
     except Exception as exc:
         _finish_observation(observation, started, status='failed', error_type=type(exc).__name__)
-        raise HTTPException(status_code=503, detail="Ontology agent dependency failed; inspect service logs using the run ID", headers={'X-DEPO-Run-ID': observation['run_id']}) from exc
+        raise HTTPException(status_code=503, detail="Ontology agent dependency failed; inspect service logs using the run ID", headers={'X-EIF-Run-ID': observation['run_id']}) from exc
 
 
 @router.post("/ontology-agents/intake", dependencies=[Depends(graph_read_identity)])
@@ -509,8 +509,8 @@ async def _companion_chat(payload: ChatRequest, request: Request, on_token=None)
         if isinstance(exc, (asyncio.CancelledError, HTTPException)) or not isinstance(exc, Exception):
             raise
         if isinstance(exc, RuntimeError):
-            raise HTTPException(503, str(exc), headers={'X-DEPO-Run-ID': observation['run_id']}) from exc
-        raise HTTPException(504 if isinstance(exc, TimeoutError) else 503, 'Knowledge companion request failed; no answer was generated', headers={'X-DEPO-Run-ID': observation['run_id']}) from exc
+            raise HTTPException(503, str(exc), headers={'X-EIF-Run-ID': observation['run_id']}) from exc
+        raise HTTPException(504 if isinstance(exc, TimeoutError) else 503, 'Knowledge companion request failed; no answer was generated', headers={'X-EIF-Run-ID': observation['run_id']}) from exc
 
 
 @router.post("/chat/jobs", dependencies=[Depends(graph_read_identity)])
@@ -771,7 +771,7 @@ async def _bounded_tool_request(client, method, endpoint, **kwargs):
 async def _await_pipeline_run(child_id):
     """Only poll the accepted job; the caller retains the original deadline."""
     from urllib.parse import quote
-    from backend.depo_platform.network import service_bearer_headers
+    from backend.eif_platform.network import service_bearer_headers
     endpoint = _base('data_pipeline') + '/pipeline/jobs/runs/' + quote(child_id, safe='')
     failures = 0
     async with httpx.AsyncClient(timeout=15, trust_env=False) as client:
@@ -937,7 +937,7 @@ async def _dispatch(payload: dict[str, Any], request: Request) -> dict:
         headers = downstream_headers(request, endpoint, tool=tool)
         inputs = downstream_inputs(tool, inputs, approved_by)
         from .tool_timeouts import tool_timeout_seconds
-        from backend.depo_platform.network import http_timeout
+        from backend.eif_platform.network import http_timeout
         budget = tool_timeout_seconds(tool, inputs)
         async with asyncio.timeout(budget), httpx.AsyncClient(timeout=http_timeout(budget), trust_env=False) as client:
             if tool.get("input_kind") == "multipart":
@@ -990,7 +990,7 @@ async def run(payload: ToolRunBody, request: Request) -> dict:
     observation.update(task_page)
     await _agent_io(telemetry.store.put, observation['run_id'], observation)
     try:
-        from backend.depo_platform.network import agent_run_timeout_seconds
+        from backend.eif_platform.network import agent_run_timeout_seconds
         async with asyncio.timeout(agent_run_timeout_seconds()):
             result = await _dispatch(payload, request)
         await _agent_io(_tool_span, observation, tool_id=result['tool_id'], attempt=1, status='completed', duration_ms=(time.perf_counter()-started)*1000)
@@ -1007,17 +1007,17 @@ async def run(payload: ToolRunBody, request: Request) -> dict:
         except Exception:
             logger.exception('Unable to persist terminal tool telemetry')
         if isinstance(exc, TimeoutError):
-            raise HTTPException(504, 'Tool deadline exceeded; reconcile any downstream write before retrying', headers={'X-DEPO-Run-ID': observation['run_id']}) from exc
+            raise HTTPException(504, 'Tool deadline exceeded; reconcile any downstream write before retrying', headers={'X-EIF-Run-ID': observation['run_id']}) from exc
         read_only = not planned['tool'].get('mutates')
         if read_only and isinstance(exc, (ValueError, KeyError, TypeError)):
             # Deterministic input failures will fail again: do not present them as transient.
-            raise HTTPException(422, 'Tool input was rejected; check the parameters before retrying', headers={'X-DEPO-Run-ID': observation['run_id']}) from exc
+            raise HTTPException(422, 'Tool input was rejected; check the parameters before retrying', headers={'X-EIF-Run-ID': observation['run_id']}) from exc
         if isinstance(exc, Exception) and not isinstance(exc, HTTPException):
             detail = ('Tool execution failed; retry after checking service status' if read_only
                       else 'Tool execution failed; reconcile any downstream write before retrying')
-            raise HTTPException(503, detail, headers={'X-DEPO-Run-ID': observation['run_id']}) from exc
+            raise HTTPException(503, detail, headers={'X-EIF-Run-ID': observation['run_id']}) from exc
         if isinstance(exc, HTTPException):
-            exc.headers = {**(exc.headers or {}), 'X-DEPO-Run-ID': observation['run_id']}
+            exc.headers = {**(exc.headers or {}), 'X-EIF-Run-ID': observation['run_id']}
         raise
 
 
@@ -1092,7 +1092,7 @@ async def _execute_workflow(payload: dict[str, Any], request: Request, recovery=
             if not 0 <= retries <= 5:
                 raise ValueError('Workflow retries must be between zero and five')
             retries_by_step.append(retries)
-        from backend.depo_platform.network import agent_run_timeout_seconds
+        from backend.eif_platform.network import agent_run_timeout_seconds
         timeout = agent_run_timeout_seconds()
         run_id = recovery['run_id'] if recovery else f'run-{uuid4()}'
         request_id = getattr(request.state, 'request_id', '')
@@ -1144,7 +1144,7 @@ async def _execute_workflow(payload: dict[str, Any], request: Request, recovery=
                         await _persist_workflow(record)
                         if service_grant is not None:
                             await _agent_io(verify_grant, service_grant)
-                        from backend.depo_platform.operations import OperationContext, operation_scope
+                        from backend.eif_platform.operations import OperationContext, operation_scope
                         async def progress(value):
                             record['pending_step']['progress'] = value
                             record['updated_at'] = _now()
@@ -1214,14 +1214,14 @@ async def _execute_workflow(payload: dict[str, Any], request: Request, recovery=
         if isinstance(exc, WorkflowCancelled) and record:
             return {key: value for key, value in record.items() if key not in {'owner', 'execution_payload', 'execution_id', 'credential_fingerprints', 'context_envelope'}}
         if isinstance(exc, (KeyError, ValueError, TypeError)):
-            raise HTTPException(422, str(exc), headers={'X-DEPO-Run-ID': record['run_id']} if record else None) from exc
+            raise HTTPException(422, str(exc), headers={'X-EIF-Run-ID': record['run_id']} if record else None) from exc
         if isinstance(exc, TimeoutError):
-            raise HTTPException(504, 'Workflow deadline exceeded; inspect run state before retrying', headers={'X-DEPO-Run-ID': record['run_id']} if record else None) from exc
+            raise HTTPException(504, 'Workflow deadline exceeded; inspect run state before retrying', headers={'X-EIF-Run-ID': record['run_id']} if record else None) from exc
         if isinstance(exc, HTTPException) and record:
-            exc.headers = {**(exc.headers or {}), 'X-DEPO-Run-ID': record['run_id']}
+            exc.headers = {**(exc.headers or {}), 'X-EIF-Run-ID': record['run_id']}
         if isinstance(exc, (HTTPException, asyncio.CancelledError)) or not isinstance(exc, Exception):
             raise
-        raise HTTPException(503, 'Workflow execution failed; inspect run state before retrying', headers={'X-DEPO-Run-ID': record['run_id']} if record else None) from exc
+        raise HTTPException(503, 'Workflow execution failed; inspect run state before retrying', headers={'X-EIF-Run-ID': record['run_id']} if record else None) from exc
 
 
 @router.post('/workflow-runs/{run_id}/reconcile')
@@ -1347,7 +1347,7 @@ def _authorize_workflow_review_control(request, record, definition, payload):
 
 @router.post("/workflow-runs/{run_id}/control", summary="Pause, resume or cancel at the next tool boundary")
 def control_workflow(run_id: str, payload: WorkflowControlBody, request: Request) -> dict:
-    from backend.depo_platform.authorization import service_write_identity
+    from backend.eif_platform.authorization import service_write_identity
     try:
         service_write_identity(request, token_env="AGENTIC_APPROVAL_TOKEN", default_actor="agent-supervisor")
     except HTTPException as exc:
@@ -1382,7 +1382,7 @@ def control_workflow(run_id: str, payload: WorkflowControlBody, request: Request
 
 @router.get("/workflow-runs/{run_id}")
 def workflow_run(run_id: str, request: Request) -> dict:
-    from backend.depo_platform.authorization import service_write_identity
+    from backend.eif_platform.authorization import service_write_identity
     actor = None
     try:
         service_write_identity(request, token_env='AGENTIC_APPROVAL_TOKEN', default_actor='agent-supervisor')
@@ -1401,7 +1401,7 @@ def workflow_run(run_id: str, request: Request) -> dict:
 
 @router.get('/workflow-runs')
 def list_workflow_runs(request: Request, limit: int = 50) -> dict:
-    from backend.depo_platform.authorization import service_write_identity
+    from backend.eif_platform.authorization import service_write_identity
     owner = None
     try:
         service_write_identity(request, token_env='AGENTIC_APPROVAL_TOKEN', default_actor='agent-supervisor')
@@ -1443,8 +1443,8 @@ async def validate_openapi_catalog() -> dict:
     unavailable = set()
     bindings = []
     source = catalog.read()
-    from backend.depo_platform.openapi_contract import contract_errors
-    from backend.depo_platform.network import gateway_subscription_headers
+    from backend.eif_platform.openapi_contract import contract_errors
+    from backend.eif_platform.network import gateway_subscription_headers
 
     async with httpx.AsyncClient(timeout=10, trust_env=False) as client:
         for tool in source["tools"]:

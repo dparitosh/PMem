@@ -56,7 +56,7 @@ if __name__ == '__main__':
     finder = ProfileFinder()
     sys.meta_path.insert(0, finder)
     try:
-        from backend.depo_platform.service_smoke import check
+        from backend.eif_platform.service_smoke import check
         print(json.dumps({**check(args.service), 'profile_guard': 'enabled'}))
     finally:
         builtins.__import__ = original_import

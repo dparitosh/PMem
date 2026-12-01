@@ -5,10 +5,10 @@ import pytest
 from fastapi import Depends
 from fastapi.testclient import TestClient
 
-from backend.depo_platform.odata import ServiceCapability, create_odata_catalog_router
-from backend.depo_platform.service_runtime import create_service_app
-from backend.depo_platform.authorization import graph_read_identity
-from backend.depo_platform.openapi_contract import contract_errors
+from backend.eif_platform.odata import ServiceCapability, create_odata_catalog_router
+from backend.eif_platform.service_runtime import create_service_app
+from backend.eif_platform.authorization import graph_read_identity
+from backend.eif_platform.openapi_contract import contract_errors
 from backend.qif.models import QifTaskResponse
 
 

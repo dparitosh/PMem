@@ -25,7 +25,7 @@ def isolated_artifact_store(monkeypatch, tmp_path):
     monkeypatch.setenv("EIF_PIPELINE_EXECUTION_MODE", "inline")
     monkeypatch.setenv("ARTIFACT_STORAGE", str(tmp_path / "artifacts"))
     monkeypatch.setattr("backend.data_pipeline_service.definition_changes.store", WorkflowChangeTestStore())
-    monkeypatch.setattr("backend.depo_platform.approval_matrix.configuration", InMemoryRegistry())
+    monkeypatch.setattr("backend.eif_platform.approval_matrix.configuration", InMemoryRegistry())
     monkeypatch.setattr("backend.data_pipeline_service.router.approval_identity", lambda *args, **kwargs: "test-operator")
     monkeypatch.setattr("backend.data_pipeline_service.router.service_write_identity", lambda *args, **kwargs: "test-author")
     monkeypatch.setattr("backend.data_pipeline_service.speed_router.approval_identity", lambda *args, **kwargs: "test-operator")
@@ -815,7 +815,7 @@ def test_publish_run_reconciles_gateway_error_from_durable_graph_receipt(monkeyp
 
 
 def test_job_definition_write_requires_key_and_ignores_spoofed_owner(monkeypatch):
-    from backend.depo_platform.authorization import service_write_identity
+    from backend.eif_platform.authorization import service_write_identity
     monkeypatch.setattr("backend.data_pipeline_service.router.service_write_identity", service_write_identity)
     monkeypatch.setenv("AUTH_MODE", "token")
     monkeypatch.setenv("DATA_JOB_APPROVAL_TOKEN", "definition-test-key")

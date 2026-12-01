@@ -8,7 +8,7 @@ from contextlib import nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
-from backend.depo_platform.network import bounded_timeout_seconds
+from backend.eif_platform.network import bounded_timeout_seconds
 
 class BatchTests(unittest.TestCase):
     def test_batches_remain_in_one_transaction_and_stale_cleanup_uses_revision(self):

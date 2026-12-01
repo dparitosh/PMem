@@ -7,8 +7,8 @@ import httpx
 import logging
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
-from backend.depo_platform.authorization import approval_identity, graph_read_identity
-from backend.depo_platform.bridge_contract import BridgeConflict
+from backend.eif_platform.authorization import approval_identity, graph_read_identity
+from backend.eif_platform.bridge_contract import BridgeConflict
 from .bridge_router import jobs
 from .learning_review import LearningReview
 
@@ -39,7 +39,7 @@ class Review(Approval):
 
 
 def invoke(fn,*args,budget=25):
-    from backend.depo_platform.operations import current_operation,OperationContext,operation_scope
+    from backend.eif_platform.operations import current_operation,OperationContext,operation_scope
     context = nullcontext() if current_operation() else operation_scope(OperationContext(
         'learning-'+uuid4().hex,(datetime.now(timezone.utc)+timedelta(seconds=budget)).isoformat()))
     try:

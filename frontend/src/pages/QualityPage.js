@@ -34,10 +34,10 @@ export default function QualityPage() {
     load(); const timer = window.setInterval(() => { if (!document.hidden) load(); }, 30000);
     const clear = () => { request.current?.abort(); setRuns([]); setUpdated(null); setError(''); setLoading(false); };
     const reconnect = () => { clear(); load(); };
-    window.addEventListener('depo:credentials-changed', reconnect);
-    window.addEventListener('depo:credentials-cleared', clear);
-    window.addEventListener('depo:session-expired', clear);
-    return () => { window.clearInterval(timer); request.current?.abort(); window.removeEventListener('depo:credentials-changed', reconnect); window.removeEventListener('depo:credentials-cleared', clear); window.removeEventListener('depo:session-expired', clear); };
+    window.addEventListener('eif:credentials-changed', reconnect);
+    window.addEventListener('eif:credentials-cleared', clear);
+    window.addEventListener('eif:session-expired', clear);
+    return () => { window.clearInterval(timer); request.current?.abort(); window.removeEventListener('eif:credentials-changed', reconnect); window.removeEventListener('eif:credentials-cleared', clear); window.removeEventListener('eif:session-expired', clear); };
   }, [load]);
   const visible = runs.filter(run => {
     const match = `${run.run_id} ${run.job_type || ''} ${run.job_id || ''} ${run.quality_profile || ''}`.toLowerCase().includes(search.toLowerCase());
@@ -49,10 +49,10 @@ export default function QualityPage() {
     ['Execution needs attention', runs.filter(failed).length, 'Failed or cancelled runs'],
     ['In progress', runs.filter(active).length, 'Queued or running'],
   ];
-  return <div className="depo-page quality-workspace">
+  return <div className="eif-page quality-workspace">
     <header className="quality-header">
       <div><span className="quality-eyebrow">QUALITY ASSURANCE</span><h2>Understand your data readiness</h2><p>Review processing outcomes and recorded measurements before you reuse or publish data.</p></div>
-      <div className="quality-header__actions"><button type="button" className="depo-button" disabled={loading} onClick={load}>{loading ? 'Refreshing…' : 'Refresh quality evidence'}</button><span>{updated ? `Updated ${updated.toLocaleTimeString()}${error ? ' · stale snapshot' : ''}` : 'Waiting for evidence'}</span></div>
+      <div className="quality-header__actions"><button type="button" className="eif-button" disabled={loading} onClick={load}>{loading ? 'Refreshing…' : 'Refresh quality evidence'}</button><span>{updated ? `Updated ${updated.toLocaleTimeString()}${error ? ' · stale snapshot' : ''}` : 'Waiting for evidence'}</span></div>
     </header>
     {error && <div className="quality-notice quality-notice--error" role="alert">{error}{updated && ' Previously loaded results remain visible.'}</div>}
     <section className="quality-summary" aria-label="Quality evidence overview" aria-busy={loading}>

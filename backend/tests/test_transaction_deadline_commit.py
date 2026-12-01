@@ -6,9 +6,9 @@ import sys
 
 import pytest
 
-from backend.depo_platform.postgres_pool import _DeadlineConnection, _DeadlineCursor, connection, close_idle
-from backend.depo_platform.operations import operation_scope
-from backend.depo_platform.execution_guard import guarded_execution
+from backend.eif_platform.postgres_pool import _DeadlineConnection, _DeadlineCursor, connection, close_idle
+from backend.eif_platform.operations import operation_scope
+from backend.eif_platform.execution_guard import guarded_execution
 
 
 class Budget:

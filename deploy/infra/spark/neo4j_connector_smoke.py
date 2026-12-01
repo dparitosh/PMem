@@ -11,7 +11,7 @@ if missing:
     raise RuntimeError(f"Missing Neo4j configuration: {', '.join(missing)}")
 
 builder = (
-    SparkSession.builder.appName("depo-neo4j-spark-smoke")
+    SparkSession.builder.appName("eif-neo4j-spark-smoke")
     .config("neo4j.url", os.environ["NEO4J_URI"])
     .config("neo4j.authentication.type", "none" if auth_mode == "none" else "basic")
     .config("neo4j.database", os.getenv("NEO4J_DATABASE", "neo4j"))

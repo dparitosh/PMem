@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, Query
-from backend.depo_platform.authorization import graph_read_identity, service_write_identity
-from backend.depo_platform.request_bodies import ApprovalBody, RestSourceBody
+from backend.eif_platform.authorization import graph_read_identity, service_write_identity
+from backend.eif_platform.request_bodies import ApprovalBody, RestSourceBody
 from . import rest_sources
 
 router = APIRouter(prefix='/pipeline/rest-sources', tags=['REST sources'])

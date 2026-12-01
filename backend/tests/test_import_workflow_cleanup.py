@@ -5,7 +5,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from backend.depo_platform.import_cleanup import clear_import_workflows, cleared
+from backend.eif_platform.import_cleanup import clear_import_workflows, cleared
 
 
 def stores(tmp_path, status='completed', committing=False, registry=None):
@@ -124,7 +124,7 @@ def test_full_cleanup_checks_import_activity_before_deleting_graph():
     scope = dict(CleanSchemaRequest=object, CLEAN_SCHEMA_CONFIRM_TOKEN='confirm', HTTPException=HTTPException,
                  SCHEMA_CLEANER_AVAILABLE=True, Neo4jSchemaCleaner=cleaner, logger=MagicMock())
     exec(compile(ast.Module(body=[node], type_ignores=[]), str(source), 'exec'), scope)
-    with patch('backend.depo_platform.import_cleanup.clear_import_workflows', side_effect=ValueError('Import tasks are active')):
+    with patch('backend.eif_platform.import_cleanup.clear_import_workflows', side_effect=ValueError('Import tasks are active')):
         with pytest.raises(HTTPException) as error:
             scope['clean_neo4j_schema'](SimpleNamespace(confirm='confirm'))
     assert error.value.status_code == 409
@@ -146,7 +146,7 @@ def test_interrupted_cleanup_receipts_reconcile_remaining_files(tmp_path, receip
 
 def test_failed_error_receipt_does_not_hide_partial_cleanup(tmp_path, monkeypatch):
     import shutil
-    from backend.depo_platform import import_cleanup
+    from backend.eif_platform import import_cleanup
     importer, files, identity = stores(tmp_path)
     original = import_cleanup._receipt
     def write(path, task_id, status, phases=None):

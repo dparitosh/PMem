@@ -20,7 +20,7 @@ import RunRecoveryNotice from './RunRecoveryNotice';
 import { verifyStoredAccess, ACCESS_VERIFICATION_MS } from '../services/readAccessVerification';
 import './AppShell.css';
 
-const THEME_STORAGE_KEY = 'depo.colorSchema';
+const THEME_STORAGE_KEY = 'eif.colorSchema';
 const EXPIRED_ACCESS_MESSAGE = 'API session expired. Use Reconnect access to restore registered scopes.';
 
 function initialColorSchema() {
@@ -65,13 +65,13 @@ export default function AppShell({
     previousPage.current=activePage;
     const main=document.getElementById('main-content');
     main?.focus?.({preventScroll:true});
-    const body=main?.querySelector('.depo-ix-page__body');
+    const body=main?.querySelector('.eif-ix-page__body');
     if(body)body.scrollTop=0;
   },[activePage]);
   useEffect(() => () => { accessRequest.current?.abort(); accessRequest.current = null; }, []);
   const openAccess = () => {
-    try { sessionStorage.setItem('depo:admin-tab', 'access'); } catch {}
-    window.dispatchEvent(new CustomEvent('depo:admin-section', { detail: 'access' }));
+    try { sessionStorage.setItem('eif:admin-tab', 'access'); } catch {}
+    window.dispatchEvent(new CustomEvent('eif:admin-section', { detail: 'access' }));
     onPageChange('admin');
   };
   const revalidateAccess = async ({ interactive = true } = {}) => {
@@ -85,7 +85,7 @@ export default function AppShell({
         setAccessMessage(result.message);
         setAccessDetail(result.detail || result.message);
         setAccessState(result.status);
-        if(result.status==='verified')window.dispatchEvent(new Event('depo:access-verified'));
+        if(result.status==='verified')window.dispatchEvent(new Event('eif:access-verified'));
       }
       if (accessRequest.current === controller && interactive && result.status === 'reconnect_required' && (!controller.signal.aborted || wasBrowserSessionExpired())) openAccess();
     } catch { if (!controller.signal.aborted && accessRequest.current === controller) { setAccessState('unverified'); setAccessMessage('Access could not be verified. Try again.'); } }
@@ -103,16 +103,16 @@ export default function AppShell({
       accessRequest.current?.abort(); accessRequest.current = null; setVerifyingAccess(false);
       setAccessMessage('A service rejected the current access. Revalidate access to check service configuration or reconnect; background jobs are retained.');
     };
-    window.addEventListener('depo:access-rejected', rejected);
-    return () => window.removeEventListener('depo:access-rejected', rejected);
+    window.addEventListener('eif:access-rejected', rejected);
+    return () => window.removeEventListener('eif:access-rejected', rejected);
   }, []);
   useEffect(() => {
-    const changed = event => { accessRequest.current?.abort();accessRequest.current=null;setVerifyingAccess(false);setAccessState('unverified'); setApiAccessConfigured(Boolean(getServiceAuthToken())); setAccessRevision(value => value + 1); setAccessMessage(event.type === 'depo:session-expired' || wasBrowserSessionExpired() ? EXPIRED_ACCESS_MESSAGE : ''); onServiceAuthChange?.(); };
-    window.addEventListener('depo:credentials-changed', changed);
-    window.addEventListener('depo:credentials-cleared', changed);
-    window.addEventListener('depo:session-expired', changed);
-    window.addEventListener('depo:session-replaced', changed);
-    return () => { window.removeEventListener('depo:credentials-changed', changed); window.removeEventListener('depo:credentials-cleared', changed); window.removeEventListener('depo:session-expired', changed);window.removeEventListener('depo:session-replaced', changed); };
+    const changed = event => { accessRequest.current?.abort();accessRequest.current=null;setVerifyingAccess(false);setAccessState('unverified'); setApiAccessConfigured(Boolean(getServiceAuthToken())); setAccessRevision(value => value + 1); setAccessMessage(event.type === 'eif:session-expired' || wasBrowserSessionExpired() ? EXPIRED_ACCESS_MESSAGE : ''); onServiceAuthChange?.(); };
+    window.addEventListener('eif:credentials-changed', changed);
+    window.addEventListener('eif:credentials-cleared', changed);
+    window.addEventListener('eif:session-expired', changed);
+    window.addEventListener('eif:session-replaced', changed);
+    return () => { window.removeEventListener('eif:credentials-changed', changed); window.removeEventListener('eif:credentials-cleared', changed); window.removeEventListener('eif:session-expired', changed);window.removeEventListener('eif:session-replaced', changed); };
   }, [onServiceAuthChange]);
   // Verify the current session on load/replacement instead of leaving a valid
   // connection labelled unverified until the user presses Revalidate.
@@ -136,7 +136,7 @@ export default function AppShell({
     return () => observer.disconnect();
   }, []);
   useEffect(() => {
-    const target = document.getElementById(showChat ? 'depo-chat-drawer' : 'depo-chat-toggle');
+    const target = document.getElementById(showChat ? 'eif-chat-drawer' : 'eif-chat-toggle');
     target?.focus?.();
   }, [showChat]);
 
@@ -163,7 +163,7 @@ export default function AppShell({
       <a href="#main-content" className="skip-link" onClick={event => { event.preventDefault(); document.getElementById('main-content')?.focus(); }}>Skip to main content</a>
       <IxApplication theme="classic" colorSchema={colorSchema}>
         <IxApplicationHeader name={BRAND.name}>
-          <div className="depo-app-mark" aria-label={BRAND.name}>{BRAND.mark}</div>
+          <div className="eif-app-mark" aria-label={BRAND.name}>{BRAND.mark}</div>
           <IxBadge type="label" variant={statusVariant} label={statusLabel} role="status" aria-live="polite" />
           <IxButton
             type="button"
@@ -177,14 +177,14 @@ export default function AppShell({
             {verifyingAccess ? 'Checking access…' : apiAccessConfigured ? 'Revalidate access' : 'Reconnect access'}
           </IxButton>
           <IxButton
-            id="depo-chat-toggle"
+            id="eif-chat-toggle"
             type="button"
             variant="tertiary"
             icon="info"
             onClick={onToggleChat}
             aria-label="Toggle Knowledge Companion"
             aria-expanded={showChat}
-            aria-controls="depo-chat-drawer"
+            aria-controls="eif-chat-drawer"
           >
             Chat
           </IxButton>
@@ -227,10 +227,10 @@ export default function AppShell({
           </IxMenuCategory>)}
         </IxMenu>
 
-        <IxContent id="main-content" tabIndex={-1} className="depo-ix-content">
+        <IxContent id="main-content" tabIndex={-1} className="eif-ix-content">
 
-          <div className={`depo-ix-page${showChat && rightDrawer && !chatExpanded ? ' depo-ix-page--with-chat' : ''}`}>
-            <div aria-live="polite" className="depo-alert depo-access-status" title={accessDetail || undefined}>{accessMessage || 'Application access status'}</div>
+          <div className={`eif-ix-page${showChat && rightDrawer && !chatExpanded ? ' eif-ix-page--with-chat' : ''}`}>
+            <div aria-live="polite" className="eif-alert eif-access-status" title={accessDetail || undefined}>{accessMessage || 'Application access status'}</div>
             <WorkspaceBreadcrumbs page={activePage} label={unrecognized ? 'Workspace not found' : pageLabel(activePage)} />
             <IxContentHeader
               headerTitle={unrecognized ? 'Workspace not found' : pageLabel(activePage)}
@@ -238,18 +238,18 @@ export default function AppShell({
               hasBackButton={false}
               variant="primary"
             />
-            <div className="depo-ix-page__body" tabIndex={0} role="region" aria-label="Page content">{unrecognized
+            <div className="eif-ix-page__body" tabIndex={0} role="region" aria-label="Page content">{unrecognized
               ? <div role="alert">This workspace link is not recognized: <code>{requestedPage}</code>. <a href="#/home">Go to Home</a> or choose a workspace from navigation.</div>
               : <><RunRecoveryNotice />{children}</>}</div>
           </div>
           {rightDrawer && (
-            <aside id="depo-chat-drawer" className={`depo-ix-drawer${chatExpanded ? ' depo-ix-drawer--expanded' : ''}`} aria-label="Knowledge Companion" hidden={!showChat} tabIndex={-1}>
-              <div className="depo-ix-drawer__header">
+            <aside id="eif-chat-drawer" className={`eif-ix-drawer${chatExpanded ? ' eif-ix-drawer--expanded' : ''}`} aria-label="Knowledge Companion" hidden={!showChat} tabIndex={-1}>
+              <div className="eif-ix-drawer__header">
                 <strong>Knowledge Companion</strong>
                 <button type="button" aria-label="Expand Knowledge Companion" aria-pressed={chatExpanded} onClick={() => setChatExpanded(value => !value)}>{chatExpanded ? 'Compact' : 'Expand'}</button>
-                <button type="button" className="depo-ix-drawer__close" onClick={onToggleChat} aria-label="Close Knowledge Companion">×</button>
+                <button type="button" className="eif-ix-drawer__close" onClick={onToggleChat} aria-label="Close Knowledge Companion">×</button>
               </div>
-              <div className="depo-ix-drawer__body">{rightDrawer}</div>
+              <div className="eif-ix-drawer__body">{rightDrawer}</div>
             </aside>
           )}
         </IxContent>

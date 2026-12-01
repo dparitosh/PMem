@@ -7,7 +7,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.depo_platform.service_runtime import create_service_app
+from backend.eif_platform.service_runtime import create_service_app
 from backend.agentic_service import router
 from backend.agentic_service.configuration import SERVICE_KEYS, configuration_status
 from backend.mesh_store import InMemoryRegistry
@@ -187,10 +187,10 @@ def test_approved_dispatch_uses_destination_token_and_verified_actor(client, mon
 def test_entra_revalidates_bearer_at_gateway_without_forwarding_identity_headers(client, monkeypatch):
     monkeypatch.setenv('AUTH_MODE', 'entra'); monkeypatch.setenv('EIF_TRUSTED_GATEWAY_IPS', 'testclient')
     monkeypatch.setenv('GRAPH_SERVICE_URL', 'https://gateway.example/graph/api/v1')
-    headers = {'Authorization': 'Bearer gateway-jwt', 'X-DEPO-Principal-Id': 'reader', 'X-DEPO-Roles': 'Graph.Reader'}
+    headers = {'Authorization': 'Bearer gateway-jwt', 'X-EIF-Principal-Id': 'reader', 'X-EIF-Roles': 'Graph.Reader'}
     def handler(request):
         assert request.headers['authorization'] == 'Bearer gateway-jwt'
-        assert 'x-depo-principal-id' not in request.headers and 'x-depo-roles' not in request.headers
+        assert 'x-eif-principal-id' not in request.headers and 'x-eif-roles' not in request.headers
         return httpx.Response(200, json={})
     mock_transport(monkeypatch, handler)
     payload = {'agent_id': 'graph-analyst', 'tool_id': 'graph.analytics', 'inputs': {'ontology_id': 'one'}}

@@ -70,15 +70,15 @@ export default function AgentControlPanel() {
   useEffect(() => {
     const clear = () => { setCompensationPlan(null); setCompensationReason(''); listRequest.current?.abort(); setRecentRuns([]); setListBusy(false); setListError(''); llmRequest.current?.abort(); setLlmHealth(null); memoryRequest.current?.abort(); setMemoryHealth(null); setMemoryError(''); setMemoryBusy(false); setLlmCapabilities(null); setLlmError(''); setLlmBusy(false); request.current?.abort(); setRun(null); setMessage(''); setError(''); setBusy(false); setReconciliationEvidence(''); setReconciliationResult(''); setExecutorStopped(false); };
     const inspectAgent = event => { clear(); setRunKind(event.detail.execution_kind === 'workflow' ? 'workflow' : 'agent'); setRunId(event.detail.run_id); setRun(event.detail); };
-    window.addEventListener('depo:inspect-agent-run', inspectAgent);
-    window.addEventListener('depo:credentials-changed', clear);
-    window.addEventListener('depo:credentials-cleared', clear);
+    window.addEventListener('eif:inspect-agent-run', inspectAgent);
+    window.addEventListener('eif:credentials-changed', clear);
+    window.addEventListener('eif:credentials-cleared', clear);
     try {
-      const saved = JSON.parse(sessionStorage.getItem('depo:inspect-agent-run') || 'null');
-      sessionStorage.removeItem('depo:inspect-agent-run');
+      const saved = JSON.parse(sessionStorage.getItem('eif:inspect-agent-run') || 'null');
+      sessionStorage.removeItem('eif:inspect-agent-run');
       if (saved && typeof saved.run_id === 'string') inspectAgent({ detail: saved });
     } catch { /* optional navigation bookmark */ }
-    return () => { memoryRequest.current?.abort(); listRequest.current?.abort(); llmRequest.current?.abort(); request.current?.abort(); window.removeEventListener('depo:inspect-agent-run', inspectAgent); window.removeEventListener('depo:credentials-changed', clear); window.removeEventListener('depo:credentials-cleared', clear); };
+    return () => { memoryRequest.current?.abort(); listRequest.current?.abort(); llmRequest.current?.abort(); request.current?.abort(); window.removeEventListener('eif:inspect-agent-run', inspectAgent); window.removeEventListener('eif:credentials-changed', clear); window.removeEventListener('eif:credentials-cleared', clear); };
   }, []);
   useEffect(() => {
     if (!runId.trim() || !run || busy || !['running','queued','dispatching','paused'].includes(run.status)) return;
@@ -187,9 +187,9 @@ export default function AgentControlPanel() {
     (run?.status === 'running' && run.control?.action !== 'cancel' ? (run.control?.action === 'pause' ? ['resume', 'cancel'] : ['pause', 'cancel']) : []);
   const reconcileAllowed = runKind === 'workflow' && (run?.reconcile_allowed ?? (run?.pending_step?.mutates && ['failed', 'interrupted', 'timed_out'].includes(run.status)));
   const verifyExecutor = run?.executor_stop_verification_required ?? run?.status === 'running';
-  return <section className="depo-panel depo-workflow-controls" aria-label="Agent workflow controls">
-    <div className="depo-panel__header"><h3>Agent workflow controls</h3></div>
-    <div className="depo-panel__body">
+  return <section className="eif-panel eif-workflow-controls" aria-label="Agent workflow controls">
+    <div className="eif-panel__header"><h3>Agent workflow controls</h3></div>
+    <div className="eif-panel__body">
     <PLMTaskPrompts/>
     <IxButton disabled={llmBusy} onClick={async () => {
       llmRequest.current?.abort(); const controller = new AbortController(); llmRequest.current = controller;
@@ -231,7 +231,7 @@ export default function AgentControlPanel() {
     {llmError && <p role="alert">{typeof llmError === 'string' ? llmError : 'LLM diagnostic failed.'}</p>}
     <p>Select a recent workflow or enter its ID. Status refreshes every three seconds while this page is visible. Pause and cancel take effect between tools; they do not interrupt an active tool or undo completed writes. The original execution deadline still applies.</p>
     <p>These controls apply to multi-step agent workflows. Standalone ontology intake, review and bridge planning remain single operations.</p>
-    <div className="depo-workflow-run-picker">
+    <div className="eif-workflow-run-picker">
       <IxButton disabled={listBusy} onClick={loadRecentRuns}>{listBusy ? 'Loading runs…' : 'Load recent runs'}</IxButton>
       <label>Recent executions<select aria-label="Recent executions" value="" disabled={busy || listBusy} onChange={event => {
         const value = recentRuns[Number(event.target.value)]; if (!value) return;
@@ -249,7 +249,7 @@ export default function AgentControlPanel() {
     {message && <p role="status">{message}</p>}{error && <p role="alert">{error}</p>}
     {run && <p>Run status: {run.execution_state || run.status}. Requested control: {run.control?.action || 'none'}. {run.control?.acknowledged_at && <>Acknowledged at tool boundary: {run.control.acknowledged_at}. </>}Completed steps: {run.traces?.filter(trace => trace.status === 'completed').length || 0}.</p>}
     {runKind === 'agent' && run && <details><summary>Standalone execution details</summary><pre>{JSON.stringify(run, null, 2)}</pre></details>}
-    {runKind === 'workflow' && run && <div className="depo-workflow-evidence">
+    {runKind === 'workflow' && run && <div className="eif-workflow-evidence">
       <p>Original deadline: {run.deadline_at || 'Not available'}. Last execution activity: {run.last_activity_at || run.updated_at || 'Not available'}.</p>
       {run.pending_step && <p>Current tool: {run.pending_step.tool_id}. Attempt: {run.pending_step.attempt}. {run.pending_step.mutates ? 'May write downstream data.' : 'Read operation.'}</p>}
       {Number.isFinite(run.pending_step?.progress?.current) && <p role="status">Tool progress: {run.pending_step.progress.current}{Number.isFinite(run.pending_step.progress.total) ? ` of ${run.pending_step.progress.total}` : ''}</p>}
@@ -258,7 +258,7 @@ export default function AgentControlPanel() {
     </div>}
     {runKind === 'workflow' && run && (run.recover_allowed ?? (['failed', 'interrupted', 'recoverable'].includes(run.status) && !run.reconciliation_required && !run.pending_step?.mutates)) &&
       <IxButton disabled={busy || !runId.trim() || Date.parse(run.deadline_at) <= Date.now()} onClick={() => recoverOrReconcile()}>Recover remaining steps</IxButton>}
-    {reconcileAllowed && <div className="depo-workflow-reconciliation">
+    {reconcileAllowed && <div className="eif-workflow-reconciliation">
       <p>Verify the downstream write before recovery. Completed writes will be retained.</p>
       {verifyExecutor && <label><input type="checkbox" checked={executorStopped} onChange={event => setExecutorStopped(event.target.checked)} />I verified that the original executor has stopped</label>}
       <label>Downstream verification evidence<textarea value={reconciliationEvidence} onChange={event => setReconciliationEvidence(event.target.value)} maxLength={4000} /></label>
@@ -267,7 +267,7 @@ export default function AgentControlPanel() {
       <IxButton disabled={busy || !reconciliationEvidence.trim() || !reconciliationResult.trim() || (verifyExecutor && !executorStopped)} onClick={() => recoverOrReconcile('completed')}>Record completed write receipt</IxButton>
       {['data.product.publish','bridge.mapping.publish'].includes(run.pending_step?.tool_id) && <IxButton disabled={busy || (verifyExecutor && !executorStopped)} onClick={() => recoverOrReconcile('receipt')}>Verify downstream receipt automatically</IxButton>}
     </div>}
-    {runKind === 'workflow' && run && !['running','queued'].includes(run.status) && !run.pending_step && !run.reconciliation_required && <section className="depo-workflow-reconciliation" aria-label="Approved compensation">
+    {runKind === 'workflow' && run && !['running','queued'].includes(run.status) && !run.pending_step && !run.reconciliation_required && <section className="eif-workflow-reconciliation" aria-label="Approved compensation">
       <IxButton disabled={busy} onClick={() => compensate()}>Review reversible operations</IxButton>
       {compensationPlan && <>
         <p>Compensation changes lifecycle state through an approved service operation. It does not delete original artifacts or history.</p>

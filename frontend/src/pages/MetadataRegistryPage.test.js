@@ -59,7 +59,7 @@ test('dictionary pages bound rendering and filtering returns to the first page',
   fireEvent.change(screen.getByLabelText('Filter terms'),{target:{value:'Term0'}});
   expect(screen.getByText('Term0')).toBeVisible();
   expect(screen.getByRole('button',{name:'Previous',exact:true})).toBeDisabled();
-  fireEvent(window,new Event('depo:access-verified'));
+  fireEvent(window,new Event('eif:access-verified'));
   await waitFor(()=>expect(API_METHODS.ontology.getDataDictionary).toHaveBeenCalledTimes(2));
   expect(screen.getByLabelText('Select registry source for Data Dictionary')).toHaveValue('onto-1');
 });
@@ -222,7 +222,7 @@ test('credential changes abort the old registry request and reload without stale
   render(<MetadataRegistryPage />);
   await waitFor(() => expect(API_METHODS.metadataRegistry.list).toHaveBeenCalledTimes(1));
   const oldSignal = API_METHODS.metadataRegistry.list.mock.calls[0][1].signal;
-  fireEvent(window, new Event('depo:credentials-changed'));
+  fireEvent(window, new Event('eif:credentials-changed'));
   await waitFor(() => expect(API_METHODS.metadataRegistry.list).toHaveBeenCalledTimes(2));
   expect(oldSignal.aborted).toBe(true);
   finishOld({ data: { assets: [{ asset_id: 'old', name: 'Previous session asset' }] } });

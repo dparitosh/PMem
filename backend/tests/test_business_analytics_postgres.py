@@ -18,11 +18,11 @@ p:c a p:Part; p:family "A"; p:process p:machining .
 p:r1 a p:Requirement . p:r2 a p:Requirement . p:machining a p:Process .'''
 MODEL={'product_class':'urn:business:Product','part_class':'urn:business:Part','requirement_class':'urn:business:Requirement','process_class':'urn:business:Process','product_part_property':'urn:business:part','classification_properties':['urn:business:family'],'requirement_property':'urn:business:satisfies','bom_property':'urn:business:child','process_property':'urn:business:process'}
 
-@pytest.mark.skipif(not os.getenv('EIF_TEST_DATABASE_URL'),reason='Requires isolated depo_acceptance_test')
+@pytest.mark.skipif(not os.getenv('EIF_TEST_DATABASE_URL'),reason='Requires isolated eif_acceptance_test')
 def test_product_to_manufacturing_metrics_keep_grain_and_unknown_completeness():
  dsn=os.environ['EIF_TEST_DATABASE_URL'];schema='business_acceptance_'+uuid.uuid4().hex[:12]
  with psycopg.connect(dsn,autocommit=True) as control,tempfile.TemporaryDirectory() as temporary:
-  assert control.info.dbname=='depo_acceptance_test'
+  assert control.info.dbname=='eif_acceptance_test'
   control.execute(sql.SQL('CREATE SCHEMA {}').format(sql.Identifier(schema)))
   try:
    control.execute(sql.SQL('SET search_path TO {}').format(sql.Identifier(schema)))
@@ -52,7 +52,7 @@ def test_product_to_manufacturing_metrics_keep_grain_and_unknown_completeness():
 
 def test_business_model_contract_rejects_malformed_dimensions():
  from pydantic import TypeAdapter,ValidationError
- from backend.depo_platform.request_bodies import JobInputBody
+ from backend.eif_platform.request_bodies import JobInputBody
  value=TypeAdapter(JobInputBody).validate_python({'dataset_id':'a'*64,'algorithm':'business-overview','business_model':MODEL})
  assert value['business_model']==MODEL
  with pytest.raises(ValidationError):TypeAdapter(JobInputBody).validate_python({'algorithm':'business-overview','business_model':{**MODEL,'classification_properties':'not a list'}})

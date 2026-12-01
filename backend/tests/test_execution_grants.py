@@ -18,20 +18,20 @@ class GrantTests(unittest.TestCase):
         return patch.dict('sys.modules', {
             'fastapi': SimpleNamespace(HTTPException=HttpError),
             'starlette.requests': SimpleNamespace(Request=request),
-            'backend.depo_platform.authorization': SimpleNamespace(require_active_token=lambda name: checks.append(('active', name))),
-            'backend.depo_platform.credentials': SimpleNamespace(uses_postgres=lambda: True, verify_key=lambda name, key: checks.append((name, key))),
+            'backend.eif_platform.authorization': SimpleNamespace(require_active_token=lambda name: checks.append(('active', name))),
+            'backend.eif_platform.credentials': SimpleNamespace(uses_postgres=lambda: True, verify_key=lambda name, key: checks.append((name, key))),
         })
 
     def test_browser_expiry_is_not_an_execution_dependency(self):
         checks = []
-        original = SimpleNamespace(headers={'authorization': 'Bearer depo_session_expired'}, state=SimpleNamespace(request_id='request-1'))
+        original = SimpleNamespace(headers={'authorization': 'Bearer eif_session_expired'}, state=SimpleNamespace(request_id='request-1'))
         steps = [{'requires_approval': False, 'tool': {'id': 'read', 'mutates': False}}]
         with patch.dict(os.environ, {'AUTH_MODE': 'token', 'GRAPH_READ_TOKEN': 'server-read'}, clear=True), self.modules(checks):
             execution, _, grant = execution_identity(original, {}, steps)
             verify_grant(grant)  # A later step revalidates PostgreSQL server keys.
         self.assertEqual(execution.headers['authorization'], 'Bearer server-read')
         self.assertEqual(execution.state.request_id, 'request-1')
-        self.assertNotIn('depo_session_expired', str(checks))
+        self.assertNotIn('eif_session_expired', str(checks))
         self.assertNotIn('server-read', str(grant))
         self.assertEqual(set(grant), {'GRAPH_READ_TOKEN'})
 

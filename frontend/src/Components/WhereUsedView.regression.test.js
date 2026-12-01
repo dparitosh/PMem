@@ -36,7 +36,7 @@ test('WU-03 regression: session replacement leaves previous identity graph evide
  graphApi.getTraversal.mockResolvedValue({data:{nodes:[root,parent],links:[{elementId:'uses',source:'parent',target:'root',type:'HAS_PART'}]}});
  render(<WhereUsed data={{nodes:[root],links:[]}}/>);search('AuditBearing');
  await screen.findByRole('region',{name:'Business object usage'});
- fireEvent(window,new Event('depo:session-replaced'));
+ fireEvent(window,new Event('eif:session-replaced'));
  expect(screen.queryByRole('region',{name:'Business object usage'})).toBeNull();
 });
 test('WU-04 regression: provenance assertion metadata is counted as an upstream business record',async()=>{

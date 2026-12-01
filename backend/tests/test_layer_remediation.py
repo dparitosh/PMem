@@ -1,6 +1,6 @@
 import copy
 import pytest
-from backend.depo_platform.semantic_support import assessment, target_conflict
+from backend.eif_platform.semantic_support import assessment, target_conflict
 from backend.agentic_service.bridge_jobs import BridgeJobs, BridgeConflict
 from backend.mesh_store import InMemoryRegistry
 from backend.tests.test_bridge_automation_policy import Source
@@ -120,10 +120,10 @@ async def test_companion_pinned_record_never_falls_back_to_other_graph_matches(m
     assert 'no other record was substituted' in result['response']
 
 
-@pytest.mark.parametrize('module',['backend/depo_platform/semantic_support.py',
+@pytest.mark.parametrize('module',['backend/eif_platform/semantic_support.py',
     'backend/ontology_service/semantic_merge.py','backend/agentic_service/selected_record.py'])
 def test_release_rejects_missing_semantic_and_context_helpers(tmp_path,module):
-    from backend.depo_platform.release_code_check import REQUIRED_MODULES,check
+    from backend.eif_platform.release_code_check import REQUIRED_MODULES,check
     for name in REQUIRED_MODULES:
         path=tmp_path/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_text('')
     (tmp_path/module).unlink()

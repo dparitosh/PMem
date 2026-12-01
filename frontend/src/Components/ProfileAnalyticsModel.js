@@ -14,7 +14,7 @@ export default function ProfileAnalyticsModel({datasetId,selected,onSelect}){
  const [name,setName]=useState(''),[version,setVersion]=useState('1.0.0'),[scope,setScope]=useState(''),[profileText,setProfileText]=useState('');
  const alive=useRef(true),generation=useRef(0),lock=useRef(false);
  useEffect(()=>{alive.current=true;const reset=()=>{generation.current++;setModels([]);onSelect('');setMessage('Access changed. Refresh the profile list before retrying.');setRevision(x=>x+1);};
-  const events=['depo:session-replaced','depo:session-expired','depo:credentials-cleared','depo:credentials-changed'];events.forEach(e=>window.addEventListener(e,reset));
+  const events=['eif:session-replaced','eif:session-expired','eif:credentials-cleared','eif:credentials-changed'];events.forEach(e=>window.addEventListener(e,reset));
   return()=>{alive.current=false;generation.current++;events.forEach(e=>window.removeEventListener(e,reset));};},[]);
  useEffect(()=>{const c=new AbortController();setModels([]);api.analyticsModels(datasetId,{signal:c.signal}).then(({data})=>{if(!c.signal.aborted)setModels((data.models||[]).filter(m=>m.definition&&m.definition.profile));}).catch(e=>{if(!c.signal.aborted)setMessage(apiErrorMessage(e,'Profiles unavailable'));});return()=>c.abort();},[datasetId,revision]);
  const model=models.find(m=>m.model_id===selected),profile=model?.definition.profile;

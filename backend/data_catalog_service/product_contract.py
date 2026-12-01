@@ -1,5 +1,5 @@
 """Versioned product content is immutable; lifecycle is separate metadata."""
-from backend.depo_platform.product_lineage import validate_lineage
+from backend.eif_platform.product_lineage import validate_lineage
 
 SERVER_FIELDS = {"product_id", "version", "updated_at"}
 MUTABLE_FIELDS = {"lifecycle_state"}

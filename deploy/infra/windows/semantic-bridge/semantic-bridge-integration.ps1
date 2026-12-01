@@ -24,7 +24,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))
 . (Join-Path $PSScriptRoot '../runtime-config.ps1')
-$values = Read-DepoEnvironment $root $EnvFile
+$values = Read-EifEnvironment $root $EnvFile
 $headers = @{}
 $session = $null
 $checks = New-Object System.Collections.Generic.List[object]
@@ -141,7 +141,7 @@ function Save-Ontology([string]$Id, [string]$Format) {
 function Submit-XsdChange([string]$Path, [string]$Role) {
     Assert-SessionLifetime $TimeoutSeconds
     # Multipart bytes work in Windows PowerShell 5.1 as well as PowerShell 7.
-    $boundary='depo-'+[guid]::NewGuid().ToString('N')
+    $boundary='eif-'+[guid]::NewGuid().ToString('N')
     $stream=New-Object IO.MemoryStream
     $encoding=New-Object Text.UTF8Encoding($false)
     try {
@@ -260,8 +260,8 @@ function Call-Api([string]$Service, [string]$Path, [string]$Method = 'GET', $Bod
         # Keep only the run bookmark from error headers, not bodies or credentials.
         if ($_.Exception.Response) {
             try {
-                $runHeader = $_.Exception.Response.Headers['X-DEPO-Run-ID']
-                if (-not $runHeader) { $runHeader = @($_.Exception.Response.Headers.GetValues('X-DEPO-Run-ID'))[0] }
+                $runHeader = $_.Exception.Response.Headers['X-EIF-Run-ID']
+                if (-not $runHeader) { $runHeader = @($_.Exception.Response.Headers.GetValues('X-EIF-Run-ID'))[0] }
                 if ($runHeader -match '^run-[a-fA-F0-9-]+$') { $report['uncertain_run_id']=[string]$runHeader }
             } catch {}
         }
@@ -310,10 +310,10 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Merged export validation requires Python with rdflib. Supply -PythonPath for the application environment.' }
     }
     $manifest = Get-Content (Join-Path $root 'deploy/infra/deployment/services.json') -Raw | ConvertFrom-Json
-    $manifest = Set-DepoLocalServicePorts $manifest $values
+    $manifest = Set-EifLocalServicePorts $manifest $values
     if ($Gateway) {
         if ($values['EIF_ROUTING_MODE'] -ne 'gateway') { throw 'Gateway tests require EIF_ROUTING_MODE=gateway and a real EIF_API_GATEWAY_URL.' }
-        $routing = Resolve-DepoRouting $values
+        $routing = Resolve-EifRouting $values
         $names = @{'schema-sets'='QIF';ontology='ONTOLOGY';agentic='AGENTIC';graph='GRAPH';ingestion='INGESTION';oslc='OSLC';catalog='CATALOG';'data-products'='DATA_PRODUCT';ceim='CEIM';'data-pipeline'='DATA_PIPELINE'}
         foreach ($service in $manifest.services) { $bases[$service.id]=$routing["VITE_$($names[$service.id])_SERVICE_URL"] }
         if ($values['EIF_APIM_SUBSCRIPTION_KEY']) { $headers['Ocp-Apim-Subscription-Key']=$values['EIF_APIM_SUBSCRIPTION_KEY'] }
@@ -329,7 +329,7 @@ try {
     $headers['X-API-Key']=$values['ADMIN_API_KEY']
     $session = Call-Api 'ontology' '/auth/browser-session' 'POST' @{include_writes=$true;include_maintenance=$false}
     $headers.Remove('X-API-Key')
-    if ($session.token -notlike 'depo_session_*' -or $session.profiles -notcontains 'GRAPH_READ_TOKEN' -or $session.profiles -notcontains 'AGENTIC_APPROVAL_TOKEN') {
+    if ($session.token -notlike 'eif_session_*' -or $session.profiles -notcontains 'GRAPH_READ_TOKEN' -or $session.profiles -notcontains 'AGENTIC_APPROVAL_TOKEN') {
         throw 'Session lacks graph-read or governed-agent access. Verify registered PostgreSQL credential profiles.'
     }
     $headers.Authorization='Bearer '+$session.token
@@ -490,7 +490,7 @@ try {
     Write-Warning 'Integration testing failed. Review the checkpoints and service logs; preserve any run ID before retrying.'
     throw
 } finally {
-    if ($session -and $session.token -like 'depo_session_*') {
+    if ($session -and $session.token -like 'eif_session_*') {
         try {
             $headers.Remove('X-API-Key'); $headers.Authorization='Bearer '+$session.token
             $disconnected = Call-Api 'ontology' '/auth/browser-session' 'DELETE'

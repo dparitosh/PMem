@@ -3,7 +3,7 @@ import RequirementsWorkbench from '../features/traceability/RequirementsWorkbenc
 
 export default function RequirementsPage({ onNavigate }) {
   return (
-    <div className="depo-page">
+    <div className="eif-page">
       <RequirementsWorkbench onNavigate={onNavigate} />
     </div>
   );

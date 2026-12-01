@@ -3,8 +3,8 @@ import sys
 import unittest
 from unittest.mock import MagicMock, patch
 from contextlib import contextmanager
-from backend.depo_platform import database_setup as setup
-from backend.depo_platform.schema_contract import CONSTRAINTS, INDEXES, verify_structure
+from backend.eif_platform import database_setup as setup
+from backend.eif_platform.schema_contract import CONSTRAINTS, INDEXES, verify_structure
 from backend.postgres_migrations import MIGRATIONS, MIGRATIONS_DIR, migration_checksum, apply_migrations
 
 

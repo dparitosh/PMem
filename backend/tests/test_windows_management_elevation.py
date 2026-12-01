@@ -21,7 +21,7 @@ Set-Content -LiteralPath (Join-Path $tracking 'frontend.pid') -Value '5068'
 $script:invocations=0
 $script:command=''
 function Get-CimInstance {if($Mode -eq 'visible'){[pscustomobject]@{ProcessId=5068;ExecutablePath='C:/fixture/python.exe';CommandLine='unrelated process'}}else{[pscustomobject]@{ProcessId=5068;ExecutablePath=$null;CommandLine=$null}}}
-function Test-DepoAdministrator {return ($Mode -eq 'elevated')}
+function Test-EifAdministrator {return ($Mode -eq 'elevated')}
 function Start-Process {
  param($FilePath,$Verb,$WindowStyle,[switch]$Wait,[switch]$PassThru,$ArgumentList,$ErrorAction)
  $script:invocations++
@@ -33,7 +33,7 @@ function Start-Process {
  $process
 }
 $failure='';$result=$false
-try {$result=Invoke-DepoVisibleManagement -Root $Fixture -Action Restart -EnvFile "configuration's selected.env" -Profile Bootstrap -SkipPostgres -SkipBaselineProvisioning -ElevatedRetry:($Mode -eq 'retry')}
+try {$result=Invoke-EifVisibleManagement -Root $Fixture -Action Restart -EnvFile "configuration's selected.env" -Profile Bootstrap -SkipPostgres -SkipBaselineProvisioning -ElevatedRetry:($Mode -eq 'retry')}
 catch {$failure=$_.Exception.Message}
 @{result=$result;failure=$failure;invocations=$script:invocations;command=$script:command;waitedForRoot=$script:waitedForRoot;trackingRetained=(Test-Path -LiteralPath (Join-Path $tracking 'frontend.pid'))} | ConvertTo-Json -Compress
 ''',encoding='utf-8')
@@ -58,6 +58,6 @@ catch {$failure=$_.Exception.Message}
 
 def test_preflight_precedes_any_stop_or_start():
  source=(ROOT/'deploy/manage-eif.ps1').read_text(encoding='utf-8')
- assert source.index('Invoke-DepoVisibleManagement')<source.index('function Invoke-ManagedStep')
+ assert source.index('Invoke-EifVisibleManagement')<source.index('function Invoke-ManagedStep')
  source=(ROOT/'deploy/infra/windows/stop-eif-frontend.ps1').read_text(encoding='utf-8')
  assert source.index('Windows did not expose the identity')<source.index('if ($recorded -and -not (Test-ProjectFrontend')

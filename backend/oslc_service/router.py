@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from backend.depo_platform.request_bodies import OslcQueryBody
+from backend.eif_platform.request_bodies import OslcQueryBody
 
 from fastapi import APIRouter, HTTPException, Request, Depends
-from backend.depo_platform.authorization import approval_identity, graph_read_identity
+from backend.eif_platform.authorization import approval_identity, graph_read_identity
 import httpx
 
 from backend.routes.oslc_routes import router as server_router

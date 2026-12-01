@@ -27,7 +27,7 @@ export default function QifInstanceCheck() {
     setBusy(false); setResult(null); setBoc(null); setError('');
   };
   useEffect(() => {
-    const events=['depo:session-replaced','depo:session-expired','depo:credentials-cleared','depo:credentials-changed'];
+    const events=['eif:session-replaced','eif:session-expired','eif:credentials-cleared','eif:credentials-changed'];
     events.forEach(event=>window.addEventListener(event,invalidate));
     return () => { generation.current++; request.current?.abort(); events.forEach(event=>window.removeEventListener(event,invalidate)); };
   }, []);
@@ -61,13 +61,13 @@ export default function QifInstanceCheck() {
 
   return (
     <section style={panelStyle} aria-label="Check a QIF instance">
-      <div className="depo-panel__title">Check a QIF instance file</div>
-      <p className="depo-panel__meta">Run the QIF 3.0 XSLT checks on one instance (.xml). Optionally add the AP242 STEP file it came from to compare the Bill of Characteristics. Instances that reference other QIF documents are not supported.</p>
+      <div className="eif-panel__title">Check a QIF instance file</div>
+      <p className="eif-panel__meta">Run the QIF 3.0 XSLT checks on one instance (.xml). Optionally add the AP242 STEP file it came from to compare the Bill of Characteristics. Instances that reference other QIF documents are not supported.</p>
       <label htmlFor="qif-instance-file" style={{ display: 'block', fontSize: 12, fontWeight: 700, marginTop: 12, marginBottom: 6 }}>QIF instance file</label>
       <input id="qif-instance-file" type="file" accept=".xml,application/xml,text/xml" onChange={(event) => { invalidate(); setFile(event.target.files?.[0] || null); }} />
       <label htmlFor="qif-ap242-file" style={{ display: 'block', fontSize: 12, fontWeight: 700, marginTop: 12, marginBottom: 6 }}>AP242 file (optional)</label>
       <input id="qif-ap242-file" type="file" accept=".stp,.step,.stpx,.xml,application/xml,text/xml" onChange={(event) => { invalidate(); setAp242File(event.target.files?.[0] || null); }} />
-      <button type="button" className="depo-action-button" disabled={!file || busy} onClick={run} style={{ marginTop: 12 }}>
+      <button type="button" className="eif-action-button" disabled={!file || busy} onClick={run} style={{ marginTop: 12 }}>
         {busy ? 'Checking…' : (ap242File ? 'Run QIF checks and BOC comparison' : 'Run QIF checks')}
       </button>
       {error && <p role="alert" style={{ color: 'var(--ui-status-danger)', marginTop: 12 }}>{error}</p>}
@@ -76,7 +76,7 @@ export default function QifInstanceCheck() {
           <p><strong>{result.filename}</strong>: {result.check_finding_count} QIF check finding{result.check_finding_count === 1 ? '' : 's'}</p>
           {result.check_findings?.length > 0 && (
             <>
-              <div className="depo-panel__meta">QIF check findings{result.check_finding_count > SHOWN ? ` (first ${SHOWN} shown)` : ''}</div>
+              <div className="eif-panel__meta">QIF check findings{result.check_finding_count > SHOWN ? ` (first ${SHOWN} shown)` : ''}</div>
               <ul>{result.check_findings.slice(0, SHOWN).map((item, index) => <li key={`check-${index}`}>{item.report}{item.node ? ` — ${item.node}` : ''}</li>)}</ul>
             </>
           )}
@@ -84,11 +84,11 @@ export default function QifInstanceCheck() {
       )}
       {boc && (
         <div style={{ marginTop: 16 }} aria-live="polite">
-          <div className="depo-panel__title">Bill of Characteristics: QIF vs AP242</div>
+          <div className="eif-panel__title">Bill of Characteristics: QIF vs AP242</div>
           <p>{boc.summary.matched} nominally paired, {boc.summary.ambiguous} ambiguous, {boc.summary.ap242_dimensions} AP242 dimensions, {boc.summary.qif_characteristics} QIF characteristics, {boc.summary.ap242_tolerances} AP242 tolerances for review.</p>
           {boc.matched?.length > 0 && (
             <>
-              <div className="depo-panel__meta">Paired by nominal value — not a conformance verdict</div>
+              <div className="eif-panel__meta">Paired by nominal value — not a conformance verdict</div>
               <p>Bounds conflicts: {boc.summary.bounds_mismatch ?? 'Not reported'}; unit conflicts: {boc.summary.unit_mismatch ?? 'Not reported'}. Missing evidence is not agreement. No unit conversion is applied.</p>
               <ul>{boc.matched.slice(0, SHOWN).map((item, index) => <li key={`match-${index}`}>
                 <strong>{label(item.ap242)} ↔ {label(item.qif)}</strong>: nominal {item.nominal_value}
@@ -99,29 +99,29 @@ export default function QifInstanceCheck() {
           )}
           {boc.ambiguous?.length > 0 && (
             <>
-              <div className="depo-panel__meta">Ambiguous (not matched)</div>
+              <div className="eif-panel__meta">Ambiguous (not matched)</div>
               <ul>{boc.ambiguous.slice(0, SHOWN).map((item, index) => <li key={`amb-${index}`}>{label(item.ap242)} = {item.nominal_value}: {item.qif_candidates.length} QIF candidates</li>)}</ul>
             </>
           )}
           {boc.ap242_dimensions_unmatched?.length > 0 && (
             <>
-              <div className="depo-panel__meta">AP242 dimensions not in the QIF Bill of Characteristics</div>
+              <div className="eif-panel__meta">AP242 dimensions not in the QIF Bill of Characteristics</div>
               <ul>{boc.ap242_dimensions_unmatched.slice(0, SHOWN).map((item, index) => <li key={`apu-${index}`}>{label(item)}: {item.reason}</li>)}</ul>
             </>
           )}
           {boc.qif_characteristics_unmatched?.length > 0 && (
             <>
-              <div className="depo-panel__meta">QIF characteristics not matched to AP242</div>
+              <div className="eif-panel__meta">QIF characteristics not matched to AP242</div>
               <ul>{boc.qif_characteristics_unmatched.slice(0, SHOWN).map((item, index) => <li key={`qu-${index}`}>{label(item)}</li>)}</ul>
             </>
           )}
           {boc.ap242_tolerances_for_review?.length > 0 && (
             <>
-              <div className="depo-panel__meta">AP242 tolerances for manual review</div>
+              <div className="eif-panel__meta">AP242 tolerances for manual review</div>
               <ul>{boc.ap242_tolerances_for_review.slice(0, SHOWN).map((item, index) => <li key={`tol-${index}`}>{label(item)}</li>)}</ul>
             </>
           )}
-          <div className="depo-panel__meta">Scope</div>
+          <div className="eif-panel__meta">Scope</div>
           <ul>{(boc.scope_notes || []).map((note, index) => <li key={`note-${index}`}>{note}</li>)}</ul>
         </div>
       )}

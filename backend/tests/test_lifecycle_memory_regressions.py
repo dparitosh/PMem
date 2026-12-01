@@ -56,7 +56,7 @@ class LifecycleMemoryRegressionTests(unittest.TestCase):
                          [{'owner': 'alice', 'status': 'completed', 'response': 'retained'}])
 
     def test_windows_runtime_delivers_stop_and_cleans_request(self):
-        from backend.depo_platform import windows_runtime as runtime
+        from backend.eif_platform import windows_runtime as runtime
         called = threading.Event()
         request = ROOT / 'logs' / 'windows-services' / f'stop-{os.getpid()}.request'
         request.parent.mkdir(parents=True, exist_ok=True)
@@ -73,10 +73,10 @@ class LifecycleMemoryRegressionTests(unittest.TestCase):
                                 {'hashlib': hashlib, 'os': os})
         request = lambda key: SimpleNamespace(headers={'authorization': 'Bearer ' + key})
         with patch.dict(os.environ, {'AUTH_MODE': 'token'}):
-            self.assertEqual(owner(request('depo_session_first'), 'alice'),
-                             owner(request('depo_session_second'), 'alice'))
-            self.assertNotEqual(owner(request('depo_session_first'), 'alice'),
-                                owner(request('depo_session_first'), 'bob'))
+            self.assertEqual(owner(request('eif_session_first'), 'alice'),
+                             owner(request('eif_session_second'), 'alice'))
+            self.assertNotEqual(owner(request('eif_session_first'), 'alice'),
+                                owner(request('eif_session_first'), 'bob'))
             self.assertNotEqual(owner(request('raw-first'), 'alice'),
                                 owner(request('raw-second'), 'alice'))
 
@@ -97,7 +97,7 @@ class LifecycleMemoryRegressionTests(unittest.TestCase):
         from backend.core import graphvis_cache as cache
         generation = ['one']
         with patch.object(cache, 'GRAPHVIS_CACHE_ENABLED', True), patch(
-                'backend.depo_platform.maintenance.cache_generation', lambda: generation[0]):
+                'backend.eif_platform.maintenance.cache_generation', lambda: generation[0]):
             source = {'nodes': [1]}
             cache.store_cached_graph(source)
             source['nodes'].append(2)

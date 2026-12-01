@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from backend.depo_platform.request_bodies import ProductMetadataBody, ReasonApprovalBody, RetentionBody
+from backend.eif_platform.request_bodies import ProductMetadataBody, ReasonApprovalBody, RetentionBody
 
 import os
 import hmac
@@ -11,10 +11,10 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi import Header
 
 from backend.mesh_store import PostgresRegistry
-from backend.depo_platform.authorization import approval_identity, graph_read_identity, _request_api_key
+from backend.eif_platform.authorization import approval_identity, graph_read_identity, _request_api_key
 from .artifact_retention import retention
 from .product_contract import validate_revision, validate_registration, public_record
-from backend.depo_platform.ontology_maintenance import ontology_writer
+from backend.eif_platform.ontology_maintenance import ontology_writer
 
 router = APIRouter(prefix="/catalog", tags=["data-catalog"])
 store = PostgresRegistry("catalog_products")
@@ -35,11 +35,11 @@ def _semver(value: str) -> tuple:
 
 
 def _internal(token: str | None) -> None:
-    from backend.depo_platform.credentials import uses_postgres, verify_key
+    from backend.eif_platform.credentials import uses_postgres, verify_key
     if uses_postgres():
         verify_key("CATALOG_SERVICE_TOKEN", token or "")
         return
-    from backend.depo_platform.authorization import require_active_token
+    from backend.eif_platform.authorization import require_active_token
     require_active_token('CATALOG_SERVICE_TOKEN')
     expected = os.getenv("CATALOG_SERVICE_TOKEN", "")
     if not expected or not token or not hmac.compare_digest(token, expected):
@@ -77,8 +77,8 @@ def product_version(product_id: str,version: str) -> dict:
 
 @router.put("/products/{product_id}/versions/{version}")
 @ontology_writer
-def register(product_id: str, version: str, payload: ProductMetadataBody, request: Request = None, x_depo_service_token: str | None = Header(default=None)) -> dict:
-    _internal(x_depo_service_token or (_request_api_key(request) if request is not None else None))
+def register(product_id: str, version: str, payload: ProductMetadataBody, request: Request = None, x_eif_service_token: str | None = Header(default=None)) -> dict:
+    _internal(x_eif_service_token or (_request_api_key(request) if request is not None else None))
     # Serialize versions of the same product so latest-version selection and
     # immutable-content checks cannot race across service processes.
     with store.advisory_lock(f"catalog-product:{product_id}") as acquired:

@@ -1,10 +1,10 @@
 """OpenAPI boundary for versioned Canonical Engineering Information Model mappings."""
 from __future__ import annotations
 
-from backend.depo_platform.request_bodies import CeimBatchBody, NormalizeRecordBody, ResolutionBody
+from backend.eif_platform.request_bodies import CeimBatchBody, NormalizeRecordBody, ResolutionBody
 
 import os
-from backend.depo_platform.service_urls import service_url
+from backend.eif_platform.service_urls import service_url
 import re
 from typing import Any
 
@@ -19,10 +19,10 @@ from backend.ceim.resolution import analyze_entities, resolution_registry
 from backend.ceim.qif_adapter import qif_to_ceim_batch, validate_qif_instance
 from backend.ceim.reqif_adapter import reqif_to_ceim_batch
 from backend.ceim.plmxml_adapter import plmxml_to_ceim_batch
-from backend.depo_platform.authorization import approval_identity, graph_read_identity
+from backend.eif_platform.authorization import approval_identity, graph_read_identity
 from pydantic import BaseModel, ConfigDict, Field
-from backend.depo_platform.network import bounded_timeout_seconds, service_bearer_headers
-from backend.depo_platform.semantic_registry import resolve_approved_release
+from backend.eif_platform.network import bounded_timeout_seconds, service_bearer_headers
+from backend.eif_platform.semantic_registry import resolve_approved_release
 
 
 router = APIRouter(prefix="/ceim", tags=["ceim"])
@@ -227,7 +227,7 @@ async def _publish_to_graph(*, turtle: str, ontology_id: str, prefix: str, publi
     # standard API root.  Normalize it once to avoid the subtle `/api/v1/api/v1`
     # route that otherwise turns a governed publication into a false 404.
     graph_api_root = graph_url if graph_url.endswith("/api/v1") else f"{graph_url}/api/v1"
-    from backend.depo_platform.graph_publication_transport import publish_graph
+    from backend.eif_platform.graph_publication_transport import publish_graph
     return await publish_graph(graph_api_root, content=turtle.encode('utf-8'), ontology_id=ontology_id,
                                prefix=prefix, publication_id=publication_id)
 
@@ -285,7 +285,7 @@ async def publish_graph(payload: CeimBatchBody, request: Request) -> dict[str, A
     except (TypeError, ValueError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except RuntimeError as exc:
-        from backend.depo_platform.graph_publication_transport import PublicationUnverified
+        from backend.eif_platform.graph_publication_transport import PublicationUnverified
         if isinstance(exc, PublicationUnverified):
             raise HTTPException(status_code=503, detail={
                 "status": "publication_unverified", "ontology_id": exc.ontology_id,

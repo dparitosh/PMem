@@ -1,4 +1,4 @@
-from backend.depo_platform.network import bounded_timeout_seconds
+from backend.eif_platform.network import bounded_timeout_seconds
 
 
 def test_timeout_configuration_falls_back_for_invalid_value(monkeypatch):

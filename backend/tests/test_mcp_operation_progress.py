@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from backend.agentic_service.mcp_transport import invoke
-from backend.depo_platform.operations import OperationContext, operation_scope
+from backend.eif_platform.operations import OperationContext, operation_scope
 
 
 SERVER = '''import sys,json

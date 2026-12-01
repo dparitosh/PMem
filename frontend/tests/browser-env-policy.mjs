@@ -22,5 +22,5 @@ const overridden = configure({VITE_API_GATEWAY_URL: 'http://old.example', REACT_
 });
 assert.equal(JSON.parse(overridden.define['process.env']).VITE_API_GATEWAY_URL, '');
 assert.equal(JSON.parse(overridden.define['process.env']).REACT_APP_API_GATEWAY_URL, '');
-assert.equal(JSON.parse(overridden.define.__DEPO_ROOT_ROUTING__).VITE_API_GATEWAY_URL, '');
+assert.equal(JSON.parse(overridden.define.__EIF_ROOT_ROUTING__).VITE_API_GATEWAY_URL, '');
 assert.throws(() => configure({}, {EIF_BROWSER_ROUTING_OVERRIDE_JSON: '{"VITE_API_KEY":"private"}'}), /Invalid root browser routing/);

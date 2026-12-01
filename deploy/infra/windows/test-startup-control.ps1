@@ -26,31 +26,31 @@ function Stop-Process { param($Id,[switch]$Force,$ErrorAction)
   $script:mockProcesses = @($script:mockProcesses | Where-Object ProcessId -ne $Id)
   $script:mockListeners = @($script:mockListeners | Where-Object OwningProcess -ne $Id)
 }
-Assert-Startup ((@(Get-DepoProcessTree 101 'C:\project\python.exe' 'http.server')).Count -eq 3) 'Verified descendant discovery failed'
-Assert-Startup (Test-DepoListener 101 'C:\project\python.exe' 'http.server' 3000 '127.0.0.1') 'Owned descendant listener rejected'
+Assert-Startup ((@(Get-EifProcessTree 101 'C:\project\python.exe' 'http.server')).Count -eq 3) 'Verified descendant discovery failed'
+Assert-Startup (Test-EifListener 101 'C:\project\python.exe' 'http.server' 3000 '127.0.0.1') 'Owned descendant listener rejected'
 $originalCommand = $script:mockProcesses[0].CommandLine
-$script:mockProcesses[0].CommandLine = 'python -m backend.depo_platform.windows_runtime uvicorn http.server'
+$script:mockProcesses[0].CommandLine = 'python -m backend.eif_platform.windows_runtime uvicorn http.server'
 # A managed runtime listener probe must never send shutdown requests or wait
 # for graceful shutdown. Previous tests only covered an unmanaged http.server.
 function Set-Content { throw 'Listener verification attempted a filesystem write' }
 function Start-Sleep { throw 'Listener verification attempted a shutdown wait' }
 try {
-  Assert-Startup (Test-DepoListener 101 'C:\project\python.exe' 'http.server' 3000 '127.0.0.1') 'Managed runtime listener rejected'
+  Assert-Startup (Test-EifListener 101 'C:\project\python.exe' 'http.server' 3000 '127.0.0.1') 'Managed runtime listener rejected'
 } finally {
   Remove-Item Function:\Set-Content
   Remove-Item Function:\Start-Sleep
   $script:mockProcesses[0].CommandLine = $originalCommand
 }
-Assert-Startup (-not (Test-DepoListener 101 'C:\project\python.exe' 'http.server' 3000 '10.0.2.16')) 'Wrong bind address accepted'
+Assert-Startup (-not (Test-EifListener 101 'C:\project\python.exe' 'http.server' 3000 '10.0.2.16')) 'Wrong bind address accepted'
 $script:mockListeners = @([pscustomobject]@{LocalPort=3000; LocalAddress='127.0.0.1'; OwningProcess=404})
-Assert-Startup (-not (Test-DepoListener 101 'C:\project\python.exe' 'http.server' 3000 '127.0.0.1')) 'Unrelated port owner accepted'
+Assert-Startup (-not (Test-EifListener 101 'C:\project\python.exe' 'http.server' 3000 '127.0.0.1')) 'Unrelated port owner accepted'
 $refused=$false
-try { Stop-DepoProcessTree 404 'C:\project\python.exe' 'http.server' } catch { $refused=$true }
+try { Stop-EifProcessTree 404 'C:\project\python.exe' 'http.server' } catch { $refused=$true }
 Assert-Startup $refused 'Unrelated process was not refused'
-Stop-DepoProcessTree 101 'C:\project\python.exe' 'http.server'
+Stop-EifProcessTree 101 'C:\project\python.exe' 'http.server'
 Assert-Startup (($script:killed -join ',') -eq '303,202,101') 'Cleanup did not stop children before launcher'
 Assert-Startup (@($script:mockProcesses | Where-Object ProcessId -eq 404).Count -eq 1) 'Unrelated process was removed'
-Assert-Startup ((Get-DepoProbeHost '::') -eq '[::1]') 'IPv6 wildcard probe is incorrect'
+Assert-Startup ((Get-EifProbeHost '::') -eq '[::1]') 'IPv6 wildcard probe is incorrect'
 
 $backend=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'start-eif-services.ps1') -Raw
 $frontend=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'start-eif-frontend.ps1') -Raw
@@ -64,10 +64,10 @@ Assert-Startup ($frontend.IndexOf('try {', $frontend.IndexOf('$process = Start-P
 $savedFlags=@{}
 foreach ($key in @('EIF_SPARK_ENABLED','EIF_SPARK_NEO4J_ENABLED','EIF_SPARK_POSTGRES_ENABLED','EIF_PIPELINE_SCHEDULER_ENABLED')) { $savedFlags[$key]=[Environment]::GetEnvironmentVariable($key,'Process'); [Environment]::SetEnvironmentVariable($key,'false','Process') }
 try {
-  $options=Resolve-DepoSparkOptions @{EnablePipelineScheduler=$true}
+  $options=Resolve-EifSparkOptions @{EnablePipelineScheduler=$true}
   Assert-Startup ($options.EnablePipelineScheduler -and -not $options.EnableSpark) 'Non-Spark scheduling remains blocked'
   $rejected=$false
-  try { Resolve-DepoSparkOptions @{EnableNeo4jSparkConnector=$true} | Out-Null } catch { $rejected=$true }
+  try { Resolve-EifSparkOptions @{EnableNeo4jSparkConnector=$true} | Out-Null } catch { $rejected=$true }
   Assert-Startup $rejected 'Spark connector incorrectly allowed without Spark'
 } finally { foreach ($key in $savedFlags.Keys) { [Environment]::SetEnvironmentVariable($key,$savedFlags[$key],'Process') } }
 Write-Output 'PASS: verified descendants, listener owner/binding, cleanup order, unrelated-process protection, startup ordering, frontend receipts/binding and non-Spark scheduling.'

@@ -34,7 +34,7 @@ class Graph:
 class BridgeJobTests(unittest.TestCase):
     def setUp(self):
         from unittest.mock import patch
-        policy = patch("backend.depo_platform.decision_policy.assess_decisions", return_value={"status":"not_configured", "blocking":False, "checks":[]})
+        policy = patch("backend.eif_platform.decision_policy.assess_decisions", return_value={"status":"not_configured", "blocking":False, "checks":[]})
         policy.start(); self.addCleanup(policy.stop)
         # This class tests native locking, snapshots and receipts. Full CR/CO
         # authorization is exercised without this primitive adapter in
@@ -175,7 +175,7 @@ class BridgeJobTests(unittest.TestCase):
 class BridgeRouteTests(unittest.TestCase):
     def setUp(self):
         from unittest.mock import patch
-        policy = patch("backend.depo_platform.decision_policy.assess_decisions", return_value={"status":"not_configured", "blocking":False, "checks":[]})
+        policy = patch("backend.eif_platform.decision_policy.assess_decisions", return_value={"status":"not_configured", "blocking":False, "checks":[]})
         policy.start(); self.addCleanup(policy.stop)
         from fastapi import FastAPI
         from fastapi.testclient import TestClient
@@ -218,7 +218,7 @@ class GraphBridgeRouteTests(unittest.TestCase):
         httpx = MagicMock()
         response = MagicMock()
         response.status_code = 409
-        with patch('backend.depo_platform.peer_http.peer_response', return_value=response), patch.dict(os.environ, {'GRAPH_SERVICE_URL': 'http://graph:8013', 'GRAPH_PUBLICATION_TOKEN': 'private-test'}):
+        with patch('backend.eif_platform.peer_http.peer_response', return_value=response), patch.dict(os.environ, {'GRAPH_SERVICE_URL': 'http://graph:8013', 'GRAPH_PUBLICATION_TOKEN': 'private-test'}):
             with self.assertRaisesRegex(BridgeConflict, 'Create a new preview'):
                 GraphBridgeClient().publish({'publication_id': 'job'})
         response.raise_for_status.assert_not_called()
@@ -231,7 +231,7 @@ class GraphBridgeRouteTests(unittest.TestCase):
         driver.__enter__.return_value.session.return_value.__enter__.return_value = graph
         neo4j = MagicMock()
         neo4j.GraphDatabase.driver.return_value = driver
-        with patch.dict(os.environ, {'NEO4J_URI': 'neo4j://127.0.0.1:7687', 'NEO4J_AUTH_MODE': 'none', 'NEO4J_DATABASE': 'ontology'}), patch('backend.depo_platform.graph_access.GraphDatabase.driver', return_value=driver) as connect:
+        with patch.dict(os.environ, {'NEO4J_URI': 'neo4j://127.0.0.1:7687', 'NEO4J_AUTH_MODE': 'none', 'NEO4J_DATABASE': 'ontology'}), patch('backend.eif_platform.graph_access.GraphDatabase.driver', return_value=driver) as connect:
             with bridge_publication.session() as actual:
                 self.assertIs(actual, graph)
         self.assertIsNone(connect.call_args.kwargs['auth'])
@@ -256,7 +256,7 @@ class GraphBridgeRouteTests(unittest.TestCase):
         from unittest.mock import MagicMock
         from backend.agentic_service.bridge_jobs import GraphBridgeClient
         for base in ('http://graph:8013', 'http://graph:8013/api/v1'):
-            with self.subTest(base=base), patch.dict(os.environ, {'GRAPH_SERVICE_URL': base, 'GRAPH_PUBLICATION_TOKEN': 'private-test'}), patch('backend.depo_platform.peer_http.peer_response') as request:
+            with self.subTest(base=base), patch.dict(os.environ, {'GRAPH_SERVICE_URL': base, 'GRAPH_PUBLICATION_TOKEN': 'private-test'}), patch('backend.eif_platform.peer_http.peer_response') as request:
                 response = MagicMock(); response.status_code = 200
                 response.json.return_value = {'publication_id': 'job'}
                 request.return_value = response
@@ -266,7 +266,7 @@ class GraphBridgeRouteTests(unittest.TestCase):
     def test_graph_client_does_not_hide_a_missing_publication_route(self):
         from unittest.mock import MagicMock
         from backend.agentic_service.bridge_jobs import GraphBridgeClient
-        with patch.dict(os.environ, {'GRAPH_SERVICE_URL': 'http://graph:8013', 'GRAPH_PUBLICATION_TOKEN': 'private-test'}), patch('backend.depo_platform.peer_http.peer_response') as request:
+        with patch.dict(os.environ, {'GRAPH_SERVICE_URL': 'http://graph:8013', 'GRAPH_PUBLICATION_TOKEN': 'private-test'}), patch('backend.eif_platform.peer_http.peer_response') as request:
             response = MagicMock(); response.status_code = 404
             response.raise_for_status.side_effect = RuntimeError('route missing')
             request.return_value = response

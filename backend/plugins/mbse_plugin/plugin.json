@@ -1,5 +1,5 @@
 {
-  "id": "depo-mbse", "version": "0.1.0",
+  "id": "eif-mbse", "version": "0.1.0",
   "api": {"entrypoint": "mbse_plugin.app:app", "openapi": "/openapi.json"},
   "visualization": "/",
   "tools": {"entrypoint": "mbse_plugin.registration:invoke", "registration": "mbse_plugin.registration:register", "discovery": "/tools"},

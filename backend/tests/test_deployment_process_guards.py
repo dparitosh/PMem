@@ -19,32 +19,32 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $Repository 'deploy/infra/windows/runtime-config.ps1')
 . (Join-Path $Repository 'deploy/infra/windows/deployment-process-guards.ps1')
 $env:PATH = 'C:\Windows;C:\Hadoop\bin\;C:\Tools'
-Add-DepoRuntimePath -Directory 'C:\Hadoop\bin'
+Add-EifRuntimePath -Directory 'C:\Hadoop\bin'
 $sparkPath = $env:PATH
-Add-DepoRuntimePath -Directory 'C:\Hadoop\bin'
+Add-EifRuntimePath -Directory 'C:\Hadoop\bin'
 $sparkPathStable = $sparkPath -ceq $env:PATH
 $config = Join-Path $Fixture 'deployment.env'
 Set-Content -LiteralPath $config -Value 'ADMIN_API_KEY=first-fixture-key'
-$first = Get-DepoConfigurationFingerprint -Root $Fixture -EnvFile $config -Overrides @{BindHost='127.0.0.1'}
-$same = Get-DepoConfigurationFingerprint -Root $Fixture -EnvFile $config -Overrides @{BindHost='127.0.0.1'}
+$first = Get-EifConfigurationFingerprint -Root $Fixture -EnvFile $config -Overrides @{BindHost='127.0.0.1'}
+$same = Get-EifConfigurationFingerprint -Root $Fixture -EnvFile $config -Overrides @{BindHost='127.0.0.1'}
 $env:GRAPH_QUERY_TIMEOUT_SECONDS = '17'
-$inherited = Get-DepoConfigurationFingerprint -Root $Fixture -EnvFile $config -Overrides @{BindHost='127.0.0.1'}
+$inherited = Get-EifConfigurationFingerprint -Root $Fixture -EnvFile $config -Overrides @{BindHost='127.0.0.1'}
 $env:GRAPH_QUERY_TIMEOUT_SECONDS = '18'
-$inheritedChanged = Get-DepoConfigurationFingerprint -Root $Fixture -EnvFile $config -Overrides @{BindHost='127.0.0.1'}
-$binding = Get-DepoConfigurationFingerprint -Root $Fixture -EnvFile $config -Overrides @{BindHost='10.0.2.16'}
+$inheritedChanged = Get-EifConfigurationFingerprint -Root $Fixture -EnvFile $config -Overrides @{BindHost='127.0.0.1'}
+$binding = Get-EifConfigurationFingerprint -Root $Fixture -EnvFile $config -Overrides @{BindHost='10.0.2.16'}
 Set-Content -LiteralPath $config -Value 'ADMIN_API_KEY=rotated-fixture-key'
-$rotated = Get-DepoConfigurationFingerprint -Root $Fixture -EnvFile $config -Overrides @{BindHost='127.0.0.1'}
+$rotated = Get-EifConfigurationFingerprint -Root $Fixture -EnvFile $config -Overrides @{BindHost='127.0.0.1'}
 function Get-CimInstance { [pscustomobject]@{ExecutablePath='C:/fixture/python.exe'} }
 $blocked = $false
-try { Assert-DepoRuntimeIdle -Python 'c:/fixture/PYTHON.exe' } catch { $blocked = $true }
-Assert-DepoRuntimeIdle -Python 'C:/other/python.exe'
+try { Assert-EifRuntimeIdle -Python 'c:/fixture/PYTHON.exe' } catch { $blocked = $true }
+Assert-EifRuntimeIdle -Python 'C:/other/python.exe'
 $manifestDirectory = Join-Path $Fixture 'deploy/infra/deployment'
 New-Item -ItemType Directory -Path $manifestDirectory -Force | Out-Null
 Set-Content -LiteralPath (Join-Path $manifestDirectory 'services.json') -Value '{"services":[{"id":"ontology"}],"workers":[]}'
 $script:fixtureRuntime = Join-Path $Fixture 'backend/.dt_venv-ontology/Scripts/python.exe'
 function Get-CimInstance { [pscustomobject]@{ExecutablePath=$script:fixtureRuntime} }
 $installationBlocked = $false
-try { Assert-DepoDeploymentStopped -Root $Fixture } catch { $installationBlocked = $true }
+try { Assert-EifDeploymentStopped -Root $Fixture } catch { $installationBlocked = $true }
 @{first=$first; same=$same; inherited=$inherited; inheritedChanged=$inheritedChanged; binding=$binding; rotated=$rotated; blocked=$blocked; installationBlocked=$installationBlocked; sparkPathStable=$sparkPathStable} | ConvertTo-Json -Compress
 ''', encoding='utf-8')
     result = subprocess.run([shell, '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', str(script),
@@ -71,7 +71,7 @@ def test_startup_checks_runtime_before_database_and_does_not_migrate():
 
 def test_dependency_guard_runs_before_pip():
     source = (ROOT / 'deploy/infra/windows/install-eif.ps1').read_text(encoding='utf-8')
-    assert source.index('Assert-DepoRuntimeIdle -Python $venvPython') < source.index('Invoke-DepoInstallCommand -Executable')
+    assert source.index('Assert-EifRuntimeIdle -Python $venvPython') < source.index('Invoke-EifInstallCommand -Executable')
 
 
 @pytest.mark.parametrize('shell', SHELLS)
@@ -91,16 +91,16 @@ function Get-NetTCPConnection {
   if ($script:denyListeners) { throw 'fixture listener access denied' }
   # No current listeners is a valid successful query.
 }
-Assert-DepoWindowsManagementAccess
+Assert-EifWindowsManagementAccess
 $script:denyProcesses = $true
 $processMessage = ''
-try { Assert-DepoWindowsManagementAccess } catch { $processMessage = $_.Exception.Message }
+try { Assert-EifWindowsManagementAccess } catch { $processMessage = $_.Exception.Message }
 $guardMessage = ''
-try { Assert-DepoRuntimeIdle -Python 'C:/fixture/python.exe' } catch { $guardMessage = $_.Exception.Message }
+try { Assert-EifRuntimeIdle -Python 'C:/fixture/python.exe' } catch { $guardMessage = $_.Exception.Message }
 $script:denyProcesses = $false
 $script:denyListeners = $true
 $listenerMessage = ''
-try { Assert-DepoWindowsManagementAccess } catch { $listenerMessage = $_.Exception.Message }
+try { Assert-EifWindowsManagementAccess } catch { $listenerMessage = $_.Exception.Message }
 @{process=$processMessage; listener=$listenerMessage; guard=$guardMessage} | ConvertTo-Json -Compress
 ''', encoding='utf-8')
     result = subprocess.run([shell, '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',

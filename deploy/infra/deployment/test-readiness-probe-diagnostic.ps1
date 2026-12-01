@@ -9,7 +9,7 @@ $loop = [scriptblock]::Create($source.Substring($start, $end-$start))
 function Get-Content { param($LiteralPath) return '1234' }
 function Get-Process { param($Id, $ErrorAction) return [pscustomobject]@{ Id=$Id } }
 function Invoke-WebRequest { param($UseBasicParsing, $Headers, $TimeoutSec) return [pscustomobject]@{StatusCode=200; Headers=@{'Access-Control-Allow-Origin'='http://localhost:3000'}} }
-function Test-DepoListener { return $fixtureState.listenerVerified }
+function Test-EifListener { return $fixtureState.listenerVerified }
 function Start-Sleep { param($Milliseconds) $fixtureState.sleeps++ }
 $fixtureState = @{listenerVerified=$false; sleeps=0}
 $service = @{Name='schema-sets'; Port=8010; Module='backend.qif.app:app'}

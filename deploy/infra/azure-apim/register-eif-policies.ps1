@@ -15,7 +15,7 @@ function Escape-PolicyText([string]$Value) {
   return [System.Security.SecurityElement]::Escape($Value)
 }
 
-function Set-DepoApiPolicy([string]$ApiId) {
+function Set-EifApiPolicy([string]$ApiId) {
   $issuer = Escape-PolicyText $OpenIdConfigUrl
   $expectedAudience = Escape-PolicyText $Audience
   $policy = @"
@@ -26,8 +26,8 @@ function Set-DepoApiPolicy([string]$ApiId) {
       <openid-config url="$issuer" />
       <audiences><audience>$expectedAudience</audience></audiences>
     </validate-jwt>
-    <set-header name="X-DEPO-Principal-Id" exists-action="override"><value>@(context.Principal.Claims.FirstOrDefault(c => c.Type == "oid")?.Value ?? context.Principal.Identity.Name)</value></set-header>
-    <set-header name="X-DEPO-Roles" exists-action="override"><value>@(string.Join(",", context.Principal.Claims.Where(c => c.Type == "roles").Select(c => c.Value)))</value></set-header>
+    <set-header name="X-EIF-Principal-Id" exists-action="override"><value>@(context.Principal.Claims.FirstOrDefault(c => c.Type == "oid")?.Value ?? context.Principal.Identity.Name)</value></set-header>
+    <set-header name="X-EIF-Roles" exists-action="override"><value>@(string.Join(",", context.Principal.Claims.Where(c => c.Type == "roles").Select(c => c.Value)))</value></set-header>
     <rate-limit-by-key calls="$RateLimitCalls" renewal-period="$RateLimitPeriodSeconds" counter-key="@(context.Subscription?.Key ?? context.Request.IpAddress)" />
     <set-header name="X-Content-Type-Options" exists-action="override"><value>nosniff</value></set-header>
   </inbound>
@@ -48,6 +48,6 @@ if (-not (Get-Command az -ErrorAction SilentlyContinue)) { throw 'Azure CLI is r
 az account set --subscription $SubscriptionId --only-show-errors
 if ($LASTEXITCODE -ne 0) { throw 'Cannot select the Azure subscription; no API policies were changed.' }
 foreach($service in $manifest.services) {
-  Set-DepoApiPolicy "depo-$($service.id)"
-  Set-DepoApiPolicy "depo-$($service.id)-odata"
+  Set-EifApiPolicy "depo-$($service.id)"
+  Set-EifApiPolicy "depo-$($service.id)-odata"
 }

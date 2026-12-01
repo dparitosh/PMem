@@ -3,9 +3,9 @@ from copy import deepcopy
 from uuid import UUID
 from fastapi import HTTPException
 from backend.mesh_store import PostgresRegistry
-from backend.depo_platform.bridge_contract import digest
-from backend.depo_platform.change_requests import event, REVIEW_ACTIONS
-from backend.depo_platform.approval_matrix import order_valid as matrix_valid
+from backend.eif_platform.bridge_contract import digest
+from backend.eif_platform.change_requests import event, REVIEW_ACTIONS
+from backend.eif_platform.approval_matrix import order_valid as matrix_valid
 from . import job_definitions, run_records
 
 store = PostgresRegistry('data_job_definition_changes_v1')
@@ -72,7 +72,7 @@ def view(identifier):
 
 def save(identifier,record):
     record['updated_at']=job_definitions.now()
-    from backend.depo_platform.resource_identity import ensure
+    from backend.eif_platform.resource_identity import ensure
     if isinstance(store,PostgresRegistry): ensure(record['change_request'],'workflow_changes',identifier)
     return store.put(identifier,record)
 
@@ -97,7 +97,7 @@ def submit(payload,actor):
         record={'request_id':identifier,'job_id':payload.job_id,'version':payload.version,'operation':payload.operation,
                 'parameters':deepcopy(payload.parameters),'name':definition['name'],'status':'submitted',
                 'created_at':job_definitions.now(),'change_request':change}
-        from backend.depo_platform.resource_identity import ensure
+        from backend.eif_platform.resource_identity import ensure
         if isinstance(store,PostgresRegistry): ensure(change,'workflow_changes',identifier)
         store.create(identifier,record)
         return view(identifier)
@@ -152,7 +152,7 @@ def execute_legacy(job_id,version,operation,parameters,payload,actor):
     record=load(identifier)
     if (record['job_id'],record['version'],record['operation'],record['parameters'])!=(job_id,version,operation,parameters):
         raise HTTPException(409,'CO does not authorize this workflow maintenance scope')
-    from backend.depo_platform.request_bodies import MergeChangeCommand
+    from backend.eif_platform.request_bodies import MergeChangeCommand
     current=view(identifier)
     command(identifier,MergeChangeCommand(action='execute',expected_revision=current['change_request']['revision'],
             expected_plan_digest=current['current_plan_digest']),actor)

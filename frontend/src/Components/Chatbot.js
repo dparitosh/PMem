@@ -102,13 +102,13 @@ const Chatbot = ({ setChatResults, graphData, ontologyId = '', ontologyPrefix = 
             setError(null);
             setHistoryVersion(value => value + 1);
         };
-        window.addEventListener('depo:session-replaced', replaced);
-        window.addEventListener('depo:credentials-changed', reset);
-        window.addEventListener('depo:credentials-cleared', resetConversation);
+        window.addEventListener('eif:session-replaced', replaced);
+        window.addEventListener('eif:credentials-changed', reset);
+        window.addEventListener('eif:credentials-cleared', resetConversation);
         return () => {
-            window.removeEventListener('depo:session-replaced', replaced);
-            window.removeEventListener('depo:credentials-changed', reset);
-            window.removeEventListener('depo:credentials-cleared', resetConversation);
+            window.removeEventListener('eif:session-replaced', replaced);
+            window.removeEventListener('eif:credentials-changed', reset);
+            window.removeEventListener('eif:credentials-cleared', resetConversation);
         };
     }, [resetConversation]);
 

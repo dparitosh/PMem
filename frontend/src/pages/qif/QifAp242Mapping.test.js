@@ -14,6 +14,6 @@ test('credential changes clear inspected evidence',async()=>{
  fireEvent.click(screen.getByText('Inspect selected schema inventories'));
  await screen.findByText(/Structural inventories only/);
  expect(screen.getByText('AP242: 1 entities, 1 properties, 1 relationships.')).toBeInTheDocument();
- act(()=>window.dispatchEvent(new Event('depo:credentials-cleared')));
+ act(()=>window.dispatchEvent(new Event('eif:credentials-cleared')));
  expect(screen.queryByText(/Structural inventories only/)).not.toBeInTheDocument();
 });

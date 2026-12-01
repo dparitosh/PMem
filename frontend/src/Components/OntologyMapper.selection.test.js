@@ -179,7 +179,7 @@ test('selected merge mappings keep the evidence visible but block stale-plan pub
  expect(screen.getByRole('link',{name:'Review CR / CO'})).toBeVisible();
  expect(state.preview.mock.calls.at(-1)[1].entity_mappings).toEqual([{source_iri:candidate.source_iri,target_iri:candidate.target_iri}]);
  expect(screen.getByRole('link',{name:'Review CR / CO'})).toHaveAttribute('href',expect.stringContaining('record=revised-plan'));
- fireEvent(window,new Event('depo:session-expired'));
+ fireEvent(window,new Event('eif:session-expired'));
  expect(screen.queryByRole('button',{name:'Approve merge and publish'})).toBeNull();
 });
 

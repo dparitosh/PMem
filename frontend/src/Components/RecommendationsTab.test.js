@@ -26,7 +26,7 @@ test('credential changes abort readiness and fetch a current session result', as
  .mockResolvedValue({data:{status:'degraded',readiness:{scenario_ready:false,message:'Current session readiness'}}});
  render(<RecommendationsTab/>);
  const oldSignal = API_METHODS.recommendations.health.mock.calls[0][0].signal;
- fireEvent(window, new Event('depo:credentials-cleared'));
+ fireEvent(window, new Event('eif:credentials-cleared'));
  await screen.findByText('Current session readiness');
  expect(oldSignal.aborted).toBe(true);
  expect(API_METHODS.recommendations.health).toHaveBeenCalledTimes(2);
@@ -209,7 +209,7 @@ test('session expiry clears direct graph evidence and rechecks service readiness
  direct();fireEvent.click(screen.getByRole('button',{name:'Analyse'}));
  await screen.findAllByText('Previous session evidence');
  const previous=API_METHODS.recommendations.health.mock.calls.length;
- fireEvent(window,new Event('depo:session-expired'));
+ fireEvent(window,new Event('eif:session-expired'));
  await waitFor(()=>expect(screen.queryAllByText('Previous session evidence')).toHaveLength(0));
  await waitFor(()=>expect(API_METHODS.recommendations.health).toHaveBeenCalledTimes(previous+1));
 });
@@ -218,11 +218,11 @@ test('an access rejection blocks analysis until access has been verified',async(
  ready();render(<RecommendationsTab/>);await readinessChecked();
  fireEvent.change(screen.getByLabelText('Changed item'),{target:{value:'Bearing'}});
  direct();
- fireEvent(window,new Event('depo:access-rejected'));
+ fireEvent(window,new Event('eif:access-rejected'));
  expect(screen.getByRole('button',{name:'Analyse'})).toBeDisabled();
  expect(screen.getByText(/API access was rejected. Use Revalidate access/)).toBeVisible();
  expect(screen.queryByText('Graph data available')).toBeNull();
- fireEvent(window,new Event('depo:access-verified'));
+ fireEvent(window,new Event('eif:access-verified'));
  await waitFor(()=>expect(screen.getByRole('button',{name:'Analyse'})).toBeEnabled());
 });
 

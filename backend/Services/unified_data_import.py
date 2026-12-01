@@ -2386,8 +2386,8 @@ class Neo4jImporter:
 import_tasks: Dict[str, Dict[str, Any]] = {}
 
 
-from backend.depo_platform.ontology_maintenance import ontology_writer
-from backend.depo_platform.import_cleanup import cleared as import_task_cleared
+from backend.eif_platform.ontology_maintenance import ontology_writer
+from backend.eif_platform.import_cleanup import cleared as import_task_cleared
 
 
 class UnifiedDataImportService:
@@ -2628,7 +2628,7 @@ class UnifiedDataImportService:
             seeded_stats['ontology_prefix'] = normalized_mapping
             seeded_stats['ontology_name'] = normalized_mapping
 
-        from backend.depo_platform.resource_identity import identify
+        from backend.eif_platform.resource_identity import identify
         import hashlib
         from starlette.concurrency import run_in_threadpool
         source_sha256 = hashlib.sha256(file_content).hexdigest()
@@ -2981,7 +2981,7 @@ class UnifiedDataImportService:
     @classmethod
     def _load_ontology_class_lookup(cls, ontology_prefix: str) -> Dict[str, List[Dict[str, Any]]]:
         """Read class targets through the Graph data service; never query its DB."""
-        from backend.depo_platform.graph_data_client import graph_data_client
+        from backend.eif_platform.graph_data_client import graph_data_client
         records = graph_data_client.mapping_terms(ontology_prefix)
         lookup = {}
         for record in records:

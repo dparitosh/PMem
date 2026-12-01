@@ -97,7 +97,7 @@ def test_migration_is_additive_and_records_oslc_types():
 
 
 def test_profile_tables_are_verified_and_readable():
-    from backend.depo_platform.database_setup import EXPECTED_COLUMNS
+    from backend.eif_platform.database_setup import EXPECTED_COLUMNS
     from backend.data_pipeline_service.business_mart import PROFILE_TABLES, READABLE_TABLES
     for table in ('eif_analytics_profile_dim', 'eif_analytics_profile_link', 'eif_analytics_profile_measure'):
         assert table in EXPECTED_COLUMNS and table in PROFILE_TABLES and table in READABLE_TABLES

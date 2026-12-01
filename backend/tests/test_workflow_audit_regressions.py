@@ -92,7 +92,7 @@ class WorkflowAuditRegressions(unittest.TestCase):
         supervisor = False
         def authorize(*args, **kwargs):
             if not supervisor: raise HttpError(403, 'Reader only')
-        auth = ModuleType('backend.depo_platform.authorization'); auth.service_write_identity = authorize
+        auth = ModuleType('backend.eif_platform.authorization'); auth.service_write_identity = authorize
         operation = actual_function('backend/agentic_service/router.py', 'list_workflow_runs', {
             'workflow_store': store, 'sessions': SimpleNamespace(owner=lambda *args: 'reader-owner'),
             'graph_read_identity': lambda request: 'reader'})

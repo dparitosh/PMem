@@ -7,7 +7,7 @@ from backend.tests.test_bridge_jobs import Source,Graph
 from backend.mesh_store import InMemoryRegistry
 from backend.agentic_service.bridge_jobs import BridgeJobs,BridgeConflict
 from backend.agentic_service import bridge_change as change
-from backend.depo_platform.bridge_contract import digest
+from backend.eif_platform.bridge_contract import digest
 
 class Store(InMemoryRegistry):
     def __init__(self):super().__init__();self.locks={};self.guard=Lock()

@@ -1,6 +1,6 @@
 from unittest.mock import AsyncMock, Mock
 import pytest
-from backend.depo_platform.plm_questions import intent, requirement_subject
+from backend.eif_platform.plm_questions import intent, requirement_subject
 from backend.graph_service.plm_answers import retrieve
 from backend.agentic_service.business_answers import render
 
@@ -129,7 +129,7 @@ def test_selected_model_requirement_query_supports_domain_namespaces():
 @pytest.mark.asyncio
 async def test_selected_requirements_keep_operating_and_assembly_evidence(monkeypatch):
     from backend.agentic_service import companion, companion_context
-    from backend.depo_platform import semantic_support
+    from backend.eif_platform import semantic_support
 
     monkeypatch.setenv('COMPANION_LLM_ENABLED', 'false')
     monkeypatch.setattr(semantic_support, 'read_support', lambda *_: None)

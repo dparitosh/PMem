@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 from typing import Dict, List, Any, Tuple
 from neo4j import Driver
-from backend.depo_platform.graph_access import GraphDatabase
+from backend.eif_platform.graph_access import GraphDatabase
 from dataclasses import dataclass
 from dotenv import load_dotenv
 
@@ -525,7 +525,7 @@ class Neo4jSchemaCleaner:
         ]
         # A graph reset drops constraints as well as indexes. Restore the same
         # concurrency and publication contract required by release preflight.
-        from backend.depo_platform.neo4j_setup import SCHEMA_FILE, _statements
+        from backend.eif_platform.neo4j_setup import SCHEMA_FILE, _statements
         indexes_to_create.extend(_statements(SCHEMA_FILE.read_text(encoding='utf-8')))
         
         try:

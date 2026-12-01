@@ -5,7 +5,7 @@ def validation_fingerprint(source_metadata):
     from pathlib import Path
     from importlib.metadata import version
     from backend.Services.shacl_service import ShaclValidationService
-    from backend.depo_platform.upload_limits import ontology_upload_limit
+    from backend.eif_platform.upload_limits import ontology_upload_limit
     digest = hashlib.sha256()
     from .governance import policy
     digest.update(policy()["sha256"].encode())
@@ -35,9 +35,9 @@ def validate_merge(graph, source_metadata, entity_mappings=None, *, declarations
     import sys
     import time
     from pathlib import Path
-    from backend.depo_platform.network import bounded_timeout_seconds
+    from backend.eif_platform.network import bounded_timeout_seconds
     timeout = bounded_timeout_seconds('MERGE_VALIDATION_TIMEOUT_SECONDS', default=180, maximum=900)
-    from backend.depo_platform.operations import current_operation
+    from backend.eif_platform.operations import current_operation
     operation = current_operation()
     if operation: timeout = operation.timeout(timeout)
     started = time.monotonic()
@@ -70,7 +70,7 @@ def _validate_merge(graph, source_metadata, entity_mappings=None):
     from backend.Services.shacl_service import ShaclValidationService
     from backend.ontology_service.catalog import OntologyCatalog
     from backend.ontology_service.merge_validation import explicit_conflicts
-    from backend.depo_platform.upload_limits import ontology_upload_limit
+    from backend.eif_platform.upload_limits import ontology_upload_limit
 
     checked = Graph()
     for triple in graph: checked.add(triple)

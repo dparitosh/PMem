@@ -4,8 +4,8 @@ import ast
 import re
 from unittest.mock import MagicMock, patch
 
-from backend.depo_platform import database_setup as setup
-from backend.depo_platform import schema_contract
+from backend.eif_platform import database_setup as setup
+from backend.eif_platform import schema_contract
 
 
 class SchemaUpgradeSafetyTests(unittest.TestCase):
@@ -50,7 +50,7 @@ class SchemaUpgradeSafetyTests(unittest.TestCase):
         with patch.dict('sys.modules', {'psycopg': driver}), patch.dict('os.environ', {'EIF_DATABASE_URL': 'postgresql://fixture'}), \
                 patch.object(setup, 'initialise_schema'), patch.object(setup, 'verify_migration_privileges'), \
                 patch.object(setup, 'apply_migrations') as migrate, \
-                patch('backend.depo_platform.credentials.bootstrap_environment') as bootstrap, \
+                patch('backend.eif_platform.credentials.bootstrap_environment') as bootstrap, \
                 patch.object(setup, 'verify_schema', side_effect=RuntimeError('schema incompatible')):
             with self.assertRaisesRegex(RuntimeError, 'schema incompatible'):
                 setup.setup_database()
@@ -64,7 +64,7 @@ class SchemaUpgradeSafetyTests(unittest.TestCase):
         with patch.dict('sys.modules', {'psycopg': driver}), patch.dict('os.environ', {'EIF_DATABASE_URL': 'postgresql://fixture'}), \
                 patch.object(setup, 'initialise_schema') as initialize, \
                 patch.object(setup, 'apply_migrations') as migrate, \
-                patch('backend.depo_platform.credentials.bootstrap_environment') as bootstrap, \
+                patch('backend.eif_platform.credentials.bootstrap_environment') as bootstrap, \
                 patch.object(setup, 'verify_schema', return_value={'status': 'ok'}):
             self.assertEqual(setup.setup_database(check_only=True), {'status': 'ok'})
             initialize.assert_not_called()

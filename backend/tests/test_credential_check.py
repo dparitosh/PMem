@@ -9,7 +9,7 @@ from unittest.mock import Mock, patch
 
 class CredentialCheckTests(TestCase):
     def test_checks_only_allowlisted_profiles_without_writes(self):
-        path = Path(__file__).resolve().parents[1] / 'depo_platform/service_runtime.py'
+        path = Path(__file__).resolve().parents[1] / 'eif_platform/service_runtime.py'
         tree = ast.parse(path.read_text(encoding='utf-8'))
         factory = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == 'create_service_app')
         node = next(n for n in factory.body if isinstance(n, ast.FunctionDef) and n.name == 'credential_check')
@@ -17,10 +17,10 @@ class CredentialCheckTests(TestCase):
         class Rejected(Exception):
             def __init__(self, status, detail): self.status = status
         fastapi = ModuleType('fastapi'); fastapi.HTTPException = Rejected
-        auth = ModuleType('backend.depo_platform.authorization')
+        auth = ModuleType('backend.eif_platform.authorization')
         auth.approval_identity = Mock(return_value='actor')
-        scope = {'Request': object, '__name__': 'backend.depo_platform.service_runtime', '__package__': 'backend.depo_platform'}
-        with patch.dict(sys.modules, {'fastapi': fastapi, 'backend.depo_platform.authorization': auth}):
+        scope = {'Request': object, '__name__': 'backend.eif_platform.service_runtime', '__package__': 'backend.eif_platform'}
+        with patch.dict(sys.modules, {'fastapi': fastapi, 'backend.eif_platform.authorization': auth}):
             exec(compile(ast.Module(body=[node], type_ignores=[]), str(path), 'exec'), scope)
             request = object()
             profiles_path = path.parents[2] / 'frontend/src/services/credentialProfiles.js'

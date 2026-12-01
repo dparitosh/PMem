@@ -17,7 +17,7 @@ export default function WorkspaceTabs({ label, tabs, value, onChange, idPrefix }
     {tabs.map((tab,index) => <button key={tab.id} ref={node => {buttons.current[index]=node;}} type="button" role="tab"
       id={idPrefix ? `${idPrefix}-tab-${tab.id}` : undefined} aria-controls={idPrefix ? `${idPrefix}-panel-${tab.id}` : undefined}
       aria-selected={value===tab.id} tabIndex={value===tab.id?0:-1} onKeyDown={event=>navigate(event,index)}
-      onClick={()=>onChange(tab.id)} className="depo-button depo-button--secondary"
+      onClick={()=>onChange(tab.id)} className="eif-button eif-button--secondary"
       style={value===tab.id?{background:'var(--ui-primary, #007a99)',color:'#fff'}:undefined}>{tab.label}</button>)}
   </div>;
 }

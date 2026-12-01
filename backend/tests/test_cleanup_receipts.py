@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 import pytest
 from fastapi import HTTPException
-from backend.depo_platform.cleanup_receipts import CleanupReceipt
+from backend.eif_platform.cleanup_receipts import CleanupReceipt
 
 
 class Store:
@@ -27,7 +27,7 @@ def test_intent_is_mandatory_and_post_action_storage_failure_remains_partial():
 
 
 def clean_function(store,monkeypatch):
-    from backend.depo_platform import import_cleanup, ontology_cleanup, maintenance
+    from backend.eif_platform import import_cleanup, ontology_cleanup, maintenance
     from backend import mesh_store
     monkeypatch.setattr(mesh_store,'PostgresRegistry',lambda namespace:store)
     def imports(*,dry_run=False):

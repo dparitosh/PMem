@@ -5,9 +5,9 @@ import re
 from datetime import datetime,timezone
 from fastapi import HTTPException
 from backend.mesh_store import PostgresRegistry
-from backend.depo_platform.bridge_contract import digest
-from backend.depo_platform.change_requests import event, REVIEW_ACTIONS
-from backend.depo_platform.approval_matrix import order_valid
+from backend.eif_platform.bridge_contract import digest
+from backend.eif_platform.change_requests import event, REVIEW_ACTIONS
+from backend.eif_platform.approval_matrix import order_valid
 from backend.oslc_service.notifications import retain_native_change
 
 store=PostgresRegistry('tracked_import_changes_v1')

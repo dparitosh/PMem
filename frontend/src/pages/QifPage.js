@@ -132,7 +132,7 @@ export default function QifPage({ workflowMode = false }) {
     const key = `${task.task_id}:${task.ontology_id}`;
     if (notifiedPublication.current.has(key)) return;
     notifiedPublication.current.add(key);
-    window.dispatchEvent(new Event('depo:ontologies-changed'));
+    window.dispatchEvent(new Event('eif:ontologies-changed'));
   }, [task?.task_id, task?.ontology_id, task?.status]);
   const downloadArtifact = async (artifact) => {
     setError('');
@@ -203,11 +203,11 @@ export default function QifPage({ workflowMode = false }) {
   const graphSync = task?.graph_sync?.detail;
 
   return (
-    <div className="depo-page" aria-busy={loading || actionBusy}>
+    <div className="eif-page" aria-busy={loading || actionBusy}>
       <header style={{ marginBottom: 16 }}>
-        <div className="depo-panel__meta">{workflowMode ? 'QIF schema workflow' : 'QIF ontology details'}</div>
+        <div className="eif-panel__meta">{workflowMode ? 'QIF schema workflow' : 'QIF ontology details'}</div>
         <h2 style={{ margin: '4px 0 6px' }}>{workflowMode ? 'Build and publish a QIF ontology' : 'QIF ontology results and traceability'}</h2>
-        <p className="depo-panel__meta">{workflowMode ? 'Turn a complete set of QIF XSD schemas into a reviewed ontology, then add it to the graph.' : 'Review QIF schema coverage, validation, generated ontology artifacts, and graph synchronization for a selected run.'}</p>
+        <p className="eif-panel__meta">{workflowMode ? 'Turn a complete set of QIF XSD schemas into a reviewed ontology, then add it to the graph.' : 'Review QIF schema coverage, validation, generated ontology artifacts, and graph synchronization for a selected run.'}</p>
       </header>
       <KpiStrip items={workflowMode ? [
         { label: 'Reference schemas', value: loading ? '...' : catalog?.file_count ?? '-' }, { label: 'Selected files', value: files.length },
@@ -225,7 +225,7 @@ export default function QifPage({ workflowMode = false }) {
 
       {workflowMode && task && <section className="qif-outcome" aria-label="Selected QIF workflow result">
         <div>
-          <div className="depo-panel__meta">Selected QIF run</div>
+          <div className="eif-panel__meta">Selected QIF run</div>
           <div className="qif-outcome__title">{task.ontology_name}</div>
           <p>{taskOutcome(task)}</p>
         </div>
@@ -235,33 +235,33 @@ export default function QifPage({ workflowMode = false }) {
           <span><strong>{statusLabel(task.graph_sync?.status)}</strong> graph sync</span>
         </div>
         <div className="qif-outcome__actions">
-          {task.artifacts?.length > 0 && <a className="depo-button depo-button--secondary" href={`#qif-artifacts-${task.task_id}`}>View artifacts</a>}
-          {task.ontology_id && <a className="depo-button" href="#/graph">Open graph explorer</a>}
+          {task.artifacts?.length > 0 && <a className="eif-button eif-button--secondary" href={`#qif-artifacts-${task.task_id}`}>View artifacts</a>}
+          {task.ontology_id && <a className="eif-button" href="#/graph">Open graph explorer</a>}
         </div>
       </section>}
 
-      {workflowMode && <div className="depo-widget-grid qif-start-grid">
+      {workflowMode && <div className="eif-widget-grid qif-start-grid">
         <section style={panelStyle}>
-          <div className="depo-panel__title">1. Start a schema-set task</div>
-          <p className="depo-panel__meta">Use this path for your own related XSD files (up to 40); the task pauses for your review before anything is saved.</p>
+          <div className="eif-panel__title">1. Start a schema-set task</div>
+          <p className="eif-panel__meta">Use this path for your own related XSD files (up to 40); the task pauses for your review before anything is saved.</p>
           <label htmlFor="qif-schema-files" style={{ display: 'block', fontSize: 12, fontWeight: 700, marginTop: 14, marginBottom: 6 }}>Select QIF XSD files</label>
           <input id="qif-schema-files" style={inputStyle} type="file" accept=".xsd,application/xml,text/xml" multiple aria-describedby="qif-file-help" onChange={(event) => setFiles(Array.from(event.target.files || []))} />
           <div id="qif-file-help" className="qif-helper-text">Maximum 40 files, 10 MB each. Include every locally referenced XSD.</div>
           {files.length > 0 && <div className="qif-file-list" aria-live="polite">{files.map((file) => file.name).join(', ')}</div>}
-          <button type="button" disabled={!canBuildUpload} onClick={() => start('upload')} style={{ marginTop: 14 }} className="depo-action-button">{actionBusy ? <Loader2 size={15} /> : <Upload size={15} />} Start selected-files task</button>
+          <button type="button" disabled={!canBuildUpload} onClick={() => start('upload')} style={{ marginTop: 14 }} className="eif-action-button">{actionBusy ? <Loader2 size={15} /> : <Upload size={15} />} Start selected-files task</button>
         </section>
         <section style={panelStyle}>
-          <div className="depo-panel__title">Bundled QIF 3.0 reference</div>
-          <p className="depo-panel__meta">Use this path for the standard QIF 3.0 reference ontology, built from the bundled schemas.</p>
-          <p className="depo-panel__meta">{loading ? 'Loading reference catalog...' : `${catalog?.file_count ?? 0} XSD files are available from the QIF application and library folders.`}</p>
-          <button type="button" disabled={!canBuildReference} onClick={() => start('reference')} style={{ marginTop: 14 }} className="depo-action-button">{actionBusy ? <Loader2 size={15} /> : <Workflow size={15} />} Start reference task</button>
+          <div className="eif-panel__title">Bundled QIF 3.0 reference</div>
+          <p className="eif-panel__meta">Use this path for the standard QIF 3.0 reference ontology, built from the bundled schemas.</p>
+          <p className="eif-panel__meta">{loading ? 'Loading reference catalog...' : `${catalog?.file_count ?? 0} XSD files are available from the QIF application and library folders.`}</p>
+          <button type="button" disabled={!canBuildReference} onClick={() => start('reference')} style={{ marginTop: 14 }} className="eif-action-button">{actionBusy ? <Loader2 size={15} /> : <Workflow size={15} />} Start reference task</button>
           {catalog?.files?.length > 0 && <div style={{ marginTop: 14, fontSize: 12, color: 'var(--ui-muted)' }}>Includes {catalog.files.slice(0, 5).map((file) => file.name).join(', ')}{catalog.files.length > 5 ? ', ...' : ''}</div>}
         </section>
       </div>}
 
       {workflowMode && <section style={{ ...panelStyle, marginTop: 14 }}>
-        <div className="depo-panel__title">Task metadata</div>
-        <div className="depo-form-grid" style={{ marginTop: 12 }}>
+        <div className="eif-panel__title">Task metadata</div>
+        <div className="eif-form-grid" style={{ marginTop: 12 }}>
           <label htmlFor="qif-ontology-name">Ontology name<input id="qif-ontology-name" style={inputStyle} value={name} maxLength="100" required onChange={(event) => setName(event.target.value)} /></label>
           <TextField label="Prefix override (optional)" value={prefix} placeholder="Automatic from source namespace" helperText="Leave blank to derive from the source namespace. Multiple namespaces require an explicit override." onValueChange={(value) => setPrefix(value.replace(/[^A-Za-z0-9_]/g, '').slice(0, 50))} />
           <label className="qif-description-field" htmlFor="qif-description">Description<textarea id="qif-description" style={{ ...inputStyle, minHeight: 74, resize: 'vertical' }} value={description} maxLength="500" onChange={(event) => setDescription(event.target.value)} /></label>
@@ -269,23 +269,23 @@ export default function QifPage({ workflowMode = false }) {
       </section>}
 
       {workflowMode && task && <section style={{ ...panelStyle, marginTop: 14 }} aria-label="Selected QIF task details">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}><div><div className="depo-panel__title">2. Task progress</div><div className="depo-panel__meta">Task {task.task_id}  /  {task.source_files?.length || 0} source files</div></div><strong role="status" aria-live="polite" style={{ textTransform: 'capitalize' }}>{statusLabel(task.status)}</strong></div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}><div><div className="eif-panel__title">2. Task progress</div><div className="eif-panel__meta">Task {task.task_id}  /  {task.source_files?.length || 0} source files</div></div><strong role="status" aria-live="polite" style={{ textTransform: 'capitalize' }}>{statusLabel(task.status)}</strong></div>
         <div className="qif-progress" aria-label="QIF task progress"><IxProgressIndicator value={task.progress || 0} min={0} max={100} /></div>
         <div className="qif-stage-grid">{['inspect', 'validate', 'generate', 'review', 'register', 'graph_sync'].map((stage) => <div key={stage} className={String(task.stage || '').startsWith(stage) ? 'is-current' : ''}>{stage.replace('_', ' ')}</div>)}</div>
         <div style={{ marginTop: 12, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 6 }}>{task.source_files?.map((file) => <div key={file} style={{ padding: '6px 8px', background: 'var(--ui-surface-alt)', fontSize: 12 }}><CheckCircle2 size={13} /> {file}</div>)}</div>
-        {workflowMode && task.status === 'awaiting_approval' && <div style={{ marginTop: 14, display: 'flex', gap: 8 }}><button type="button" className="depo-action-button" disabled={actionBusy} onClick={commit}><CheckCircle2 size={15} /> Approve and publish ontology</button><button type="button" className="depo-action-button" disabled={actionBusy} onClick={cancel} style={{ background: 'var(--ui-surface)', color: 'var(--ui-status-danger)', borderColor: 'var(--ui-status-danger)' }}><X size={15} /> Cancel</button></div>}
-        {workflowMode && !terminal.has(task.status) && task.stage !== 'graph_sync' && !['publishing', 'unverified'].includes(task.graph_sync?.status) && <button type="button" className="depo-action-button" disabled={actionBusy} onClick={cancel} style={{ marginTop: 14, background: 'var(--ui-surface)', color: 'var(--ui-status-danger)', borderColor: 'var(--ui-status-danger)' }}><X size={15} /> Cancel task</button>}
+        {workflowMode && task.status === 'awaiting_approval' && <div style={{ marginTop: 14, display: 'flex', gap: 8 }}><button type="button" className="eif-action-button" disabled={actionBusy} onClick={commit}><CheckCircle2 size={15} /> Approve and publish ontology</button><button type="button" className="eif-action-button" disabled={actionBusy} onClick={cancel} style={{ background: 'var(--ui-surface)', color: 'var(--ui-status-danger)', borderColor: 'var(--ui-status-danger)' }}><X size={15} /> Cancel</button></div>}
+        {workflowMode && !terminal.has(task.status) && task.stage !== 'graph_sync' && !['publishing', 'unverified'].includes(task.graph_sync?.status) && <button type="button" className="eif-action-button" disabled={actionBusy} onClick={cancel} style={{ marginTop: 14, background: 'var(--ui-surface)', color: 'var(--ui-status-danger)', borderColor: 'var(--ui-status-danger)' }}><X size={15} /> Cancel task</button>}
       </section>}
 
-      {workflowMode && validation && <section style={{ ...panelStyle, marginTop: 14, borderColor: validation.valid ? 'var(--ui-status-success)' : 'var(--ui-status-danger)' }}><div className="depo-panel__title">3. Validation and dependency review</div><p className="depo-panel__meta">{validation.valid ? `${validation.resolved_references.length} local references resolved across ${validation.namespace_count} namespace(s).` : 'Resolve the blocking errors before continuing.'}</p>{validation.errors?.map((item, index) => <div key={`error-${index}`} className="qif-message qif-message--error">{item.file}: {item.error}</div>)}{validation.warnings?.map((item, index) => <div key={`warning-${index}`} className="qif-message qif-message--warning">{item.source ? `${item.source}: ` : ''}{item.message}</div>)}</section>}
+      {workflowMode && validation && <section style={{ ...panelStyle, marginTop: 14, borderColor: validation.valid ? 'var(--ui-status-success)' : 'var(--ui-status-danger)' }}><div className="eif-panel__title">3. Validation and dependency review</div><p className="eif-panel__meta">{validation.valid ? `${validation.resolved_references.length} local references resolved across ${validation.namespace_count} namespace(s).` : 'Resolve the blocking errors before continuing.'}</p>{validation.errors?.map((item, index) => <div key={`error-${index}`} className="qif-message qif-message--error">{item.file}: {item.error}</div>)}{validation.warnings?.map((item, index) => <div key={`warning-${index}`} className="qif-message qif-message--warning">{item.source ? `${item.source}: ` : ''}{item.message}</div>)}</section>}
 
-      {workflowMode && task?.summary && <section id={`qif-artifacts-${task.task_id}`} style={{ ...panelStyle, marginTop: 14 }}><div className="depo-panel__title">4. Ontology preview and artifacts</div><p className="depo-panel__meta">{task.summary.files_processed} files  /  {task.summary.classes_created} classes  /  {task.summary.properties_created} properties  /  {task.summary.references_found} schema references.</p><div className="qif-artifact-list">{task.artifacts?.map((artifact) => <button type="button" key={artifact.path} onClick={() => downloadArtifact(artifact)}>{artifact.name}<small>{artifact.kind}</small></button>)}</div>{task.graph_sync?.status && <div style={{ marginTop: 10, fontSize: 12 }}>Graph synchronization: {statusLabel(task.graph_sync.status)}</div>}{['unverified', 'publishing'].includes(task.graph_sync?.status) && <p className="depo-panel__meta" style={{ marginTop: 10 }}>The graph write may or may not have finished. Verify the publication receipt to learn the real outcome before retrying anything.</p>}{['failed', 'unverified', 'publishing'].includes(task.graph_sync?.status) && <button type="button" className="depo-action-button" disabled={actionBusy} style={{ marginTop: 10 }} onClick={retryGraph}><Workflow size={15} /> {['unverified', 'publishing'].includes(task.graph_sync?.status) ? 'Verify publication receipt' : 'Retry graph synchronization'}</button>}</section>}
+      {workflowMode && task?.summary && <section id={`qif-artifacts-${task.task_id}`} style={{ ...panelStyle, marginTop: 14 }}><div className="eif-panel__title">4. Ontology preview and artifacts</div><p className="eif-panel__meta">{task.summary.files_processed} files  /  {task.summary.classes_created} classes  /  {task.summary.properties_created} properties  /  {task.summary.references_found} schema references.</p><div className="qif-artifact-list">{task.artifacts?.map((artifact) => <button type="button" key={artifact.path} onClick={() => downloadArtifact(artifact)}>{artifact.name}<small>{artifact.kind}</small></button>)}</div>{task.graph_sync?.status && <div style={{ marginTop: 10, fontSize: 12 }}>Graph synchronization: {statusLabel(task.graph_sync.status)}</div>}{['unverified', 'publishing'].includes(task.graph_sync?.status) && <p className="eif-panel__meta" style={{ marginTop: 10 }}>The graph write may or may not have finished. Verify the publication receipt to learn the real outcome before retrying anything.</p>}{['failed', 'unverified', 'publishing'].includes(task.graph_sync?.status) && <button type="button" className="eif-action-button" disabled={actionBusy} style={{ marginTop: 10 }} onClick={retryGraph}><Workflow size={15} /> {['unverified', 'publishing'].includes(task.graph_sync?.status) ? 'Verify publication receipt' : 'Retry graph synchronization'}</button>}</section>}
 
-      {workflowMode && task?.events?.length > 0 && <section style={{ ...panelStyle, marginTop: 14 }}><div className="depo-panel__title">Task event trail</div>{task.events.map((event, index) => <div key={`${event.at}-${index}`} style={{ display: 'grid', gridTemplateColumns: '120px 105px 1fr', gap: 8, borderTop: index ? '1px solid var(--ui-border)' : 'none', padding: '7px 0', fontSize: 12 }}><span>{new Date(event.at).toLocaleTimeString()}</span><strong>{event.stage}</strong><span>{event.message}</span></div>)}</section>}
+      {workflowMode && task?.events?.length > 0 && <section style={{ ...panelStyle, marginTop: 14 }}><div className="eif-panel__title">Task event trail</div>{task.events.map((event, index) => <div key={`${event.at}-${index}`} style={{ display: 'grid', gridTemplateColumns: '120px 105px 1fr', gap: 8, borderTop: index ? '1px solid var(--ui-border)' : 'none', padding: '7px 0', fontSize: 12 }}><span>{new Date(event.at).toLocaleTimeString()}</span><strong>{event.stage}</strong><span>{event.message}</span></div>)}</section>}
 
-      {workflowMode && <section style={{ ...panelStyle, marginTop: 14 }}><div className="qif-section-heading"><div><div className="depo-panel__title">Recent QIF tasks</div><div className="depo-panel__meta">Select any run to inspect its validation, artifacts, and graph outcome.</div></div><button type="button" className="qif-refresh-button" disabled={actionBusy} onClick={refreshWorkspace}><RefreshCw size={14} /> Refresh</button></div>{history.length > 0 ? <div className="qif-history-list">{history.map((item) => <button type="button" key={item.task_id} disabled={mutationBusy} aria-pressed={task?.task_id === item.task_id} aria-label={`Open QIF task ${item.ontology_name}, ${statusLabel(item.status)}`} onClick={() => openTask(item.task_id)}><span>{new Date(item.created_at).toLocaleString()}</span><span>{item.ontology_name}</span><strong>{statusLabel(item.status)}</strong></button>)}</div> : <p className="depo-panel__meta qif-empty-state">No QIF tasks yet. Start from the bundled reference or upload a complete related schema set.</p>}</section>}
+      {workflowMode && <section style={{ ...panelStyle, marginTop: 14 }}><div className="qif-section-heading"><div><div className="eif-panel__title">Recent QIF tasks</div><div className="eif-panel__meta">Select any run to inspect its validation, artifacts, and graph outcome.</div></div><button type="button" className="qif-refresh-button" disabled={actionBusy} onClick={refreshWorkspace}><RefreshCw size={14} /> Refresh</button></div>{history.length > 0 ? <div className="qif-history-list">{history.map((item) => <button type="button" key={item.task_id} disabled={mutationBusy} aria-pressed={task?.task_id === item.task_id} aria-label={`Open QIF task ${item.ontology_name}, ${statusLabel(item.status)}`} onClick={() => openTask(item.task_id)}><span>{new Date(item.created_at).toLocaleString()}</span><span>{item.ontology_name}</span><strong>{statusLabel(item.status)}</strong></button>)}</div> : <p className="eif-panel__meta qif-empty-state">No QIF tasks yet. Start from the bundled reference or upload a complete related schema set.</p>}</section>}
 
-      {workflowMode && <section style={{ ...panelStyle, marginTop: 14 }}><div className="depo-panel__title">Workflow service</div><p className="depo-panel__meta">The QIF workflow service runs configured processing agents and keeps durable task artifacts. It can also run independently at the QIF service entry point.</p>{agents.map((agent) => <div key={agent.name} style={{ marginTop: 8, fontSize: 12, color: 'var(--ui-text)' }}><CheckCircle2 size={14} /> {agent.name} - {agent.description}</div>)}</section>}
+      {workflowMode && <section style={{ ...panelStyle, marginTop: 14 }}><div className="eif-panel__title">Workflow service</div><p className="eif-panel__meta">The QIF workflow service runs configured processing agents and keeps durable task artifacts. It can also run independently at the QIF service entry point.</p>{agents.map((agent) => <div key={agent.name} style={{ marginTop: 8, fontSize: 12, color: 'var(--ui-text)' }}><CheckCircle2 size={14} /> {agent.name} - {agent.description}</div>)}</section>}
       {error && <div role="alert" className="qif-message qif-message--error qif-page-alert">{error}<button type="button" onClick={() => setError('')} aria-label="Dismiss QIF error">Dismiss</button></div>}
     </div>
   );

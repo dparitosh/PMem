@@ -5,7 +5,7 @@ param(
   [switch]$SkipEndpointChecks
 )
 
-function Invoke-DepoContractProbe {
+function Invoke-EifContractProbe {
   param([string]$Uri, [string]$Origin, [int]$TimeoutSeconds, [string]$ServiceName)
   for ($probeAttempt = 1; $probeAttempt -le 3; $probeAttempt++) {
     try { return Invoke-WebRequest -Uri $Uri -Headers @{ Origin = $Origin } -UseBasicParsing -TimeoutSec $TimeoutSeconds }
@@ -37,8 +37,8 @@ $path = if ([System.IO.Path]::IsPathRooted($EnvFile)) { $EnvFile } else { Join-P
 if (-not (Test-Path $path)) { throw "Missing environment file: $path" }
 . (Join-Path $root 'deploy/infra/windows/runtime-config.ps1')
 Write-Host "Validating deployment environment file: $path"
-$values = Read-DepoEnvironment -Root $root -EnvFile $EnvFile
-$manifest = Set-DepoLocalServicePorts $manifest $values
+$values = Read-EifEnvironment -Root $root -EnvFile $EnvFile
+$manifest = Set-EifLocalServicePorts $manifest $values
 if ($values.EIF_SERVICE_RUNTIME_MODE -eq 'isolated') {
   foreach ($entry in (@($manifest.services) + @($manifest.workers))) {
     if (-not (Test-Path -LiteralPath (Join-Path $root ("backend/dependency-profiles/{0}.txt" -f $entry.id)) -PathType Leaf)) {
@@ -46,9 +46,9 @@ if ($values.EIF_SERVICE_RUNTIME_MODE -eq 'isolated') {
     }
   }
 }
-$resolvedRouting = Resolve-DepoRouting $values
+$resolvedRouting = Resolve-EifRouting $values
 foreach ($key in $resolvedRouting.Keys) { $values[$key] = $resolvedRouting[$key] }
-Assert-DepoNeo4jConfiguration -Values $values -Production:($Profile -eq 'Production')
+Assert-EifNeo4jConfiguration -Values $values -Production:($Profile -eq 'Production')
 if ($values.EIF_POSTGRES_MODE -notin @('external','service','portable')) { throw 'Set EIF_POSTGRES_MODE to external, service or portable.' }
 if ($values.EIF_POSTGRES_MODE -eq 'service' -and -not $values.EIF_POSTGRES_SERVICE_NAME) { throw 'Service mode requires EIF_POSTGRES_SERVICE_NAME.' }
 if ($values.EIF_POSTGRES_MODE -eq 'portable' -and (-not $values.EIF_POSTGRES_BIN_DIR -or -not $values.EIF_POSTGRES_DATA_DIR)) { throw 'Portable mode requires PostgreSQL binary and initialized data paths.' }
@@ -64,8 +64,8 @@ if (($neo4jSparkEnabled -or $postgresSparkEnabled) -and -not $sparkEnabled) {
   throw 'Spark connectors require EIF_SPARK_ENABLED=true.'
 }
 if ($sparkEnabled) {
-  Assert-DepoSparkRuntime $values.EIF_SPARK_HOME $values.EIF_JAVA_HOME $values.EIF_HADOOP_HOME $values.EIF_SPARK_OUTPUT_ROOT
-  if ($postgresSparkEnabled) { Assert-DepoSparkPostgresConfiguration -Values $values }
+  Assert-EifSparkRuntime $values.EIF_SPARK_HOME $values.EIF_JAVA_HOME $values.EIF_HADOOP_HOME $values.EIF_SPARK_OUTPUT_ROOT
+  if ($postgresSparkEnabled) { Assert-EifSparkPostgresConfiguration -Values $values }
   if ($neo4jSparkEnabled -and (-not $values.EIF_SPARK_NEO4J_PACKAGE -or $values.EIF_SPARK_NEO4J_PACKAGE -match '<.*>')) {
     throw 'EIF_SPARK_NEO4J_PACKAGE is required when the Spark Neo4j connector is enabled.'
   }
@@ -84,7 +84,7 @@ foreach ($origin in $allowedOrigins) {
     throw "Invalid ALLOWED_ORIGINS entry '$origin'. Use an exact origin such as http://127.0.0.1:3000 with no path or trailing slash."
   }
 }
-Assert-DepoOslcConfiguration -Values $values -Required:($Profile -eq 'Production')
+Assert-EifOslcConfiguration -Values $values -Required:($Profile -eq 'Production')
 if ($Profile -eq "Production") {
   if ($values.EIF_DATABASE_URL -match '^postgres(?:ql)?://postgres(?::|@)') {
     throw 'Production cannot use the PostgreSQL postgres administrator. Configure the application role described in INSTALLATION.md section 1.1 before installation.'
@@ -114,7 +114,7 @@ if ($values.AUTH_MODE -eq "token") {
 }
 
 if (-not $SkipEndpointChecks) {
-  $readinessTimeout = Get-DepoReadinessProbeTimeoutSeconds $values
+  $readinessTimeout = Get-EifReadinessProbeTimeoutSeconds $values
   $hostName = if ($values.EIF_SERVICE_HOST) { $values.EIF_SERVICE_HOST } else { "127.0.0.1" }
   if ($hostName -in @('0.0.0.0','::')) { $hostName = '127.0.0.1' }
   if ($hostName.Contains(':') -and -not $hostName.StartsWith('[')) { $hostName = '[' + $hostName + ']' }
@@ -123,7 +123,7 @@ if (-not $SkipEndpointChecks) {
     foreach ($endpoint in $manifest.contract_endpoints) {
       $uri = "http://${hostName}:$($service.port)$endpoint"
       $endpointTimeout = if ($endpoint -eq '/readyz') { $readinessTimeout } else { 10 }
-      $response = Invoke-DepoContractProbe -Uri $uri -Origin $allowedOrigins[0] -TimeoutSeconds $endpointTimeout -ServiceName $service.id
+      $response = Invoke-EifContractProbe -Uri $uri -Origin $allowedOrigins[0] -TimeoutSeconds $endpointTimeout -ServiceName $service.id
       if ($response.StatusCode -ne 200) { throw "$($service.id) returned HTTP $($response.StatusCode) for $endpoint" }
       if (-not $corsChecked) {
         $corsOrigin = [string]$response.Headers['Access-Control-Allow-Origin']
@@ -169,7 +169,7 @@ if (-not $SkipEndpointChecks) {
     if (-not (Test-Path -LiteralPath $contractPython -PathType Leaf)) { throw 'Backend runtime is required to validate generated OpenAPI contracts.' }
     Push-Location $root
     try {
-      $openapi | ConvertTo-Json -Depth 100 -Compress | & $contractPython -m backend.depo_platform.openapi_contract
+      $openapi | ConvertTo-Json -Depth 100 -Compress | & $contractPython -m backend.eif_platform.openapi_contract
       if ($LASTEXITCODE -ne 0) { throw "$($service.id) has an incompatible OpenAPI schema or duplicate operation IDs." }
     } finally { Pop-Location }
     $odata = Invoke-RestMethod -Uri "http://${hostName}:$($service.port)/odata/ServiceCapabilities?`$count=true" -TimeoutSec 10

@@ -171,7 +171,7 @@ the separate IIF orchestration SDK. A PMem-only environment can run the registry
 but cannot qualify actual IIF tool registration until the host SDK is available.
 
 Validate against IIF's registry contract without starting IIF:
-  python D:\Download\IIF_v1\AgentsRegistry\validate_registry.py --root D:\Depo_Onto_Engine\standalone\ontology_agentic_service
+  python D:\Download\IIF_v1\AgentsRegistry\validate_registry.py --root D:\EIF_Onto_Engine\standalone\ontology_agentic_service
 
 Before using external or MCP tools, test their configured endpoints separately. Keep Neo4j writes
 disabled until read-only discovery and query behavior have been verified.

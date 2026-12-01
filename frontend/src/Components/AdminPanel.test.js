@@ -19,7 +19,7 @@ vi.mock('../contexts/OntologyContext', () => ({ useOntologies: () => ({ fetchOnt
 
 test('clearing import workflows requires confirmation and clears saved browser history after server success', async () => {
   API_METHODS.admin.clearImportWorkflows.mockResolvedValue({ data: { status: 'success', deleted_count: 3 } });
-  window.localStorage.setItem('depo.import.jobs.v2', '{"files":[{"taskId":"old"}]}');
+  window.localStorage.setItem('eif.import.jobs.v2', '{"files":[{"taskId":"old"}]}');
   render(<AdminPanel />);
   const button = screen.getByRole('button', { name: 'Clear Import Workflows' });
   await waitFor(() => expect(button).toBeEnabled());
@@ -30,7 +30,7 @@ test('clearing import workflows requires confirmation and clears saved browser h
   fireEvent.change(screen.getByLabelText('Confirmation phrase'), { target: { value: 'CLEAR IMPORT WORKFLOWS' } });
   fireEvent.click(confirm);
   await screen.findByText(/Import workflows cleared: 3/);
-  expect(window.localStorage.getItem('depo.import.jobs.v2')).toBeNull();
+  expect(window.localStorage.getItem('eif.import.jobs.v2')).toBeNull();
 });
 
 test('vanilla reset previews scope and cannot execute outside isolated maintenance', async () => {
@@ -46,7 +46,7 @@ test('vanilla reset previews scope and cannot execute outside isolated maintenan
 });
 
 test('vanilla reset requires exact phrase and submits the preview identity once', async () => {
-  sessionStorage.setItem('depo.browserSession.v1', 'existing-delegated-access');
+  sessionStorage.setItem('eif.browserSession.v1', 'existing-delegated-access');
   sessionStorage.setItem('bridge-workflow:old', 'obsolete-run');
   API_METHODS.admin.previewVanillaReset.mockResolvedValue({ data: { registry_records: {}, table_rows: {}, retained_files: {}, can_execute: true, preview_digest: 'preview-identity' } });
   API_METHODS.admin.resetVanilla.mockResolvedValue({ data: { status: 'completed', run_id: 'vanilla-test' } });
@@ -63,12 +63,12 @@ test('vanilla reset requires exact phrase and submits the preview identity once'
   expect(API_METHODS.admin.resetVanilla).toHaveBeenCalledWith('preview-identity');
   expect(API_METHODS.admin.resetVanilla).toHaveBeenCalledTimes(1);
   expect(sessionStorage.getItem('bridge-workflow:old')).toBeNull();
-  expect(sessionStorage.getItem('depo.browserSession.v1')).toBe('existing-delegated-access');
+  expect(sessionStorage.getItem('eif.browserSession.v1')).toBe('existing-delegated-access');
 });
 
 test('failed import cleanup retains browser history and displays the error', async () => {
   API_METHODS.admin.clearImportWorkflows.mockRejectedValue({ response: { data: { detail: 'Import tasks are active' } } });
-  window.localStorage.setItem('depo.import.jobs.v2', 'retained');
+  window.localStorage.setItem('eif.import.jobs.v2', 'retained');
   render(<AdminPanel />);
   const button = screen.getByRole('button', { name: 'Clear Import Workflows' });
   await waitFor(() => expect(button).toBeEnabled());
@@ -76,7 +76,7 @@ test('failed import cleanup retains browser history and displays the error', asy
   fireEvent.change(screen.getByLabelText('Confirmation phrase'), { target: { value: 'CLEAR IMPORT WORKFLOWS' } });
   fireEvent.click(screen.getByRole('button', { name: 'Clear workflows' }));
   await screen.findByText('Import tasks are active');
-  expect(window.localStorage.getItem('depo.import.jobs.v2')).toBe('retained');
+  expect(window.localStorage.getItem('eif.import.jobs.v2')).toBe('retained');
 });
 
 test('partial cache failure remains visible after operational refresh', async () => {

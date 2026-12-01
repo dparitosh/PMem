@@ -101,7 +101,7 @@
 
 ## Runtime reliability fixes — 2026-09-17
 
-- Renamed internal `backend.platform` package to `backend.depo_platform`.
+- Renamed internal `backend.platform` package to `backend.eif_platform`.
   This removes the collision with Python's standard-library `platform` module
   when operators run pytest from the `backend` directory.
 - Canonical and speed-path publication timeouts now use bounded, validated

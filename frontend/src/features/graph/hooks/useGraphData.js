@@ -19,7 +19,7 @@ export default function useGraphData({ initialData, commitGraphSlice, searchMode
   }, []);
   useEffect(() => {
     const reset = () => { invalidate(); setOntologyLoading(false); };
-    const events = ['depo:credentials-changed', 'depo:credentials-cleared', 'depo:session-expired'];
+    const events = ['eif:credentials-changed', 'eif:credentials-cleared', 'eif:session-expired'];
     events.forEach(event => window.addEventListener(event, reset));
     return () => { invalidate(); events.forEach(event => window.removeEventListener(event, reset)); };
   }, [scopeKey, invalidate]);

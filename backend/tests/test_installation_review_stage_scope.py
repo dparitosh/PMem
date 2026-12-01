@@ -26,11 +26,11 @@ $ErrorActionPreference = 'Stop'
 $tokens = $null; $errors = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseFile($Source, [ref]$tokens, [ref]$errors)
 if ($errors.Count) { throw 'Installer parse failure' }
-$runner = $ast.Find({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Invoke-DepoStage'}, $true)
+$runner = $ast.Find({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Invoke-EifStage'}, $true)
 . ([scriptblock]::Create($runner.Extent.Text))
 $stages = @($ast.FindAll({param($n)
   $n -is [System.Management.Automation.Language.CommandAst] -and
-  $n.GetCommandName() -eq 'Invoke-DepoStage' -and
+  $n.GetCommandName() -eq 'Invoke-EifStage' -and
   $n.CommandElements[1].Value -in @('Existing ontology upgrade review','AP242 PMI mapping upgrade review (no graph publication)')
 }, $true))
 if ($stages.Count -ne 2) { throw 'Expected both real review stages' }
@@ -39,8 +39,8 @@ $envPath = Join-Path $Root '.env.local'
 $settings = @{EIF_SERVICE_RUNTIME_MODE=$Mode}
 $StageOntologyUpdates = $false
 $script:calls = @()
-function Import-DepoEnvironment { param($Root, $EnvFile) }
-function Invoke-DepoNativeCommand {
+function Import-EifEnvironment { param($Root, $EnvFile) }
+function Invoke-EifNativeCommand {
   param($Executable, $NativeArguments)
   $script:calls += @{executable=$Executable; arguments=@($NativeArguments)}
   $global:LASTEXITCODE = 0
@@ -53,7 +53,7 @@ $expected = [IO.Path]::GetFullPath((Join-Path $Root "backend/$folder/Scripts/pyt
 if ($script:calls.Count -ne 2) { throw 'Expected two review commands' }
 foreach ($call in $script:calls) {
   if ([IO.Path]::GetFullPath($call.executable) -ne $expected) { throw 'Wrong review interpreter' }
-  if ($call.arguments[1] -ne 'backend.depo_platform.ontology_upgrade') { throw 'Wrong module' }
+  if ($call.arguments[1] -ne 'backend.eif_platform.ontology_upgrade') { throw 'Wrong module' }
 }
 if ($script:calls[0].arguments -contains '--ceim-review') { throw 'Wrong inventory arguments' }
 if ($script:calls[1].arguments -notcontains '--ceim-review') { throw 'Missing PMI review flag' }

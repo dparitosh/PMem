@@ -20,10 +20,10 @@ def test_all_tracked_service_identities_are_checked_before_shutdown(tmp_path,hid
     fixture.write_text('''param($Source,$Root,$Hidden)
 $ErrorActionPreference='Stop'
 . $Source
-function Get-DepoServicePython { param($Root,$ServiceId,$Mode) 'C:\\fixture\\python.exe' }
+function Get-EifServicePython { param($Root,$ServiceId,$Mode) 'C:\\fixture\\python.exe' }
 $snapshot=@([pscustomobject]@{ProcessId=1001;ExecutablePath='C:\\fixture\\python.exe';CommandLine='python -m first.service'},
   [pscustomobject]@{ProcessId=1002;ExecutablePath=$(if($Hidden -eq 'true'){''}else{'C:\\fixture\\python.exe'});CommandLine='python -m second.service'})
-Assert-DepoTrackedServiceIdentities -Root $Root -Snapshot $snapshot
+Assert-EifTrackedServiceIdentities -Root $Root -Snapshot $snapshot
 Write-Output 'CHECKED_ALL'
 ''')
     result=subprocess.run([shell,'-NoProfile','-ExecutionPolicy','Bypass','-File',str(fixture),
@@ -37,4 +37,4 @@ Write-Output 'CHECKED_ALL'
 
 def test_stop_batch_preflight_precedes_graceful_requests():
     source=(ROOT/'deploy/infra/windows/stop-eif-services.ps1').read_text(encoding='utf-8-sig')
-    assert source.index('Assert-DepoTrackedServiceIdentities') < source.index('Set-Content')
+    assert source.index('Assert-EifTrackedServiceIdentities') < source.index('Set-Content')

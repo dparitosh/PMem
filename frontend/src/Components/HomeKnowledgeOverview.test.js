@@ -44,7 +44,7 @@ test('session changes immediately abort and discard old conversation responses',
  const {unmount}=render(<HomeKnowledgeOverview/>);
  await screen.findByText('Housing change review');
  const oldSignal=agenticClient.get.mock.calls[0][1].signal;
- fireEvent(window,new Event('depo:session-replaced'));
+ fireEvent(window,new Event('eif:session-replaced'));
  expect(oldSignal.aborted).toBe(true);
  await act(async()=>finish({data:{records:[{job_id:'stale',user_request:'Old private question'}]}}));
  expect(screen.queryByText('Old private question')).toBeNull();unmount();

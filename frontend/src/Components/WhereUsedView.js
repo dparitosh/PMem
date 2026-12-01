@@ -227,7 +227,7 @@ const WhereUsedView = ({
             setExpansionError(null);
             setSessionRevision(value => value + 1);
         };
-        const events = ['depo:credentials-changed', 'depo:credentials-cleared', 'depo:session-replaced', 'depo:session-expired'];
+        const events = ['eif:credentials-changed', 'eif:credentials-cleared', 'eif:session-replaced', 'eif:session-expired'];
         events.forEach(event => window.addEventListener(event, reset));
         return () => {
             events.forEach(event => window.removeEventListener(event, reset));

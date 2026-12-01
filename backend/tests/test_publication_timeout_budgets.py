@@ -1,7 +1,7 @@
 import os
 import unittest
 from unittest.mock import patch
-from backend.depo_platform.network import graph_dispatch_timeout_seconds, ontology_publication_timeout_seconds
+from backend.eif_platform.network import graph_dispatch_timeout_seconds, ontology_publication_timeout_seconds
 
 
 class PublicationBudgets(unittest.TestCase):

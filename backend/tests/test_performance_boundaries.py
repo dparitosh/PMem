@@ -4,8 +4,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 import sys
 
-from backend.depo_platform import postgres_pool
-from backend.depo_platform.operations import operation_scope
+from backend.eif_platform import postgres_pool
+from backend.eif_platform.operations import operation_scope
 from backend.mesh_store import PostgresRegistry
 from backend.ontology_service.catalog import OntologyCatalog
 

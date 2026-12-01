@@ -1,9 +1,9 @@
 """Native worker registers a named immutable snapshot through owning services."""
 import json
 from urllib.parse import quote
-from backend.depo_platform.peer_http import peer_response
-from backend.depo_platform.network import service_bearer_headers
-from backend.depo_platform.service_urls import service_url
+from backend.eif_platform.peer_http import peer_response
+from backend.eif_platform.network import service_bearer_headers
+from backend.eif_platform.service_urls import service_url
 
 
 def register_graph_snapshot(payload,correlation_id):

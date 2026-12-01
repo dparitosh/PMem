@@ -37,7 +37,7 @@ export default function OslcSourcesPanel(){
  const request=useRef(null),generation=useRef(0),lock=useRef(false);
  useEffect(()=>{
   const changed=()=>{generation.current++;request.current?.abort();lock.current=false;setBusy(false);setSnapshots([]);setSelected('');setJobs([]);setJob('');setRun('');setError('');setReadState({status:'loading'});setRevision(n=>n+1);};
-  const events=['depo:credentials-changed','depo:credentials-cleared','depo:session-replaced','depo:session-expired'];events.forEach(name=>window.addEventListener(name,changed));
+  const events=['eif:credentials-changed','eif:credentials-cleared','eif:session-replaced','eif:session-expired'];events.forEach(name=>window.addEventListener(name,changed));
   return()=>{generation.current++;request.current?.abort();events.forEach(name=>window.removeEventListener(name,changed));};
  },[]);
  useEffect(()=>{
@@ -79,7 +79,7 @@ export default function OslcSourcesPanel(){
   const controller=new AbortController();request.current=controller;
   try{
    const token=getCredentialProfile('DATA_JOB_EXECUTION_TOKEN');if(!token)throw new Error('Connect processing access in Admin → API access.');
-   const storageKey='depo:oslc-preparation:'+selected+':'+job;
+   const storageKey='eif:oslc-preparation:'+selected+':'+job;
    const idempotencyKey=localStorage.getItem(storageKey)||createSubmissionId();localStorage.setItem(storageKey,idempotencyKey);
    const [id,version]=job.split('@');
    const response=await dataPipelineAPI.runDefinition(id,version,{snapshot_id:selected,idempotency_key:idempotencyKey},{approval_token:token,approved_by:'source-reader'},{signal:controller.signal});

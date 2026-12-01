@@ -5,7 +5,7 @@ import logging
 from backend.mesh_store import PostgresRegistry
 from backend.mesh_store import PostgresRegistry as _PostgresRegistryType  # type check stays valid if the factory name is replaced
 
-from backend.depo_platform.change_trs_outbox import NAMESPACE, retain_native_change
+from backend.eif_platform.change_trs_outbox import NAMESPACE, retain_native_change
 
 
 def retain_publication(store,ontology_id,record):
@@ -22,7 +22,7 @@ def retain_merge_change(store, preview_id, record):
     from urllib.parse import quote
     change=record['change_request']
     if isinstance(store, _PostgresRegistryType):
-        from backend.depo_platform.resource_identity import ensure
+        from backend.eif_platform.resource_identity import ensure
         ensure(change, 'merges', preview_id)
     key='merge-change:'+hashlib.sha256(preview_id.encode()).hexdigest()
     delivery_id=key+':'+str(change['revision'])+':'+change['plan_digest']

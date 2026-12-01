@@ -17,7 +17,7 @@ def test_customer_guide_is_concise_and_links_complete_operator_reference():
     assert 'deploy/Setup-EIF.cmd' in guide
     assert '## 1. Prepare the machine' in guide
     assert '## 6. Resolve errors' in guide
-    for retired in ('repair-depo-xsd-release.ps1', 'start-zeppelin.ps1'):
+    for retired in ('repair-eif-xsd-release.ps1', 'start-zeppelin.ps1'):
         assert not (ROOT / 'deploy/infra/windows' / retired).exists()
         assert retired not in installation_documentation()
 
@@ -52,7 +52,7 @@ def test_customer_entrypoints_exist_and_guide_does_not_expose_internal_lifecycle
     assert ".\\deploy\\install-eif.ps1" in guide
     assert ".\\deploy\\diagnose-eif.ps1 -Phase All" in guide
     assert ".\\deploy\\manage-eif.ps1 -Action Start" in guide
-    assert "-File .\\deploy\\infra\\windows\\install-depo-windows.ps1" not in guide
+    assert "-File .\\deploy\\infra\\windows\\install-eif-windows.ps1" not in guide
     assert "-File .\\deploy\\infra\\deployment\\invoke-eif-lifecycle.ps1" not in guide
 
 
@@ -164,10 +164,10 @@ def test_customer_installer_forwards_rotation_and_rebuilds_without_installing():
     root = (ROOT / 'deploy/install-eif.ps1').read_text(encoding='utf-8')
     assert '[switch]$ReplaceExistingCredentials' in root
     assert '-ReplaceExisting:$ReplaceExistingCredentials' in root
-    assert not (ROOT / 'deploy/infra/windows/install-depo-windows.ps1').exists()
+    assert not (ROOT / 'deploy/infra/windows/install-eif-windows.ps1').exists()
     installer = (ROOT / 'deploy/install-eif.ps1').read_text(encoding='utf-8')
     rebuild = installer.index('if ($SkipDependencyInstall -and -not $SkipFrontend)')
-    start = installer.index("Invoke-DepoStage 'Service startup and endpoint validation'")
+    start = installer.index("Invoke-EifStage 'Service startup and endpoint validation'")
     assert rebuild < start
     section = installer[rebuild:start]
     assert 'build-eif-frontend.ps1' in section
@@ -187,7 +187,7 @@ def test_manager_orders_frontend_and_backend_and_stops_on_failure(tmp_path):
     shutil.copyfile(ROOT / 'deploy/manage-eif.ps1', tmp_path / 'deploy/manage-eif.ps1')
     shutil.copyfile(ROOT / 'deploy/infra/windows/native-install-command.ps1', tmp_path / 'deploy/infra/windows/native-install-command.ps1')
     # Process visibility is covered separately; keep this ordering fixture local.
-    (tmp_path / 'deploy/infra/windows/process-control.ps1').write_text('function Invoke-DepoVisibleManagement { param($Root,$Action,$EnvFile,$Profile,$ElevatedRetry) return $false }')
+    (tmp_path / 'deploy/infra/windows/process-control.ps1').write_text('function Invoke-EifVisibleManagement { param($Root,$Action,$EnvFile,$Profile,$ElevatedRetry) return $false }')
     trace = tmp_path / 'trace.txt'
     for phase in ['start','stop']:
         (tmp_path / f'deploy/infra/windows/{phase}-eif-frontend.ps1').write_text(f"param([string]$EnvFile)\nAdd-Content -LiteralPath '{trace}' -Value 'frontend-{phase}'\n$global:LASTEXITCODE=0\n")
@@ -215,7 +215,7 @@ def test_customer_update_retains_shared_migrations_and_adds_nonpublishing_pmi_re
     assert update.index('if ($PreflightOnly)') < update.index('Backend shutdown')
     installer=(ROOT/'deploy/install-eif.ps1').read_text(encoding='utf-8')
     assert '--ceim-review' in installer
-    assert installer.index("if ($script:depoDetectedMode -eq 'existing')") < installer.index('--ceim-review')
+    assert installer.index("if ($script:eifDetectedMode -eq 'existing')") < installer.index('--ceim-review')
     assert 'deploy/install-eif.ps1' in update and '-SkipBaselineProvisioning' in update
     assert 'AP242 PMI mapping upgrade review (no graph publication)' in installer
     assert '--stage' not in update

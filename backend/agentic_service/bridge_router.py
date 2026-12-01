@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response, FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from backend.depo_platform.authorization import approval_identity, graph_read_identity
+from backend.eif_platform.authorization import approval_identity, graph_read_identity
 from .bridge_jobs import BridgeJobs, BridgeConflict, BridgeJobNotFound
 
 router = APIRouter(prefix='/api/v1/workflows', tags=['semantic-bridge-jobs'])
@@ -87,7 +87,7 @@ def legacy_artifact(task_id: str, artifact_path: str):
     return FileResponse(path, filename=path.name)
 
 
-from backend.depo_platform.request_bodies import BridgeChangeCommand
+from backend.eif_platform.request_bodies import BridgeChangeCommand
 
 def _change_actor(request: Request):
     return approval_identity(request,{},token_env='AGENTIC_APPROVAL_TOKEN')

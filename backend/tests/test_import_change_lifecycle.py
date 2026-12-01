@@ -7,8 +7,8 @@ import pytest
 from fastapi import HTTPException
 from backend.mesh_store import InMemoryRegistry
 from backend.ingestion_service import import_change as change
-from backend.depo_platform import approval_matrix
-from backend.depo_platform.request_bodies import MergeChangeCommand
+from backend.eif_platform import approval_matrix
+from backend.eif_platform.request_bodies import MergeChangeCommand
 
 @pytest.fixture
 def setup(monkeypatch):
@@ -279,7 +279,7 @@ def test_schema_set_stages_all_members_on_one_change_without_registration(setup,
     from unittest.mock import AsyncMock
     from fastapi.testclient import TestClient
     from backend.artifact_store import ArtifactStore
-    from backend.depo_platform import authorization
+    from backend.eif_platform import authorization
     from backend.ingestion_service import router as ingestion
     from backend.ingestion_service.app import app
 

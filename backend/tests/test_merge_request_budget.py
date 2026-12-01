@@ -2,13 +2,13 @@ import os
 import unittest
 import asyncio
 from unittest.mock import patch
-from backend.depo_platform.qos import request_budget
+from backend.eif_platform.qos import request_budget
 
 class MergeRequestBudgetTests(unittest.TestCase):
     def test_middleware_allows_preview_past_generic_limit_without_extending_other_routes(self):
         import httpx
         from fastapi import FastAPI
-        from backend.depo_platform.qos import QoSMiddleware, QoSState
+        from backend.eif_platform.qos import QoSMiddleware, QoSState
         async def scenario():
             app = FastAPI()
             app.add_middleware(QoSMiddleware, state=QoSState())
@@ -33,7 +33,7 @@ class MergeRequestBudgetTests(unittest.TestCase):
 
     def test_apply_covers_validation_and_publication_but_status_reads_stay_short(self):
         with patch.dict(os.environ, {'MERGE_VALIDATION_TIMEOUT_SECONDS':'180', 'EIF_REQUEST_TIMEOUT_SECONDS':'90'}), \
-             patch('backend.depo_platform.network.ontology_publication_timeout_seconds', return_value=400):
+             patch('backend.eif_platform.network.ontology_publication_timeout_seconds', return_value=400):
             self.assertEqual(request_budget('/api/v1/ontologies/merges/id/apply'), 610)
             self.assertEqual(request_budget('/api/v1/ontologies/merges/id/apply-automatic'), 610)
             self.assertEqual(request_budget('/api/v1/ontologies/merges/id/receipt'), 90)

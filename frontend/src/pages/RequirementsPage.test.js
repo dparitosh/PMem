@@ -17,6 +17,6 @@ test('requirements browse server pages and refresh after credentials change', as
   fireEvent.change(screen.getByRole('combobox'), { target: { value: 'ReqIF' } });
   await waitFor(() => expect(list).toHaveBeenLastCalledWith({ source: 'ReqIF', limit: 1000, offset: 0 }));
   const before = list.mock.calls.length;
-  fireEvent(window, new Event('depo:credentials-changed'));
+  fireEvent(window, new Event('eif:credentials-changed'));
   await waitFor(() => expect(list.mock.calls.length).toBeGreaterThan(before));
 });

@@ -5,7 +5,7 @@ from decimal import Decimal,InvalidOperation
 from urllib.parse import urlsplit
 from psycopg.types.json import Jsonb
 from backend.mesh_store import PostgresRegistry
-from backend.depo_platform.execution_guard import ensure_execution_allowed
+from backend.eif_platform.execution_guard import ensure_execution_allowed
 
 
 def registry():return PostgresRegistry('reporting_replica')

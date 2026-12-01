@@ -62,7 +62,7 @@ export default function OntologyInferenceWorkbench(props) {
         <p>Ask the agent to plan an investigation, run the selected inference rules and explain evidence using ontology IRIs. The model-assisted explanation remains separate from the structural rule preview.</p>
         <label htmlFor="inference-agent-question">What would you like to understand?</label>
         <textarea id="inference-agent-question" value={question} onChange={event => setQuestion(event.target.value)} maxLength={8000} rows={2} style={{ display: 'block', width: '100%', boxSizing: 'border-box' }} />
-        {selectedOntologyApi ? <ReadGoalPanel key={investigationKey} storageKey={`depo:inference-goal:${investigationKey}`} agent="ontology-inference" task={question}
+        {selectedOntologyApi ? <ReadGoalPanel key={investigationKey} storageKey={`eif:inference-goal:${investigationKey}`} agent="ontology-inference" task={question}
           context={{ ontology_id: selectedOntologyApi, rules: inferenceRules, limit: Number(inferenceLimit) }} />
           : <p>Select an active ontology to investigate its inferences.</p>}
         <p>Requires a configured OpenAI, Mistral or Ollama model and the agent worker. Plans, tool evidence and conclusions are retained; no graph changes are made.</p>

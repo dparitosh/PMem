@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from types import ModuleType
 from unittest import TestCase, main
 from unittest.mock import Mock, patch
-from backend.depo_platform import credentials
+from backend.eif_platform import credentials
 
 
 class Rejected(Exception):

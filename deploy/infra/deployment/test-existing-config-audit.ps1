@@ -21,8 +21,8 @@ try {
   if ((Get-FileHash -LiteralPath $server).Hash -ne $serverHash -or (Get-FileHash -LiteralPath $browser).Hash -ne $browserHash) { throw 'Read-only audit modified configuration.' }
   & (Join-Path $fixture 'deploy/configure-eif.ps1') -UpdateMissing
   . (Join-Path $fixture 'deploy/infra/windows/runtime-config.ps1')
-  $updatedServer = Read-DepoEnvironment -Root $fixture -EnvFile $server
-  $updatedBrowser = Read-DepoEnvironment -Root $fixture -EnvFile $browser
+  $updatedServer = Read-EifEnvironment -Root $fixture -EnvFile $server
+  $updatedBrowser = Read-EifEnvironment -Root $fixture -EnvFile $browser
   if ($updatedServer['AUTH_MODE'] -ne 'token' -or $updatedServer['OLLAMA_API_URL'] -ne 'http://fixture/ollama') { throw 'Missing-setting update replaced existing server values.' }
   if ($updatedServer.ContainsKey('OLLAMA_BASE_URL')) { throw 'Missing-setting update introduced a conflicting Ollama alias.' }
   foreach ($canonical in @('NEO4J_URI','NEO4J_USER','NEO4J_PASS')) {
@@ -37,7 +37,7 @@ try {
   $savedBrowser = [IO.File]::ReadAllText($browser)
   Remove-Item -LiteralPath $browser
   & (Join-Path $fixture 'deploy/configure-eif.ps1') -UpdateMissing
-  $newBrowser = Read-DepoEnvironment -Root $fixture -EnvFile $browser
+  $newBrowser = Read-EifEnvironment -Root $fixture -EnvFile $browser
   if (-not $newBrowser.ContainsKey('VITE_API_GATEWAY_URL')) { throw 'Missing frontend configuration was not created.' }
   [IO.File]::WriteAllText($browser, $savedBrowser)
   Add-Content -LiteralPath $browser -Value 'REACT_APP_AGENTIC_SERVICE_URL=http://conflicting:8012'

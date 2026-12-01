@@ -50,12 +50,12 @@ export default function useOntologyImportTasks() {
       setError(null);
       refresh();
     };
-    const sessions = ['depo:credentials-changed', 'depo:credentials-cleared', 'depo:session-expired','depo:session-replaced', 'dt-schema-cleaned'];
+    const sessions = ['eif:credentials-changed', 'eif:credentials-cleared', 'eif:session-expired','eif:session-replaced', 'dt-schema-cleaned'];
     sessions.forEach(event => window.addEventListener(event, reset));
-    window.addEventListener('depo:page-task-updated', refresh);
+    window.addEventListener('eif:page-task-updated', refresh);
     return () => {
       sessions.forEach(event => window.removeEventListener(event, reset));
-      window.removeEventListener('depo:page-task-updated', refresh);
+      window.removeEventListener('eif:page-task-updated', refresh);
     };
   }, []);
 

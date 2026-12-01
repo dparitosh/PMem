@@ -2,8 +2,11 @@
 set -Eeuo pipefail
 
 SPARK_VERSION="4.1.2"
-INSTALL_ROOT="${EIF_LINUX_RUNTIME_ROOT:-$HOME/depo/runtime}"
-DOWNLOAD_ROOT="${EIF_LINUX_DOWNLOAD_ROOT:-$HOME/depo/downloads}"
+# Hosts installed before the EIF rename keep their existing $HOME/depo runtime instead of downloading again.
+EIF_HOME_ROOT="$HOME/eif"
+[[ -d "$HOME/depo" && ! -d "$HOME/eif" ]] && EIF_HOME_ROOT="$HOME/depo"
+INSTALL_ROOT="${EIF_LINUX_RUNTIME_ROOT:-$EIF_HOME_ROOT/runtime}"
+DOWNLOAD_ROOT="${EIF_LINUX_DOWNLOAD_ROOT:-$EIF_HOME_ROOT/downloads}"
 APACHE_BASE_URL="https://archive.apache.org/dist/spark/spark-$SPARK_VERSION"
 
 usage() {
@@ -59,5 +62,5 @@ EIF_SPARK_ENABLED=true
 EIF_SPARK_HOME=$spark_home
 EIF_JAVA_HOME=$java_home
 EIF_SPARK_MASTER=local[2]
-EIF_SPARK_OUTPUT_ROOT=$HOME/depo/data/spark-output
+EIF_SPARK_OUTPUT_ROOT=$EIF_HOME_ROOT/data/spark-output
 EOF

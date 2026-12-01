@@ -4,7 +4,7 @@ import logging
 from pathlib import Path
 from dotenv import load_dotenv
 from neo4j import Query
-from backend.depo_platform.graph_access import graph_operation
+from backend.eif_platform.graph_access import graph_operation
 
 logger = logging.getLogger(__name__)
 
@@ -125,7 +125,7 @@ def get_graph():
             )
             logger.info("Neo4j graph connection established (legacy configuration)")
         
-        from backend.depo_platform.graph_access import guard_driver
+        from backend.eif_platform.graph_access import guard_driver
         _graph._driver = guard_driver(_graph._driver)
         _graph_last_failed_at = 0.0
     except Exception as exc:
@@ -170,8 +170,8 @@ def query_with_timeout(query_text: str, params: dict = None, timeout: int = None
     if timeout is None:
         timeout = NEO4J_QUERY_TIMEOUT
 
-    from backend.depo_platform.operations import current_operation
-    from backend.depo_platform.execution_guard import ensure_execution_allowed
+    from backend.eif_platform.operations import current_operation
+    from backend.eif_platform.execution_guard import ensure_execution_allowed
     ensure_execution_allowed()
     operation = current_operation()
     if operation:

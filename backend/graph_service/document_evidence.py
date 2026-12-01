@@ -1,6 +1,6 @@
 """Bounded lexical evidence retrieval; embeddings are neither required nor implied."""
 import re
-from backend.depo_platform.graph_access import graph_projection_reader
+from backend.eif_platform.graph_access import graph_projection_reader
 
 INDEX='idx_depo_context_evidence'
 

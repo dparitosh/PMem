@@ -2,8 +2,8 @@
 
 Run with: ``python -m uvicorn backend.qif.app:app --port 8010``.
 """
-from backend.depo_platform.service_runtime import create_service_app
-from backend.depo_platform.odata import ServiceCapability, create_odata_catalog_router
+from backend.eif_platform.service_runtime import create_service_app
+from backend.eif_platform.odata import ServiceCapability, create_odata_catalog_router
 from .router import router
 from .task_service import task_service
 from contextlib import asynccontextmanager
@@ -37,7 +37,7 @@ async def lifespan():
 app = create_service_app(title="Engineering Schema-Set Service", version="1.0.0", dependencies=("neo4j", "postgres"), lifespan_hook=lifespan)
 app.include_router(
     create_odata_catalog_router(
-        service_name="DEPOEngineeringSchemaSets",
+        service_name="EIFEngineeringSchemaSets",
         capabilities=[
             ServiceCapability("Standards", "/api/v1/qif/schema-sets/standards", description="Discover bundled and generic engineering schema-set profiles"),
             ServiceCapability("Schema catalog", "/api/v1/qif/catalog", description="List bundled QIF reference schemas"),

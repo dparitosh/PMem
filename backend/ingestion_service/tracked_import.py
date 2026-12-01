@@ -5,9 +5,9 @@ from uuid import UUID
 
 from starlette.concurrency import run_in_threadpool
 
-from backend.depo_platform.request_bodies import ApprovalBody
+from backend.eif_platform.request_bodies import ApprovalBody
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from backend.depo_platform.authorization import approval_identity, graph_read_identity
+from backend.eif_platform.authorization import approval_identity, graph_read_identity
 from .router import _ingestion_identity
 from .tabular import MAX_UPLOAD_BYTES
 
@@ -224,11 +224,11 @@ def pre_commit(task_id: str):
 async def commit(task_id: str, payload: ApprovalBody, request: Request):
     actor = approval_identity(request, payload, token_env='INGESTION_WRITE_TOKEN')
     from . import import_change
-    from backend.depo_platform.request_bodies import MergeChangeCommand
+    from backend.eif_platform.request_bodies import MergeChangeCommand
     current=import_change.view(task_id)
     return await import_change.command(task_id,MergeChangeCommand(action='execute',expected_revision=current['change_request']['revision'],expected_plan_digest=current['current_plan_digest']),actor)
 
-from backend.depo_platform.request_bodies import MergeChangeCommand
+from backend.eif_platform.request_bodies import MergeChangeCommand
 
 @router.post('/{task_id}/change/submit')
 def submit_load_change(task_id: str,payload: ApprovalBody,request: Request):

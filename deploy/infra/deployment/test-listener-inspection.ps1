@@ -17,7 +17,7 @@ function Get-NetTCPConnection {
   $fixture.listeners
 }
 function Assert-Listener([bool]$Expected) {
-  $actual = Test-DepoListener 1234 'fixture-python' 'backend.qif.app:app' 8010 '10.0.2.16'
+  $actual = Test-EifListener 1234 'fixture-python' 'backend.qif.app:app' 8010 '10.0.2.16'
   if ($actual -ne $Expected) { throw "Expected listener result $Expected, got $actual" }
 }
 Assert-Listener $false
@@ -41,6 +41,6 @@ if (-not $caught) { throw 'CIM failure was hidden' }
 $fixture.failure = $false
 $fixture.listeners = @()
 function Stop-Process { throw 'Reused PID was terminated' }
-Stop-DepoProcessTree 1234 'fixture-python' 'backend.qif.app:app'
+Stop-EifProcessTree 1234 'fixture-python' 'backend.qif.app:app'
 Write-Host 'PASS: absent listener, descendant owner, unrelated owner, binding/port mismatch and CIM failure.'
 Write-Host 'PASS: shutdown does not terminate reused PIDs.'

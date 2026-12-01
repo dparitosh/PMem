@@ -38,7 +38,7 @@ def verified_member(key: str | None, role: str) -> str:
     if not key:
         raise HTTPException(401, "Enter your personal project approval key.")
     governance._llm_environment()  # loads the application's settings (database and project scope) into this process
-    from backend.depo_platform import project_approval
+    from backend.eif_platform import project_approval
     subject = project_approval._personal_actor(key, role)  # raises 403 when invalid, expired or not in the role
     member = next((m for m in project_approval.directory() or [] if m["subject"] == subject), None)
     return (member or {}).get("display_name") or subject

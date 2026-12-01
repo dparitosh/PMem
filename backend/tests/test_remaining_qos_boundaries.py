@@ -11,7 +11,7 @@ import threading
 import pytest
 from fastapi import HTTPException
 
-from backend.depo_platform.operations import OperationContext, operation_scope
+from backend.eif_platform.operations import OperationContext, operation_scope
 from backend.data_pipeline_service.runner import SparkJobRunner
 from backend.data_pipeline_service import run_records
 from backend.qif.task_service import QifTaskService
@@ -188,7 +188,7 @@ def test_slow_catalog_record_does_not_block_independent_product(monkeypatch):
 
 
 def test_expired_outbox_batch_retains_unacknowledged_rows(monkeypatch):
-    from backend.depo_platform import network
+    from backend.eif_platform import network
     original = network.bounded_timeout_seconds
     monkeypatch.setattr(network, 'bounded_timeout_seconds', lambda name, **kw: .03 if name == 'DATA_PRODUCT_OUTBOX_BATCH_TIMEOUT_SECONDS' else original(name, **kw))
     records = {'slow':{'id':'slow'}, 'queued':{'id':'queued'}}
@@ -203,7 +203,7 @@ def test_expired_outbox_batch_retains_unacknowledged_rows(monkeypatch):
 @pytest.mark.parametrize('limited', [False, True])
 def test_real_peer_stream_respects_total_deadline_and_response_limit(monkeypatch, limited):
     import httpx
-    from backend.depo_platform.peer_http import async_peer_response
+    from backend.eif_platform.peer_http import async_peer_response
     original = httpx.AsyncClient
     seen = []
     class SlowStream(httpx.AsyncByteStream):
@@ -212,7 +212,7 @@ def test_real_peer_stream_respects_total_deadline_and_response_limit(monkeypatch
                 await asyncio.sleep(.01)
                 yield b'abcdefgh'
     async def handle(request):
-        seen.append(request.headers.get('X-DEPO-Deadline'))
+        seen.append(request.headers.get('X-EIF-Deadline'))
         return httpx.Response(200, stream=SlowStream())
     monkeypatch.setattr(httpx, 'AsyncClient', lambda **kw: original(transport=httpx.MockTransport(handle), **kw))
     async def scenario():
@@ -253,7 +253,7 @@ def test_schema_worker_rejects_expired_budget_before_resolving_tools(tmp_path):
 
 
 def test_cancellation_after_worker_admission_cannot_start_parser(qif, monkeypatch):
-    from backend.depo_platform.execution_guard import guarded_execution
+    from backend.eif_platform.execution_guard import guarded_execution
     from backend.qif import task_service as module
     identity = task(qif)
     def guard():

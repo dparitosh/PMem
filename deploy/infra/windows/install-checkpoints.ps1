@@ -1,5 +1,5 @@
 # Dependency receipts contain hashes only; never persist environment values or keys.
-function Get-DepoInstallFingerprint([string[]]$Files, [string[]]$Values) {
+function Get-EifInstallFingerprint([string[]]$Files, [string[]]$Values) {
   $parts = @($Values)
   foreach ($file in $Files) {
     if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing installation input: $file" }
@@ -12,7 +12,7 @@ function Get-DepoInstallFingerprint([string[]]$Files, [string[]]$Values) {
   try { return ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes(($parts -join "`n"))))).Replace('-', '') }
   finally { $sha.Dispose() }
 }
-function Invoke-DepoDependencyStage {
+function Invoke-EifDependencyStage {
   param([string]$Root, [string]$Name, [string]$Fingerprint, [scriptblock]$Action, [scriptblock]$Probe, [switch]$Force)
   if ($Name -notmatch '^[a-z0-9-]+$') { throw 'Invalid dependency stage name' }
   $folder = Join-Path $Root 'logs/installation/checkpoints'

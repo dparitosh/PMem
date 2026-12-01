@@ -9,7 +9,7 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 . (Join-Path $PSScriptRoot 'runtime-config.ps1')
 $path = if ([IO.Path]::IsPathRooted($EnvFile)) { $EnvFile } else { Join-Path $root $EnvFile }
 $path = (Resolve-Path -LiteralPath $path).Path
-$settings = Read-DepoEnvironment -Root $root -EnvFile $path
+$settings = Read-EifEnvironment -Root $root -EnvFile $path
 function Read-TimeoutBudget([string]$Name, [int]$Default, [int]$Maximum) {
   if (-not $settings[$Name]) { return $Default }
   $value = 0
@@ -56,7 +56,7 @@ foreach ($name in $updates.Keys) {
 }
 $replacement = ($lines -join $newline).TrimEnd([char[]]"`r`n") + $newline
 if ($replacement -ne $raw) {
-  $temporary = Join-Path (Split-Path -Parent $path) ('.depo-env-update-' + [Guid]::NewGuid().ToString('N') + '.tmp')
+  $temporary = Join-Path (Split-Path -Parent $path) ('.eif-env-update-' + [Guid]::NewGuid().ToString('N') + '.tmp')
   try {
     [IO.File]::WriteAllText($temporary, $replacement, [Text.UTF8Encoding]::new($false))
     Set-Acl -LiteralPath $temporary -AclObject (Get-Acl -LiteralPath $path)
@@ -65,5 +65,5 @@ if ($replacement -ne $raw) {
     if (Test-Path -LiteralPath $temporary) { Remove-Item -LiteralPath $temporary -Force }
   }
 }
-Read-DepoEnvironment -Root $root -EnvFile $path | Out-Null
+Read-EifEnvironment -Root $root -EnvFile $path | Out-Null
 Write-Host "Timeouts configured: Ollama=${llm}s, agent tool=${tool}s, agent run=${run}s. Restart backend services to apply."

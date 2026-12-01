@@ -29,7 +29,7 @@ if (-not (Test-Path -LiteralPath $readerPath -PathType Leaf)) {
   throw 'runtime-config.ps1 is missing beside this diagnostic. Deploy both files into deploy\infra\windows before running.'
 }
 . $readerPath
-$values = Read-DepoEnvironment -Root $root -EnvFile $EnvFile
+$values = Read-EifEnvironment -Root $root -EnvFile $EnvFile
 if (-not $PSBoundParameters.ContainsKey('TimeoutSeconds') -and $values['LLM_REQUEST_TIMEOUT_SECONDS']) {
   $configuredTimeout = 0
   if (-not [int]::TryParse([string]$values['LLM_REQUEST_TIMEOUT_SECONDS'], [ref]$configuredTimeout) -or $configuredTimeout -lt 1 -or $configuredTimeout -gt 900) {

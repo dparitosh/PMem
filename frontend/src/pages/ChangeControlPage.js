@@ -555,9 +555,9 @@ export default function ChangeControlPage(){
  useEffect(()=>{
   const invalidate=()=>{request.current?.abort();detailRequest.current?.abort();setDetailPending(false);setDetail(null);setSelectionError('');setState({loading:true,records:[],coverage:[],error:''});setRevision(value=>value+1);};
   const refresh=()=>setRevision(value=>value+1);
-  const events=['depo:credentials-changed','depo:credentials-cleared','depo:session-replaced','depo:session-expired'];
-  events.forEach(name=>window.addEventListener(name,invalidate));window.addEventListener('depo:access-verified',refresh);
-  return()=>{events.forEach(name=>window.removeEventListener(name,invalidate));window.removeEventListener('depo:access-verified',refresh);};
+  const events=['eif:credentials-changed','eif:credentials-cleared','eif:session-replaced','eif:session-expired'];
+  events.forEach(name=>window.addEventListener(name,invalidate));window.addEventListener('eif:access-verified',refresh);
+  return()=>{events.forEach(name=>window.removeEventListener(name,invalidate));window.removeEventListener('eif:access-verified',refresh);};
  },[]);
  useEffect(()=>{
   const controller=new AbortController();request.current=controller;
@@ -583,7 +583,7 @@ export default function ChangeControlPage(){
  const rows=state.records.filter(row=>view==='orders'?Boolean(row.order_number):view==='workflows'?!isRequest(row):isRequest(row)).filter(row=>[row.title,row.reference,row.request_number,row.order_number,row.subject,row.identifier,row.category,row.review_state,row.execution_state,row.delivery_state].some(value=>String(value||'').toLowerCase().includes(query.toLowerCase())));
  return <section className="change-control" aria-label="Change Control workspace">
   {returnTo && <nav aria-label="Mapping review navigation"><a href={returnTo}>← Return to mapping review</a></nav>}
-  {!expectedKey&&<header className="change-control__header"><div><h2>Change Control</h2></div><button type="button" className="depo-button" disabled={creating} onClick={startImportChange}>Start import change</button><button className="depo-button depo-button--secondary" disabled={state.loading} onClick={()=>setRevision(value=>value+1)}>Refresh changes</button></header>}
+  {!expectedKey&&<header className="change-control__header"><div><h2>Change Control</h2></div><button type="button" className="eif-button" disabled={creating} onClick={startImportChange}>Start import change</button><button className="eif-button eif-button--secondary" disabled={state.loading} onClick={()=>setRevision(value=>value+1)}>Refresh changes</button></header>}
   {creationError&&<p role="alert">{creationError}</p>}
   {!expectedKey&&<>
   <ApprovalMatrixSettings/>

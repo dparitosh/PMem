@@ -1,6 +1,6 @@
 """Run with: python -m uvicorn backend.ingestion_service.app:app --port 8014."""
-from backend.depo_platform.service_runtime import create_service_app
-from backend.depo_platform.odata import ServiceCapability, create_odata_catalog_router
+from backend.eif_platform.service_runtime import create_service_app
+from backend.eif_platform.odata import ServiceCapability, create_odata_catalog_router
 from .router import router
 from .api.ontology_browser import router as ontology_browser_router
 from backend.Services.unified_import_router import ontology_router as compatibility_ontology_router
@@ -11,7 +11,7 @@ from .router import _ingestion_identity
 
 app = create_service_app(title="EIF Ingestion Service", version="1.0.0")
 app.include_router(create_odata_catalog_router(
-    service_name="DEPOIngestion",
+    service_name="EIFIngestion",
     capabilities=[
         ServiceCapability("Health", "/api/v1/ingestion/health", description="Ingestion service health"),
         ServiceCapability("Source profiles", "/api/v1/source-profiles", description="List reusable ingestion profiles"),

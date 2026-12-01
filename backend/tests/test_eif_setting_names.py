@@ -40,7 +40,7 @@ def test_check_only_writes_nothing(tmp_path):
 
 
 def test_process_environment_accepts_former_names_and_eif_wins():
-    from backend.depo_platform.settings_compat import apply_legacy_setting_names
+    from backend.eif_platform.settings_compat import apply_legacy_setting_names
     environ = {"DEPO_ROUTING_MODE": "local", "DEPO_SERVICE_HOST": "old", "EIF_SERVICE_HOST": "new"}
     assert sorted(apply_legacy_setting_names(environ)) == ["DEPO_ROUTING_MODE", "DEPO_SERVICE_HOST"]
     assert environ["EIF_ROUTING_MODE"] == "local" and environ["EIF_SERVICE_HOST"] == "new"
@@ -51,7 +51,7 @@ def test_templates_and_code_use_only_eif_setting_names():
     import subprocess
     tracked = subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).splitlines()
     allowed = {"deploy/infra/deployment/retired-files.json", "deploy/infra/deployment/migrate-eif-settings.py",
-               "backend/depo_platform/settings_compat.py", "backend/tests/test_eif_setting_names.py",
+               "backend/eif_platform/settings_compat.py", "backend/tests/test_eif_setting_names.py",
                "deploy/infra/windows/runtime-config.ps1", "deploy/infra/linux/common.sh"}
     offenders = []
     for name in tracked:

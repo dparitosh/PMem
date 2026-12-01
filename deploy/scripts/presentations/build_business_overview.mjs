@@ -25,13 +25,13 @@ function txt(s,t,x,y,w,h,size=25,color=C.ink,bold=false){
  z.text=t;z.text.style={typeface:FONT,fontSize:size,color,bold,verticalAlignment:'top',autoFit:'none',insets:{left:0,right:0,top:0,bottom:0}};return z;
 }
 function notes(s,refs,extra=''){
- s.speakerNotes.textFrame.setText('DEPO repository baseline: 21 October 2026.\n'+extra+'\n'+refs.map(r=>sources+r).join('\n'));
+ s.speakerNotes.textFrame.setText('EIF repository baseline: 21 October 2026.\n'+extra+'\n'+refs.map(r=>sources+r).join('\n'));
 }
 function slide(title,sub,refs=[]){
  const s=p.slides.add();s.background.fill=C.bg;
  txt(s,title,60,40,1160,68,42,C.navy,true);
  txt(s,sub,60,119,1160,65,24,C.muted);
- txt(s,'DEPO / Digital thread',60,679,1000,24,15,C.muted);
+ txt(s,'EIF / Digital thread',60,679,1000,24,15,C.muted);
  txt(s,String(p.slides.items.length).padStart(2,'0'),1165,679,55,24,15,C.muted);
  notes(s,refs);outline.push({number:p.slides.items.length,title,sources:refs});return s;
 }
@@ -54,7 +54,7 @@ function steps(s,items){
 // Reuse the source cover's editable structure, dimensions and typography.
 {
  const s=p.slides.items[0];const shapes=s.shapes.items;
- shapes[0].text='DEPO DIGITAL THREAD';
+ shapes[0].text='EIF DIGITAL THREAD';
  shapes[1].text='Engineering domains\nand business workflows';
  shapes[2].text='Requirements, MBSE, product engineering and quality';
  shapes[3].text='Business overview\n21 October 2026';
@@ -63,7 +63,7 @@ function steps(s,items){
 }
 {
  const s=slide('The business problem','A product decision depends on information held by several teams.',['docs/customer_demo_semantic_value.md']);
- table(s,['Business question','Information needed','DEPO contribution'],[
+ table(s,['Business question','Information needed','EIF contribution'],[
   ['What changes if this part changes?','Requirements, system context, assembly and verification records','Follow reviewed relationships and show their source evidence'],
   ['Do two systems mean the same thing?','Definitions, properties, units and identifiers','Compare concepts before approving a mapping'],
   ['Can another team reuse this data?','Ownership, version, quality and access conditions','Package approved evidence and make it discoverable'],
@@ -102,7 +102,7 @@ function steps(s,items){
   ['Feature / characteristic','A design characteristic aligned with quality concepts','What must be inspected or verified?'],
   ['Verification evidence','Imported test or inspection references','What evidence supports the decision?'],
  ],[320,440,400],{h:402});
- takeaway(s,'DEPO connects the evidence; it does not replace the authoring systems or certify the product.');
+ takeaway(s,'EIF connects the evidence; it does not replace the authoring systems or certify the product.');
 }
 {
  const s=slide('The end-user workflow','Each stage produces something the next user can inspect.',['frontend/src/features/import/ImportWorkspace.js','frontend/src/Components/OntologyPublicationPanel.js','backend/agentic_service/bridge_jobs.py']);
@@ -141,7 +141,7 @@ function steps(s,items){
   ['Functions and behavior','Intended operation described by the source model','Discuss how the system should work'],
   ['Verification context','Links to tests, analyses and acceptance evidence','Check whether intent has supporting evidence'],
  ],[310,440,410],{h:384});
- takeaway(s,'DEPO provides imported model context and traceability; it is not a replacement SysML authoring tool.');
+ takeaway(s,'EIF provides imported model context and traceability; it is not a replacement SysML authoring tool.');
 }
 {
  const s=slide('MBSE import support and current boundaries','Model interchange is available; full language semantics require further acceptance work.',['docs/MBSE_IMPORT.md','backend/ingestion_service/sysml_repository.py']);

@@ -3,10 +3,10 @@ from urllib.parse import quote
 import os
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
-from backend.depo_platform.request_bodies import MergeChangeCommand, BridgeChangeCommand, ProductChangeCommand, PipelineChangeCommand
-from backend.depo_platform.authorization import graph_read_identity, approval_identity
-from backend.depo_platform.service_urls import service_url
-from backend.depo_platform.network import gateway_subscription_headers
+from backend.eif_platform.request_bodies import MergeChangeCommand, BridgeChangeCommand, ProductChangeCommand, PipelineChangeCommand
+from backend.eif_platform.authorization import graph_read_identity, approval_identity
+from backend.eif_platform.service_urls import service_url
+from backend.eif_platform.network import gateway_subscription_headers
 
 router=APIRouter(tags=['Change request and native release commands'])
 
@@ -119,7 +119,7 @@ def ontology_request_status(ontology_id: str,request: Request):
 
 @router.post('/api/v1/change-control/publications/{ontology_id}/request')
 def ontology_request_command(ontology_id: str,payload: MergeChangeCommand,request: Request):
-    from backend.depo_platform.project_approval import ontology_publication_actor
+    from backend.eif_platform.project_approval import ontology_publication_actor
     ontology_publication_actor(request, payload.action)
     return native_request(request,ontology_id,payload,source='publications')
 
@@ -151,7 +151,7 @@ def event_change_status(identifier: str, request: Request):
 
 @router.post('/api/v1/change-control/event_changes/{identifier}/request')
 def event_change_command(identifier: str, payload: MergeChangeCommand, request: Request):
-    from backend.depo_platform.project_approval import review_actor, EVENT_REVIEW_ROLES
+    from backend.eif_platform.project_approval import review_actor, EVENT_REVIEW_ROLES
 
     if payload.action in EVENT_REVIEW_ROLES:
         review_actor(request, 'DATA_JOB_EXECUTION_TOKEN', EVENT_REVIEW_ROLES[payload.action])

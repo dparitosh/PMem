@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile, Request
 import httpx
 from backend.ingestion_service.engineering_workflow import EngineeringDependencyFailure
-from backend.depo_platform.upload_limits import ontology_upload_limit
+from backend.eif_platform.upload_limits import ontology_upload_limit
 from fastapi.testclient import TestClient
 from starlette.concurrency import run_in_threadpool
 

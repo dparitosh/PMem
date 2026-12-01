@@ -199,7 +199,7 @@ def test_api_full_review_flow_and_read_only_agent_boundary(monkeypatch):
 def test_review_router_preserves_parent_deadline_and_classifies_timeout():
     from datetime import datetime,timedelta,timezone
     from fastapi import HTTPException
-    from backend.depo_platform.operations import OperationContext,operation_scope,current_operation
+    from backend.eif_platform.operations import OperationContext,operation_scope,current_operation
     from backend.agentic_service.learning_router import invoke
     parent=OperationContext('parent',(datetime.now(timezone.utc)+timedelta(seconds=1)).isoformat())
     with operation_scope(parent):assert invoke(current_operation) is parent

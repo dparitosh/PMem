@@ -3,7 +3,7 @@
 # Loads a MagicDraw/Cameo SysML XMI file as individual instance nodes into Neo4j,
 # mapping each element to its corresponding SysML ontology class (INSTANCE_OF).
 #
-# Source: C:/Users/895428/Depo/SPLM_Folder/XMI/SugarPlantMBSE.xmi
+# Source: set MBSE_XMI_SOURCE_FILE to the SugarPlantMBSE.xmi export
 # Target: Neo4j spdm database
 """
 
@@ -49,7 +49,7 @@ NEO4J_USER = _NEO4J_CONFIG.username
 NEO4J_PASS = _NEO4J_CONFIG.password
 NEO4J_DB   = _NEO4J_CONFIG.database
 
-SOURCE_FILE  = Path(os.getenv("MBSE_XMI_SOURCE_FILE", r"C:/Users/895428/Depo/SPLM_Folder/XMI/SugarPlantMBSE.xmi"))
+SOURCE_FILE  = Path(os.getenv("MBSE_XMI_SOURCE_FILE", "SugarPlantMBSE.xmi"))
 DATASET_NAME = "SYSML MBSE Ontology"
 PREFIX       = "sysml"
 SYSML_ONT_PREFIX = "sysml"

@@ -1,7 +1,7 @@
 """Bounded source fingerprints owned by the graph service, including legacy intake."""
 import hashlib
 import json
-from backend.depo_platform.graph_access import graph_projection_reader
+from backend.eif_platform.graph_access import graph_projection_reader
 
 @graph_projection_reader
 def source_revision(publisher, node_id, ontology_id):

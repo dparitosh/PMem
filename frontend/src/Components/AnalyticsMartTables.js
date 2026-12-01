@@ -1,7 +1,7 @@
 import React,{useEffect,useState} from 'react';
 import {dataPipelineAPI as api} from '../services/apiClient';
 import {apiErrorMessage} from '../utils/apiErrorMessage';
-export const reportingTableName=name=>({'eif_analytics_dim_entity':'Business entities and dimensions','eif_analytics_ods_value':'Operational property values','eif_analytics_fact_link':'Business relationships','eif_analytics_fact_measure':'Normalized business measures','eif_analytics_fact_kpi':'KPI results'}[name.replace(/^depo_analytics_/, 'eif_analytics_')]||name);
+export const reportingTableName=name=>({'eif_analytics_dim_entity':'Business entities and dimensions','eif_analytics_ods_value':'Operational property values','eif_analytics_fact_link':'Business relationships','eif_analytics_fact_measure':'Normalized business measures','eif_analytics_fact_kpi':'KPI results'}[name.replace(/^eif_analytics_/, 'eif_analytics_')]||name);
 export default function AnalyticsMartTables({mart}){
  const [table,setTable]=useState(''),[offset,setOffset]=useState(0),[data,setData]=useState(null),[error,setError]=useState('');
  useEffect(()=>{const c=new AbortController();setData(null);setError('');if(table)api.martRows(mart.mart_id,table,offset,{signal:c.signal}).then(({data})=>{if(!c.signal.aborted){if(data.mart_id!==mart.mart_id||data.table!==table)throw new Error('Table scope mismatch');setData(data);}}).catch(e=>{if(!c.signal.aborted)setError(apiErrorMessage(e,'Reporting table unavailable'));});return()=>c.abort();},[mart.mart_id,table,offset]);

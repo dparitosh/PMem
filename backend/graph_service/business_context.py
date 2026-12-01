@@ -1,6 +1,6 @@
 """Read-only business context over the existing bounded traversal engine."""
 from backend.Services.graph_view_service import GraphViewService
-from backend.depo_platform.graph_access import graph_projection_reader
+from backend.eif_platform.graph_access import graph_projection_reader
 
 
 def relationship_kind(edge):

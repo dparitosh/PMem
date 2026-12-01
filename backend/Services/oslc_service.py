@@ -165,7 +165,7 @@ class OSLCService:
 
     @classmethod
     def config(cls) -> OSLCRuntimeConfig:
-        provider_id = _safe_path_token(os.getenv("OSLC_PROVIDER_ID", "depo"), "depo")
+        provider_id = _safe_path_token(os.getenv("OSLC_PROVIDER_ID", "eif"), "eif")
         provider_title = str(os.getenv("OSLC_PROVIDER_TITLE", "EIF Semantic Platform")).strip() or "EIF Semantic Platform"
         base_url = str(os.getenv("OSLC_BASE_URL", "")).strip().rstrip("/")
         if not base_url:
@@ -922,7 +922,7 @@ class OSLCService:
 
     @staticmethod
     def _ontology_export_uri(identifier, serialization):
-        from backend.depo_platform.service_urls import service_url
+        from backend.eif_platform.service_urls import service_url
         root = service_url('ONTOLOGY_SERVICE_URL', 'http://127.0.0.1:8011/api/v1').rstrip('/')
         return f'{root}/ontology/{quote(identifier, safe="")}/export?{urlencode({"format": serialization})}'
 

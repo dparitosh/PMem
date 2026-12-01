@@ -86,7 +86,7 @@ def test_mapping_history_route_requires_read_access_before_loading_records(monke
     from pathlib import Path
     from fastapi import APIRouter,FastAPI,Depends,Query
     from fastapi.testclient import TestClient
-    from backend.depo_platform import authorization,credentials
+    from backend.eif_platform import authorization,credentials
     from backend.ontology_service import companion_evidence
     monkeypatch.setenv('AUTH_MODE','token');monkeypatch.setenv('GRAPH_READ_TOKEN','read-fixture')
     monkeypatch.setattr(credentials,'uses_postgres',lambda:False)

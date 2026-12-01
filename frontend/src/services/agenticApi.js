@@ -40,7 +40,7 @@ agenticClient.interceptors.response.use(response => {
   releaseRequest(response.config);
   if(staleRequest(response.config))return Promise.reject(new axios.CanceledError('Discarded agent response from previous credentials'));
   if (String(response.config?.method).toLowerCase() === 'post' && response.data?.run_id) {
-    window.dispatchEvent(new CustomEvent('depo:page-task-updated'));
+    window.dispatchEvent(new CustomEvent('eif:page-task-updated'));
   }
   return response;
 }, error => {
@@ -50,7 +50,7 @@ agenticClient.interceptors.response.use(response => {
     message: apiErrorMessage(error) };
   const authorization = error.config?.headers?.get?.('Authorization') || error.config?.headers?.Authorization || error.config?.headers?.authorization || '';
   const apiKey=error.config?.headers?.get?.('X-API-Key')||error.config?.headers?.['X-API-Key']||error.config?.headers?.['x-api-key']||'';
-  handleSessionRejection(error.response?.status, String(apiKey).startsWith('depo_session_')?apiKey:authorization, error.response?.data?.detail);
+  handleSessionRejection(error.response?.status, String(apiKey).startsWith('eif_session_')?apiKey:authorization, error.response?.data?.detail);
   reportRunRecovery(error); return Promise.reject(error);
 });
 

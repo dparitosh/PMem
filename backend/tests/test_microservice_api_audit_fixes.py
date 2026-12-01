@@ -11,7 +11,7 @@ from fastapi import HTTPException, Request
 from fastapi.testclient import TestClient
 from starlette.concurrency import run_in_threadpool
 
-from backend.depo_platform.service_runtime import create_service_app
+from backend.eif_platform.service_runtime import create_service_app
 
 
 def admin_guard():
@@ -79,10 +79,10 @@ def test_unhandled_error_retains_cors_and_correlation_without_exposing_exception
 def test_credential_discovery_profiles_are_all_supported(monkeypatch):
     app = create_service_app(title='Audit', version='1', dependencies=())
     operation = app.openapi()['paths']['/auth/credential-check']['get']
-    profiles = operation['x-depo-credential-check']['supported_profiles']
+    profiles = operation['x-eif-credential-check']['supported_profiles']
     assert 'ADMIN_API_KEY' not in profiles
     assert 'GRAPH_READ_TOKEN' not in profiles
-    with patch('backend.depo_platform.authorization.approval_identity', return_value='verified'):
+    with patch('backend.eif_platform.authorization.approval_identity', return_value='verified'):
         for profile in profiles:
             response = TestClient(app).get('/auth/credential-check', params={'profile': profile})
             assert response.status_code == 200
@@ -102,15 +102,15 @@ def test_analytics_registry_outage_returns_recoverable_response(monkeypatch, sta
     app.include_router(router.router, prefix='/api/v1')
     response = TestClient(app).post('/api/v1/pipeline/jobs/runs/retained-run/reconcile-analytics', json={})
     assert response.status_code == 503
-    assert response.headers['x-depo-run-id'] == 'retained-run'
-    assert response.headers['x-depo-run-kind'] == 'pipeline'
+    assert response.headers['x-eif-run-id'] == 'retained-run'
+    assert response.headers['x-eif-run-kind'] == 'pipeline'
     assert 'private database detail' not in response.text
 
 
 def test_pipeline_helper_approval_is_documented():
     from backend.data_pipeline_service.app import app
     operation = app.openapi()['paths']['/api/v1/pipeline/jobs/definitions/{job_id}/{version}/run']['post']
-    metadata = operation['x-depo-authorization']
+    metadata = operation['x-eif-authorization']
     assert metadata['credential_profiles'] == ['DATA_JOB_EXECUTION_TOKEN']
     assert metadata['approval_fields'] == ['approved_by', 'approval_token']
     assert metadata['required_fields_in_token_mode'] == []

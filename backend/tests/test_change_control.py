@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from rdflib import Graph, URIRef
 from rdflib.namespace import RDF
 from backend.oslc_service.change_control import collect, normalize, router
-from backend.depo_platform.authorization import graph_read_identity
+from backend.eif_platform.authorization import graph_read_identity
 from backend.mesh_store import InMemoryRegistry, PostgresRegistry
 
 

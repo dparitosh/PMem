@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 from contextlib import contextmanager
 from functools import wraps
-from backend.depo_platform.ontology_maintenance import ontology_writer
+from backend.eif_platform.ontology_maintenance import ontology_writer
 
 
 def task_writer(function):
@@ -48,7 +48,7 @@ class WorkflowArtifactService:
     @classmethod
     @contextmanager
     def _task_lock(cls, task_id):
-        from backend.depo_platform.import_cleanup import cleared
+        from backend.eif_platform.import_cleanup import cleared
         if cleared(task_id, cls.ARTIFACT_ROOT):
             raise ValueError('Import workflow was cleared by an administrator')
         key = str(cls.task_dir(task_id).resolve())
@@ -131,7 +131,7 @@ class WorkflowArtifactService:
 
     @classmethod
     def get_manifest(cls, task_id: str) -> Optional[Dict[str, Any]]:
-        from backend.depo_platform.import_cleanup import cleared
+        from backend.eif_platform.import_cleanup import cleared
         if cleared(task_id, cls.ARTIFACT_ROOT):
             return None
         registry = cls._registry()

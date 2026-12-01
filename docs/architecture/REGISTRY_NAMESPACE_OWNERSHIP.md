@@ -20,7 +20,7 @@ Changes to `backend/mesh_store.py` affect every consumer. Preserve atomic create
 | `data_products` | `backend/data_product_service/router.py` |
 | `dt_agent_runs` | `backend/agentic_service/router.py` |
 | `ingestion_source_profiles` | `backend/ingestion_service/profiles.py` |
-| `metadata` | `backend/depo_platform/metadata_repository.py` |
+| `metadata` | `backend/eif_platform/metadata_repository.py` |
 | `ontology_business_context` | `backend/ontology_service/business_context.py` |
 | `ontology_catalog` | `backend/ontology_service/catalog.py` |
 | `ontology_semantic_policies` | `backend/ontology_service/intelligence.py` |

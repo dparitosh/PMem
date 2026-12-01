@@ -1,10 +1,10 @@
 import logging
 from typing import Annotated
 from starlette.concurrency import run_in_threadpool
-from backend.depo_platform.upload_limits import ontology_upload_limit
+from backend.eif_platform.upload_limits import ontology_upload_limit
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, Query
-from backend.depo_platform.authorization import service_write_identity, graph_read_identity
+from backend.eif_platform.authorization import service_write_identity, graph_read_identity
 
 from .neo4j_publisher import publisher
 
@@ -59,7 +59,7 @@ async def publish_ontology(
 @router.get("/ontologies/{ontology_id}/publications/{publication_id}", dependencies=[Depends(graph_read_identity)], summary="Read a durable graph publication receipt")
 def publication_receipt(ontology_id: str, publication_id: str) -> dict:
     try:
-        from backend.depo_platform.graph_publication_lock import publication_lock
+        from backend.eif_platform.graph_publication_lock import publication_lock
         from starlette.responses import JSONResponse
         # An idle receipt read and a writer use the same cross-process lock.
         # A 404 is retry evidence only when no publisher owns that lock.
@@ -70,7 +70,7 @@ def publication_receipt(ontology_id: str, publication_id: str) -> dict:
                     'status': 'publishing', 'ontology_id': ontology_id, 'publication_id': publication_id,
                     'progress': {key: progress.get(key) for key in ('resource_offset', 'resources_expected', 'relationships_expected', 'activation_resource_offset', 'activation_relationship_offsets')} if progress and progress.get('status') == 'staging' else None})
             receipt = publisher.publication_receipt(ontology_id=ontology_id, publication_id=publication_id)
-            from backend.depo_platform.graph_access import reconcile_activation
+            from backend.eif_platform.graph_access import reconcile_activation
             reconcile_activation(ontology_id, publication_id, receipt)
             if receipt is None or receipt.get('status') == 'staging':
                 return JSONResponse(status_code=404, content={'detail': 'Publication receipt was not found', 'publication_idle': True,

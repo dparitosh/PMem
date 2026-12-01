@@ -5,7 +5,7 @@ import {createSubmissionId} from '../utils/submissionId';
 import {acquisitionRun,checkAcquisitionReference,retainAcquisition,clearAcquisition} from '../utils/acquisitionReceipt';
 import {apiErrorMessage} from '../utils/apiErrorMessage';
 
-const key='depo:connector-acquisition:v1';
+const key='eif:connector-acquisition:v1';
 function saved(){try{const p=JSON.parse(localStorage.getItem(key));return p&&typeof p.key==='string'&&typeof p.source==='string'&&typeof p.job==='string'?p:null;}catch{return null;}}
 function token(name){const t=getCredentialProfile(name);if(!t)throw new Error('Connect the required source/job authorization in Admin → API access.');return t;}
 function validRows(rows, fields){
@@ -26,7 +26,7 @@ export default function ConnectorSourcesPanel(){
  useEffect(()=>{
   const clear=()=>{generation.current++;lock.current=false;setBusy(false);setProfiles([]);setSources([]);setJobs([]);setSource('');setJob('');setProfile('');setResource('');setName('');setOffset(0);setMore(null);setMessage('');registration.current=null;registeredSource.current=null;setError('Access changed. Retained submissions are preserved.');setRevision(n=>n+1);};
   const storage=e=>{if(e.key===key)setPending(saved());};
-  const events=['depo:session-replaced','depo:session-expired','depo:credentials-changed','depo:credentials-cleared'];events.forEach(e=>window.addEventListener(e,clear));window.addEventListener('storage',storage);
+  const events=['eif:session-replaced','eif:session-expired','eif:credentials-changed','eif:credentials-cleared'];events.forEach(e=>window.addEventListener(e,clear));window.addEventListener('storage',storage);
   return()=>{generation.current++;events.forEach(e=>window.removeEventListener(e,clear));window.removeEventListener('storage',storage);};
  },[]);
  useEffect(()=>{
@@ -60,7 +60,7 @@ export default function ConnectorSourcesPanel(){
   return 'Acquisition queued. Follow its retained run in Data Flow.';
  }
  const selected=profiles.find(p=>p.profile_id===profile);
- return <section className="depo-panel" id="connector-source-configuration" aria-label="Additional source connectors">
+ return <section className="eif-panel" id="connector-source-configuration" aria-label="Additional source connectors">
   <h3>Connect enterprise data sources</h3>{loadFailed&&<p role="status">Connection availability is unknown. Refresh connections and jobs before configuring or acquiring records.</p>}{loading&&<p role="status">Loading connections and jobs…</p>}<p>Select an operator-configured connection and an allowed resource. Credentials stay on the server. Acquisition prepares retained records; it does not approve semantic mappings or publish a data product.</p>
   <button disabled={busy||loading} onClick={()=>setRevision(n=>n+1)}>Refresh connections and jobs</button>
   {!loading&&!loadFailed&&!profiles.length&&<p>No enterprise connection profiles are configured. Ask your deployment administrator to configure EIF_CONNECTOR_PROFILES and its dedicated secret references. File, XML and ontology imports remain in their existing workspaces.</p>}

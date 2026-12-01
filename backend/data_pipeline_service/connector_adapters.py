@@ -4,7 +4,7 @@ import json
 import re
 import time
 from pathlib import Path
-from backend.depo_platform.semantica_ingestors import load_ingestor
+from backend.eif_platform.semantica_ingestors import load_ingestor
 from .connector_sources import MAX_BYTES, MAX_RECORDS
 
 

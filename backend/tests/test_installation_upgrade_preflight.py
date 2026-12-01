@@ -8,8 +8,8 @@ import subprocess
 import tempfile
 from unittest.mock import MagicMock, patch
 
-from backend.depo_platform import database_setup as pg
-from backend.depo_platform import neo4j_setup as neo
+from backend.eif_platform import database_setup as pg
+from backend.eif_platform import neo4j_setup as neo
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -78,9 +78,9 @@ class UpgradePreflightTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location('browser_routing', ROOT / 'deploy/infra/linux/browser-routing.py')
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        values = {'EIF_ROUTING_MODE': 'gateway', 'EIF_API_GATEWAY_URL': 'https://example.test/depo', 'ADMIN_API_KEY': 'private'}
+        values = {'EIF_ROUTING_MODE': 'gateway', 'EIF_API_GATEWAY_URL': 'https://example.test/eif', 'ADMIN_API_KEY': 'private'}
         result = module.browser_routing(values)
-        self.assertEqual(result['VITE_ONTOLOGY_SERVICE_URL'], 'https://example.test/depo/ontology')
+        self.assertEqual(result['VITE_ONTOLOGY_SERVICE_URL'], 'https://example.test/eif/ontology')
         self.assertNotIn('private', str(result))
         result = module.browser_routing({'EIF_ROUTING_MODE': 'local', 'AUTH_MODE': 'token', 'EIF_LOCAL_SERVICE_HOST': '10.0.2.16'})
         self.assertEqual(result['VITE_API_GATEWAY_URL'], '')
@@ -105,13 +105,13 @@ class UpgradePreflightTests(unittest.TestCase):
             env_file = Path(directory) / 'fixture.env'
             relative = env_file.relative_to(ROOT).as_posix()
             env_file.write_text('A=value # comment\nB="quoted # literal" # comment\nC=url#fragment\n', encoding='utf-8')
-            command = 'source deploy/infra/linux/common.sh; depo_load_env "$1"; printf "%s|%s|%s" "$A" "$B" "$C"'
+            command = 'source deploy/infra/linux/common.sh; eif_load_env "$1"; printf "%s|%s|%s" "$A" "$B" "$C"'
             result = subprocess.run([bash, '-c', command, 'test', relative], cwd=ROOT, text=True, capture_output=True, timeout=30)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stdout, 'value|quoted # literal|url#fragment')
             for malformed in ['private_secret_without_equals', 'BAD KEY=private_secret', 'A="private_secret']:
                 env_file.write_text(malformed, encoding='utf-8')
-                result = subprocess.run([bash, '-c', 'source deploy/infra/linux/common.sh; depo_load_env "$1"', 'test', relative], cwd=ROOT, text=True, capture_output=True, timeout=30)
+                result = subprocess.run([bash, '-c', 'source deploy/infra/linux/common.sh; eif_load_env "$1"', 'test', relative], cwd=ROOT, text=True, capture_output=True, timeout=30)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertNotIn('private_secret', result.stdout + result.stderr)
 

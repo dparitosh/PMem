@@ -16,9 +16,9 @@ class SemanticPostgres(unittest.TestCase):
         import psycopg
         from psycopg import sql
         dsn=os.environ['EIF_TEST_DATABASE_URL']
-        schema='depo_semantic_test_'+uuid.uuid4().hex[:12]
+        schema='eif_semantic_test_'+uuid.uuid4().hex[:12]
         with psycopg.connect(dsn,autocommit=True) as control, tempfile.TemporaryDirectory() as temporary:
-            self.assertEqual(control.info.dbname, 'depo_acceptance_test', 'Never target a customer application database')
+            self.assertEqual(control.info.dbname, 'eif_acceptance_test', 'Never target a customer application database')
             control.execute(sql.SQL('CREATE SCHEMA {}').format(sql.Identifier(schema)))
             try:
                 control.execute(sql.SQL('SET search_path TO {}').format(sql.Identifier(schema)))

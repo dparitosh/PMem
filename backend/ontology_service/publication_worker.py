@@ -8,7 +8,7 @@ from .publication_jobs import publication_jobs
 
 def execute(job):
     from .router import catalog, _publish_registered_ontology
-    from backend.depo_platform.operations import OperationContext, operation_scope, remaining_seconds
+    from backend.eif_platform.operations import OperationContext, operation_scope, remaining_seconds
     async def run():
         with operation_scope(OperationContext(job['job_id'], job['deadline_at'])):
             async with asyncio.timeout(remaining_seconds(job['deadline_at'])):
@@ -35,12 +35,12 @@ async def publication_lifespan():
             except Exception as exc:
                 logging.getLogger(__name__).error('Publication worker unavailable error_type=%s', type(exc).__name__)
             await asyncio.sleep(3)
-    from backend.depo_platform.metadata_service import enabled
+    from backend.eif_platform.metadata_service import enabled
     enabled()  # Validate this service-owned setting before advertising readiness.
     async def metadata_poll():
         while True:
             try:
-                from backend.depo_platform.metadata_projection import project_pending
+                from backend.eif_platform.metadata_projection import project_pending
                 await run_in_threadpool(project_pending)
             except Exception as exc:
                 logging.getLogger(__name__).error('Metadata projection pending error_type=%s',type(exc).__name__)

@@ -1,8 +1,8 @@
 """Standalone OSLC server/client. Run on port 8015."""
-from backend.depo_platform.service_runtime import create_service_app
-from backend.depo_platform.odata import ServiceCapability, create_odata_catalog_router
+from backend.eif_platform.service_runtime import create_service_app
+from backend.eif_platform.odata import ServiceCapability, create_odata_catalog_router
 from fastapi import Depends
-from backend.depo_platform.authorization import graph_read_identity
+from backend.eif_platform.authorization import graph_read_identity
 from backend.routes.oslc_routes import get_resource, router as server_router
 from .router import router as client_router
 from .lifecycle import router as lifecycle_router
@@ -16,7 +16,7 @@ from .automation import router as automation_router
 # readiness aligned with the capabilities advertised by this service.
 app = create_service_app(title="EIF OSLC Service", version="1.0.0", dependencies=("postgres", "neo4j"))
 app.include_router(create_odata_catalog_router(
-    service_name="DEPOOSLC",
+    service_name="EIFOSLC",
     capabilities=[
         ServiceCapability("OSLC lifecycle capabilities", "/api/v1/oslc/capabilities", description="Service-wide tracking, frozen baseline and retained automation evidence"),
         ServiceCapability("Frozen release configurations", "/oslc/change-control/configurations", description="Read-only paginated release baseline collection"),

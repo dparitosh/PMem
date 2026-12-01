@@ -51,7 +51,7 @@ class ArtifactWorkflowTests(unittest.IsolatedAsyncioTestCase):
                   "name": "Demo", "prefix": "demo", "base_uri": "urn:demo:", "publish": True}
         # Exercise the imported implementation and its decorator while isolating
         # the external maintenance lock and HTTP boundary in this unit test.
-        with patch('backend.depo_platform.ontology_maintenance.ontology_operation', side_effect=lambda: nullcontext()), \
+        with patch('backend.eif_platform.ontology_maintenance.ontology_operation', side_effect=lambda: nullcontext()), \
              patch('backend.ingestion_service.workflow.service_bearer_headers', return_value={}), \
              patch('backend.ingestion_service.workflow.httpx.AsyncClient', side_effect=lambda **kw: Client()):
             runner = SemanticIngestionWorkflow()

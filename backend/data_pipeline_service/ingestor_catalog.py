@@ -5,7 +5,7 @@ Keep optional SDKs out of baseline service dependencies until an adapter exists.
 """
 from importlib.metadata import PackageNotFoundError, version
 import os
-from backend.depo_platform.semantica_ingestors import INGESTORS, load_ingestor
+from backend.eif_platform.semantica_ingestors import INGESTORS, load_ingestor
 
 NAMES = INGESTORS
 NATIVE = {

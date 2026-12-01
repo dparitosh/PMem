@@ -15,7 +15,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\manage-plugin.ps1 -Action Sto
 To install a built wheel instead of the source tree:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\manage-plugin.ps1 -Action Install -WheelPath .\dist\depo_mbse_plugin-0.1.0-py3-none-any.whl
+powershell -ExecutionPolicy Bypass -File .\scripts\manage-plugin.ps1 -Action Install -WheelPath .\dist\eif_mbse_plugin-0.1.0-py3-none-any.whl
 ```
 
 Prerequisites: Python 3.11+ with pip/venv. Installation downloads declared Python
@@ -91,8 +91,8 @@ Import requests accept profile `sysml-v1` (XMI) or `sysml-v2` (JSON), filename,
 base64 content, and an approved job ID/version. Publication remains governed by
 the upstream application. This package does not execute an LLM or write databases.
 
-The wheel includes overlay assets under `share/depo-mbse` and exposes the
-`depo.plugins` entry point `mbse`. Hosts load it and call `register(registry)`;
+The wheel includes overlay assets under `share/eif-mbse` and exposes the
+`eif.plugins` entry point `mbse`. Hosts load it and call `register(registry)`;
 the registry must implement `register_tool(id, callable)`. The supplied agent binds
 all six registered IDs. IIF hosts without entry-point discovery can explicitly call
 `mbse_plugin.registration.register`. No replacement IIF bootstrap is included.

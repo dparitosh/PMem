@@ -6,13 +6,13 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 
 $requiredFiles = @(
   'deploy/infra/postgres/reset-eif-schema.ps1',
-  'backend/depo_platform/reset_eif_schema.py',
+  'backend/eif_platform/reset_eif_schema.py',
   'docs/VANILLA_RESET.md',
   'backend/ontology_service/resources/reasoner/depo-owl-dl.jar',
   'backend/agentic_service/decision_comparison.py',
   'backend/data_pipeline_service/event_jobs.py',
   'backend/graph_service/source_revision.py',
-  'backend/depo_platform/run_labels.py',
+  'backend/eif_platform/run_labels.py',
   'deploy/infra/deployment/retired-files.json',
   'deploy/infra/windows/remove-retired-release-files.ps1',
   'deploy/standalone/engineering_ods/eif_ods.py',
@@ -25,47 +25,47 @@ $requiredFiles = @(
   'backend/data_pipeline_service/analytics_models.py', 'backend/data_pipeline_service/business_mart.py',
   'backend/data_pipeline_service/business_analytics.py',
   'backend/ingestion_service/import_change.py', 'backend/data_pipeline_service/definition_changes.py',
-  'backend/depo_platform/approval_matrix.py', 'frontend/src/Components/ApprovalMatrix.js',
+  'backend/eif_platform/approval_matrix.py', 'frontend/src/Components/ApprovalMatrix.js',
   'frontend/src/Components/PipelinePublicationRequest.js', 'frontend/src/Components/WorkflowDefinitionActions.js',
   'frontend/src/Components/AutomationEvidence.js',
   'backend/oslc_service/automation.py',
-  'backend/depo_platform/resource_identity.py', 'backend/scripts/backfill_change_labels.py',
+  'backend/eif_platform/resource_identity.py', 'backend/scripts/backfill_change_labels.py',
   'frontend/src/Components/NumberingSchemes.js',
   'backend/graph_service/computation.py', 'backend/graph_service/gds_computation.py',
   'deploy/integrations/iif/AgentsRegistry/CodedTools/eif_dt_graph.py',
   'deploy/integrations/iif/AgentsRegistry/AgentTools/eif_dt_graph_tools.py',
   'deploy/integrations/iif/AgentsRegistry/Agents/eif_dt_graph_analyst.yaml',
   'deploy/integrations/iif/AgentsRegistry/MCPTools/eif_dt_graph_mcp.py',
-  'backend/depo_platform/release_chain.py', 'backend/oslc_service/release_changes.py', 'frontend/src/Components/ReleaseChangePanel.js',
-  'backend/depo_platform/change_requests.py', 'backend/agentic_service/bridge_change.py', 'backend/data_product_service/product_change.py', 'backend/data_pipeline_service/publication_change.py', 'backend/ontology_service/publication_change.py',
+  'backend/eif_platform/release_chain.py', 'backend/oslc_service/release_changes.py', 'frontend/src/Components/ReleaseChangePanel.js',
+  'backend/eif_platform/change_requests.py', 'backend/agentic_service/bridge_change.py', 'backend/data_product_service/product_change.py', 'backend/data_pipeline_service/publication_change.py', 'backend/ontology_service/publication_change.py',
   'backend/oslc_service/change_commands.py', 'backend/oslc_service/change_dossier.py',
   'backend/oslc_service/corrective_orders.py', 'backend/oslc_service/correction_evidence.py',
   'backend/oslc_service/correction_closure.py', 'backend/oslc_service/provider_approvals.py',
   'frontend/src/Components/NativeChangeActions.js', 'frontend/src/Components/ChangeDossier.js',
-  'backend/depo_platform/vocabulary_labels.py',
+  'backend/eif_platform/vocabulary_labels.py',
   'backend/ontology_service/resources/foundation/dinen61360-2.0.4.ttl',
   'backend/ontology_service/resources/foundation/DINEN61360-LICENSE.txt',
   'frontend/checkDependencies.mjs', 'frontend/src/app/performanceProbe.js',
   'frontend/src/utils/acquisitionReceipt.js', 'frontend/src/Components/DataSources.css', 'frontend/src/Components/OslcSourcesPanel.js',
-  'backend/depo_platform/service_log_stream.py', 'frontend/src/app/useRouteView.js',
+  'backend/eif_platform/service_log_stream.py', 'frontend/src/app/useRouteView.js',
   'deploy/infra/postgres/migrations/017_speed_event_pagination.sql', 'backend/data_pipeline_service/connector_semantics.py', 'frontend/src/Components/EventReviewPanel.js',
   'deploy/Setup-EIF.cmd', 'deploy/infra/windows/setup-eif.ps1', 'deploy/infra/windows/install-checkpoints.ps1',
   'docs/installation/OPERATOR_REFERENCE.md',
-  'backend/depo_platform/import_cleanup.py', 'backend/depo_platform/ontology_maintenance.py',
+  'backend/eif_platform/import_cleanup.py', 'backend/eif_platform/ontology_maintenance.py',
   'backend/Services/unified_data_import.py', 'backend/Services/workflow_artifact_service.py',
   'backend/qif/task_service.py', 'backend/routes/admin_routes.py',
   'deploy/infra/windows/service-runtimes.ps1', 'deploy/infra/windows/install-eif-service.ps1',
   'deploy/infra/windows/deployment-process-guards.ps1',
-  'backend/depo_platform/service_smoke.py', 'backend/dependency-profiles/platform-tools.txt',
+  'backend/eif_platform/service_smoke.py', 'backend/dependency-profiles/platform-tools.txt',
   'backend/dependency-profiles/ocr.txt', 'backend/dependency-profiles/windows-metadata.json',
   'deploy/infra/windows/native-install-command.ps1',
   'deploy/infra/windows/update-eif-windows.ps1', 'deploy/infra/windows/update-eif-runtime-timeouts.ps1',
   'deploy/infra/postgres/migrations/011_registry_source_lookup_index.sql',
   'deploy/infra/postgres/migrations/012_ontology_catalog_pagination.sql',
-  'backend/depo_platform/release_code_check.py',
+  'backend/eif_platform/release_code_check.py',
   'backend/agentic_service/context_envelope.py', 'backend/agentic_service/context_scope.py',
   'backend/agentic_service/memory_maintenance.py', 'backend/agentic_service/source_revisions.py',
-  'backend/depo_platform/cleanup_receipts.py', 'backend/depo_platform/plm_questions.py',
+  'backend/eif_platform/cleanup_receipts.py', 'backend/eif_platform/plm_questions.py',
   'backend/agentic_service/business_answers.py', 'backend/graph_service/plm_answers.py',
   'backend/Services/schema_dependencies.py', 'backend/Services/schema_upload_paths.py',
   'backend/Services/import_task_persistence.py',
@@ -83,8 +83,8 @@ $requiredFiles = @(
   'deploy/infra/postgres/test-postgres-schema.ps1', 'deploy/infra/postgres/test-postgres-connectivity.ps1',
   'deploy/infra/postgres/test-postgres-odbc.ps1', 'deploy/infra/windows/start-eif-frontend.ps1',
   'deploy/infra/windows/stop-eif-frontend.ps1', 'deploy/infra/windows/rotate-eif-api-key.ps1',
-  'deploy/infra/windows/apply-eif-service-credentials.ps1', 'deploy/infra/windows/test-eif-browser-session.ps1', 'deploy/infra/windows/build-eif-frontend.ps1', 'backend/depo_platform/credential_import.py', 'backend/depo_platform/browser_credentials.py',
-  'deploy/infra/windows/process-control.ps1', 'frontend/public/depo-runtime-config.js', 'deploy/infra/windows/test-eif-routing.ps1'
+  'deploy/infra/windows/apply-eif-service-credentials.ps1', 'deploy/infra/windows/test-eif-browser-session.ps1', 'deploy/infra/windows/build-eif-frontend.ps1', 'backend/eif_platform/credential_import.py', 'backend/eif_platform/browser_credentials.py',
+  'deploy/infra/windows/process-control.ps1', 'frontend/public/eif-runtime-config.js', 'deploy/infra/windows/test-eif-routing.ps1'
   'deploy/infra/windows/test-eif-analytics-services.ps1', 'deploy/infra/postgres/migrations/009_analytics_registry_pagination.sql'
   'deploy/infra/postgres/migrations/010_credential_integrity.sql'
 )
@@ -100,14 +100,14 @@ foreach ($relative in $requiredFiles) {
 # Customer ZIPs contain the verified worker. Source checkouts must build it first.
 $reasonerRoot = Join-Path $root 'backend/ontology_service/resources/reasoner'
 $reasoner = Get-Content -LiteralPath (Join-Path $reasonerRoot 'manifest.json') -Raw | ConvertFrom-Json
-function Get-DepoPackageHash([string]$Path) {
+function Get-EifPackageHash([string]$Path) {
   $algorithm = [Security.Cryptography.SHA256]::Create()
   $stream = [IO.File]::OpenRead($Path)
   try { return ([BitConverter]::ToString($algorithm.ComputeHash($stream))).Replace('-','').ToLowerInvariant() }
   finally { $stream.Dispose(); $algorithm.Dispose() }
 }
-if ((Get-DepoPackageHash (Join-Path $reasonerRoot 'depo-owl-dl.jar')) -ne $reasoner.sha256 -or
-    (Get-DepoPackageHash (Join-Path $root 'deploy/infra/reasoner/src/main/java/org/depo/reasoner/Main.java')) -ne $reasoner.source_sha256) {
+if ((Get-EifPackageHash (Join-Path $reasonerRoot 'depo-owl-dl.jar')) -ne $reasoner.sha256 -or
+    (Get-EifPackageHash (Join-Path $root 'deploy/infra/reasoner/src/main/java/org/depo/reasoner/Main.java')) -ne $reasoner.source_sha256) {
   throw 'OWL-DL worker or source digest mismatch. Restore the complete matching customer ZIP, or build deploy/infra/reasoner/build.ps1 before packaging. No application shutdown or migration is allowed for a mixed release.'
 }
 

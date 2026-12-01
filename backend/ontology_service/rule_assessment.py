@@ -8,8 +8,8 @@ from collections import deque
 from rdflib import URIRef, Literal
 from rdflib.namespace import RDF, RDFS, OWL
 from backend.Services.swrl_reasoning_service import SwrlAtom, SwrlRule, SwrlRuleService, SemanticFact, ApplicationRuleExecutor
-from backend.depo_platform.ontology_semantics import subclass_type_resolver
-from backend.depo_platform.shacl_core import check_shacl_core
+from backend.eif_platform.ontology_semantics import subclass_type_resolver
+from backend.eif_platform.shacl_core import check_shacl_core
 
 SWRL='http://www.w3.org/2003/11/swrl#'
 SWRLB='http://www.w3.org/2003/11/swrlb#'

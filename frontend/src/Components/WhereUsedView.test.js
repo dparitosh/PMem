@@ -14,7 +14,7 @@ test('an unmatched search explains the snapshot boundary without claiming full-g
  fireEvent.click(screen.getByRole('button',{name:'Search'}));
  expect(screen.getByRole('status',{name:'Search outcome'})).toHaveTextContent('No matching business objects in the loaded graph snapshot');
  expect(screen.getByRole('status',{name:'Search outcome'})).toHaveTextContent('does not prove the object is absent from the full graph');
- fireEvent(window, new Event('depo:credentials-cleared'));
+ fireEvent(window, new Event('eif:credentials-cleared'));
  expect(screen.queryByRole('status',{name:'Search outcome'})).toBeNull();
 });
 test('upward traversal stops at the depth budget and shows partial evidence', async () => {
@@ -28,7 +28,7 @@ test('upward traversal stops at the depth budget and shows partial evidence', as
  fireEvent.click(screen.getByRole('button',{name:'Search'}));
  await screen.findByText(/Partial hierarchy: reached the safety limit/);
  expect(graphApi.getTraversal).toHaveBeenCalledTimes(10);
- fireEvent(window, new Event('depo:credentials-cleared'));
+ fireEvent(window, new Event('eif:credentials-cleared'));
  await waitFor(() => expect(screen.queryByText(/Partial hierarchy: reached/)).toBeNull());
 });
 

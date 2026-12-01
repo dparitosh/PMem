@@ -11,10 +11,10 @@ import GovernedAnalyticsModel from './GovernedAnalyticsModel';
 import ProfileAnalyticsModel from './ProfileAnalyticsModel';
 import GraphSnapshotSource from './GraphSnapshotSource';
 
-const KEY='depo-semantic-data-task';
+const KEY='eif-semantic-data-task';
 const DRAFT_KEY='nexus.analytics.selection.v1';
 function savedSelection(){try{const saved=JSON.parse(sessionStorage.getItem(DRAFT_KEY));const scope=new URLSearchParams(window.location.hash.split('?')[1]||'').get('ontology_id')||'';return saved?.scope===scope?saved:{};}catch{return {};}}
-const events=['depo:session-replaced','depo:session-expired','depo:credentials-cleared','depo:credentials-changed'];
+const events=['eif:session-replaced','eif:session-expired','eif:credentials-cleared','eif:credentials-changed'];
 const short=iri=>String(iri).split(/[#/:]/).filter(Boolean).pop()||iri;
 function retained(){try{return JSON.parse(sessionStorage.getItem(KEY))||null;}catch{return null;}}
 
@@ -106,7 +106,7 @@ export default function SemanticDataWorkbench({refreshKey=0,ontologyId=new URLSe
       const id=response.data?.run_manifest?.run_id||response.data?.run?.run_id;
       if(!id)throw new Error('Submission response did not identify a retained run');
       retain({run_id:id,job:selectedJob.name,...(current!==generation.current?{previousConnection:true}:{})});
-    }catch(failure){const id=failure.response?.headers?.['x-depo-run-id'];if(id)retain({run_id:id,job:selectedJob.name,...(current!==generation.current?{previousConnection:true}:{})});else if(confirmedSubmissionRejection(failure))retain(null);if(mounted.current&&current===generation.current)setError(apiErrorMessage(failure,'The submission outcome is unknown. Inspect Data Flow before retrying.'));}
+    }catch(failure){const id=failure.response?.headers?.['x-eif-run-id'];if(id)retain({run_id:id,job:selectedJob.name,...(current!==generation.current?{previousConnection:true}:{})});else if(confirmedSubmissionRejection(failure))retain(null);if(mounted.current&&current===generation.current)setError(apiErrorMessage(failure,'The submission outcome is unknown. Inspect Data Flow before retrying.'));}
     finally{locked.current=false;if(mounted.current)setBusy(false);}
   }
   const namespaces=Array.from(new Map((model?.namespaces||[]).filter(item=>item.namespace_uri&&(model?.classes||[]).some(entity=>entity.iri.slice(0,Math.max(entity.iri.lastIndexOf('#'),entity.iri.lastIndexOf('/'),entity.iri.lastIndexOf(':'))+1)===item.namespace_uri)).map(item=>[item.namespace_uri,item])).values());

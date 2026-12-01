@@ -140,7 +140,7 @@ def test_rest_contract_rejects_extra_query_and_requires_read_access(monkeypatch)
  from fastapi import FastAPI
  from fastapi.testclient import TestClient
  from backend.graph_service.router import router
- from backend.depo_platform.authorization import graph_read_identity
+ from backend.eif_platform.authorization import graph_read_identity
  app=FastAPI();app.include_router(router,prefix='/api/v1')
  def denied():
   from fastapi import HTTPException

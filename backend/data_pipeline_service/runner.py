@@ -48,7 +48,7 @@ class SparkJobRunner:
     @contextmanager
     def execution_scope(self, context, lease_lost=None):
         """Cancel only this leased attempt's Spark group, without taking its work lock."""
-        from backend.depo_platform.operations import remaining_seconds
+        from backend.eif_platform.operations import remaining_seconds
         remaining_seconds(context.deadline_at)
         state = {'group': context.operation_id + ':' + uuid.uuid4().hex, 'spark_context': None, 'cancelled': False, 'deadline_at': context.deadline_at}
         token = _execution.set(state)
@@ -98,8 +98,8 @@ class SparkJobRunner:
 
     @contextmanager
     def _work(self):
-        from backend.depo_platform.execution_guard import ensure_execution_allowed
-        from backend.depo_platform.operations import current_operation
+        from backend.eif_platform.execution_guard import ensure_execution_allowed
+        from backend.eif_platform.operations import current_operation
         while True:
             ensure_execution_allowed()
             operation = current_operation()
@@ -114,14 +114,14 @@ class SparkJobRunner:
             self._lock.release()
 
     def _configure_group(self, spark):
-        from backend.depo_platform.execution_guard import ensure_execution_allowed
+        from backend.eif_platform.execution_guard import ensure_execution_allowed
         ensure_execution_allowed()
         state = _execution.get()
         if state is not None:
             context = spark.sparkContext
             context.setJobGroup(state['group'], 'EIF leased data job', interruptOnCancel=True)
             state['spark_context'] = context
-            from backend.depo_platform.operations import remaining_seconds
+            from backend.eif_platform.operations import remaining_seconds
             remaining_seconds(state['deadline_at'])
             if state['cancelled']:
                 context.cancelJobGroup(state['group'])
@@ -292,7 +292,7 @@ class SparkJobRunner:
         if not warehouse or not Path(warehouse).is_absolute():
             raise SparkUnavailable("EIF_SPARK_OUTPUT_ROOT must be an explicit absolute output path")
         builder = (
-            SparkSession.builder.appName("depo-data-pipeline-service")
+            SparkSession.builder.appName("eif-data-pipeline-service")
             .master(os.getenv("EIF_SPARK_MASTER", "local[2]"))
             .config("spark.sql.warehouse.dir", warehouse)
             .config("spark.jars.ivy", str(Path(warehouse) / ".ivy2"))

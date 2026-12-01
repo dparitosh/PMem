@@ -11,7 +11,7 @@ import pytest
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.testclient import TestClient
 from starlette.concurrency import run_in_threadpool
-from backend.depo_platform.request_bodies import MergeChangeCommand, MergeChangeSubmission
+from backend.eif_platform.request_bodies import MergeChangeCommand, MergeChangeSubmission
 from backend.agentic_service.transport_auth import downstream_inputs, tool_retry_allowed
 from backend.agentic_service.workflow_receipts import verify_merge_request_receipt, lookup
 from backend.agentic_service.input_contracts import validate_operation

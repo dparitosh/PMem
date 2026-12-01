@@ -15,7 +15,7 @@ export default function DataFlowAgentContext() {
  useEffect(()=>{
   const navigate=()=>{setHash(window.location.hash);setRecord(null);};
   const clear=()=>{setRecord(null);setRevision(n=>n+1);};
-  const events=['depo:credentials-changed','depo:credentials-cleared','depo:session-replaced','depo:session-expired','depo:access-verified'];
+  const events=['eif:credentials-changed','eif:credentials-cleared','eif:session-replaced','eif:session-expired','eif:access-verified'];
   window.addEventListener('hashchange',navigate);window.addEventListener('popstate',navigate);events.forEach(e=>window.addEventListener(e,clear));
   return()=>{window.removeEventListener('hashchange',navigate);window.removeEventListener('popstate',navigate);events.forEach(e=>window.removeEventListener(e,clear));};
  },[]);
@@ -31,7 +31,7 @@ export default function DataFlowAgentContext() {
   return()=>controller.abort();
  },[identifier,kind,valid,revision]);
  const back=kind==='run'?`#/data-flow?view=runs&run_id=${encodeURIComponent(identifier)}`:`#/data-flow?view=events&reconciliation_id=${encodeURIComponent(identifier)}`;
- return <section className="depo-panel" aria-label="Data Flow investigation"><div className="depo-panel__body">
+ return <section className="eif-panel" aria-label="Data Flow investigation"><div className="eif-panel__body">
   <h3>Processing context</h3><a href={back}>Back to Data Flow</a>
   {loading&&<p role="status">Checking selected evidence...</p>}
   {error&&<><p role="alert">{error}</p><button onClick={()=>setRevision(n=>n+1)}>Retry evidence check</button></>}

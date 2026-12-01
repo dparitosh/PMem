@@ -3,7 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 from rdflib import Graph, RDF, RDFS, OWL, URIRef
-from backend.depo_platform.vocabulary_labels import readable_term
+from backend.eif_platform.vocabulary_labels import readable_term
 
 ROOT = Path(__file__).with_name('resources') / 'foundation'
 

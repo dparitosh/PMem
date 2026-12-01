@@ -21,13 +21,13 @@ def test_staged_frontend_preserves_open_tab_assets_and_failed_build(tmp_path, fa
     script = windows / 'build-eif-frontend.ps1'
     shutil.copy2(ROOT / 'deploy/infra/windows/build-eif-frontend.ps1', script)
     (windows / 'runtime-config.ps1').write_text('''
-function Read-DepoEnvironment { return @{} }
-function Resolve-DepoRouting { return @{} }
-function Get-DepoNodeRuntime { return @{ Directory=$PSHOME; Node='unused'; Npm='unused'; Version='fixture' } }
-function Write-DepoBrowserRouting { param($Root,$EnvFile) Set-Content -LiteralPath (Join-Path $Root 'frontend/dist/depo-runtime-config.js') -Value 'routing' }
+function Read-EifEnvironment { return @{} }
+function Resolve-EifRouting { return @{} }
+function Get-EifNodeRuntime { return @{ Directory=$PSHOME; Node='unused'; Npm='unused'; Version='fixture' } }
+function Write-EifBrowserRouting { param($Root,$EnvFile) Set-Content -LiteralPath (Join-Path $Root 'frontend/dist/eif-runtime-config.js') -Value 'routing' }
 ''')
     (windows / 'native-install-command.ps1').write_text('''
-function Invoke-DepoNativeCommand {
+function Invoke-EifNativeCommand {
  param($Executable,$NativeArguments)
  $stage=Join-Path (Get-Location) $NativeArguments[-1]
  New-Item -ItemType Directory -Path (Join-Path $stage 'assets') -Force | Out-Null
@@ -51,4 +51,4 @@ function Invoke-DepoNativeCommand {
     index = (tmp_path / 'frontend/dist/index.html').read_text(encoding='utf-8').strip()
     assert index == ('old-index' if fail else 'new-index')
     assert (tmp_path / 'frontend/dist/assets/new.js').exists() != fail
-    assert not list((tmp_path / 'frontend').glob('.depo-build-*'))
+    assert not list((tmp_path / 'frontend').glob('.eif-build-*'))

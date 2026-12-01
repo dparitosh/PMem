@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from backend.depo_platform import graph_access as access
+from backend.eif_platform import graph_access as access
 from backend.tests import test_staged_publication as staged
 
 
@@ -98,7 +98,7 @@ class Cursor:
         store = self.connection.store
         key = params[0]
         scoped = key.startswith(access._NAMESPACE + ':ontology:')
-        if 'pg_try_advisory_xact_lock_shared' in query and (scoped or key == 'depo:ontology-maintenance'):
+        if 'pg_try_advisory_xact_lock_shared' in query and (scoped or key == 'eif:ontology-maintenance'):
             acquired = key not in store.scoped_writers
             if acquired:
                 store.scoped_readers[key] = store.scoped_readers.get(key, 0) + 1
@@ -311,7 +311,7 @@ def test_normal_receipt_poll_repairs_post_commit_marker_failure(store, monkeypat
     import logging
     from pathlib import Path
     from fastapi import HTTPException
-    from backend.depo_platform import graph_publication_lock
+    from backend.eif_platform import graph_publication_lock
     session = staged.Session()
     original_compare = store.compare_and_put
     def compare(key, expected, value):

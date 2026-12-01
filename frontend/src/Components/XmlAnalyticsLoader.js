@@ -8,7 +8,7 @@ import { getCredentialProfile } from '../services/serviceAuth';
 import { apiErrorMessage, withApiRequestId } from '../utils/apiErrorMessage';
 import { pipelineRunLink } from '../workflows/runTracking';
 
-const RECOVERY_KEY = 'depo-xml-analytics-recovery';
+const RECOVERY_KEY = 'eif-xml-analytics-recovery';
 function retainedSubmission() {
   try {
     const value = JSON.parse(sessionStorage.getItem(RECOVERY_KEY));
@@ -49,7 +49,7 @@ export default function XmlAnalyticsLoader({ runEvidence = null, sources = [], s
       generation.current += 1;
       setJobs([]); setJob('');setPreviousRuns([]);setSelectedRun('');setFields(previous=>({...previous,approved_by:''})); setReceipt(null); setError('Access changed. Refresh the retained task before submitting another load.');
     };
-    const events = ['depo:credentials-changed', 'depo:credentials-cleared', 'depo:session-replaced', 'depo:session-expired'];
+    const events = ['eif:credentials-changed', 'eif:credentials-cleared', 'eif:session-replaced', 'eif:session-expired'];
     events.forEach(event => window.addEventListener(event, invalidate));
     return () => events.forEach(event => window.removeEventListener(event, invalidate));
   }, []);
@@ -155,7 +155,7 @@ export default function XmlAnalyticsLoader({ runEvidence = null, sources = [], s
       }
     } catch (failure) {
       if (current()) {
-        const retainedId = failure.response?.headers?.['x-depo-run-id'];
+        const retainedId = failure.response?.headers?.['x-eif-run-id'];
         if (submitted && retainedId) {
           remember({ run_id: retainedId });
           setError(withApiRequestId('The server retained this run. Refresh its status before submitting again.', failure));

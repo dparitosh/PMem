@@ -24,7 +24,7 @@ test('read access cannot save numbering',async()=>{
 test('a reconnect clears old rows and ignores a late old-session response',async()=>{
  let finish;apiClient.get.mockReturnValueOnce(new Promise(resolve=>{finish=resolve;}));
  render(<NumberingSchemes/>);
- act(()=>window.dispatchEvent(new Event('depo:credentials-cleared')));
+ act(()=>window.dispatchEvent(new Event('eif:credentials-cleared')));
  await screen.findByLabelText('CR prefix');
  await act(async()=>finish({data:{schemes:schemes().map(row=>({...row,prefix:'OLD'}))}}));
  expect(screen.getByLabelText('CR prefix')).toHaveValue('CR');

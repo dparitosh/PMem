@@ -11,7 +11,7 @@ import subprocess
 from pathlib import Path
 from backend.mesh_store import PostgresRegistry
 from backend.artifact_store import ArtifactStore
-from backend.depo_platform.semantica_ingestors import INGESTORS
+from backend.eif_platform.semantica_ingestors import INGESTORS
 
 KINDS = tuple(k for k in INGESTORS if k not in {'File','XML','Ontology','REST'})
 store = PostgresRegistry('connector_sources')
@@ -65,7 +65,7 @@ def register(payload,actor):
     record=({key:payload[key] for key in ('source_id','name','profile_id','resource')} |
         {'kind':profile['kind'],'profile_digest':profile_digest(profile),'created_by':actor,'created_at':now()})
     if isinstance(store, PostgresRegistry):
-        from backend.depo_platform.resource_identity import identify
+        from backend.eif_platform.resource_identity import identify
         identity=identify('DS','connector',record['source_id'],name=record['name'])
         record.update(source_uuid=identity['object_id'],source_number=identity['number'])
     try:return store.create(payload['source_id'],record)
@@ -92,7 +92,7 @@ def acquire(source):
     # Parent does not resolve secrets or load external SDKs. The existing semantic
     # child runtime owns acquisition; the durable pipeline worker owns persistence.
     from .rest_sources import _worker_command
-    from backend.depo_platform.operations import current_operation,remaining_seconds
+    from backend.eif_platform.operations import current_operation,remaining_seconds
     context=current_operation();budget=min(TIMEOUT,remaining_seconds(context.deadline_at)) if context else TIMEOUT
     command=_worker_command();command[-1]='backend.data_pipeline_service.connector_worker'
     try:

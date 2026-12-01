@@ -10,7 +10,7 @@ param(
   [Parameter(Mandatory = $true)]
   [ValidatePattern('^[A-Fa-f0-9]{64}$')]
   [string]$HadoopDllSha256,
-  [string]$Destination = 'C:\DEPO\runtime\hadoop',
+  [string]$Destination = 'C:\EIF\runtime\hadoop',
   [switch]$Force
 )
 

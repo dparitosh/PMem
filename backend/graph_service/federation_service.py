@@ -49,9 +49,9 @@ async def query(peer_id: str, payload: dict[str, Any], actor: str) -> dict[str, 
     if _BLOCKED.search(document) or not re.match(r"^(?:PREFIX\s+[^\n]+\s*)*(SELECT|ASK)\b", document, re.IGNORECASE):
         raise ValueError("Only bounded read-only SELECT or ASK queries without SERVICE or external FROM datasets are allowed")
     token = os.getenv(f"SPARQL_PEER_{peer_id.upper().replace('-', '_')}_TOKEN", "")
-    headers = {"x-depo-principal-id": actor}
+    headers = {"x-eif-principal-id": actor}
     if token: headers["authorization"] = f"Bearer {token}"
-    from backend.depo_platform.peer_http import async_peer_response
+    from backend.eif_platform.peer_http import async_peer_response
     response = await async_peer_response('POST', f"{peer['endpoint']}/api/v1/sparql", headers=headers,
         budget=float(peer['timeout_seconds']), json={'ontology_id':ontology_id, 'query':document,
                                                  'limit':min(int(payload.get('limit') or 200),200)})

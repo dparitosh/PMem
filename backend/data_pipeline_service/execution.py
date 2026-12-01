@@ -1,8 +1,8 @@
 """Leased execution core; independent of HTTP routers and scheduler wiring."""
 from datetime import datetime, timezone
 from typing import Any
-from backend.depo_platform.execution_guard import guarded_execution, ensure_execution_allowed
-from backend.depo_platform.operations import OperationContext, operation_scope, remaining_seconds, current_operation
+from backend.eif_platform.execution_guard import guarded_execution, ensure_execution_allowed
+from backend.eif_platform.operations import OperationContext, operation_scope, remaining_seconds, current_operation
 from . import run_records
 from .runner import runner
 from .handlers import registry as handler_registry

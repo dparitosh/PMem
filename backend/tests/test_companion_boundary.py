@@ -32,9 +32,9 @@ class CompanionBoundaryTests(unittest.TestCase):
         function = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == 'downstream_headers')
         scope = {'os': os, 'Request': object}
         exec(compile(ast.Module(body=[function], type_ignores=[]), str(path), 'exec'), scope)
-        network = ModuleType('backend.depo_platform.network')
+        network = ModuleType('backend.eif_platform.network')
         network.gateway_subscription_headers = lambda endpoint: {'Ocp-Apim-Subscription-Key': 'gateway-key'}
-        with patch.dict(sys.modules, {'backend.depo_platform.network': network}), patch.dict(os.environ, {'AUTH_MODE': 'token', 'GRAPH_READ_TOKEN': 'stale-key'}):
+        with patch.dict(sys.modules, {'backend.eif_platform.network': network}), patch.dict(os.environ, {'AUTH_MODE': 'token', 'GRAPH_READ_TOKEN': 'stale-key'}):
             headers = scope['downstream_headers'](SimpleNamespace(headers={'authorization': 'Bearer rotated-key'}), 'http://graph/api/v1', graph_read=True)
         self.assertEqual(headers['Authorization'], 'Bearer rotated-key')
         self.assertEqual(headers['Ocp-Apim-Subscription-Key'], 'gateway-key')

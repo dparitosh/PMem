@@ -9,7 +9,7 @@ vm.createContext(scope);
 const source = readFileSync(new URL('../src/services/serviceAuth.js', import.meta.url), 'utf8')
   .replace(/^import .*;\r?\n/gm, '').replace(/export /g, '');
 vm.runInContext(source, scope);
-const token = 'depo_session_fixture';
+const token = 'eif_session_fixture';
 const connect = () => {
   scope.setCredentialProfile('GRAPH_READ_TOKEN', token);
   scope.setCredentialProfile('INGESTION_WRITE_TOKEN', token);
@@ -19,12 +19,12 @@ connect();
 assert.equal(scope.serviceAuthHeaders('http://service/read').Authorization, `Bearer ${token}`);
 scope.handleSessionRejection(403, `Bearer ${token}`, 'Policy forbids this operation');
 assert.equal(scope.getCredentialProfile('GRAPH_READ_TOKEN'), token);
-scope.handleSessionRejection(403, 'Bearer depo_session_old', 'Browser session scope is unavailable or credentials changed; reconnect in Admin');
+scope.handleSessionRejection(403, 'Bearer eif_session_old', 'Browser session scope is unavailable or credentials changed; reconnect in Admin');
 assert.equal(scope.getCredentialProfile('GRAPH_READ_TOKEN'), token);
 scope.handleSessionRejection(403, `Bearer ${token}`, 'Browser session scope is unavailable or credentials changed; reconnect in Admin');
 assert.equal(scope.getCredentialProfile('GRAPH_READ_TOKEN'), '');
 assert.equal(scope.getCredentialProfile('INGESTION_WRITE_TOKEN'), '');
-assert.ok(events.includes('depo:session-expired'));
+assert.ok(events.includes('eif:session-expired'));
 connect();
 scope.handleSessionRejection(401, `Bearer ${token}`);
 assert.equal(scope.getCredentialProfile('GRAPH_READ_TOKEN'), '');

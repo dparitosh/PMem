@@ -9,15 +9,15 @@ param(
   [switch]$LocalInsecureDemo
 )
 $ErrorActionPreference = 'Stop'
-$DepoRoot = Split-Path -Parent $PSScriptRoot  # deploy/ lives under the release root
+$EifRoot = Split-Path -Parent $PSScriptRoot  # deploy/ lives under the release root
 if ((Get-ExecutionPolicy) -ne 'Bypass') {
   try { Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force -ErrorAction Stop }
   catch { throw 'PowerShell policy blocked diagnostics. Use deploy/Setup-EIF.cmd or an approved signed release; machine policy was not changed.' }
   if ((Get-ExecutionPolicy) -ne 'Bypass') { throw 'Process bypass is overridden by organization policy. Use an approved signed release.' }
 }
-. (Join-Path $DepoRoot 'deploy/infra/windows/native-install-command.ps1')
-Invoke-DepoLoggedAction -Root $DepoRoot -Name ('diagnose-'+$Phase) -AuditEnvFile $EnvFile -Action {
-$root = $DepoRoot
+. (Join-Path $EifRoot 'deploy/infra/windows/native-install-command.ps1')
+Invoke-EifLoggedAction -Root $EifRoot -Name ('diagnose-'+$Phase) -AuditEnvFile $EnvFile -Action {
+$root = $EifRoot
 $envPath = if ([IO.Path]::IsPathRooted($EnvFile)) { $EnvFile } else { Join-Path $root $EnvFile }
 
 function Invoke-Diagnostic([string]$Name, [scriptblock]$Action) {
@@ -61,12 +61,12 @@ if ($Phase -in @('Runtime','All')) {
     & (Join-Path $root 'deploy\infra\deployment\test-eif-deployment.ps1') -EnvFile $envPath -Profile $Profile
   }
   . (Join-Path $root 'deploy/infra/windows/runtime-config.ps1')
-  $gatewaySettings = Read-DepoEnvironment $root $envPath
+  $gatewaySettings = Read-EifEnvironment $root $envPath
   if ($gatewaySettings['EIF_ROUTING_MODE'] -eq 'gateway' -and $gatewaySettings['AUTH_MODE'] -eq 'token') {
     Invoke-Diagnostic 'API gateway service routes' {
       & (Join-Path $root 'deploy/infra/deployment/test-eif-gateway.ps1') -EnvFile $envPath
     }
   }
 }
-Write-Host "`nDEPO diagnostics completed successfully for phase: $Phase" -ForegroundColor Green
+Write-Host "`nEIF diagnostics completed successfully for phase: $Phase" -ForegroundColor Green
 }

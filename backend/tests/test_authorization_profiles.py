@@ -4,7 +4,7 @@ import pytest
 from fastapi import HTTPException
 from starlette.requests import Request
 
-from backend.depo_platform.authorization import approval_identity, graph_read_identity
+from backend.eif_platform.authorization import approval_identity, graph_read_identity
 
 
 def _request(host: str) -> Request:
@@ -29,8 +29,8 @@ def test_token_mode_requires_the_configured_approval_token(monkeypatch) -> None:
     monkeypatch.setenv("AUTH_MODE", "token")
     monkeypatch.setenv("DATA_PRODUCT_APPROVAL_TOKEN", "test-token")
 
-    monkeypatch.setattr("backend.depo_platform.credentials.uses_postgres", lambda: False)
-    monkeypatch.setattr("backend.depo_platform.authorization.token_actor", lambda _, default: default)
+    monkeypatch.setattr("backend.eif_platform.credentials.uses_postgres", lambda: False)
+    monkeypatch.setattr("backend.eif_platform.authorization.token_actor", lambda _, default: default)
     profile = "DATA_PRODUCT_APPROVAL_TOKEN"
     request = _request("10.0.0.2")
     assert approval_identity(

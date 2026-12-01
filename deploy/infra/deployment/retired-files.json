@@ -2485,6 +2485,517 @@
         "37ccf69631681ae3bdf9f03ef43adefccfbe2379d8bd52ef541c60c45e58c839",
         "7328bf1bffe6d52903a8719d5855e2b29e9f3bf88bf7ae13dde85e60d0cdcb61"
       ]
+    },
+    {
+      "path": "backend/depo_platform/__init__.py",
+      "sha256": [
+        "5bc5942a18d1649a24e6e974043c0835fb4a09cabc80832849e75be28455b9f2",
+        "65b06fddfcdbbc7f5873a4010198055dff743d9b28de40220f0d19aa73e78afd"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/agent_memory_config.py",
+      "sha256": [
+        "a833a4b41d7ec5495ea1ffcc23472ec86aa25794e418d2451d6785e512b2f9a7",
+        "f57a79b25699daa2bbd4e043bf6e88d4e9103b87baf08ab5777eba2d006a4c56"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/approval_matrix.py",
+      "sha256": [
+        "29bd654d70503a139d19f42da97675a504bac673dda7f8cba0604c6b41061a77",
+        "540312cc48e4debcd254013bd49a79e77193bc901cee841749927c8bed800a92"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/artifact_references.py",
+      "sha256": [
+        "203261c99822d8dccea95641c33fe2d559b56e6792d714173f84d607c08f6695",
+        "35375bff4872e7e0d71377358f491242afa158890c507500cdc80ffa948910cc"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/authorization.py",
+      "sha256": [
+        "09fb9d2451b3f8362aab8344de5db79c11a960117a7a4ca49bff3d8a64667b2e",
+        "108736a65b2ef39f0fc099dff6cceea65d4b169ddd8b3e900a1afab990a2aa93"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/bridge_contract.py",
+      "sha256": [
+        "4a4d5d95e76f6edf580de1a327890f0d00c522a9c3c68c54bdedff1a1bd00020",
+        "c5086e68fdc9be98b0701057917a741bab6f21a0a178ef5f9c74429efee4c0fa"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/browser_credentials.py",
+      "sha256": [
+        "677ff736dc53bbae473bacfc61a52ed5b6db7ae8a84f72a2acbf43a5527fd174",
+        "921c9cbc263e57fc70462a3d4b768108a9c2fa038f43f7f131e83fb5066c3f0d"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/change_requests.py",
+      "sha256": [
+        "7d016e667d61867be1f2b602e03afd0ee7529f74afb9014a01a96da37f5cd080",
+        "bb08d60bc43334ad395fb2e411a13165e20d0283251d1cca6a24a989a8e27d73"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/change_trs_outbox.py",
+      "sha256": [
+        "8381fba247e428f0d35d82b73aa48e0f54fc3257f4476899fa188929394b7f55",
+        "fb6f17bba17499224f3b977f4f546eef665c3d1fc016da1664a74ce102bd73a8"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/cleanup_receipts.py",
+      "sha256": [
+        "14ad6adb63799bdec9dfe668624ea58d3d248baa54747d44888bcee1dc24d509",
+        "b7243324b64366153a90a6a5a7bd345a0bccaaf8b74562da76de055923334b79"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/credential_import.py",
+      "sha256": [
+        "227eea1a7cb8a2c41cc467def5a85a7e4734f0a5a2e3b8b5da51d79a24501d2d",
+        "6cb0cfa5aa1f371d96b237617fb89ccbb6902d97141c66589bdc38c5586e273a"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/credentials.py",
+      "sha256": [
+        "021052efa9e64824cd862f98a412ee26d00204383b4152a794e594e26b48ff09",
+        "412b3cf0ff521fa069867b2fd7d0aaa7b29881c78ad59b3edb8ba4d5bf049539"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/database_setup.py",
+      "sha256": [
+        "55344dbf7fb9ce7db87e59989ed4f38bb1d3348ccd85772e08f6e8ac5b87a4e3",
+        "eb2dea4262dc64ac62ed927d1a4a18423c8da817d349867a640a4ba6993bd63a"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/decision_policy.py",
+      "sha256": [
+        "3f58b2cc03dfa006e4f74b95746bc4aa676d51f26a7ac7e6473c90e8e0f08f28",
+        "fa7684a330574b4591e5dd389dd8c5ce13fe4188db55ab37c6f1b6a7af61f8b5"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/execution_guard.py",
+      "sha256": [
+        "aa8b7658e5aa49b6fe1896afd3d39b9bf59515df2574383f07e17b3212856424",
+        "d128f073bb689817c1b4f1d245ea51dcfc3e3292ea0336fded3f9bc5eab3de71"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/frontend_server.py",
+      "sha256": [
+        "653ee35a3f49ad729f8a2937ec5c0036c71cebb4e2e167a8fc85b2ce31cf5d7f",
+        "f73280beeb2312a63729d44a895d701a06fe76c5a058c3b700539e32f37961b5"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/graph_access.py",
+      "sha256": [
+        "2c6667e9edf9d5a22cbe964b232dc03c4d83c2b734563baee4a495ac10d5c0f5",
+        "f9b0af4103d771d1c1827d6b70621e5f9303be015b69919ec95084e64d41544d"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/graph_data_client.py",
+      "sha256": [
+        "1bf77a79053154a30719980498a9717e95a0b5e7db2e11a6fdc9ccc59bd78ebe",
+        "425eeff0052b0455f7a69fbd97fdca3e8ef12fb1e345ed149700412930286cd5"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/graph_evidence_contract.py",
+      "sha256": [
+        "6e31c290fd0beac61261da20fbb6895a48fb09ddb4f817f097cd0bef278c3a2a",
+        "a96d7c1757cc64239c6b1254dc2465a4c5a32ff73af6cd634b7d12448a535d3a"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/graph_publication_lock.py",
+      "sha256": [
+        "11f4654532b4326c244638fea1c4cf272097dd5c42f6928e30d4f698c7273247",
+        "aba5e2a95b0ed6a074817df0fdfd05d269a0a1d4f371b24a5b743d20789ea35c"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/graph_publication_transport.py",
+      "sha256": [
+        "79e7f0ab419a7df7c43fd9b22a5e93f1e9928a31f992ee94cfbddb798d363f9a",
+        "c4de936a2d9f3ced4b8d2d6b991be6a52a00a963f6fbf07a8f4000f303dd5cf9"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/import_cleanup.py",
+      "sha256": [
+        "5cb284a5cf9401062c2a82fee3fb63229eb1e65cf9a24db1a2fe1ae8577c8ba0",
+        "d0ed7e73ea4bda09dc262a7cfc32c971ca94e88987c8906f6fb78f66a0f32531"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/legacy_write_guard.py",
+      "sha256": [
+        "1d927e42edc3eb6fb84ac567fd62ef111d722ad71ae85fc386d0761e08c3d596",
+        "a7d39f2b2ec411632d559749f40b74f86a04ef6c9271e03c7673a6f4222a8b84"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/maintenance.py",
+      "sha256": [
+        "6899cdf427925ed9bc2e32b1c820d10ab35d669cace3d4a5eb181ad39cd06242",
+        "e370556a21f0d2aa83be39f385274596f0fdbf6b1db736ca80b1986ce239762b"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/metadata_projection.py",
+      "sha256": [
+        "5358e7f105652212f96e291a0314b1b2f1e2413f77cf90c71febb366e260d382",
+        "a5327634232b44d745e69b553e0d77debe28962acc304e38ce36b05a0feaf8b9"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/metadata_repository.py",
+      "sha256": [
+        "3737bf277e6675b6e1a8877044eb26fc50ab23ca017d7cd254d6945a7f74f0ed",
+        "ee45a0bd54a803e0dabf872e6069de71d2192dce5ee7086c072a6b8d5167c29e"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/metadata_service.py",
+      "sha256": [
+        "5f7c5584cb566c9fa4a79c25db5ff07a6bb332dba5fa8868719b47c08e6f7b8e",
+        "72f2c78d9a3b8cc33a2bcecc84dacb6851df2828fd7fbef8658d03c3601e2f6a"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/metadata_validation.py",
+      "sha256": [
+        "43f34d83b2dd8ab6d6bb20a96ecbc36b26775f2668333b4d2358f79aee00e91d",
+        "ddd3f24031cc9eac3851fa43146ef27634357037e2c92f2aee920a1135888a7f"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/neo4j_setup.py",
+      "sha256": [
+        "551ad0040237f601782518b962a02a66f855ddcdb290ce12c9e5945bc0169155",
+        "c8f7f303fafa8dc0c2f43b79cc6267d5bf6da3a5c4d8c9ac104835435c1bb905"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/network.py",
+      "sha256": [
+        "26ccefceb5171649321af32153cf0db13f5e78ace0c2ed1d789cd766b15cb964",
+        "75f58e1f87ed2126eff00f3646fd600f0be0d9f9203d959b48023687026af10f"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/odata.py",
+      "sha256": [
+        "3b28d9b14b037481ac2266b0463c00a736b58d4c75b8648815c1d3a228ecf60f",
+        "9c77c62057258753f367671af54072bfd5ad54ec5bef911d31d00640d5f276a5"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/ontology_cleanup.py",
+      "sha256": [
+        "0a52c708c790422225bdc3bc664bdee7194a12177ef60f2ca1e8382c32caadef",
+        "0d57dacd40f8a3ac4847f653bf3af13c08a9cf1338f8e3256b940b185ead5127"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/ontology_maintenance.py",
+      "sha256": [
+        "35736b132ed77d899dcecb6435dfdc209a1f7a5788812a2250e106cebe502cca",
+        "785e1d1eb7bfcee76dbd12c38104962401548c8f9e0c23fc9ac30e895562507f"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/ontology_namespace.py",
+      "sha256": [
+        "643c57127ec4fbfea44160e8b5f4ffedfe9be9f36744af5241bf745c1d6fc0c8",
+        "a25282ee73ed0b618e659d5bb11f2f4333b77b5078c6723ea90da24e7f2c9719"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/ontology_semantics.py",
+      "sha256": [
+        "6ceb33d0a24693ed3c2c968e0101755625177bc10066a5106144fd4067de758a",
+        "fed5812625f2428d8c733c95c0bfe541e19db4afd4adbb25bf993e07b88dba4e"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/ontology_upgrade.py",
+      "sha256": [
+        "c11c3b911608d27eec3ef741435edd446b6d25bf072fb643a043b46600539022",
+        "e692c96ddc297322abd508f98cf3dd52ce125266497d3070a010d8443e487a42"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/openapi_contract.py",
+      "sha256": [
+        "0427e74a8aa232108aef8d60bff56a4622711f630fadd57b2b7b930dd0a5653e",
+        "b5982c7bb73f2c95c4eb26e567da353aec35fb011da17f9686771bb1f0d09faf"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/operations.py",
+      "sha256": [
+        "455e602f7e75b8264b88a8b01f670d48889ba4cd7275ef67d16e6359128a7105",
+        "5a233f198228a01f3802122924d4397cb1f3cd38bc856271f2a3d91781446fa5"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/peer_http.py",
+      "sha256": [
+        "aff23210821b8f6dce12a50f0e1b9ca17c77f572b32d047d46f6f08de7b36da9",
+        "e67bee448f66af2e25b1f6a19c491caa43516cddd59b55a9bf4f952bc8b7c8b2"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/plm_questions.py",
+      "sha256": [
+        "494306ae1fa4d6ec861cd29e54353e79ce0c9b98093318ddad8346df090415c0",
+        "fbc5a2ea81b4555fc8211ddb6c4020a8bf310d4e149b474d894b894535c2d7e6"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/postgres_connectivity.py",
+      "sha256": [
+        "7c97b985cc8a0b59d29af031bc66c2ee658bdc5d40533271b0239a6c4b918838",
+        "d2df300b552c493e8926a85bd3112796a6be30d693db2fb775fca1da4ecc9740"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/postgres_pool.py",
+      "sha256": [
+        "6caba762893213dd0d5cf9e9e3a6138db9a5fd3e9e5fe7d0a6767400e3b388db",
+        "f230d06f4c1f0f20b37323c6ef46c4ca35c035128c7d2fe72a57fb848ca5979b"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/postgres_schema.py",
+      "sha256": [
+        "c057fd89e936fd3001c13feb6937f4be76d150d50ee0f97343dad7d21f9c2a7e",
+        "d9ba9974a489681c2d7dee70bd776e5e5d64339b9104a159c6e8e470aea72d5b"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/product_lineage.py",
+      "sha256": [
+        "1c57f3a028719233d821e8d7d85ed861f348725adf69266fddd1fcfb4849ad2a",
+        "3591f8bd48286aa57d1bba22329f3fa1e546c67b0ea0274f88d0fae7ee78155e"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/project_approval.py",
+      "sha256": [
+        "1db8e9f41c71735333175a85f5c0b6167e6123c33fea3c3552fae5cf6dbe2bea",
+        "edf597bc5028e3c81ba8f221ae36f0eb38d6afa3ae116536c642257dad8bb27d"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/projection_canonicalization.py",
+      "sha256": [
+        "64acdf272e381e43806525bfd3294ad6b14ba3d5b8c5485acbe4e7f3f57af117",
+        "e8a067d468313a753ea4903d54d6967a7937cf85b2a8e597c7eef5132816d4d4"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/projection_preparation.py",
+      "sha256": [
+        "83daa114acab796a97630836bf3f15d438cd8db879ccc88d079263a5734c75b0",
+        "c23c802cefb464a78943880264529439cad94b170aeb06779e6d3b888f7ffe80"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/publication_state.py",
+      "sha256": [
+        "0a4e7abde33db7327950d1ec3329655358d808f4c10afca51e5f6dc27a748a8a",
+        "7aa0f1ad8f12422e23ec5902f72582ec72c09b0ffc3efa8cf3c4fa6d116f3109"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/qos.py",
+      "sha256": [
+        "a6e988dd8a1df9ed2bf1107ea9a2982929a9c9b12cd9eb9755eea3e98631eadd",
+        "ff0ff4d51f79f4d91be992e6179dc369f5b25492c4a9527ef64f719151b9c9e3"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/rdf_preparation.py",
+      "sha256": [
+        "0a729d92af27f08e5959e4076e7c5891ebd0065be317a8eae7b7960ff80e9998",
+        "47c7ebbf1380610c188171363553d0e07b1c593dcd897c70257d466361a34fa2"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/release_chain.py",
+      "sha256": [
+        "114eecbd7700e47403834e8bd8b18c06df2c6a9a0d31c4a36388b058905304f6",
+        "87dbe34c710b6f9fc9e906ad509e414e93fb990e9263057b95510f59b053c24b"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/release_code_check.py",
+      "sha256": [
+        "36c3f5326f4b4748585a242d9e3ccfce1db1fe307037eb15692f00c1e6fd39b8",
+        "4daafd41611889b951e41be8c4b0308e359ca10281ab6af2066ce1d887fadd48"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/request_bodies.py",
+      "sha256": [
+        "05b609fe41a630b0f8b04dbe9d7d3487aee9ac214bd88c0b4e95354d7a676040",
+        "916a096665c5745bd724750e398a5babbcdf2c19f6677979833efc5dc9ec6241"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/reset_eif_schema.py",
+      "sha256": [
+        "a9016732c41888ce1fac6b852dc1be39097a34b2537940e511599525eca496c0",
+        "ba32ec34d837cbf0bcb38d126ef72f8e7de33e28624deade30955cd0ca13d725"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/resource_identity.py",
+      "sha256": [
+        "1e5c1085a30253fae3854f58928f1b74ffe52f6593e375c0c1e42dbb0e1df13b",
+        "4f19b9545d49d01fb036b82661e88565822f2d3d18955c3c1e636c4583bce281"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/run_labels.py",
+      "sha256": [
+        "7987ada6af57f413ee78fa7d0677e9ecbef18e06bd2ae2b6e5d2f2f5603039c8",
+        "a55353fa6f1f6628a61706562b9bc639b871170990b5caec07d2db1505a7179e"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/schema_contract.py",
+      "sha256": [
+        "150dfe45b9c049e56d8d996d65a9163fc41ecb9d76a3901149974209a687e92b",
+        "9572a423049576e2fce6fbbc4480bbf1b277aeba170730420eb88a8a014d7e3c"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/semantic_registry.py",
+      "sha256": [
+        "9785101a6f9269e98116f066296ae64b2a17aeade8c857c670ee7885c078c50f",
+        "d03ae8c433d621359ef44f2b9b5f98c6edc6e3d68fc75eac5eed45f83644a951"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/semantic_support.py",
+      "sha256": [
+        "30321621d0c50b9c062c0bb83fe1b5b76114a8eba1cbdf9d4573c84896ad1269",
+        "7daeda02f315f9bdc21634b9b533afa2535ec1794f5f8362da9e2ea8d5ef85aa"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/semantica_ingestors.py",
+      "sha256": [
+        "8172e4737b2ddff26a816fc764233433f7e4bbf89369fb794ee395094640214d",
+        "f30db70a5ea7008982ad9ff707bef48cd0662a7de24f139fab8295c9869e492d"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/service_catalog.py",
+      "sha256": [
+        "3c89ec920da5cb53e64de677ac5a390cb5b1638686ee0ce20891ede33842b9b8",
+        "bcf03429eb484c1bd46af2cabb30c890434d0f1340fb1b381b21ca2dd24ed0fb"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/service_log_stream.py",
+      "sha256": [
+        "40262c7634d4537aa1de127688633437f96684f0ceff1abc1eb86fb51b1e6681",
+        "b4e20c10e62c45d87867d47e8dd389371cadbad7b31e741df42cba8dd6abd9d7"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/service_runtime.py",
+      "sha256": [
+        "957ab14d00a29d25f0e6f4a7bb64a5282d5c6d0c33ab226be4be5f3b2b1ea8ba",
+        "d03b7825ecec5b584ffcf7d05b29803dc56f8b2626c810f281e941f5f20c6dcc"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/service_smoke.py",
+      "sha256": [
+        "3be282b77129c5745054d9639e32916c15897f4c3f77ea8636b1071cf528f6db",
+        "bee3c0e296ccc9c0a6fdf782a84c99edf1561f1345d99bd75077d2085f3a8c8b"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/service_urls.py",
+      "sha256": [
+        "113c9962d030388045c87d439d7e229096c35f738348509a073f9b06feeaa144",
+        "4b8a7a3e151757860eff0e62a92da6527140c4d7f3b07553e1c14a3333bcea3f"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/settings_compat.py",
+      "sha256": [
+        "23257c7534ca86dadde3102efb6b63be17660946abb3c36bed3e8b2c841052f7",
+        "26777e3eb1e6c86b6b32069c9e793bc56bd055b0bc10c0c71cdc57e6751bb884"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/shacl_core.py",
+      "sha256": [
+        "186c0501e836ac8b113af457fa373ea4fe4f06778268617ce8c2180abcd37389",
+        "d288e024d61ed2d1fb8fc681e97d1940fc96d6ddff32d4a5a4775df9ea8e10ac"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/upload_limits.py",
+      "sha256": [
+        "3ef7070f56b1def45e5d15d62f3a1ee6566159e4cb22a2a4f4ee9f6fda87794b",
+        "7b9bbd307c049cfcb2c304e561196ff604efaf77679efa5bebf9f7906256dc2c"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/vanilla_reset.py",
+      "sha256": [
+        "341836b2543d7760987c128717e3517959c45b2ead817b15e3c99ef69a41d9d6",
+        "5a96c7e37650571ca1a8c121f1061ffe8439545c504ea7b7f2a64f687ac68f85"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/vocabulary_labels.py",
+      "sha256": [
+        "90603c2fc391060ab8f85255f531c8309552ee37b0ab57ca725580f3cabc84a4",
+        "d58f54eb1d04ec55b95a225e044a3f95bab22aebd23fd7e96b2f7a501a40f50f"
+      ]
+    },
+    {
+      "path": "backend/depo_platform/windows_runtime.py",
+      "sha256": [
+        "3d410567d71ec3dd8a6a7b2f00a1cf1f43c3a5d0e0aefd816130ce25bda795b9",
+        "fee8d0544a8be9a58f7b1edc10209e63c99bec62a653daea16628a8b87343222"
+      ]
+    },
+    {
+      "path": "frontend/public/depo-runtime-config.js",
+      "sha256": [
+        "76026ca98f729f488eb1549c543e3e96df03a3d94d73f2cbde89fc7b4735724d",
+        "9aa495a71891e6a61cb00ad364276706b49ce7491d2735dff58e9d6dcdb32883"
+      ]
+    },
+    {
+      "path": "deploy/infra/linux/systemd/depo.service.template",
+      "sha256": [
+        "9def2063b3ff36a13e1d5e0c8d7803e5576b3b24c2a4ca8a2a1a9219e9c3c7c4",
+        "f272abebefb70ac896363308b56e6284970d59a4a97ddebc9d331aa40e4e613d"
+      ]
     }
   ]
 }

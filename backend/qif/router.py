@@ -17,7 +17,7 @@ from .instance_checks import UnsupportedInstance, check_instance
 from .models import QifActionResponse, QifAgentsResponse, QifCatalogResponse, QifHealthResponse, QifTaskListResponse, QifTaskPreviewResponse, QifTaskResponse
 from .task_service import task_service
 from .standards import detect_standard, get_standard, public_standards
-from backend.depo_platform.authorization import graph_read_identity, service_write_identity
+from backend.eif_platform.authorization import graph_read_identity, service_write_identity
 
 
 def _qif_identity(request: Request) -> str:
@@ -54,7 +54,7 @@ def _source_prefix(paths: list[Path], requested: str) -> str:
     if requested and requested.strip():
         return requested.strip()
     from defusedxml import ElementTree
-    from backend.depo_platform.ontology_namespace import ontology_prefix
+    from backend.eif_platform.ontology_namespace import ontology_prefix
     namespaces = set()
     for path in paths:
         try:

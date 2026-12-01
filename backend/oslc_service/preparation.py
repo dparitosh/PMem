@@ -1,7 +1,7 @@
 """Existing worker handoff: retain reviewed OSLC records, never publish a graph."""
 import json
 from backend.artifact_store import ArtifactStore
-from backend.depo_platform.execution_guard import ensure_execution_allowed
+from backend.eif_platform.execution_guard import ensure_execution_allowed
 from .sync import OSLCSyncStore
 from .access import authorize
 

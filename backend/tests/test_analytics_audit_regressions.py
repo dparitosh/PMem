@@ -47,7 +47,7 @@ class AuditRegressions(unittest.TestCase):
         self.assertEqual(new['product_kind'],'schema-design-evidence')
 
     def test_malformed_registry_is_controlled(self):
-        tree=ast.parse(Path('backend/depo_platform/semantic_registry.py').read_text(encoding='utf-8'))
+        tree=ast.parse(Path('backend/eif_platform/semantic_registry.py').read_text(encoding='utf-8'))
         node=next(n for n in tree.body if isinstance(n,ast.AsyncFunctionDef))
         class Client:
             def __init__(self,**kw): pass

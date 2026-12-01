@@ -25,7 +25,7 @@ function slide(title,sub,sources=[]){
  const s=p.slides.add(); s.background.fill=C.bg;
  if(title) text(s,title,60,43,1160,62,40,C.navy,true);
  if(sub) text(s,sub,60,115,1155,65,23,C.muted);
- if(title) text(s,'DEPO  /  Functional architecture',60,678,920,22,15,C.muted);
+ if(title) text(s,'EIF  /  Functional architecture',60,678,920,22,15,C.muted);
  if(title) text(s,String(p.slides.items.length).padStart(2,'0'),1168,678,52,22,15,C.muted);
  s.speakerNotes.textFrame.setText('Implementation baseline: current release branch, 23 September 2026.\n'+sources.map(x=>sourceBase+x).join('\n'));
  outline.push({slide:p.slides.items.length,title,sources}); return s;
@@ -48,7 +48,7 @@ function table(s,headers,rows,widths,y=192,h=422,size=21){
 // 1: consolidated cover, retaining the source decks' navy/teal palette and Arial.
 {
  const s=slide('','',['INSTALLATION.md','docs/architecture/SERVICE_CATALOG.md']);s.background.fill=C.navy;
- text(s,'DEPO DIGITAL THREAD',75,90,1100,40,24,'#5CD0D1',true);
+ text(s,'EIF DIGITAL THREAD',75,90,1100,40,24,'#5CD0D1',true);
  text(s,'Functional architecture\nand customer deployment',75,187,1110,160,58,C.white,true);
  text(s,'Semantic Bridge, governed data jobs and graph publication',78,388,1090,90,30,'#CCDDE7');
  text(s,'Consolidated presentation\n22 September 2026',78,545,1080,70,23,'#CCDDE7');
@@ -156,7 +156,7 @@ function table(s,headers,rows,widths,y=192,h=422,size=21){
  const s=slide('Customer deployment topology','The same application supports local or customer-managed databases.',['INSTALLATION.md','INSTALLATION.md','INSTALLATION.md','INSTALLATION.md']);
  const a=node(s,'Browser','Public frontend bundle over HTTPS',60,215,320,135,C.white);
  const b=node(s,'Web server / proxy','Serves frontend/dist and routes API requests',470,215,340,135,C.blue);
- const c=node(s,'DEPO services','Ten APIs and one outbox worker',900,215,320,135,C.green);link(s,a,b);link(s,b,c);
+ const c=node(s,'EIF services','Ten APIs and one outbox worker',900,215,320,135,C.green);link(s,a,b);link(s,b,c);
  columns(s,[['PostgreSQL','Local service, portable instance or managed database. Application schema needs migration privileges.'],['Neo4j','On-premises, hosted server or Aura. Production uses verified TLS with neo4j+s or bolt+s.'],['Spark / PySpark','Optional compute beside the pipeline service. Spark 4.1.2, Scala 2.13 and JDK 21 baseline.']],430);
 }
 // 15
@@ -167,17 +167,17 @@ function table(s,headers,rows,widths,y=192,h=422,size=21){
 }
 // 16
 {
- const s=slide('PostgreSQL ownership and schema checks','Eight tables and one view contain forty required columns. JSON documents share registry namespaces.',['backend/postgres_migrations.py','backend/depo_platform/database_setup.py','deploy/infra/postgres/SCHEMA.md']);
+ const s=slide('PostgreSQL ownership and schema checks','Eight tables and one view contain forty required columns. JSON documents share registry namespaces.',['backend/postgres_migrations.py','backend/eif_platform/database_setup.py','deploy/infra/postgres/SCHEMA.md']);
  table(s,['Data responsibility','Relations','Functional purpose'],[
- ['Migration and registry','depo_schema_migrations\ndepo_registry','Record release versions and control-plane documents'],
- ['Runtime and chat','depo_runtime_state\ndepo_chat_messages\ndepo_rate_limits','Keep workflow state, conversation history and rate records'],
- ['Governance history','depo_metadata_assets\ndepo_metadata_events\ndepo_metadata_outbox','Record semantic assets, revisions and pending events'],
- ['Analytics projection','depo_ontology_analytics (view)','Expose selected ontology statistics from registry JSON']],[275,415,470],194,409,21);
+ ['Migration and registry','eif_schema_migrations\neif_registry','Record release versions and control-plane documents'],
+ ['Runtime and chat','eif_runtime_state\neif_chat_messages\neif_rate_limits','Keep workflow state, conversation history and rate records'],
+ ['Governance history','eif_metadata_assets\neif_metadata_events\neif_metadata_outbox','Record semantic assets, revisions and pending events'],
+ ['Analytics projection','eif_ontology_analytics (view)','Expose selected ontology statistics from registry JSON']],[275,415,470],194,409,21);
  text(s,'InitializeDatabase applies migrations. CheckOnly verifies columns/types and migration history without DDL. Constraints and privileges require DBA acceptance.',60,619,1160,48,21,C.muted);
 }
 // 17
 {
- const s=slide('API-key authentication and trust boundaries','This delivery uses AUTH_MODE=token. Entra and GitHub Actions are not installation requirements.',['backend/depo_platform/authorization.py','backend/agentic_service/configuration.py','deploy/infra/deployment/test-eif-deployment.ps1','config/README.md']);
+ const s=slide('API-key authentication and trust boundaries','This delivery uses AUTH_MODE=token. Entra and GitHub Actions are not installation requirements.',['backend/eif_platform/authorization.py','backend/agentic_service/configuration.py','deploy/infra/deployment/test-eif-deployment.ps1','config/README.md']);
  flow(s,[['User access','Read key for protected evidence and graph queries'],['Approval','Operation key plus approver identity',C.blue],['Service call','Private publication credential stays on the server',C.green]],220,165);
  columns(s,[['Configuration','One root server env. No duplicate keys. VITE settings contain only public browser configuration.'],['Customer controls','HTTPS ingress, distinct strong keys, protected secret storage, rotation and database network restrictions.']],440);
 }

@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from backend.depo_platform.service_runtime import create_service_app
+from backend.eif_platform.service_runtime import create_service_app
 from backend.ingestion_service.app import app as ingestion_app
 from backend.ontology_service.app import app as ontology_app
 from backend.qif.app import app as qif_app

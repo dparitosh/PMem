@@ -11,7 +11,7 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'process-control.ps1') -Destinat
 Set-Content -LiteralPath (Join-Path $fixture 'backend/.dt_venv/Scripts/python.exe') -Value 'fixture only'
 Set-Content -LiteralPath (Join-Path $fixture '.env.local') -Value 'retained customer configuration'
 Set-Content -LiteralPath (Join-Path $fixture 'deploy/infra/deployment/services.json') -Value '{"services":[{"id":"ontology"}],"workers":[]}'
-Set-Content -LiteralPath (Join-Path $fixture 'deploy/infra/windows/runtime-config.ps1') -Value 'function Read-DepoEnvironment { @{ EIF_SERVICE_RUNTIME_MODE = "shared" } }'
+Set-Content -LiteralPath (Join-Path $fixture 'deploy/infra/windows/runtime-config.ps1') -Value 'function Read-EifEnvironment { @{ EIF_SERVICE_RUNTIME_MODE = "shared" } }'
 $stages = @('deploy/infra/windows/remove-retired-release-files.ps1','deploy/infra/deployment/test-installation-package.ps1','deploy/infra/deployment/test-eif-deployment.ps1',
   'deploy/infra/deployment/test-eif-frontend-config.ps1','deploy/infra/windows/install-eif.ps1',
   'deploy/infra/windows/initialize-eif-schema.ps1','deploy/infra/windows/test-eif-neo4j.ps1',
@@ -22,7 +22,7 @@ foreach ($stage in $stages) {
   Set-Content -LiteralPath (Join-Path $fixture $stage) -Value $stub
 }
 # Isolate configuration and Node preflight from real runtimes.
-Add-Content -LiteralPath (Join-Path $fixture 'deploy/infra/windows/runtime-config.ps1') -Value 'function Import-DepoEnvironment { }; function Get-DepoProbeHost { param($HostName) "127.0.0.1" }; function Get-DepoNodeRuntime { @{ Node = "Invoke-DepoUpgradeTestNode" } }; function Invoke-DepoUpgradeTestNode { "{`"current`":true}"; $global:LASTEXITCODE=0 }'
+Add-Content -LiteralPath (Join-Path $fixture 'deploy/infra/windows/runtime-config.ps1') -Value 'function Import-EifEnvironment { }; function Get-EifProbeHost { param($HostName) "127.0.0.1" }; function Get-EifNodeRuntime { @{ Node = "Invoke-EifUpgradeTestNode" } }; function Invoke-EifUpgradeTestNode { "{`"current`":true}"; $global:LASTEXITCODE=0 }'
 $pythonFixture = Join-Path $fixture 'backend/.dt_venv/Scripts/python.exe'
 Set-Item -LiteralPath "Function:$pythonFixture" -Value { $global:LASTEXITCODE=0 }
 $trace = Join-Path $fixture 'trace.txt'
@@ -51,7 +51,7 @@ try {
   if (@(Get-Content -LiteralPath $trace) -notcontains 'update-eif-runtime-timeouts.ps1') { throw 'Explicit timeout update was ignored.' }
   # Select a runtime absent from this shared-only fixture. This must fail
   # before either service or frontend shutdown, not after migrations.
-  Add-Content -LiteralPath (Join-Path $fixture 'deploy/infra/windows/runtime-config.ps1') -Value 'function Read-DepoEnvironment { @{ EIF_SERVICE_RUNTIME_MODE = "isolated" } }'
+  Add-Content -LiteralPath (Join-Path $fixture 'deploy/infra/windows/runtime-config.ps1') -Value 'function Read-EifEnvironment { @{ EIF_SERVICE_RUNTIME_MODE = "isolated" } }'
   Set-Content -LiteralPath $trace -Value ''
   $failed = $false
   try { & $updater } catch { $failed = $true }

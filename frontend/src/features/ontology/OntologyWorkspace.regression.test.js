@@ -57,7 +57,7 @@ test('revalidated access reloads taxonomy without changing the selected ontology
  render(<OntologyMapper/>);
  await screen.findByText('Access rejected');
  const previous=state.taxonomy.mock.calls.length;
- fireEvent(window,new Event('depo:access-verified'));
+ fireEvent(window,new Event('eif:access-verified'));
  await waitFor(()=>expect(state.taxonomy.mock.calls.length).toBeGreaterThan(previous));
  expect(state.taxonomy.mock.calls.at(-1)[0]).toBe('target-id');
  await waitFor(()=>expect(screen.queryByText('Access rejected')).toBeNull());
@@ -70,7 +70,7 @@ test('credential replacement aborts stale taxonomy reads and reloads the same on
  render(<OntologyMapper/>);
  await waitFor(()=>expect(state.taxonomy).toHaveBeenCalled());
  const signal=state.taxonomy.mock.calls[0][1].signal;
- fireEvent(window,new Event('depo:session-replaced'));
+ fireEvent(window,new Event('eif:session-replaced'));
  await waitFor(()=>expect(signal.aborted).toBe(true));
  await waitFor(()=>expect(state.taxonomy.mock.calls.length).toBeGreaterThan(1));
  finish({data:{nodes:[{id:'stale',label:'Stale term'}],edges:[]}});
@@ -96,7 +96,7 @@ test('credential replacement cancels an in-flight export before its content can 
  render(<OntologyMapper/>);
  fireEvent.click(await screen.findByRole('button',{name:'ttl'}));
  const signal=state.export.mock.calls[0][2].signal;
- fireEvent(window,new Event('depo:session-replaced'));
+ fireEvent(window,new Event('eif:session-replaced'));
  expect(signal.aborted).toBe(true);
  finish({data:new Blob(['retained'])});
  await waitFor(()=>expect(screen.getByRole('button',{name:'ttl'})).toBeEnabled());

@@ -45,8 +45,8 @@ import { stageGovernedChangeSource } from "../../workflows/governedChangeSource"
 import { governedSourceProfile, importJobState, getFileExtensionFromName, getWorkflowNote, isOntologySourceFile, isResumablePersistedJob, isTerminalPipelineStatus, requiresOntologyMetadataCapture, serializeFileForPersistence } from "../../workflows/importPresentation";
 import { UI_COLORS as C } from "../../styles/uiTokens";
 
-const IMPORT_JOBS_STORAGE_KEY = 'depo.import.jobs.v2';
-const IMPORT_ONTOLOGIES_CACHE_KEY = 'depo.import.ontologies.v1';
+const IMPORT_JOBS_STORAGE_KEY = 'eif.import.jobs.v2';
+const IMPORT_ONTOLOGIES_CACHE_KEY = 'eif.import.ontologies.v1';
 const PRIMARY_WORKFLOW_IDS = new Set(ingestionFamilyIds);
 
 export default function ImportWorkspace({initialWorkflow=null, changeId=null, onChangeSubmitted=null}) {
@@ -245,10 +245,10 @@ export default function ImportWorkspace({initialWorkflow=null, changeId=null, on
       setOntologyCatalogState({loading:false,stale:true,source:'none',message:'Reconnect access to refresh ontology choices.',lastLoadedAt:null});
     };
     const refresh=()=>{resumedPersistedJobsRef.current=false;setStartedFiles(previous=>new Set(previous));loadOntologyOptions({forceLive:true});};
-    const events=['depo:credentials-changed','depo:credentials-cleared','depo:session-replaced','depo:session-expired'];
+    const events=['eif:credentials-changed','eif:credentials-cleared','eif:session-replaced','eif:session-expired'];
     events.forEach(event=>window.addEventListener(event,invalidate));
-    window.addEventListener('depo:access-verified',refresh);
-    return()=>{events.forEach(event=>window.removeEventListener(event,invalidate));window.removeEventListener('depo:access-verified',refresh);};
+    window.addEventListener('eif:access-verified',refresh);
+    return()=>{events.forEach(event=>window.removeEventListener(event,invalidate));window.removeEventListener('eif:access-verified',refresh);};
   },[loadOntologyOptions]);
 
   useEffect(() => {
@@ -1323,7 +1323,7 @@ export default function ImportWorkspace({initialWorkflow=null, changeId=null, on
   return (
     <div className={selectedWorkflow === 'instance.link' ? 'import-link-page' : undefined} style={{ background: C.bg, minHeight: '100%', padding: 0, boxSizing: 'border-box' }}>
       {intakeChangeId && !changeId && <nav aria-label="Import change navigation">
-        <a className="depo-button depo-button--secondary" href={`#/change-control?record_source=import_changes&record=${encodeURIComponent(intakeChangeId)}`}>Back to change</a>
+        <a className="eif-button eif-button--secondary" href={`#/change-control?record_source=import_changes&record=${encodeURIComponent(intakeChangeId)}`}>Back to change</a>
       </nav>}
       {/* Ontology Metadata Form Modal */}
       {showMetadataForm && (
@@ -2548,7 +2548,7 @@ export default function ImportWorkspace({initialWorkflow=null, changeId=null, on
                         const ontologyId = result.receipt?.ontology_id;
                         if (ontologyId) {
                           setPipelineStatus(previous => ({ ...previous, [fileId]: { ...previous[fileId], ontologyId, registered: true, message: 'Ontology registered' } }));
-                          window.dispatchEvent(new CustomEvent('depo:ontologies-changed'));
+                          window.dispatchEvent(new CustomEvent('eif:ontologies-changed'));
                         }
                       }} />
                   </div>}

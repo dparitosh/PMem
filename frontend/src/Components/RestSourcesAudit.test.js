@@ -48,7 +48,7 @@ test('reconnect must not enable a second submission while the first outcome is u
   render(<RestSourcesPanel/>);await selectSource();
   fireEvent.change(screen.getByLabelText('Approved acquisition job'),{target:{value:'fetch@1.0.0'}});
   fireEvent.click(screen.getByText('Fetch records with worker'));
-  act(()=>window.dispatchEvent(new Event('depo:session-replaced')));
+  act(()=>window.dispatchEvent(new Event('eif:session-replaced')));
   await selectSource();
   fireEvent.change(screen.getByLabelText('Approved acquisition job'),{target:{value:'fetch@1.0.0'}});
   fireEvent.click(screen.getByText('Fetch records with worker'));

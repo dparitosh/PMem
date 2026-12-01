@@ -27,11 +27,11 @@ it('reports partial evidence and malformed responses without inventing an empty 
 it('cancels stale session reads and does not show old records after reconnect',async()=>{
  let finish;apiClient.get.mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;})).mockResolvedValueOnce(response([{...record,title:'Current run'}]));
  const view=render(<ChangeControlPage/>);const old=apiClient.get.mock.calls[0][1].signal;
- fireEvent(window,new Event('depo:session-replaced'));
+ fireEvent(window,new Event('eif:session-replaced'));
  await screen.findByText('Current run');expect(old.aborted).toBe(true);
  await act(async()=>finish(response([{...record,title:'Old run'}])));
  expect(screen.queryByText('Old run')).toBeNull();
- view.unmount();fireEvent(window,new Event('depo:access-verified'));
+ view.unmount();fireEvent(window,new Event('eif:access-verified'));
  expect(apiClient.get).toHaveBeenCalledTimes(2);
 });
 it('changing workspace scopes the request and cancels the previous source',async()=>{
@@ -76,7 +76,7 @@ it('late dossier reads cannot replace a newer selection or reconnect context',as
  expect(old.aborted).toBe(true);
  await act(async()=>finish({data:record}));
  expect(screen.getByLabelText('Selected change evidence')).toHaveTextContent('Next run');
- fireEvent(window,new Event('depo:session-replaced'));
+ fireEvent(window,new Event('eif:session-replaced'));
  expect(screen.queryByLabelText('Selected change evidence')).toBeNull();
 });
 

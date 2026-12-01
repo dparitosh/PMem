@@ -13,7 +13,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-Write-Host 'Starting DEPO: checking backend release files (dependency runtimes are excluded)...' -ForegroundColor Cyan
+Write-Host 'Starting EIF: checking backend release files (dependency runtimes are excluded)...' -ForegroundColor Cyan
 if ($env:EIF_VANILLA_MAINTENANCE -eq 'true') { throw 'Close the isolated reset maintenance host before starting normal services. Do not persist EIF_VANILLA_MAINTENANCE in environment files.' }
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
 if (Test-Path -LiteralPath (Join-Path $root 'logs/vanilla-reset/active.json')) { throw 'A vanilla reset has an incomplete or unverified outcome. Inspect logs/vanilla-reset and reconcile it in isolated maintenance before starting application services.' }
@@ -26,7 +26,7 @@ if (Test-Path -LiteralPath $resetLockPath) {
 }
 $python = Join-Path $root "backend\.dt_venv\Scripts\python.exe"
 if (-not (Test-Path $python)) { throw "Project Python runtime was not found: $python" }
-$codeCheck = Join-Path $root 'backend\depo_platform\release_code_check.py'
+$codeCheck = Join-Path $root 'backend\eif_platform\release_code_check.py'
 if (-not (Test-Path -LiteralPath $codeCheck)) { throw 'Incomplete backend release: release_code_check.py is missing. Deploy matching backend and Windows scripts.' }
 $codeResult = & $python -B $codeCheck
 if ($LASTEXITCODE -ne 0) { throw "Backend release validation failed: $codeResult" }
@@ -38,8 +38,8 @@ Write-Host 'Backend release fingerprint verified. Loading deployment configurati
 . (Join-Path $PSScriptRoot 'process-control.ps1')
 . (Join-Path $PSScriptRoot 'service-runtimes.ps1')
 . (Join-Path $PSScriptRoot 'deployment-process-guards.ps1')
-Assert-DepoWindowsManagementAccess
-Import-DepoEnvironment -Root $root -EnvFile $EnvFile
+Assert-EifWindowsManagementAccess
+Import-EifEnvironment -Root $root -EnvFile $EnvFile
 if ($env:EIF_VANILLA_MAINTENANCE -eq 'true') { throw 'EIF_VANILLA_MAINTENANCE is reserved for the isolated maintenance launcher. Remove it from the environment file before normal startup.' }
 $configuredAllowedOrigins = [string]$env:ALLOWED_ORIGINS
 $corsProbeOrigin = @($configuredAllowedOrigins.Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })[0]
@@ -53,7 +53,7 @@ if (-not $env:NEO4J_PASS -and $env:NEO4J_PASSWORD) { $env:NEO4J_PASS = $env:NEO4
 if (-not $PostgresBinDir) { $PostgresBinDir = $env:EIF_POSTGRES_BIN_DIR }
 if (-not $PostgresDataDir) { $PostgresDataDir = $env:EIF_POSTGRES_DATA_DIR }
 if (-not $BindHost) { $BindHost = if ($env:EIF_SERVICE_HOST) { $env:EIF_SERVICE_HOST } else { "127.0.0.1" } }
-$peerHost = Get-DepoProbeHost $BindHost
+$peerHost = Get-EifProbeHost $BindHost
 # Local peer URLs keep the control plane usable without duplicating service
 # addresses in every developer .env.local. Customer deployments override them
 # with private service discovery addresses.
@@ -79,12 +79,12 @@ try {
 } finally { Pop-Location }
 
 
-$requestedSparkOptions = Resolve-DepoSparkOptions $PSBoundParameters
+$requestedSparkOptions = Resolve-EifSparkOptions $PSBoundParameters
 
 Write-Host 'Checking embedded semantic foundation and bounded OWL-DL runtime...'
 Push-Location $root
 try {
-  $foundationPython = Get-DepoServicePython -Root $root -ServiceId 'ontology'
+  $foundationPython = Get-EifServicePython -Root $root -ServiceId 'ontology'
   & $foundationPython -B -m backend.ontology_service.foundation
   if ($LASTEXITCODE -ne 0) { throw 'Embedded foundation validation failed. Restore matching foundation files and the verified worker before starting services.' }
 } finally { Pop-Location }
@@ -92,12 +92,12 @@ try {
 $manifestPath = Join-Path $root "deploy\infra\deployment\services.json"
 if (-not (Test-Path $manifestPath)) { throw "Deployment service manifest was not found: $manifestPath" }
 $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-$manifest = Set-DepoLocalServicePorts $manifest (Read-DepoEnvironment -Root $root -EnvFile $EnvFile)
+$manifest = Set-EifLocalServicePorts $manifest (Read-EifEnvironment -Root $root -EnvFile $EnvFile)
 $services = @($manifest.services | ForEach-Object { @{ Name=$_.id; Module=$_.module; Port=[int]$_.port } })
 $services += @($manifest.workers | ForEach-Object { @{ Name=$_.id; Module=$_.module; Port=$null } })
 if ($services.Count -ne 13) { throw "Deployment manifest must define ten HTTP services and three workers." }
 foreach ($service in $services) {
-  $service.Python = Get-DepoServicePython -Root $root -ServiceId $service.Name
+  $service.Python = Get-EifServicePython -Root $root -ServiceId $service.Name
   if (-not (Test-Path -LiteralPath $service.Python -PathType Leaf)) { throw "Missing runtime for '$($service.Name)'. Run the installer using the selected EIF_SERVICE_RUNTIME_MODE." }
 }
 
@@ -134,12 +134,12 @@ if ($env:EIF_PIPELINE_EXECUTION_MODE -notin @('worker','inline')) { throw 'EIF_P
 # execution plane for bounded interactive transformations and telemetry.
 if ($EnableSpark) {
   $env:EIF_SPARK_ENABLED = 'true'
-  Assert-DepoSparkRuntime $env:EIF_SPARK_HOME $env:EIF_JAVA_HOME $env:EIF_HADOOP_HOME
+  Assert-EifSparkRuntime $env:EIF_SPARK_HOME $env:EIF_JAVA_HOME $env:EIF_HADOOP_HOME
   $env:SPARK_HOME = $env:EIF_SPARK_HOME
   $env:JAVA_HOME = $env:EIF_JAVA_HOME
   $env:HADOOP_HOME = $env:EIF_HADOOP_HOME
   $env:hadoop_home = $env:EIF_HADOOP_HOME
-  Add-DepoRuntimePath -Directory (Join-Path $env:EIF_HADOOP_HOME 'bin')
+  Add-EifRuntimePath -Directory (Join-Path $env:EIF_HADOOP_HOME 'bin')
   $env:PYSPARK_PYTHON = $python
   if ($EnableNeo4jSparkConnector) {
     $env:EIF_SPARK_NEO4J_ENABLED = 'true'
@@ -151,8 +151,8 @@ if ($EnableSpark) {
     }
   }
   if ($EnablePostgresSparkConnector) {
-    $values = Read-DepoEnvironment -Root $root -EnvFile $EnvFile
-    Assert-DepoSparkPostgresConfiguration -Values $values
+    $values = Read-EifEnvironment -Root $root -EnvFile $EnvFile
+    Assert-EifSparkPostgresConfiguration -Values $values
   }
 }
 if ($EnablePipelineScheduler) {
@@ -163,7 +163,7 @@ if ($EnablePipelineScheduler) {
 $stateDir = Join-Path $root "logs\windows-services"
 New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
 $startedServices = @()
-$configurationFingerprint = Get-DepoConfigurationFingerprint -Root $root -EnvFile $EnvFile -Overrides @{
+$configurationFingerprint = Get-EifConfigurationFingerprint -Root $root -EnvFile $EnvFile -Overrides @{
   BindHost=$BindHost; Spark=$EnableSpark; Neo4jSpark=$EnableNeo4jSparkConnector
   PostgresSpark=$EnablePostgresSparkConnector; Scheduler=$EnablePipelineScheduler
 }
@@ -190,7 +190,7 @@ foreach ($service in $services) {
     $expectedProcess = $existing -and $processDetails -and
       $processDetails.ExecutablePath -eq $python -and
       $processDetails.CommandLine -match [regex]::Escape($service.Module)
-    if ($expectedProcess -and ($null -eq $service.Port -or (Test-DepoListener $recordedPid $python $service.Module $service.Port $BindHost))) {
+    if ($expectedProcess -and ($null -eq $service.Port -or (Test-EifListener $recordedPid $python $service.Module $service.Port $BindHost))) {
       if (-not (Test-Path -LiteralPath $fingerprintFile) -or
           (Get-Content -LiteralPath $fingerprintFile -Raw).Trim() -ne $backendFingerprint) {
         throw "Service '$($service.Name)' was launched with older or unverified backend code. Run stop-eif-services.ps1, then start again; deploy the complete matching release first."
@@ -204,7 +204,7 @@ foreach ($service in $services) {
       continue
     }
     if ($expectedProcess -and $portListening) { throw "Tracked service '$($service.Name)' does not own the expected listener/binding. Stop it before changing BindHost; PID tracking is retained." }
-    if ($expectedProcess -and -not $portListening) { Stop-DepoProcessTree $recordedPid $python $service.Module }
+    if ($expectedProcess -and -not $portListening) { Stop-EifProcessTree $recordedPid $python $service.Module }
     Remove-Item -LiteralPath $pidFile -Force
   }
   # A healthy process may have lost its PID file (for example after a manual
@@ -212,7 +212,7 @@ foreach ($service in $services) {
   if ($service.Port -and $portListening) {
     throw "Port $($service.Port) for '$($service.Name)' is already in use by an untracked process; refusing to start a competing service. Stop the owner or remove the stale listener and retry."
   }
-  $arguments = if ($service.Port) { "-m backend.depo_platform.windows_runtime uvicorn $($service.Module) --host $BindHost --port $($service.Port) --no-proxy-headers" } else { "-m backend.depo_platform.windows_runtime $($service.Module)" }
+  $arguments = if ($service.Port) { "-m backend.eif_platform.windows_runtime uvicorn $($service.Module) --host $BindHost --port $($service.Port) --no-proxy-headers" } else { "-m backend.eif_platform.windows_runtime $($service.Module)" }
   $stdout = Join-Path $stateDir "$($service.Name).out.log"
   $stderr = Join-Path $stateDir "$($service.Name).err.log"
   $bootstrapStdout = Join-Path $stateDir "$($service.Name).bootstrap.out.log"
@@ -254,13 +254,13 @@ foreach ($service in $services | Where-Object { $_.Port }) {
       # configured shared dependency before a service is announced usable.
       # Dependency checks are sequential; five seconds can expire before
       # PostgreSQL and Neo4j finish. Keep each request within the outer budget.
-      $readinessBudget = Get-DepoReadinessProbeTimeoutSeconds @{'EIF_READINESS_TIMEOUT_SECONDS'=$env:EIF_READINESS_TIMEOUT_SECONDS}
+      $readinessBudget = Get-EifReadinessProbeTimeoutSeconds @{'EIF_READINESS_TIMEOUT_SECONDS'=$env:EIF_READINESS_TIMEOUT_SECONDS}
       $probeSeconds = [Math]::Max(1, [Math]::Min($readinessBudget, [int][Math]::Ceiling(($deadline - (Get-Date)).TotalSeconds)))
       $response = Invoke-WebRequest -UseBasicParsing "http://${peerHost}:$($service.Port)/readyz" -Headers @{ Origin = $corsProbeOrigin } -TimeoutSec $probeSeconds -MaximumRedirection 0
       $lastProbeFailure = "Readiness responded HTTP $($response.StatusCode)."
       $listenerVerified = $false
       if ($response.StatusCode -eq 200) {
-        $listenerVerified = Test-DepoListener $servicePid $python $service.Module $service.Port $BindHost
+        $listenerVerified = Test-EifListener $servicePid $python $service.Module $service.Port $BindHost
         if (-not $listenerVerified) {
           $lastProbeFailure = "HTTP 200 readiness response received, but Windows listener ownership/binding could not be verified for tracked PID $servicePid on ${BindHost}:$($service.Port). Check Get-NetTCPConnection output, the process tree and the configured bind address; this is not an initialization timeout."
         }
@@ -341,13 +341,13 @@ if ($env:EIF_PIPELINE_EXECUTION_MODE -eq 'worker') {
       $process = Get-CimInstance Win32_Process -Filter "ProcessId = $($startedService.ProcessId)" -ErrorAction Stop
       if ($process -and $process.ExecutablePath -eq $startedService.Python -and
           $process.CommandLine -match [regex]::Escape($startedService.Module) -and
-          $process.CommandLine -match 'backend\.depo_platform\.windows_runtime') {
+          $process.CommandLine -match 'backend\.(eif|depo)_platform\.windows_runtime') {
         Set-Content -LiteralPath (Join-Path $stateDir "stop-$($startedService.ProcessId).request") -Value 'stop' -NoNewline
       }
     } catch { Write-Warning "Graceful stop request failed for $($startedService.Module). Process cleanup follows." }
   }
   foreach ($startedService in @($startedServices | Sort-Object { [int]$_.ProcessId } -Descending)) {
-    try { Stop-DepoProcessTree $startedService.ProcessId $startedService.Python $startedService.Module $cleanupDeadline }
+    try { Stop-EifProcessTree $startedService.ProcessId $startedService.Python $startedService.Module $cleanupDeadline }
     catch { Write-Warning "Cleanup failed for $($startedService.Module): $($_.Exception.Message)"; continue }
     if (Test-Path -LiteralPath $startedService.PidFile) {
       Remove-Item -LiteralPath $startedService.PidFile -Force -ErrorAction SilentlyContinue

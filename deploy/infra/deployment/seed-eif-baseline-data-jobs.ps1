@@ -7,8 +7,8 @@ param(
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
 . (Join-Path $root 'deploy/infra/windows/runtime-config.ps1')
-$settings = Read-DepoEnvironment -Root $root -EnvFile $EnvFile
-$routing = Resolve-DepoRouting $settings
+$settings = Read-EifEnvironment -Root $root -EnvFile $EnvFile
+$routing = Resolve-EifRouting $settings
 foreach ($key in $routing.Keys) { $settings[$key] = $routing[$key] }
 if (-not $PipelineBaseUrl -and $settings.DATA_PIPELINE_SERVICE_URL) { $PipelineBaseUrl = $settings.DATA_PIPELINE_SERVICE_URL.TrimEnd('/') + '/pipeline' }
 if (-not $PipelineBaseUrl) {

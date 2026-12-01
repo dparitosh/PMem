@@ -10,9 +10,9 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 from backend.routes.admin_routes import require_admin_api_key
 from backend.mesh_store import PostgresRegistry
-from backend.depo_platform.authorization import graph_read_identity
-from backend.depo_platform.network import agent_run_timeout_seconds, bounded_timeout_seconds
-from backend.depo_platform.request_bodies import ToolSuggestionBody
+from backend.eif_platform.authorization import graph_read_identity
+from backend.eif_platform.network import agent_run_timeout_seconds, bounded_timeout_seconds
+from backend.eif_platform.request_bodies import ToolSuggestionBody
 from . import goal_runner as engine
 from .dt_bindings import PLM_RCA_TOOLS
 from .correction_handoff import build_correction_handoff, retained_correction_handoff
@@ -264,7 +264,7 @@ async def _create_goal(agent_id, payload, request, *, prompt_profile=None):
 async def _plm_decision_evidence(identifier, *, by_tracking_id=False):
     import httpx
     from urllib.parse import quote
-    from backend.depo_platform.network import service_bearer_headers
+    from backend.eif_platform.network import service_bearer_headers
     from . import router as routes
 
     collection = 'plm/events' if by_tracking_id else 'reconciliations'
@@ -338,7 +338,7 @@ async def _resolve_plm_qm_records(references, configuration_iri):
     """Resolve exact retained QM identities through the configured OSLC service."""
     import httpx
     from urllib.parse import quote
-    from backend.depo_platform.network import service_bearer_headers
+    from backend.eif_platform.network import service_bearer_headers
     from . import router as routes
 
     revisions_by_source = {}
@@ -387,7 +387,7 @@ async def _resolve_plm_qm_records(references, configuration_iri):
 async def _assess_plm_projection(evidence):
     """Check retained source assertions. These read APIs cannot establish verifier authority."""
     import httpx
-    from backend.depo_platform.network import service_bearer_headers
+    from backend.eif_platform.network import service_bearer_headers
     from . import router as routes
 
     projection = evidence.get('decision_projection')
@@ -643,7 +643,7 @@ async def _reverify_signed_case(reconciliation_id, check, case_digest):
 
 @router.post('/plm-decisions/goals/{run_id}/rca-signoff')
 async def sign_off_rca(run_id: str, payload: RcaSignoff, request: Request):
-    from backend.depo_platform.project_approval import review_actor
+    from backend.eif_platform.project_approval import review_actor
     actor = await asyncio.to_thread(review_actor, request, 'CEIM_PUBLISH_APPROVAL_TOKEN', 'rca_reviewer')
     note = payload.review_note.strip()
     if not note:
@@ -678,7 +678,7 @@ class CorrectionSelection(RcaSignoff):
 
 @router.post('/plm-decisions/goals/{run_id}/correction-selection')
 async def select_correction(run_id: str, payload: CorrectionSelection, request: Request):
-    from backend.depo_platform.project_approval import review_actor
+    from backend.eif_platform.project_approval import review_actor
     actor = await asyncio.to_thread(review_actor, request, 'CEIM_PUBLISH_APPROVAL_TOKEN', 'decision_reviewer')
     note = payload.review_note.strip()
     if not note:
@@ -1095,7 +1095,7 @@ async def execute_candidate(record):
             raise HTTPException(409, str(exc)) from exc
         if claimed['credential_fingerprints'] != credential_snapshot(claimed['credential_fingerprints'].keys()) or claimed['transport_fingerprint'] != transport_snapshot():
             raise HTTPException(403, 'Read goal authorization changed')
-        from backend.depo_platform.operations import OperationContext, operation_scope
+        from backend.eif_platform.operations import OperationContext, operation_scope
         with operation_scope(OperationContext(claimed['run_id'], claimed['deadline_at'])):
             result = await routes._dispatch({'agent_id': claimed['agent_id'], 'tool_id': tool_id, 'inputs': inputs}, request)
         return result.get('result', {})

@@ -7,7 +7,7 @@ for (const name of ['serviceContractRegistry', 'serviceDiscovery']) {
   const source = readFileSync(new URL(`../src/services/${name}.js`, import.meta.url), 'utf8').replace(/^import .*;\r?\n/gm, '').replace(/export /g, '');
   vm.runInContext(source, scope);
 }
-const doc = (path, profile) => ({ openapi: '3.0.3', paths: { [path]: { get: { 'x-depo-authorization': { credential_profiles: [profile] } } } } });
+const doc = (path, profile) => ({ openapi: '3.0.3', paths: { [path]: { get: { 'x-eif-authorization': { credential_profiles: [profile] } } } } });
 scope.registerServiceContract('outer', 'http://example/gateway', doc('/graph/api/v1/graph/overview', 'ADMIN_API_KEY'));
 scope.registerServiceContract('graph', 'http://example/gateway/graph', doc('/api/v1/graph/overview', 'GRAPH_READ_TOKEN'));
 assert.equal(scope.operationForUrl('http://example/gateway/graph/api/v1/graph/overview').service, 'graph');

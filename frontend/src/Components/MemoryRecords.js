@@ -14,7 +14,7 @@ export default function MemoryRecords() {
     const controller=new AbortController(); let active=true;
     setReport(null);setError('');
     const reset=()=>{active=false;controller.abort();setReport(null);setError('Access changed. Refresh memory records after reconnecting.');};
-    const events=['depo:credentials-changed','depo:credentials-cleared','depo:session-expired','depo:session-replaced'];
+    const events=['eif:credentials-changed','eif:credentials-cleared','eif:session-expired','eif:session-replaced'];
     events.forEach(name=>window.addEventListener(name,reset));
     agenticClient.get(buildSemanticServiceUrl('agentic','/api/v1/memory/records'),{signal:controller.signal,timeout:15000,params:selection})
       .then(({data})=>{if(active)setReport(data);}).catch(e=>{if(active)setError(apiErrorMessage(e));});

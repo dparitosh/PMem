@@ -38,7 +38,7 @@ test('late verification cannot overwrite a newer service rejection', async () =>
   verifyStoredAccess.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
   render(<AppShell activePage="catalog" onPageChange={vi.fn()} onHome={vi.fn()} onToggleChat={vi.fn()}>Page</AppShell>);
   fireEvent.click(screen.getByRole('button', {name:'Revalidate or reconnect API access'}));
-  fireEvent(window, new Event('depo:access-rejected'));
+  fireEvent(window, new Event('eif:access-rejected'));
   await act(async () => finish({status:'verified', message:'Obsolete verification'}));
   expect(screen.queryByText('Obsolete verification')).toBeNull();
   expect(screen.getByText(/A service rejected the current access/)).toBeVisible();
@@ -81,14 +81,14 @@ test('exposes active navigation, backend status, chat drawer state, and persiste
   expect(screen.getByRole('complementary', { name: 'Knowledge Companion' })).toBeInTheDocument();
   const chatButton = screen.getByRole('button', { name: 'Toggle Knowledge Companion' });
   expect(chatButton).toHaveAttribute('aria-expanded', 'true');
-  expect(chatButton).toHaveAttribute('aria-controls', 'depo-chat-drawer');
+  expect(chatButton).toHaveAttribute('aria-controls', 'eif-chat-drawer');
   fireEvent.click(chatButton);
   expect(onToggleChat).toHaveBeenCalledTimes(1);
   fireEvent.click(screen.getByRole('button', { name: 'Close Knowledge Companion' }));
   expect(onToggleChat).toHaveBeenCalledTimes(2);
   fireEvent.click(screen.getByRole('button', { name: 'Use dark theme' }));
   expect(document.documentElement.dataset.ixColorSchema).toBe('dark');
-  expect(window.localStorage.getItem('depo.colorSchema')).toBe('dark');
+  expect(window.localStorage.getItem('eif.colorSchema')).toBe('dark');
   expect(screen.getByRole('button', { name: 'Use light theme' })).toHaveAttribute('aria-pressed', 'true');
   expect(screen.getByRole('navigation', { name: 'Application navigation' })).toHaveAttribute('data-theme-toggle', 'false');
   expect(screen.getByRole('button', { name: 'Admin' })).toBeInTheDocument();
@@ -98,7 +98,7 @@ test('exposes active navigation, backend status, chat drawer state, and persiste
 test('session expiry invalidates the application credential context', () => {
  const changed=vi.fn();
  render(<AppShell activePage="home" onPageChange={vi.fn()} onHome={vi.fn()} onToggleChat={vi.fn()} onServiceAuthChange={changed}><div>Page</div></AppShell>);
- fireEvent(window,new Event('depo:session-expired'));
+ fireEvent(window,new Event('eif:session-expired'));
  expect(changed).toHaveBeenCalledTimes(1);
 });
 
@@ -121,7 +121,7 @@ test('a restored credential is verified automatically without navigating on reje
   expect(verifyStoredAccess).toHaveBeenCalledTimes(1);
   expect(navigate).not.toHaveBeenCalled();
   verifyStoredAccess.mockResolvedValue({status:'verified', message:'Replacement access verified.'});
-  fireEvent(window, new Event('depo:session-replaced'));
+  fireEvent(window, new Event('eif:session-replaced'));
   await screen.findByText('Replacement access verified.');
   expect(screen.getByRole('button',{name:'Configure API access'})).toHaveTextContent('API access verified');
 });
@@ -131,7 +131,7 @@ test('reconnect aborts old access verification and cannot display its late succe
  render(<AppShell activePage="home" onPageChange={vi.fn()} onHome={vi.fn()} onToggleChat={vi.fn()}>Page</AppShell>);
  fireEvent.click(screen.getByRole('button',{name:'Revalidate or reconnect API access'}));
  const signal=verifyStoredAccess.mock.calls[0][0].signal;
- fireEvent(window,new Event('depo:session-replaced'));
+ fireEvent(window,new Event('eif:session-replaced'));
  expect(signal.aborted).toBe(true);
  await act(async()=>{finish({status:'verified',message:'Old connection authorized'});});
  await waitFor(()=>expect(screen.queryByText('Old connection authorized')).toBeNull());
@@ -143,7 +143,7 @@ test('expired access opens the API access tab for reconnection', async () => {
   render(<AppShell activePage="home" onPageChange={navigate} onHome={vi.fn()} onToggleChat={vi.fn()}>Page</AppShell>);
   fireEvent.click(screen.getByRole('button', {name:'Revalidate or reconnect API access'}));
   await waitFor(() => expect(navigate).toHaveBeenCalledWith('admin'));
-  expect(sessionStorage.getItem('depo:admin-tab')).toBe('access');
+  expect(sessionStorage.getItem('eif:admin-tab')).toBe('access');
 });
 
 test('a subsequent credential rejection invalidates an earlier verified banner', async () => {
@@ -151,7 +151,7 @@ test('a subsequent credential rejection invalidates an earlier verified banner',
   render(<AppShell activePage="home" onPageChange={vi.fn()} onHome={vi.fn()} onToggleChat={vi.fn()}>Page</AppShell>);
   fireEvent.click(screen.getByRole('button', {name:'Revalidate or reconnect API access'}));
   await screen.findByText('Read access verified.');
-  fireEvent(window, new Event('depo:access-rejected'));
+  fireEvent(window, new Event('eif:access-rejected'));
   expect(screen.queryByText('Read access verified.')).toBeNull();
   expect(screen.getByText(/A service rejected the current access/)).toBeInTheDocument();
   expect(screen.getByRole('button',{name:'Configure API access'})).toHaveTextContent('API access needs attention');

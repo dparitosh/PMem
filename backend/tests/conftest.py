@@ -71,7 +71,7 @@ def _isolate_object_identity(monkeypatch):
     from contextlib import contextmanager
     from threading import RLock
     from backend.mesh_store import InMemoryRegistry
-    from backend.depo_platform import resource_identity
+    from backend.eif_platform import resource_identity
     class IdentityStore(InMemoryRegistry):
         def __init__(self):super().__init__();self.lock=RLock()
         @contextmanager
@@ -83,5 +83,5 @@ def _isolate_object_identity(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _isolate_approval_matrix(monkeypatch, _isolate_object_identity):
-    from backend.depo_platform import approval_matrix, resource_identity
+    from backend.eif_platform import approval_matrix, resource_identity
     monkeypatch.setattr(approval_matrix,'configuration',resource_identity.configuration)

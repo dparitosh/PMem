@@ -145,9 +145,9 @@ class GraphResponseSafetyTests(unittest.TestCase):
         for name in ['_session_rows','close']:
             method = next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name==name)
             exec(compile(ast.Module(body=[method],type_ignores=[]),'publisher','exec'),scope)
-        module = types.ModuleType('backend.depo_platform.network')
+        module = types.ModuleType('backend.eif_platform.network')
         module.bounded_timeout_seconds = lambda *a,**k:30
-        with patch.dict(sys.modules, {'backend.depo_platform.network':module}):
+        with patch.dict(sys.modules, {'backend.eif_platform.network':module}):
             scope['_session_rows'](owner,'RETURN 1')
             scope['_session_rows'](owner,'RETURN 2')
         owner._driver.assert_called_once()
@@ -158,7 +158,7 @@ class GraphResponseSafetyTests(unittest.TestCase):
 
     def test_projection_keeps_rdf_iris_and_limits_edges_to_selected_nodes(self):
         from backend.graph_service import query_repository
-        from backend.depo_platform.graph_access import ontology_projection_reader
+        from backend.eif_platform.graph_access import ontology_projection_reader
         scope = {'Any':Any,'cypher':query_repository,'ontology_projection_reader':ontology_projection_reader}
         tree = ast.parse((ROOT / 'graph_service/neo4j_publisher.py').read_text(encoding='utf-8'))
         method = next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name=='projection')

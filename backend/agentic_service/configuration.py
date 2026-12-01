@@ -39,7 +39,7 @@ def configuration_status(*, check_workers=True):
     def url(key, https=False):
         value = require(key)
         try:
-            from backend.depo_platform.service_urls import service_url
+            from backend.eif_platform.service_urls import service_url
             value = service_url(key, value)
             parsed = urlsplit(value)
             valid = (parsed.scheme in ({'https'} if https else {'http', 'https'}) and
@@ -49,7 +49,7 @@ def configuration_status(*, check_workers=True):
             valid = False
         if not valid and key not in errors:
             errors.append(key)
-    from backend.depo_platform import agent_memory_config
+    from backend.eif_platform import agent_memory_config
     for validator in (agent_memory_config.enabled, agent_memory_config.query_timeout):
         try:
             validator()
@@ -167,7 +167,7 @@ def configuration_status(*, check_workers=True):
         require('DT_AGENT_GATEWAY_TOKEN')
     if os.getenv('OSLC_REMOTE_ENABLED', 'false').lower() == 'true':
         url('OSLC_REMOTE_BASE_URL', https=mode == 'entra')
-    from backend.depo_platform.network import validate_timeout_settings
+    from backend.eif_platform.network import validate_timeout_settings
     errors.extend(validate_timeout_settings())
     for key, default in (('AGENTIC_MAX_RESPONSE_BYTES', str(8 * 1024 * 1024)),
                          ('AGENTIC_MAX_UPLOAD_BYTES', str(25 * 1024 * 1024))):
@@ -187,7 +187,7 @@ def configuration_status(*, check_workers=True):
         load_catalog()
     except (ValueError, OSError, KeyError, TypeError):
         errors.append('AGENTIC_CATALOG_PATH')
-    from backend.depo_platform.network import timeout_configuration_warnings
+    from backend.eif_platform.network import timeout_configuration_warnings
     actions = {}
     for key in ('DT_AGENT_GATEWAY_URL', 'DT_AGENT_GATEWAY_TOKEN'):
         if key in errors:

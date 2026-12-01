@@ -10,7 +10,7 @@ try {
   $path = Join-Path $fixture 'selected.env'
   $lines = @(
     'AUTH_MODE=token', 'EIF_POSTGRES_MODE=external',
-    'EIF_DATABASE_URL=postgresql://depo_app:fixture@127.0.0.1/depo', 'EIF_DATABASE_SCHEMA=semantic',
+    'EIF_DATABASE_URL=postgresql://eif_app:fixture@127.0.0.1/eif', 'EIF_DATABASE_SCHEMA=semantic',
     'NEO4J_URL=bolt+s://graph.example.com:7687', 'NEO4J_USERNAME=app', 'NEO4J_PASSWORD=fixture',
     'NEO4J_DATABASE=neo4j', 'ALLOWED_ORIGINS=http://127.0.0.1:3000', 'OSLC_BASE_URL=http://127.0.0.1:8015',
     'EIF_PIPELINE_EXECUTION_MODE=worker', "ARTIFACT_STORAGE=$fixture"

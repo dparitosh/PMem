@@ -17,7 +17,7 @@ test('failed refresh clears previously displayed pipeline charts', async () => {
     .mockRejectedValueOnce(new Error('Telemetry offline'));
   render(<ReportsTab />);
   await screen.findByText('Recorded runs: 8');
-  fireEvent(window, new Event('depo:credentials-changed'));
+  fireEvent(window, new Event('eif:credentials-changed'));
   await waitFor(() => expect(screen.queryByText('Recorded runs: 8')).toBeNull());
   expect(screen.getByText('No current telemetry')).toBeVisible();
 });

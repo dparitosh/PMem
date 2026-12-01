@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from backend.depo_platform.request_bodies import VocabularyBody
+from backend.eif_platform.request_bodies import VocabularyBody
 
-from backend.depo_platform.request_bodies import AlignmentBody, ApprovalBody, BusinessContextBody, CompareVersionsBody, EvaluatePoliciesBody, GenerateOntologyBody, GraphAnalyticsBody, MergeApplyBody, MergePreviewBody, NamespaceBody, OntologyIdsBody, PolicyBody, QualityGateBody, ReasonBody, TransitionBody, ValidateGraphBody, VersionBody
+from backend.eif_platform.request_bodies import AlignmentBody, ApprovalBody, BusinessContextBody, CompareVersionsBody, EvaluatePoliciesBody, GenerateOntologyBody, GraphAnalyticsBody, MergeApplyBody, MergePreviewBody, NamespaceBody, OntologyIdsBody, PolicyBody, QualityGateBody, ReasonBody, TransitionBody, ValidateGraphBody, VersionBody
 
 import os
 import json
-from backend.depo_platform.service_urls import service_url
+from backend.eif_platform.service_urls import service_url
 from typing import Annotated, Any
 
 import httpx
@@ -16,21 +16,21 @@ from starlette.concurrency import run_in_threadpool
 from .catalog import catalog, ontology_upload_limit
 from .decision_entailment import DecisionEntailmentRequest, check_option_links
 from .releases import OntologyReleases
-from backend.depo_platform.request_bodies import OntologyReleaseBody
+from backend.eif_platform.request_bodies import OntologyReleaseBody
 from .intelligence import SemanticIntelligence
 from .merge_service import GovernedMergeService
 from .business_context import BusinessContextService
 from .semantica_adapter import semantica
 from backend.Services.ontology_upload_manager import OntologyUploadManager
 import re
-from backend.depo_platform.authorization import approval_identity, graph_read_identity
-from backend.depo_platform.network import service_bearer_headers
+from backend.eif_platform.authorization import approval_identity, graph_read_identity
+from backend.eif_platform.network import service_bearer_headers
 from .vocabulary_service import vocabularies
 from backend.mesh_store import PostgresRegistry
 import hashlib
 import logging
 import time
-from backend.depo_platform.ontology_maintenance import ontology_writer
+from backend.eif_platform.ontology_maintenance import ontology_writer
 from .publication_contracts import PublicationJobResponse
 
 router = APIRouter(prefix="/ontologies", tags=["ontologies"])
@@ -118,7 +118,7 @@ async def ontology_publication_status(ontology_id: str, include_job: bool = True
         if response.status_code == 404:
             body = response.json()
             if isinstance(body, dict) and body.get('detail') == 'Publication receipt was not found':
-                from backend.depo_platform.publication_state import missing_receipt_status
+                from backend.eif_platform.publication_state import missing_receipt_status
                 if include_job and job and job['status'] == 'timed_out':
                     await run_in_threadpool(publication_jobs.reconcile_terminal, ontology_id, record['publication_id'], idle=body.get('publication_idle') is True)
                     job = await run_in_threadpool(publication_jobs.get, ontology_id)
@@ -184,7 +184,7 @@ async def cancel_publication_job(ontology_id: str, job_id: str, payload: Approva
         raise HTTPException(409, str(exc)) from exc
 
 
-from backend.depo_platform.release_chain import guarded as release_guard
+from backend.eif_platform.release_chain import guarded as release_guard
 
 def _publication_release_reference(ontology_id,*args,**kwargs):
     from .publication_jobs import publication_jobs
@@ -199,7 +199,7 @@ async def _publish_registered_ontology(ontology_id: str, payload: dict[str, Any]
     metadata = await run_in_threadpool(catalog.get, ontology_id)
     if not metadata: raise HTTPException(404, 'Prepare this retained ontology in the catalog before review and publication')
     if metadata.get('lifecycle_status') != 'approved' or metadata.get('status') == 'superseded': raise HTTPException(409, 'Approve the ontology before graph publication')
-    from backend.depo_platform.rdf_preparation import prepare_publication_turtle
+    from backend.eif_platform.rdf_preparation import prepare_publication_turtle
     _, content = await run_in_threadpool(catalog.read_artifact, ontology_id)
     publication_id = hashlib.sha256(content).hexdigest()
     try:
@@ -228,21 +228,21 @@ async def _publish_registered_ontology(ontology_id: str, payload: dict[str, Any]
             raise HTTPException(409, 'Ontology approval or artifact changed; review again before publication')
         from datetime import datetime, timezone, timedelta
         preparation_started = time.monotonic()
-        from backend.depo_platform.network import bounded_timeout_seconds
+        from backend.eif_platform.network import bounded_timeout_seconds
         limit = bounded_timeout_seconds('GRAPH_PUBLICATION_TIMEOUT_SECONDS', default=180, maximum=3600)
-        from backend.depo_platform.network import graph_dispatch_timeout_seconds
+        from backend.eif_platform.network import graph_dispatch_timeout_seconds
         # Retained-source preparation precedes graph-side preparation and writing.
         record['active_until'] = (datetime.now(timezone.utc) + timedelta(seconds=limit + graph_dispatch_timeout_seconds() + 30)).isoformat()
         await run_in_threadpool(graph_publications.put, ontology_id, record)
         logging.getLogger(__name__).warning('Ontology publication phase=retained_rdf_prepare ontology_id=%s bytes=%s', ontology_id, len(content))
         turtle = await run_in_threadpool(prepare_publication_turtle, content, metadata['validation']['rdf_format'])
         logging.getLogger(__name__).warning('Ontology publication phase=retained_rdf_ready ontology_id=%s elapsed_seconds=%.3f', ontology_id, time.monotonic() - preparation_started)
-        from backend.depo_platform.network import bounded_timeout_seconds
+        from backend.eif_platform.network import bounded_timeout_seconds
         publication_timeout = graph_dispatch_timeout_seconds()
         record['phase'] = 'graph_dispatch'
         await run_in_threadpool(graph_publications.put, ontology_id, record)
-        from backend.depo_platform.operations import current_operation
-        from backend.depo_platform.network import http_timeout
+        from backend.eif_platform.operations import current_operation
+        from backend.eif_platform.network import http_timeout
         operation = current_operation()
         if operation: publication_timeout = operation.timeout(publication_timeout)
         import asyncio
@@ -308,7 +308,7 @@ def embedded_foundation(query: str = '', limit: int = 12) -> dict:
 @ontology_writer
 async def semantic_evidence(ontology_id: str) -> dict:
     from .owl_dl import current_evidence
-    from backend.depo_platform.semantic_support import assessment
+    from backend.eif_platform.semantic_support import assessment
     try:
         evidence = await run_in_threadpool(current_evidence, ontology_id, catalog, PostgresRegistry('ontology_dl_evidence_v1'))
         return assessment(evidence)
@@ -772,7 +772,7 @@ def transition_ontology(ontology_id: str, payload: TransitionBody, request: Requ
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
-from backend.depo_platform.request_bodies import MergeChangeCommand, MergeChangeSubmission
+from backend.eif_platform.request_bodies import MergeChangeCommand, MergeChangeSubmission
 
 def _merge_change_actor(request: Request):
     return approval_identity(request, {}, token_env='ONTOLOGY_APPROVAL_TOKEN')
@@ -797,7 +797,7 @@ async def submit_merge_change(preview_id: str, payload: MergeChangeSubmission, a
     return await merge_change_command(preview_id, MergeChangeCommand(action='submit', **payload.model_dump()), actor)
 
 
-from backend.depo_platform.request_bodies import MergeChangeCommand
+from backend.eif_platform.request_bodies import MergeChangeCommand
 
 
 @router.get('/{ontology_id}/change',dependencies=[Depends(graph_read_identity)])
@@ -809,7 +809,7 @@ def ontology_publication_change_status(ontology_id: str):
 @router.post('/{ontology_id}/change')
 @ontology_writer
 def ontology_publication_change_command(ontology_id: str,payload: MergeChangeCommand,request: Request):
-    from backend.depo_platform.project_approval import ontology_publication_actor
+    from backend.eif_platform.project_approval import ontology_publication_actor
     from .publication_change import transition
     actor = ontology_publication_actor(request, payload.action)
     return transition(ontology_id,payload.action,actor,payload.expected_revision,payload.expected_plan_digest,payload.reason)

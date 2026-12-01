@@ -11,7 +11,7 @@ if (-not $Production -and -not $Bootstrap) { $Bootstrap = $true }
 if ($LocalInsecureDemo -and -not $Bootstrap) { throw 'Local insecure demo requires -Bootstrap.' }
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
 . (Join-Path $PSScriptRoot 'runtime-config.ps1')
-$values = Read-DepoEnvironment -Root $root -EnvFile $EnvFile
+$values = Read-EifEnvironment -Root $root -EnvFile $EnvFile
 $required = @('EIF_DATABASE_URL', 'EIF_DATABASE_SCHEMA')
 if ($Production) {
   $required += @('ALLOWED_ORIGINS', 'AUTH_MODE', 'OSLC_BASE_URL')

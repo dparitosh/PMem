@@ -64,7 +64,7 @@ class ServiceFailureTests(unittest.TestCase):
         asyncio.run(check())
 
     def test_schema_selection_cannot_fall_back_to_public_tables(self):
-        from backend.depo_platform.postgres_schema import select_schema, initialise_schema
+        from backend.eif_platform.postgres_schema import select_schema, initialise_schema
         from unittest.mock import Mock, patch
         import os
         for fn in (select_schema, initialise_schema):

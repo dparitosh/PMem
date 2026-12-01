@@ -8,11 +8,11 @@ from uuid import NAMESPACE_URL, uuid5
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from backend.depo_platform.approval_matrix import order_valid
-from backend.depo_platform.bridge_contract import digest
-from backend.depo_platform.change_requests import event
-from backend.depo_platform.project_approval import review_actor
-from backend.depo_platform.resource_identity import identify
+from backend.eif_platform.approval_matrix import order_valid
+from backend.eif_platform.bridge_contract import digest
+from backend.eif_platform.change_requests import event
+from backend.eif_platform.project_approval import review_actor
+from backend.eif_platform.resource_identity import identify
 
 from .correction_evidence import DEC, _evidence_mode, _literal, _resource, _timestamp, order_identity, verify_implementation
 

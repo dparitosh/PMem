@@ -1,5 +1,5 @@
 # Shared configuration reader. Never prints values or changes machine environment.
-function Get-DepoReadinessProbeTimeoutSeconds([hashtable]$Values) {
+function Get-EifReadinessProbeTimeoutSeconds([hashtable]$Values) {
   $seconds = 3.0
   $raw = [string]$Values['EIF_READINESS_TIMEOUT_SECONDS']
   if (-not [string]::IsNullOrWhiteSpace($raw)) {
@@ -12,7 +12,7 @@ function Get-DepoReadinessProbeTimeoutSeconds([hashtable]$Values) {
   return [int][Math]::Ceiling(5 * $seconds + 5)
 }
 
-function Assert-DepoIngestionConfiguration([hashtable]$Values, [string]$EnvPath = '', [hashtable]$LineNumbers = @{}) {
+function Assert-EifIngestionConfiguration([hashtable]$Values, [string]$EnvPath = '', [hashtable]$LineNumbers = @{}) {
   foreach ($name in @('EIF_MAX_INGEST_BYTES','SYSML_V2_MAX_SNAPSHOT_BYTES')) {
     if (-not $Values.ContainsKey($name)) { continue } # Python supplies the documented defaults.
     $raw = ([string]$Values[$name]).Trim()
@@ -25,7 +25,7 @@ function Assert-DepoIngestionConfiguration([hashtable]$Values, [string]$EnvPath 
   }
 }
 
-function Read-DepoEnvironment([string]$Root, [string]$EnvFile) {
+function Read-EifEnvironment([string]$Root, [string]$EnvFile) {
   $path = if ([IO.Path]::IsPathRooted($EnvFile)) { $EnvFile } else { Join-Path $Root $EnvFile }
   if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing environment file: $path" }
   $seen = @{}
@@ -69,14 +69,14 @@ function Read-DepoEnvironment([string]$Root, [string]$EnvFile) {
     $seen.Remove($old); $firstLines.Remove($old)
   }
   if ($legacy.Count) { Write-Warning ("'$path' uses $($legacy.Count) former DEPO_* setting name(s); they are read as EIF_*. Rename them with: python deploy/infra/deployment/migrate-eif-settings.py") }
-  Assert-DepoIngestionConfiguration -Values $seen -EnvPath $path -LineNumbers $firstLines
+  Assert-EifIngestionConfiguration -Values $seen -EnvPath $path -LineNumbers $firstLines
   if ($seen['EIF_SERVICE_RUNTIME_MODE'] -and $seen['EIF_SERVICE_RUNTIME_MODE'] -notin @('shared','isolated')) {
     throw 'EIF_SERVICE_RUNTIME_MODE must be shared or isolated.'
   }
   return $seen
 }
 
-function Resolve-DepoRouting([hashtable]$Values) {
+function Resolve-EifRouting([hashtable]$Values) {
   $mode = [string]$Values['EIF_ROUTING_MODE']
   $result = @{}
   if (-not $mode) { return $result } # Preserve existing explicit deployments.
@@ -113,9 +113,9 @@ function Resolve-DepoRouting([hashtable]$Values) {
   return $result
 }
 
-# Local routing assigns each service base+index (see Resolve-DepoRouting). Apply the same ports to the
+# Local routing assigns each service base+index (see Resolve-EifRouting). Apply the same ports to the
 # service manifest so launchers and probes bind and check what the browser and peers are configured to call.
-function Set-DepoLocalServicePorts($Manifest, $Values) {
+function Set-EifLocalServicePorts($Manifest, $Values) {
   $mode = ([string]$Values['EIF_ROUTING_MODE']).Trim().ToLowerInvariant()
   if ($mode -ne 'local' -or -not $Values['EIF_LOCAL_SERVICE_BASE_PORT']) { return $Manifest }
   $basePort = [int]$Values['EIF_LOCAL_SERVICE_BASE_PORT']
@@ -127,16 +127,16 @@ function Set-DepoLocalServicePorts($Manifest, $Values) {
   return $Manifest
 }
 
-function Write-DepoBrowserRouting([string]$Root, [string]$EnvFile = '.env.local') {
-  $values = Read-DepoEnvironment $Root $EnvFile
-  $routing = Resolve-DepoRouting $values
+function Write-EifBrowserRouting([string]$Root, [string]$EnvFile = '.env.local') {
+  $values = Read-EifEnvironment $Root $EnvFile
+  $routing = Resolve-EifRouting $values
   $browser = @{}
   foreach ($key in $routing.Keys) { if ($key.StartsWith('VITE_')) { $browser[$key] = $routing[$key] } }
   $dist = Join-Path $Root 'frontend/dist'
   if (-not (Test-Path -LiteralPath $dist -PathType Container)) { throw 'Build the frontend before writing runtime routing.' }
   $json = ConvertTo-Json -InputObject $browser -Compress
-  $target = Join-Path $dist 'depo-runtime-config.js'
-  $temporary = Join-Path $dist ('depo-routing-' + [guid]::NewGuid().ToString('N') + '.tmp')
+  $target = Join-Path $dist 'eif-runtime-config.js'
+  $temporary = Join-Path $dist ('eif-routing-' + [guid]::NewGuid().ToString('N') + '.tmp')
   $backup = $temporary + '.bak'
   try {
     [IO.File]::WriteAllText($temporary, "window.EIF_RUNTIME_CONFIG = $json;", (New-Object Text.UTF8Encoding($false)))
@@ -144,10 +144,10 @@ function Write-DepoBrowserRouting([string]$Root, [string]$EnvFile = '.env.local'
   } finally {
     foreach ($leftover in @($temporary, $backup)) { if (Test-Path -LiteralPath $leftover) { Remove-Item -LiteralPath $leftover -Force } }
   }
-  if ((Get-Item -LiteralPath (Join-Path $dist 'depo-runtime-config.js')).Length -eq 0) { throw 'Runtime routing file is empty.' }
+  if ((Get-Item -LiteralPath (Join-Path $dist 'eif-runtime-config.js')).Length -eq 0) { throw 'Runtime routing file is empty.' }
 }
 
-function Get-DepoNeo4jAliases {
+function Get-EifNeo4jAliases {
   return @{
     NEO4J_URI = @('NEO4J_URL')
     NEO4J_USER = @('NEO4J_USERNAME')
@@ -155,9 +155,9 @@ function Get-DepoNeo4jAliases {
   }
 }
 
-function Resolve-DepoNeo4jConfiguration([hashtable]$Values) {
+function Resolve-EifNeo4jConfiguration([hashtable]$Values) {
   $resolved = @{}
-  $aliases = Get-DepoNeo4jAliases
+  $aliases = Get-EifNeo4jAliases
   foreach ($canonical in $aliases.Keys) {
     $selected = $null
     $selectedName = ''
@@ -177,12 +177,12 @@ function Resolve-DepoNeo4jConfiguration([hashtable]$Values) {
   return $resolved
 }
 
-function Import-DepoEnvironment([string]$Root, [string]$EnvFile) {
-  $values = Read-DepoEnvironment -Root $Root -EnvFile $EnvFile
+function Import-EifEnvironment([string]$Root, [string]$EnvFile) {
+  $values = Read-EifEnvironment -Root $Root -EnvFile $EnvFile
   # Resolve everything before changing the process environment. Invalid aliases
   # or routing must not leave a partially imported deployment.
-  $neo4j = Resolve-DepoNeo4jConfiguration $values
-  $routing = Resolve-DepoRouting $values
+  $neo4j = Resolve-EifNeo4jConfiguration $values
+  $routing = Resolve-EifRouting $values
   $previousNames = @()
   $tracked = [Environment]::GetEnvironmentVariable('EIF_IMPORTED_ENV_KEYS', 'Process')
   if ($tracked) {
@@ -200,7 +200,7 @@ function Import-DepoEnvironment([string]$Root, [string]$EnvFile) {
       if (-not $values.ContainsKey($databaseKey)) { [Environment]::SetEnvironmentVariable($databaseKey, $null, 'Process') }
     }
   }
-  $aliases = Get-DepoNeo4jAliases
+  $aliases = Get-EifNeo4jAliases
   foreach ($canonical in $aliases.Keys) {
     $names = @($canonical) + $aliases[$canonical]
     if (@($names | Where-Object { $values.ContainsKey($_) }).Count) {
@@ -224,8 +224,8 @@ function Import-DepoEnvironment([string]$Root, [string]$EnvFile) {
   [Environment]::SetEnvironmentVariable('EIF_ENV_INJECTED', 'true', 'Process')
 }
 
-function Assert-DepoNeo4jConfiguration([hashtable]$Values, [switch]$Production) {
-  $resolved = Resolve-DepoNeo4jConfiguration $Values
+function Assert-EifNeo4jConfiguration([hashtable]$Values, [switch]$Production) {
+  $resolved = Resolve-EifNeo4jConfiguration $Values
   foreach ($key in $resolved.Keys) { $Values[$key] = $resolved[$key] }
   $authMode = if ($Values['NEO4J_AUTH_MODE']) { $Values['NEO4J_AUTH_MODE'].ToLowerInvariant() } else { 'token' }
   $tlsMode = if ($Values['NEO4J_TLS_MODE']) { $Values['NEO4J_TLS_MODE'].ToLowerInvariant() } else { 'required' }
@@ -256,7 +256,7 @@ function Assert-DepoNeo4jConfiguration([hashtable]$Values, [switch]$Production) 
   if ($authMode -eq 'none' -and $uri.Scheme -notin @('neo4j','bolt')) { throw 'NEO4J_AUTH_MODE=none requires a non-TLS neo4j:// or bolt:// URI.' }
 }
 
-function Assert-DepoOslcConfiguration([hashtable]$Values, [switch]$Required) {
+function Assert-EifOslcConfiguration([hashtable]$Values, [switch]$Required) {
   $baseUrl = [string]$Values['OSLC_BASE_URL']
   if (-not $baseUrl -and -not $Required) { return }
   $uri = $null
@@ -267,7 +267,7 @@ function Assert-DepoOslcConfiguration([hashtable]$Values, [switch]$Required) {
   }
 }
 
-function Assert-DepoSparkRuntime([string]$SparkHome, [string]$JavaHome, [string]$HadoopHome, [string]$OutputRoot = $env:EIF_SPARK_OUTPUT_ROOT) {
+function Assert-EifSparkRuntime([string]$SparkHome, [string]$JavaHome, [string]$HadoopHome, [string]$OutputRoot = $env:EIF_SPARK_OUTPUT_ROOT) {
   foreach ($entry in @(@('EIF_SPARK_HOME',$SparkHome), @('EIF_JAVA_HOME',$JavaHome), @('EIF_HADOOP_HOME',$HadoopHome))) {
     if (-not $entry[1] -or -not [IO.Path]::IsPathRooted($entry[1])) { throw "$($entry[0]) must be an explicit absolute runtime path." }
   }
@@ -281,7 +281,7 @@ function Assert-DepoSparkRuntime([string]$SparkHome, [string]$JavaHome, [string]
   if (-not $OutputRoot -or -not [IO.Path]::IsPathRooted($OutputRoot)) { throw 'EIF_SPARK_OUTPUT_ROOT must be an explicit absolute data path.' }
 }
 
-function Assert-DepoSparkPostgresConfiguration([hashtable]$Values) {
+function Assert-EifSparkPostgresConfiguration([hashtable]$Values) {
   if (-not $Values.EIF_DATABASE_URL -or $Values.EIF_DATABASE_URL -match '<.*>') { throw 'EIF_DATABASE_URL is required for Spark PostgreSQL JDBC.' }
   $driver = $Values.EIF_SPARK_POSTGRES_DRIVER_JAR
   if (-not $driver -or -not [IO.Path]::IsPathRooted($driver) -or [IO.Path]::GetExtension($driver) -ne '.jar' -or -not (Test-Path -LiteralPath $driver -PathType Leaf)) {
@@ -289,7 +289,7 @@ function Assert-DepoSparkPostgresConfiguration([hashtable]$Values) {
   }
 }
 
-function Resolve-DepoSparkOptions([hashtable]$Overrides) {
+function Resolve-EifSparkOptions([hashtable]$Overrides) {
   $EnableSpark = [bool]$Overrides['EnableSpark']
   $EnableNeo4jSparkConnector = [bool]$Overrides['EnableNeo4jSparkConnector']
   $EnablePipelineScheduler = [bool]$Overrides['EnablePipelineScheduler']
@@ -307,10 +307,10 @@ if (($EnableNeo4jSparkConnector -or $EnablePostgresSparkConnector) -and -not $En
 }
 
 # All Windows frontend entry points share the same Node.js >=24 contract.
-function Test-DepoNodeVersion([string]$Version) {
+function Test-EifNodeVersion([string]$Version) {
   return ($Version.Trim() -match '^v?(\d+)\.\d+\.\d+$' -and [int]$Matches[1] -ge 24)
 }
-function Get-DepoNodeRuntime([string]$Root, [string]$NodeJsDir='') {
+function Get-EifNodeRuntime([string]$Root, [string]$NodeJsDir='') {
   $candidates=@()
   if ($NodeJsDir) { $candidates=@($NodeJsDir) }
   else {
@@ -321,7 +321,7 @@ function Get-DepoNodeRuntime([string]$Root, [string]$NodeJsDir='') {
     $node=Join-Path $folder 'node.exe'; $npm=Join-Path $folder 'npm.cmd'
     if(-not(Test-Path -LiteralPath $node -PathType Leaf) -or -not(Test-Path -LiteralPath $npm -PathType Leaf)){continue}
     $version=& $node --version
-    if($LASTEXITCODE -eq 0 -and (Test-DepoNodeVersion ([string]$version))) {
+    if($LASTEXITCODE -eq 0 -and (Test-EifNodeVersion ([string]$version))) {
       return @{Directory=$folder; Node=$node; Npm=$npm; Version=([string]$version).Trim()}
     }
   }

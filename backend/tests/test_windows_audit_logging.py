@@ -16,7 +16,7 @@ def test_nonterminating_errors_retain_original_source_and_stack_with_redaction(t
     script = tmp_path/'source-error.ps1'
     script.write_text(f""". '{helper}'
 function Invoke-FailingFixtureRead {{ Write-Error 'read failed fixture-stack-secret-987654' -ErrorAction Continue }}
-Invoke-DepoLoggedAction -Root '{tmp_path}' -Name 'source-error' -Action {{ Invoke-FailingFixtureRead }}
+Invoke-EifLoggedAction -Root '{tmp_path}' -Name 'source-error' -Action {{ Invoke-FailingFixtureRead }}
 """)
     result = subprocess.run([shell,'-NoProfile','-ExecutionPolicy','Bypass','-File',str(script)],capture_output=True,text=True,timeout=30)
     assert result.returncode != 0
@@ -38,7 +38,7 @@ def test_structured_migration_failure_is_retained_by_the_windows_audit_wrapper(t
     helper = ROOT/'deploy/infra/windows/native-install-command.ps1'
     source = """import json,sys
 from backend.postgres_migrations import MigrationExecutionError
-from backend.depo_platform.database_setup import _failure_action
+from backend.eif_platform.database_setup import _failure_action
 class Failure(Exception): sqlstate='42501'
 cause=Failure('postgresql://user:never-print@private/db')
 try:
@@ -50,9 +50,9 @@ except MigrationExecutionError as exc:
     script = tmp_path/'migration-error.ps1'
     script.write_text(f"""$ErrorActionPreference='Stop'
 . '{helper}'
-Invoke-DepoLoggedAction -Root '{tmp_path}' -Name 'migration-error' -Action {{
+Invoke-EifLoggedAction -Root '{tmp_path}' -Name 'migration-error' -Action {{
 @'
-{source}'@ | Invoke-DepoNativeCommand -Executable '{sys.executable}' -NativeArguments @('-')
+{source}'@ | Invoke-EifNativeCommand -Executable '{sys.executable}' -NativeArguments @('-')
 }}
 """)
     result = subprocess.run([shell,'-NoProfile','-ExecutionPolicy','Bypass','-File',str(script)],capture_output=True,text=True,timeout=30)
@@ -72,7 +72,7 @@ def test_selected_environment_secrets_are_redacted_before_import(tmp_path, absol
     script = tmp_path / 'run.ps1'
     env_argument = str(selected) if absolute else 'selected.env'
     helper = ROOT / 'deploy/infra/windows/native-install-command.ps1'
-    script.write_text(f". '{helper}'\nInvoke-DepoLoggedAction -Root '{tmp_path}' -Name selected -AuditEnvFile '{env_argument}' -Action {{throw 'failure selected-test-secret-987654'}}")
+    script.write_text(f". '{helper}'\nInvoke-EifLoggedAction -Root '{tmp_path}' -Name selected -AuditEnvFile '{env_argument}' -Action {{throw 'failure selected-test-secret-987654'}}")
     result = subprocess.run([shell, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(script)], capture_output=True, text=True)
     assert result.returncode != 0
     output = result.stdout + result.stderr
@@ -96,7 +96,7 @@ def test_entrypoint_retains_errors_and_redacts_credentials(tmp_path, mode):
     }[mode]
     script = tmp_path / "run.ps1"
     helper = ROOT / "deploy/infra/windows/native-install-command.ps1"
-    script.write_text(f"$ErrorActionPreference='Stop'\n. '{helper}'\nInvoke-DepoLoggedAction -Root '{tmp_path}' -Name 'test' -Action {{ {body} }}\n")
+    script.write_text(f"$ErrorActionPreference='Stop'\n. '{helper}'\nInvoke-EifLoggedAction -Root '{tmp_path}' -Name 'test' -Action {{ {body} }}\n")
     result = subprocess.run([shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)], capture_output=True, text=True)
     logs = list((tmp_path / "logs/installation/runs").glob("*.jsonl"))
     assert len(logs) == 1
@@ -122,7 +122,7 @@ def test_native_python_info_stderr_preserves_json_and_checks_exit(tmp_path, exit
     helper = ROOT / "deploy/infra/windows/native-install-command.ps1"
     script = tmp_path / "native.ps1"
     python_source = "import sys, json\nprint('INFO: parser imports OK', file=sys.stderr)\nprint(json.dumps({'mode':'existing'}))\nsys.exit(" + str(exit_code) + ")\n"
-    ps = "$ErrorActionPreference='Stop'\n. '" + str(helper) + "'\nInvoke-DepoLoggedAction -Root '" + str(tmp_path) + "' -Name 'native-test' -Action {\n$info = @'\n" + python_source + "'@ | Invoke-DepoNativeCommand -Executable '" + sys.executable + "' -NativeArguments @('-')\nif (($info | ConvertFrom-Json).mode -ne 'existing') {throw 'stdout corrupted'}\n}\n"
+    ps = "$ErrorActionPreference='Stop'\n. '" + str(helper) + "'\nInvoke-EifLoggedAction -Root '" + str(tmp_path) + "' -Name 'native-test' -Action {\n$info = @'\n" + python_source + "'@ | Invoke-EifNativeCommand -Executable '" + sys.executable + "' -NativeArguments @('-')\nif (($info | ConvertFrom-Json).mode -ne 'existing') {throw 'stdout corrupted'}\n}\n"
     script.write_text(ps)
     result = subprocess.run([shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)], capture_output=True, text=True)
     assert (result.returncode == 0) == (exit_code == 0), result.stdout + result.stderr
@@ -145,7 +145,7 @@ def test_actual_npm_retry_block_retains_warning_and_obeys_exit(tmp_path, exit_co
     block = source[begin:end]
     script = tmp_path / 'npm-test.ps1'
     helper = ROOT / 'deploy/infra/windows/native-install-command.ps1'
-    script.write_text("$ErrorActionPreference='Stop'\n. '" + str(helper) + "'\nfunction Start-Sleep {}\n$installLogDir='" + str(tmp_path) + "'\n$nodeRuntime=@{Npm='" + str(stub) + "'}\nInvoke-DepoLoggedAction -Root '" + str(tmp_path) + "' -Name npm -Action {\n" + block + "\n}\n")
+    script.write_text("$ErrorActionPreference='Stop'\n. '" + str(helper) + "'\nfunction Start-Sleep {}\n$installLogDir='" + str(tmp_path) + "'\n$nodeRuntime=@{Npm='" + str(stub) + "'}\nInvoke-EifLoggedAction -Root '" + str(tmp_path) + "' -Name npm -Action {\n" + block + "\n}\n")
     result = subprocess.run([shell, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(script)], capture_output=True, text=True)
     assert (result.returncode == 0) == (exit_code == 0), result.stdout + result.stderr
     attempts = list(tmp_path.glob('npm-ci-*.log'))
@@ -162,7 +162,7 @@ def test_npm_build_stderr_is_not_a_powershell_failure(tmp_path, exit_code):
     stub.write_text('@echo off\necho npm warn deprecated build-fixture 1>&2\nexit /b ' + str(exit_code) + '\n')
     script = tmp_path / 'build.ps1'
     helper = ROOT / 'deploy/infra/windows/native-install-command.ps1'
-    script.write_text("$ErrorActionPreference='Stop'\n. '" + str(helper) + "'\nInvoke-DepoLoggedAction -Root '" + str(tmp_path) + "' -Name build -Action {Invoke-DepoNativeCommand -Executable '" + str(stub) + "' -NativeArguments @('run','build')}\n")
+    script.write_text("$ErrorActionPreference='Stop'\n. '" + str(helper) + "'\nInvoke-EifLoggedAction -Root '" + str(tmp_path) + "' -Name build -Action {Invoke-EifNativeCommand -Executable '" + str(stub) + "' -NativeArguments @('run','build')}\n")
     result = subprocess.run([shell, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(script)], capture_output=True, text=True)
     assert (result.returncode == 0) == (exit_code == 0), result.stdout + result.stderr
     assert 'build-fixture' in result.stdout

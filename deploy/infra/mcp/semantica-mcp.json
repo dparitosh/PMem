@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "depo-semantica": {
+    "eif-semantica": {
       "command": "python",
       "args": ["-m", "semantica.mcp_server"],
       "env": {

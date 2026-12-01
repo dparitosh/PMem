@@ -10,7 +10,7 @@ export default function RetainedRuleAssessment({ontologyId}) {
   useEffect(()=>{
     const reset=()=>{pending.current?.abort();pending.current=null;setResult(null);setError('');setBusy(false);};
     reset();
-    const events=['depo:credentials-changed','depo:credentials-cleared','depo:session-expired','depo:session-replaced'];
+    const events=['eif:credentials-changed','eif:credentials-cleared','eif:session-expired','eif:session-replaced'];
     events.forEach(event=>window.addEventListener(event,reset));
     return()=>{pending.current?.abort();events.forEach(event=>window.removeEventListener(event,reset));};
   },[ontologyId]);

@@ -10,7 +10,7 @@ from types import SimpleNamespace, ModuleType
 import unittest
 from unittest.mock import Mock, MagicMock, patch
 from fastapi import HTTPException
-from backend.depo_platform import metadata_service
+from backend.eif_platform import metadata_service
 
 
 class MetadataDeliveryTests(unittest.TestCase):
@@ -27,7 +27,7 @@ class MetadataDeliveryTests(unittest.TestCase):
         repository.save.assert_not_called()
 
     def test_graph_failure_does_not_acknowledge_metadata_outbox(self):
-        from backend.depo_platform.metadata_projection import project_pending
+        from backend.eif_platform.metadata_projection import project_pending
         db=MagicMock(); db.__enter__.return_value=db
         cursor=db.cursor.return_value.__enter__.return_value
         event={'before':None,'after':{'asset_id':'part','name':'Part'},'actor':'verified'}
@@ -35,14 +35,14 @@ class MetadataDeliveryTests(unittest.TestCase):
         store=SimpleNamespace(_connect=lambda:db)
         graph=SimpleNamespace(query=Mock(side_effect=[None,RuntimeError('graph unavailable')]))
         module=ModuleType('backend.core.graph'); module.graph=graph
-        with patch.object(metadata_service,'enabled',return_value=True), patch.object(metadata_service,'repository',return_value=SimpleNamespace(store=store)), patch.dict('sys.modules',{'backend.core.graph':module}), patch('backend.depo_platform.ontology_maintenance.ontology_operation', return_value=__import__('contextlib').nullcontext()):
+        with patch.object(metadata_service,'enabled',return_value=True), patch.object(metadata_service,'repository',return_value=SimpleNamespace(store=store)), patch.dict('sys.modules',{'backend.core.graph':module}), patch('backend.eif_platform.ontology_maintenance.ontology_operation', return_value=__import__('contextlib').nullcontext()):
             self.assertEqual(project_pending(), 0)
         self.assertFalse(any("SET status='published'" in call.args[0] for call in cursor.execute.call_args_list))
         self.assertTrue(any("interval '30 seconds'" in call.args[0] for call in cursor.execute.call_args_list))
 
     def test_context_deadline_survives_sync_adapter_thread(self):
         from backend.core.sync_async import call_async
-        from backend.depo_platform.operations import OperationContext,operation_scope,current_operation
+        from backend.eif_platform.operations import OperationContext,operation_scope,current_operation
         async def read(): return current_operation().operation_id
         async def run():
             with operation_scope(OperationContext('retained','2099-01-01T00:00:00+00:00')):
@@ -51,7 +51,7 @@ class MetadataDeliveryTests(unittest.TestCase):
 
     def test_context_deadline_survives_stream_adapter_thread(self):
         from backend.core.sync_async import iterate_async
-        from backend.depo_platform.operations import OperationContext,operation_scope,current_operation
+        from backend.eif_platform.operations import OperationContext,operation_scope,current_operation
         async def values(): yield current_operation().operation_id
         with operation_scope(OperationContext('stream','2099-01-01T00:00:00+00:00')):
             self.assertEqual(list(iterate_async(values)),['stream'])

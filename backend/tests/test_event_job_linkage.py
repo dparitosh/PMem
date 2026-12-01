@@ -7,7 +7,7 @@ from backend.data_pipeline_service import event_jobs as jobs,speed_path as speed
 @pytest.fixture
 def linked(setup,monkeypatch):
  monkeypatch.setattr(jobs,'ArtifactStore',speed.ArtifactStore);monkeypatch.setenv('ARTIFACT_STORAGE',str(speed.ArtifactStore().root));monkeypatch.setattr(run_records,'store',InMemoryRegistry());monkeypatch.setattr(job_definitions,'store',InMemoryRegistry())
- from backend.depo_platform import approval_matrix
+ from backend.eif_platform import approval_matrix
  monkeypatch.setattr(event_change, 'store', InMemoryRegistry())
  monkeypatch.setattr(approval_matrix, 'configuration', InMemoryRegistry())
  job_definitions.store.put('validate:1.0.0',{'job_id':'validate','version':'1.0.0','name':'Validate source changes','job_type':'validate-semantic-batch','lifecycle_state':'approved','enabled':True,'input_contract':'source-ceim-batch-v1'})
@@ -20,7 +20,7 @@ def propose(review, **overrides):
 
 
 def act(current, action):
-    from backend.depo_platform.request_bodies import MergeChangeCommand
+    from backend.eif_platform.request_bodies import MergeChangeCommand
     return event_change.command(current['preview_id'], MergeChangeCommand(
         action=action, expected_revision=current['change_request']['revision'],
         expected_plan_digest=current['current_plan_digest'], reason='Reviewed event scope',
@@ -86,7 +86,7 @@ def test_unlinked_event_publication_cannot_use_a_publication_key_only(linked,mon
 def test_event_processing_requires_execution_credentials_not_read_access(linked,monkeypatch):
  from fastapi.testclient import TestClient
  from backend.data_pipeline_service.app import app
- from backend.depo_platform.authorization import approval_identity
+ from backend.eif_platform.authorization import approval_identity
  monkeypatch.setattr('backend.data_pipeline_service.speed_router.approval_identity',approval_identity)
  monkeypatch.setenv('AUTH_MODE','token');monkeypatch.setenv('EIF_CREDENTIAL_STORE','environment')
  monkeypatch.setenv('GRAPH_READ_TOKEN','reader-key');monkeypatch.setenv('DATA_JOB_EXECUTION_TOKEN','executor-key');monkeypatch.setenv('DATA_JOB_EXECUTION_TOKEN_ACTOR','verified-executor')

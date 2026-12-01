@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from typing import Any, Callable
 
 from . import job_definitions, run_records
-from backend.depo_platform.network import bounded_timeout_seconds
+from backend.eif_platform.network import bounded_timeout_seconds
 
 
 class ScheduledJobSupervisor:
@@ -44,7 +44,7 @@ class ScheduledJobSupervisor:
         if not self._enabled() or self._thread:
             return
         self._stop.clear()
-        self._thread = threading.Thread(target=self._loop, name="depo-data-job-supervisor", daemon=True)
+        self._thread = threading.Thread(target=self._loop, name="eif-data-job-supervisor", daemon=True)
         self._thread.start()
 
     def stop(self) -> None:

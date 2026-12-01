@@ -6,7 +6,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from backend import postgres_migrations as migrations
-from backend.depo_platform.database_setup import _failure_action
+from backend.eif_platform.database_setup import _failure_action
 
 
 class DatabaseFailure(Exception):

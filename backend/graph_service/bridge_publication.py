@@ -1,17 +1,17 @@
 """Atomic mapping publication and graph receipt under a stable publication ID."""
-from backend.depo_platform.ontology_maintenance import ontology_writer
+from backend.eif_platform.ontology_maintenance import ontology_writer
 import json
 import os
 from contextlib import contextmanager
 from datetime import datetime, timezone
 
-from backend.depo_platform.bridge_contract import digest
+from backend.eif_platform.bridge_contract import digest
 
 
 @contextmanager
 def session():
-    from backend.depo_platform.graph_access import GraphDatabase
-    from backend.depo_platform.neo4j_setup import _auth
+    from backend.eif_platform.graph_access import GraphDatabase
+    from backend.eif_platform.neo4j_setup import _auth
     uri = os.getenv('NEO4J_URI') or os.getenv('NEO4J_URL')
     if not uri:
         raise RuntimeError('NEO4J_URI is required for Semantic Bridge publication')
@@ -28,8 +28,8 @@ def receipt(publication_id):
 
 def _bounded_query(text):
     from neo4j import Query
-    from backend.depo_platform.network import bounded_timeout_seconds
-    from backend.depo_platform.operations import current_operation
+    from backend.eif_platform.network import bounded_timeout_seconds
+    from backend.eif_platform.operations import current_operation
     budget = bounded_timeout_seconds('GRAPH_PUBLICATION_TIMEOUT_SECONDS', default=180)
     operation = current_operation()
     return Query(text, timeout=operation.timeout(budget) if operation else budget)
@@ -54,8 +54,8 @@ def publish(command):
         if not constraint or constraint['found'] != 1:
             raise RuntimeError('Semantic Bridge publication constraint is missing. Run Neo4j schema provisioning before publishing.')
         from neo4j import unit_of_work
-        from backend.depo_platform.network import bounded_timeout_seconds
-        from backend.depo_platform.operations import current_operation
+        from backend.eif_platform.network import bounded_timeout_seconds
+        from backend.eif_platform.operations import current_operation
         timeout = bounded_timeout_seconds('GRAPH_PUBLICATION_TIMEOUT_SECONDS', default=180)
         operation = current_operation()
         if operation:
@@ -64,7 +64,7 @@ def publish(command):
         # mutate the timeout on the shared transaction function.
         def write(tx):
             return _publish_transaction(tx, command)
-        from backend.depo_platform.graph_publication_lock import publication_lock
+        from backend.eif_platform.graph_publication_lock import publication_lock
         with publication_lock(command['ontology_id']) as acquired:
             if not acquired:
                 raise ValueError('Ontology projection is changing; refresh before publishing mappings')
@@ -177,7 +177,7 @@ def _publish_transaction(tx, command):
         SET e.kind='Modification', e.preview_id=$preview, e.created_at=$completed''',
         id=publication_id, digest=command['request_digest'], receipt=json.dumps(result),
         preview=command['preview_id'], completed=result['completed_at']).consume()
-    from backend.depo_platform.agent_memory_config import enabled as memory_enabled
+    from backend.eif_platform.agent_memory_config import enabled as memory_enabled
     if memory_enabled():
         from backend.Services.agent_memory_service import AgentMemoryService
         facts = [AgentMemoryService._mapping_fact_row(command['ontology_id'], row['import_id'], row, publication_id) for row in command['rows']]

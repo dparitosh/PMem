@@ -4,7 +4,7 @@ import json
 import unittest
 from pathlib import Path
 from pydantic import TypeAdapter, ValidationError
-from backend.depo_platform import request_bodies as bodies
+from backend.eif_platform import request_bodies as bodies
 
 class RequestBodyContracts(unittest.TestCase):
     def test_all_named_body_schemas_compile(self):
@@ -66,7 +66,7 @@ class RequestBodyContracts(unittest.TestCase):
             with self.assertRaises(ValidationError): TypeAdapter(model).validate_python(value)
 
     def test_live_contract_gate_rejects_stale_unstructured_bodies(self):
-        from backend.depo_platform.openapi_contract import contract_errors, normalize_openapi
+        from backend.eif_platform.openapi_contract import contract_errors, normalize_openapi
         document = {'openapi': '3.0.3', 'paths': {'/run': {'post': {'operationId': 'run', 'requestBody': {'content': {'application/json': {'schema': {'$ref': '#/components/schemas/Body'}}}}}}}, 'components': {'schemas': {'Body': {'type': 'object', 'additionalProperties': True}}}}
         self.assertTrue(any('named fields' in error for error in contract_errors(normalize_openapi(document))))
         document['components']['schemas']['Body'] = TypeAdapter(bodies.WorkflowRunBody).json_schema()

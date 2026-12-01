@@ -9,11 +9,11 @@ from rdflib import Graph,URIRef
 from rdflib.namespace import RDF
 from backend.mesh_store import InMemoryRegistry,PostgresRegistry
 from backend.artifact_store import ArtifactStore
-from backend.depo_platform import release_chain as chain
+from backend.eif_platform import release_chain as chain
 from backend.oslc_service import release_changes as release
-from backend.depo_platform.bridge_contract import digest
-from backend.depo_platform.request_bodies import ReleaseChangeSubmission,ReleaseChangeCommand
-from backend.depo_platform.authorization import graph_read_identity
+from backend.eif_platform.bridge_contract import digest
+from backend.eif_platform.request_bodies import ReleaseChangeSubmission,ReleaseChangeCommand
+from backend.eif_platform.authorization import graph_read_identity
 
 class Store(InMemoryRegistry):
     def get(self,key):return deepcopy(super().get(key))

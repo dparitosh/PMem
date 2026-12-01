@@ -135,8 +135,8 @@ def test_document_job_api_requires_co_before_dispatch(monkeypatch, tmp_path) -> 
     import pytest
     from fastapi import HTTPException
     from backend.artifact_store import ArtifactStore
-    from backend.depo_platform import approval_matrix, authorization
-    from backend.depo_platform.request_bodies import MergeChangeCommand
+    from backend.eif_platform import approval_matrix, authorization
+    from backend.eif_platform.request_bodies import MergeChangeCommand
     from backend.ingestion_service import import_change
     from backend.mesh_store import InMemoryRegistry
 

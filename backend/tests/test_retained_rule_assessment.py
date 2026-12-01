@@ -6,7 +6,7 @@ from rdflib import Graph, Namespace, URIRef, BNode, Literal
 from rdflib.collection import Collection
 from rdflib.namespace import RDF, RDFS, OWL, XSD
 from backend.ontology_service.rule_assessment import assess, retained_rule, rdf_list
-from backend.depo_platform.shacl_core import check_shacl_core
+from backend.eif_platform.shacl_core import check_shacl_core
 
 E=Namespace('urn:inspection:'); S=Namespace('http://www.w3.org/2003/11/swrl#'); SH=Namespace('http://www.w3.org/ns/shacl#')
 

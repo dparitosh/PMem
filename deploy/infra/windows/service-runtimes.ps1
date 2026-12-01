@@ -1,5 +1,5 @@
 # One runtime selection contract for installation, launch and shutdown.
-function Get-DepoServicePython([string]$Root, [string]$ServiceId, [string]$Mode = $env:EIF_SERVICE_RUNTIME_MODE) {
+function Get-EifServicePython([string]$Root, [string]$ServiceId, [string]$Mode = $env:EIF_SERVICE_RUNTIME_MODE) {
   if ($ServiceId -notmatch '^[a-z][a-z0-9-]*$') { throw 'Invalid EIF service runtime identity.' }
   if (-not $Mode) { $Mode = 'shared' }
   if ($Mode -notin @('shared','isolated')) { throw 'EIF_SERVICE_RUNTIME_MODE must be shared or isolated.' }

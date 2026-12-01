@@ -3,7 +3,7 @@ import asyncio
 import hashlib
 from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, Request, Query
-from backend.depo_platform.authorization import graph_read_identity
+from backend.eif_platform.authorization import graph_read_identity
 from . import sessions
 
 PAGES = {'home','import','ontology','data-flow','catalog','data-products','registry','graph','code-audit','modeling','requirements','qif','whereused','graph-analytics','data-quality','quality','quality-management','reports','admin'}

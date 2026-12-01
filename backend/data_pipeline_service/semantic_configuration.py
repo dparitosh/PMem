@@ -13,7 +13,7 @@ from psycopg import Error as DatabaseError
 
 from backend.artifact_store import ArtifactStore
 from backend.mesh_store import PostgresRegistry
-from backend.depo_platform.execution_guard import ensure_execution_allowed
+from backend.eif_platform.execution_guard import ensure_execution_allowed
 
 log = logging.getLogger(__name__)
 ROLES = {'source', 'ontology', 'mappings', 'kpi', 'shapes'}

@@ -1,32 +1,32 @@
 -- First installation only. Run interactively as the PostgreSQL administrator:
--- psql -U postgres -v depo_role=depo_app -v depo_database=depo -v depo_schema=semantic -f create-eif-database.sql
+-- psql -U postgres -v eif_role=eif_app -v eif_database=eif -v eif_schema=semantic -f create-eif-database.sql
 -- Existing objects cause a failure; this never resets an existing role/password.
 \set ON_ERROR_STOP on
 SET password_encryption = 'scram-sha-256';
 
-\if :{?depo_role}
+\if :{?eif_role}
 \else
-  \echo 'ERROR: pass -v depo_role=<application-role>'
+  \echo 'ERROR: pass -v eif_role=<application-role>'
   \quit 3
 \endif
-\if :{?depo_database}
+\if :{?eif_database}
 \else
-  \echo 'ERROR: pass -v depo_database=<database-name>'
+  \echo 'ERROR: pass -v eif_database=<database-name>'
   \quit 3
 \endif
-\if :{?depo_schema}
+\if :{?eif_schema}
 \else
-  \echo 'ERROR: pass -v depo_schema=<schema-name>'
+  \echo 'ERROR: pass -v eif_schema=<schema-name>'
   \quit 3
 \endif
 
-CREATE ROLE :"depo_role" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
-\password :"depo_role"
--- Keep database ownership with the administrator. DEPO owns only its
+CREATE ROLE :"eif_role" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
+\password :"eif_role"
+-- Keep database ownership with the administrator. EIF owns only its
 -- dedicated application schema and cannot administer the whole database.
-CREATE DATABASE :"depo_database";
-REVOKE ALL ON DATABASE :"depo_database" FROM PUBLIC;
-\connect :"depo_database"
+CREATE DATABASE :"eif_database";
+REVOKE ALL ON DATABASE :"eif_database" FROM PUBLIC;
+\connect :"eif_database"
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
-CREATE SCHEMA :"depo_schema" AUTHORIZATION :"depo_role";
-GRANT CONNECT ON DATABASE :"depo_database" TO :"depo_role";
+CREATE SCHEMA :"eif_schema" AUTHORIZATION :"eif_role";
+GRANT CONNECT ON DATABASE :"eif_database" TO :"eif_role";

@@ -146,10 +146,10 @@ profile_purposes = {
 'SPARQL_FEDERATION_APPROVAL_TOKEN':'SPARQL federation approval', 'VOCABULARY_APPROVAL_TOKEN':'Vocabulary approval',
 'ONTOLOGY_APPROVAL_TOKEN':'Ontology approval'}
 for k,purpose in profile_purposes.items():
-    sources.setdefault(k,['backend/depo_platform/credentials.py'])
+    sources.setdefault(k,['backend/eif_platform/credentials.py'])
     descriptions[k]=purpose+'. Use a distinct long random secret. Central registration stores a digest, not a plaintext key. Applying profiles does not sign the browser in. Rotate deliberately and reconnect browser sessions after rotation.'
     for suffix,description in [('_ACTOR','Server-assigned actor for '+k+'. Use a stable accountable identity; required when actor enforcement applies.'),('_EXPIRES_AT','Optional UTC ISO expiry for '+k+'. Overrides EIF_TOKEN_EXPIRES_AT. Blank leaves the global fallback in effect.')]:
-        sources[k+suffix]=['backend/depo_platform/credentials.py and security configuration']
+        sources[k+suffix]=['backend/eif_platform/credentials.py and security configuration']
         descriptions[k+suffix]=description
         examples[k+suffix]='service-operator' if suffix=='_ACTOR' else '2027-01-01T00:00:00Z'
 names=['QIF','ONTOLOGY','AGENTIC','GRAPH','INGESTION','OSLC','CATALOG','DATA_PRODUCT','CEIM','DATA_PIPELINE']

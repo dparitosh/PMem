@@ -79,7 +79,7 @@ def test_catalog_pagination_filters_and_authorizes(monkeypatch):
     assert len(response.json()['products']) == 2
 
 def test_product_delivery_payload_accepts_absent_optional_ontology_list(monkeypatch):
-    from backend.depo_platform.request_bodies import ProductMetadataBody
+    from backend.eif_platform.request_bodies import ProductMetadataBody
     from pydantic import TypeAdapter
     record={'product_id':'evidence','version':'1.0.0','name':'Evidence','domain':'engineering',
             'owner':'steward','steward':'steward','classification':'internal','lifecycle_state':'published',

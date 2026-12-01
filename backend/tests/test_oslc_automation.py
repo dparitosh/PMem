@@ -7,7 +7,7 @@ from rdflib import Graph, URIRef
 from rdflib.namespace import RDF
 from backend.mesh_store import InMemoryRegistry
 from backend.oslc_service import automation as auto
-from backend.depo_platform.authorization import graph_read_identity
+from backend.eif_platform.authorization import graph_read_identity
 
 
 @pytest.fixture

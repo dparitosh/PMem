@@ -30,7 +30,7 @@ class URL:
 
 class OdataDiscoveryTests(unittest.TestCase):
     def setUp(self):
-        source = Path(__file__).resolve().parents[1] / 'depo_platform/odata.py'
+        source = Path(__file__).resolve().parents[1] / 'eif_platform/odata.py'
         tree = ast.parse(source.read_text(encoding='utf-8'))
         nodes = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))]
         scope = {'dataclass': dataclass, 'sha256': sha256, 'escape': escape, 'Iterable': Iterable,

@@ -1,9 +1,9 @@
 """Import background-write deadlines and completeness checks."""
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
-from backend.depo_platform.operations import OperationContext, current_operation, operation_scope
-from backend.depo_platform.network import bounded_timeout_seconds
-from backend.depo_platform.execution_guard import has_execution_guard
+from backend.eif_platform.operations import OperationContext, current_operation, operation_scope
+from backend.eif_platform.network import bounded_timeout_seconds
+from backend.eif_platform.execution_guard import has_execution_guard
 
 @contextmanager
 def commit_operation(task_id):

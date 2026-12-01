@@ -2,10 +2,10 @@ param([string]$EnvFile = '.env.local')
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 . (Join-Path $PSScriptRoot 'native-install-command.ps1')
-Invoke-DepoLoggedAction -Root $root -Name 'vanilla-maintenance' -AuditEnvFile $EnvFile -Action {
+Invoke-EifLoggedAction -Root $root -Name 'vanilla-maintenance' -AuditEnvFile $EnvFile -Action {
 . (Join-Path $PSScriptRoot 'runtime-config.ps1')
 . (Join-Path $PSScriptRoot 'service-runtimes.ps1')
-Import-DepoEnvironment -Root $root -EnvFile $EnvFile
+Import-EifEnvironment -Root $root -EnvFile $EnvFile
 $stateDirectory = Join-Path $root 'logs/windows-services'
 New-Item -ItemType Directory -Path $stateDirectory -Force | Out-Null
 $modeFile = Join-Path $stateDirectory 'vanilla-maintenance.lock'
@@ -15,13 +15,13 @@ $modeHandle = [IO.File]::Open($modeFile, [IO.FileMode]::OpenOrCreate, [IO.FileAc
 $previousMode = $env:EIF_VANILLA_MAINTENANCE
 try {
   & (Join-Path $PSScriptRoot 'stop-eif-services.ps1') -EnvFile $EnvFile
-  $python = Get-DepoServicePython -Root $root -ServiceId 'ontology'
+  $python = Get-EifServicePython -Root $root -ServiceId 'ontology'
   $env:EIF_VANILLA_MAINTENANCE = 'true'
   $bind = if ($env:EIF_LOCAL_SERVICE_HOST) { $env:EIF_LOCAL_SERVICE_HOST } elseif ($env:EIF_SERVICE_HOST) { $env:EIF_SERVICE_HOST } else { '127.0.0.1' }
   Write-Host 'Isolated reset maintenance. Open Admin > Maintenance, preview Reset EIF to vanilla state and confirm there.'
   Write-Host 'No data is deleted by this launcher. After reset, press Ctrl+C here and run manage-eif.ps1 -Action Start.'
   Push-Location $root
-  try { Invoke-DepoNativeCommand -Executable $python -NativeArguments @('-m', 'uvicorn', 'backend.ontology_service.app:app', '--host', $bind, '--port', '8011', '--no-proxy-headers') -AllowFailure }
+  try { Invoke-EifNativeCommand -Executable $python -NativeArguments @('-m', 'uvicorn', 'backend.ontology_service.app:app', '--host', $bind, '--port', '8011', '--no-proxy-headers') -AllowFailure }
   finally { Pop-Location }
   if ($LASTEXITCODE -notin @(0,130)) { throw "Maintenance host exited with code $LASTEXITCODE" }
 } finally {

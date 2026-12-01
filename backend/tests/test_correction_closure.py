@@ -4,8 +4,8 @@ import pytest
 from fastapi import HTTPException
 from rdflib import Graph, Namespace, OWL, RDF
 
-from backend.depo_platform import approval_matrix
-from backend.depo_platform.bridge_contract import digest
+from backend.eif_platform import approval_matrix
+from backend.eif_platform.bridge_contract import digest
 from backend.mesh_store import InMemoryRegistry
 from backend.oslc_service import correction_closure as closure
 from backend.oslc_service import corrective_orders as orders

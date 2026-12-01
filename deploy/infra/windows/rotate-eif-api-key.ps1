@@ -8,7 +8,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 . (Join-Path $PSScriptRoot 'runtime-config.ps1')
-$values = Read-DepoEnvironment $root $EnvFile
+$values = Read-EifEnvironment $root $EnvFile
 if ($values['EIF_CREDENTIAL_STORE'] -eq 'postgres') {
   throw 'Keys are managed in PostgreSQL. Use Admin > Service credentials > Register / rotate in database; changing this file alone does not rotate the central key. Update outbound values after central rotation.'
 }

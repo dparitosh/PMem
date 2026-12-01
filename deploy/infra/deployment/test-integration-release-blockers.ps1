@@ -22,7 +22,7 @@ try {
   Invoke-Expression $functionNode.Extent.Text
   $releaseCommit='fixture-commit'; $deploymentId='fixture-deployment'
   $evidencePath=Join-Path $fixtureRoot 'evidence.json'
-  $record=@{contract_version='depo-acceptance-v1';status='passed';git_commit=$releaseCommit;deployment_id=$deploymentId;evidence_type='browser_acceptance';reviewer='reviewer';executed_at='2026-01-01T00:00:00Z';checks=@(@{name='fixture check';status='passed'})}
+  $record=@{contract_version='eif-acceptance-v1';status='passed';git_commit=$releaseCommit;deployment_id=$deploymentId;evidence_type='browser_acceptance';reviewer='reviewer';executed_at='2026-01-01T00:00:00Z';checks=@(@{name='fixture check';status='passed'})}
   $record | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $evidencePath
   Resolve-Evidence $evidencePath 'browser_acceptance' | Out-Null
   foreach ($badCase in @('failed','wrong-commit','failed-check')) {

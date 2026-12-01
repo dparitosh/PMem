@@ -3,11 +3,11 @@ import copy
 import pytest
 from backend.mesh_store import InMemoryRegistry
 from backend.ontology_service.intelligence import SemanticIntelligence
-from backend.depo_platform.decision_policy import decision, assess_decisions, assess_recommendation
+from backend.eif_platform.decision_policy import decision, assess_decisions, assess_recommendation
 from backend.tests.test_bridge_jobs import Source, Graph
 from backend.agentic_service.bridge_jobs import BridgeJobs
 from backend.tests.test_bridge_change_lifecycle import authorize
-from backend.depo_platform.bridge_contract import digest
+from backend.eif_platform.bridge_contract import digest
 
 def retained_baseline(source):
     source.snapshot = lambda *args: {"source": digest(source.revision), "ontology": digest("retained-ontology")}
@@ -54,8 +54,8 @@ def test_unknown_rules_and_invalid_confidence_are_not_silently_accepted():
 
 def test_policy_or_audit_store_failure_is_unavailable_not_pass(monkeypatch):
     def fail(*args): raise RuntimeError('private DB details')
-    monkeypatch.setattr('backend.depo_platform.decision_policy.service_bearer_headers', lambda *a,**kw:{})
-    monkeypatch.setattr('backend.depo_platform.decision_policy.peer_response', fail)
+    monkeypatch.setattr('backend.eif_platform.decision_policy.service_bearer_headers', lambda *a,**kw:{})
+    monkeypatch.setattr('backend.eif_platform.decision_policy.peer_response', fail)
     report = assess_decisions('ontology_merge', [decision()])
     assert report['blocking'] and report['status'] == 'unavailable'
     assert 'private DB' not in str(report)
@@ -118,7 +118,7 @@ def test_engineering_policy_holds_conflicts_and_missing_coverage():
     assert report['blocked_decision_indices'] == [0,1]
     assert report['checks'][2]['compliant'] is True
     assert service.evidence[report['assessment_id']]['decisions'] == subjects
-    assert report['engineering_rules_engine'] == 'depo.engineering-evidence-rules-v1'
+    assert report['engineering_rules_engine'] == 'eif.engineering-evidence-rules-v1'
 
 
 def test_engineering_policy_never_accepts_unknown_effectivity_or_truncated_coverage():
@@ -154,8 +154,8 @@ def test_evidence_write_failure_is_not_policy_pass(monkeypatch):
     def fail(*args): raise RuntimeError('audit unavailable')
     service._retain_assessment = fail
     evaluate = service.evaluate_decisions
-    monkeypatch.setattr('backend.depo_platform.decision_policy.service_bearer_headers', lambda *a,**kw:{})
-    monkeypatch.setattr('backend.depo_platform.decision_policy.peer_response', lambda *a,**kw: evaluate(kw['json']['operation'],kw['json']['decisions']))
+    monkeypatch.setattr('backend.eif_platform.decision_policy.service_bearer_headers', lambda *a,**kw:{})
+    monkeypatch.setattr('backend.eif_platform.decision_policy.peer_response', lambda *a,**kw: evaluate(kw['json']['operation'],kw['json']['decisions']))
     report = assess_decisions('instance_bridge',[decision(.95)])
     assert report['status'] == 'unavailable' and report['blocking']
 

@@ -9,7 +9,7 @@ from rdflib.namespace import RDF, RDFS, OWL, SKOS, XSD, split_uri
 from psycopg.types.json import Jsonb
 from backend.artifact_store import ArtifactStore
 from backend.mesh_store import PostgresRegistry
-from backend.depo_platform.execution_guard import ensure_execution_allowed
+from backend.eif_platform.execution_guard import ensure_execution_allowed
 
 VERSION = 'rdf-records-v1'
 MAX_BYTES = 25 * 1024 * 1024
@@ -99,7 +99,7 @@ def validate_semantics(graph,payload, *, frozen=False):
     if 'sha256:'+hashlib.sha256(content).hexdigest()!=identifier:raise ValueError('SHACL artifact changed after retention')
     shapes=Graph().parse(data=content,format='turtle')
     if len(shapes)>10000:raise ValueError('SHACL rule graph exceeds 10000 triples')
-    from backend.depo_platform.shacl_core import check_shacl_core
+    from backend.eif_platform.shacl_core import check_shacl_core
     report=check_shacl_core(graph,shapes)
     if report['status'] not in {'conforms'}:
         raise ValueError('Registered SHACL checks failed or selected no data targets; review the source and rules before preparing data')

@@ -15,7 +15,7 @@ test('disconnect clears prior-session quality evidence immediately', async () =>
   dataPipelineAPI.runs.mockResolvedValue({data:{runs:[{run_id:'private-run',status:'completed'}]}});
   render(<QualityPage />);
   await screen.findByText('private-run');
-  act(() => window.dispatchEvent(new Event('depo:credentials-cleared')));
+  act(() => window.dispatchEvent(new Event('eif:credentials-cleared')));
   expect(screen.queryByText('private-run')).toBeNull();
 });
 

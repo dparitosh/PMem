@@ -4,8 +4,8 @@ import time
 from functools import wraps
 from datetime import datetime, timezone
 
-from backend.depo_platform.graph_access import replacement_access
-from backend.depo_platform.operations import current_operation
+from backend.eif_platform.graph_access import replacement_access
+from backend.eif_platform.operations import current_operation
 
 
 def activate(session, *, params, prefix, resources, relationships, relation_queries,

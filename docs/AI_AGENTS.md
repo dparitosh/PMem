@@ -154,7 +154,7 @@ The default catalog also declares a Semantica MCP server. An MCP server is a too
 - [Agent descriptions and architecture](../backend/agentic_service/agent_usage.py)
 - [Dispatcher and approval calculation](../backend/agentic_service/router.py) and [operation approval mapping](../backend/agentic_service/transport_auth.py)
 - [Read-goal routes](../backend/agentic_service/goal_routes.py), [planning controller](../backend/agentic_service/goal_runner.py) and [recommendation completion contract](../backend/agentic_service/recommendation_goals.py)
-- [Shared decision-policy adapter](../backend/depo_platform/decision_policy.py) and [Semantica intelligence integration](../backend/ontology_service/intelligence.py)
+- [Shared decision-policy adapter](../backend/eif_platform/decision_policy.py) and [Semantica intelligence integration](../backend/ontology_service/intelligence.py)
 - [Page task profiles](../frontend/src/services/pageTasks.js)
 - [Existing semantic-agent architecture reference](SEMANTIC_AGENT_ARCHITECTURE.md)
 

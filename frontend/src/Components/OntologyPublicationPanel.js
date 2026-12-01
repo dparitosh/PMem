@@ -42,11 +42,11 @@ export default function OntologyPublicationPanel({ ontologyId, onPublished, from
     if (notifiedReceipt.current === identity) return;
     notifiedReceipt.current = identity;
     onPublishedRef.current?.(publication.receipt);
-    window.dispatchEvent(new CustomEvent('depo:ontologies-changed'));
+    window.dispatchEvent(new CustomEvent('eif:ontologies-changed'));
   }, [ontologyId, publication]);
   useEffect(() => {
     const invalidate = () => { actionRequest.current?.abort(); setBusy(false); setVerifying(false); setActiveAction(''); notifiedReceipt.current = ''; setActor(''); setMetadata(null); setPublication(null); setRevision(value => value + 1); };
-    const events = ['depo:credentials-changed', 'depo:credentials-cleared', 'depo:session-expired'];
+    const events = ['eif:credentials-changed', 'eif:credentials-cleared', 'eif:session-expired'];
     events.forEach(event => window.addEventListener(event, invalidate));
     return () => { actionRequest.current?.abort(); events.forEach(event => window.removeEventListener(event, invalidate)); };
   }, [ontologyId]);
@@ -90,7 +90,7 @@ export default function OntologyPublicationPanel({ ontologyId, onPublished, from
       }
       else if (action === 'cancel') await apiClient.post(root(`/${encodeURIComponent(selected)}/publication-jobs/${encodeURIComponent(publication.job_id)}/cancel`), approval, options);
       else await apiClient.post(root(`/${encodeURIComponent(selected)}/transition`), { ...approval, target: action, reason: fromWorkflow ? 'Reviewed from import workflow' : 'Reviewed from Ontology Junction' }, options);
-      if (!controller.signal.aborted) { setRevision(value => value + 1); window.dispatchEvent(new CustomEvent('depo:ontologies-changed')); }
+      if (!controller.signal.aborted) { setRevision(value => value + 1); window.dispatchEvent(new CustomEvent('eif:ontologies-changed')); }
     } catch (failure) { if (!controller.signal.aborted) {
       if (action === 'publish') setPublication({ status: 'unverified' });
       setError(apiErrorMessage(failure, 'Outcome unverified. Refresh publication status before retrying.'));
@@ -98,11 +98,11 @@ export default function OntologyPublicationPanel({ ontologyId, onPublished, from
     finally { if (!controller.signal.aborted) { setBusy(false); setActiveAction(''); } }
   };
   if (!ontologyId) return null;
-  return <section className="depo-panel" aria-label="Ontology publication">
-    <div className="depo-panel__header"><h3>Knowledge graph publication</h3><span className="depo-badge">{(busy && activeAction === 'publish') || publication?.status === 'publishing' ? 'Publishing...' : publication?.status === 'published' ? 'Published' : publication?.status === 'unverified' ? 'Verification needed' : metadata?.lifecycle_status || 'Not verified'}</span></div>
-    <div className="depo-panel__body"><p>Registration retains the source. Review and approval allow a separate publication to knowledge graph. The approver is the person authorised to accept this ontology; the agent cannot approve for you.</p>
+  return <section className="eif-panel" aria-label="Ontology publication">
+    <div className="eif-panel__header"><h3>Knowledge graph publication</h3><span className="eif-badge">{(busy && activeAction === 'publish') || publication?.status === 'publishing' ? 'Publishing...' : publication?.status === 'published' ? 'Published' : publication?.status === 'unverified' ? 'Verification needed' : metadata?.lifecycle_status || 'Not verified'}</span></div>
+    <div className="eif-panel__body"><p>Registration retains the source. Review and approval allow a separate publication to knowledge graph. The approver is the person authorised to accept this ontology; the agent cannot approve for you.</p>
       {fromWorkflow && <p><a href={`#/ontology?target=${encodeURIComponent(ontologyId)}`} target="_blank" rel="noopener noreferrer">View in Ontology Junction</a> (opens in a new tab). Review the ontology there, then return here to approve and publish.</p>}
-      <label className="depo-field">Approver<input className="depo-input" value={actor} onChange={event => setActor(event.target.value)} placeholder="Your approval identity" /></label>
+      <label className="eif-field">Approver<input className="eif-input" value={actor} onChange={event => setActor(event.target.value)} placeholder="Your approval identity" /></label>
       <details onToggle={event => setReleaseOpen(event.currentTarget.open)}><summary>Ontology release versions</summary>{releaseOpen && <OntologyReleasePanel key={ontologyId} ontologyId={ontologyId} actor={actor} />}</details>
       {busy && <p role="status" aria-live="polite">{activeAction === 'publish' ? 'Submitting background publication. Once queued, processing continues after you leave this page.' : 'Updating ontology lifecycle...'}</p>}
       {busy && activeAction === 'publish' && <p>Elapsed: {elapsedSeconds}s.{elapsedSeconds >= 60 && ' Large ontologies require RDF preparation and a graph transaction. If this continues, inspect ontology.err.log and graph.err.log for the current publication phase.'}</p>}

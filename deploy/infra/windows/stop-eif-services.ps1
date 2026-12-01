@@ -18,15 +18,15 @@ $entries = @($manifest.workers) + @($manifest.services)
 # Discover verified launchers even if tracking was lost. Shared tree control
 # checks creation times, stops children first, and verifies listener cleanup.
 $snapshot = @(Get-CimInstance Win32_Process -ErrorAction Stop)
-Assert-DepoTrackedServiceIdentities -Root $root -Snapshot $snapshot
+Assert-EifTrackedServiceIdentities -Root $root -Snapshot $snapshot
 # Request graceful shutdown together, before waiting on any individual service.
 # Only verified launchers receive requests; PID reuse is rechecked by tree control.
 foreach ($entry in $entries) {
-  $allowedRuntimes = @((Get-DepoServicePython -Root $root -ServiceId $entry.id -Mode shared), (Get-DepoServicePython -Root $root -ServiceId $entry.id -Mode isolated))
+  $allowedRuntimes = @((Get-EifServicePython -Root $root -ServiceId $entry.id -Mode shared), (Get-EifServicePython -Root $root -ServiceId $entry.id -Mode isolated))
   $pattern = '(?<![A-Za-z0-9_.])' + [regex]::Escape([string]$entry.module) + '(?![A-Za-z0-9_.])'
   foreach ($candidate in @($snapshot | Where-Object {
     $_.ExecutablePath -in $allowedRuntimes -and $_.CommandLine -match $pattern -and
-    $_.CommandLine -match 'backend\.depo_platform\.windows_runtime'
+    $_.CommandLine -match 'backend\.(eif|depo)_platform\.windows_runtime'
   })) {
     Set-Content -LiteralPath (Join-Path $stateDir "stop-$($candidate.ProcessId).request") -Value 'stop' -NoNewline
   }
@@ -34,7 +34,7 @@ foreach ($entry in $entries) {
 $batchDeadline = (Get-Date).AddSeconds($ShutdownGraceSeconds)
 Write-Host "Stopping EIF services together; shared graceful shutdown allowance: $ShutdownGraceSeconds seconds."
 foreach ($entry in $entries) {
-  $allowedRuntimes = @((Get-DepoServicePython -Root $root -ServiceId $entry.id -Mode shared), (Get-DepoServicePython -Root $root -ServiceId $entry.id -Mode isolated))
+  $allowedRuntimes = @((Get-EifServicePython -Root $root -ServiceId $entry.id -Mode shared), (Get-EifServicePython -Root $root -ServiceId $entry.id -Mode isolated))
   Write-Host "Stopping $($entry.id)..."
   $module = [string]$entry.module
   $pattern = '(?<![A-Za-z0-9_.])' + [regex]::Escape($module) + '(?![A-Za-z0-9_.])'
@@ -42,14 +42,14 @@ foreach ($entry in $entries) {
     $_.ExecutablePath -in $allowedRuntimes -and $_.CommandLine -match $pattern
   })
   foreach ($candidate in $roots) {
-    Stop-DepoProcessTree ([int]$candidate.ProcessId) $candidate.ExecutablePath $module $batchDeadline
+    Stop-EifProcessTree ([int]$candidate.ProcessId) $candidate.ExecutablePath $module $batchDeadline
     Remove-Item -LiteralPath (Join-Path $stateDir "stop-$($candidate.ProcessId).request") -Force -ErrorAction SilentlyContinue
   }
   $pidPath = Join-Path $stateDir ($entry.id + '.pid')
   if (Test-Path -LiteralPath $pidPath) {
     $trackedPid = [int](Get-Content -LiteralPath $pidPath)
     $current = Get-CimInstance Win32_Process -Filter "ProcessId = $trackedPid" -ErrorAction Stop
-    $identity = Get-DepoTrackedProcessState $current $allowedRuntimes $module
+    $identity = Get-EifTrackedProcessState $current $allowedRuntimes $module
     if ($identity -eq 'reused') {
       $archive = Join-Path $stateDir 'stale-tracking'
       New-Item -ItemType Directory -Path $archive -Force | Out-Null
@@ -59,14 +59,14 @@ foreach ($entry in $entries) {
       continue
     }
     if ($identity -eq 'owned') {
-      Stop-DepoProcessTree $trackedPid $current.ExecutablePath $module $batchDeadline
+      Stop-EifProcessTree $trackedPid $current.ExecutablePath $module $batchDeadline
     }
     Remove-Item -LiteralPath $pidPath -Force
   }
 }
 if ($StopPostgres) {
   . (Join-Path $PSScriptRoot 'runtime-config.ps1')
-  Import-DepoEnvironment -Root $root -EnvFile $EnvFile
+  Import-EifEnvironment -Root $root -EnvFile $EnvFile
   if ($env:EIF_POSTGRES_MODE -eq 'service') {
     if (-not $env:EIF_POSTGRES_SERVICE_NAME) { throw 'Specify EIF_POSTGRES_SERVICE_NAME before stopping PostgreSQL.' }
     Stop-Service -Name $env:EIF_POSTGRES_SERVICE_NAME -ErrorAction Stop

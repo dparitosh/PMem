@@ -2,7 +2,7 @@
 import logging
 from uuid import uuid4
 from neo4j import Query
-from backend.depo_platform.operations import current_operation
+from backend.eif_platform.operations import current_operation
 
 
 def pagerank(publisher, request, nodes):

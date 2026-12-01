@@ -26,11 +26,11 @@ $pythonBits = & $pythonToCheck -c 'import sys; print(64 if sys.maxsize > 2**32 e
 if ($LASTEXITCODE -ne 0 -or "$pythonBits".Trim() -ne '64') { throw 'The customer release requires 64-bit CPython 3.12. No dependencies were installed.' }
 . (Join-Path $PSScriptRoot 'runtime-config.ps1')
 if (-not $SkipFrontend) {
-  $nodeSettings=Read-DepoEnvironment -Root $root -EnvFile $EnvFile
-  $nodeRuntime=Get-DepoNodeRuntime -Root $root -NodeJsDir $nodeSettings['EIF_NODEJS_DIR']
+  $nodeSettings=Read-EifEnvironment -Root $root -EnvFile $EnvFile
+  $nodeRuntime=Get-EifNodeRuntime -Root $root -NodeJsDir $nodeSettings['EIF_NODEJS_DIR']
   $env:Path=$nodeRuntime.Directory+';'+$env:Path
   $nodeVersion=$nodeRuntime.Version
-  $npmVersion = Invoke-DepoNativeCommand -Executable $nodeRuntime.Npm -NativeArguments @('--version')
+  $npmVersion = Invoke-EifNativeCommand -Executable $nodeRuntime.Npm -NativeArguments @('--version')
   if ($LASTEXITCODE -ne 0 -or [version]$npmVersion -lt [version]'10.2.0') { throw 'npm 10.2 or newer is required.' }
   if (-not (Test-Path -LiteralPath (Join-Path $root 'frontend/package-lock.json'))) { throw 'Missing frontend/package-lock.json.' }
 }
@@ -46,7 +46,7 @@ if (-not $Development) {
   }
 }
 . (Join-Path $PSScriptRoot 'deployment-process-guards.ps1')
-Assert-DepoWindowsManagementAccess
+Assert-EifWindowsManagementAccess
 if ($CheckPrerequisites) {
   Write-Host 'Installation prerequisites passed. No dependencies were installed.'
   return
@@ -55,7 +55,7 @@ if ($CheckPrerequisites) {
 . (Join-Path $PSScriptRoot 'deployment-process-guards.ps1')
 # Import the selected deployment configuration before any service imports.
 # Python's legacy .env lookup does not load root .env.local automatically.
-Import-DepoEnvironment -Root $root -EnvFile $EnvFile
+Import-EifEnvironment -Root $root -EnvFile $EnvFile
 $isolatedServices = $env:EIF_SERVICE_RUNTIME_MODE -eq 'isolated'
 if ($isolatedServices -and $Development) { throw 'Isolated service deployment uses reviewed production locks; omit -Development.' }
 if ($isolatedServices) { $productionLock = Join-Path $root 'backend/dependency-profiles/platform-tools.txt' }
@@ -64,7 +64,7 @@ if (-not (Test-Path $venvPython)) {
   if ($LASTEXITCODE -ne 0) { throw "Python virtual environment creation failed." }
 }
 $requirements = if ($Development) { Join-Path $root 'backend/requirements-dev.txt' } else { $productionLock }
-Assert-DepoRuntimeIdle -Python $venvPython
+Assert-EifRuntimeIdle -Python $venvPython
 $installLogDir = Join-Path $root 'logs\installation'
 New-Item -ItemType Directory -Path $installLogDir -Force | Out-Null
 $pipLog = Join-Path $installLogDir ('pip-install-' + [guid]::NewGuid().ToString('N') + '.log')
@@ -77,16 +77,16 @@ Write-Host "Installing backend dependencies. Output log: $pipLog"
 $dependencyInputs = @($requirements)
 if ($EnableOcr -and -not $Development -and -not $isolatedServices) { $dependencyInputs += $ocrLock }
 $runtimeIdentity = & $venvPython -c 'import sys; print(sys.executable, sys.version)'
-$dependencyFingerprint = Get-DepoInstallFingerprint -Files $dependencyInputs -Values @($runtimeIdentity, [string]$Development, [string]$EnableOcr)
-Invoke-DepoDependencyStage -Root $root -Name 'backend' -Fingerprint $dependencyFingerprint -Force:($ForceReinstall -or $Development) -Action {
-  $pipExitCode = Invoke-DepoInstallCommand -Executable $venvPython -NativeArguments $pipArguments -LogPath $pipLog
+$dependencyFingerprint = Get-EifInstallFingerprint -Files $dependencyInputs -Values @($runtimeIdentity, [string]$Development, [string]$EnableOcr)
+Invoke-EifDependencyStage -Root $root -Name 'backend' -Fingerprint $dependencyFingerprint -Force:($ForceReinstall -or $Development) -Action {
+  $pipExitCode = Invoke-EifInstallCommand -Executable $venvPython -NativeArguments $pipArguments -LogPath $pipLog
   if ($pipExitCode -ne 0) { throw "Backend dependency installation failed. Inspect $pipLog; rerun the same installer after correcting the error." }
 } -Probe {
-  Invoke-DepoNativeCommand -Executable $venvPython -NativeArguments @('-m','pip','check') -AllowFailure | Out-Host
+  Invoke-EifNativeCommand -Executable $venvPython -NativeArguments @('-m','pip','check') -AllowFailure | Out-Host
   if ($LASTEXITCODE -ne 0) { return $false }
-  $inventory = Invoke-DepoNativeCommand -Executable $venvPython -NativeArguments @('-m','pip','freeze','--all') -AllowFailure
+  $inventory = Invoke-EifNativeCommand -Executable $venvPython -NativeArguments @('-m','pip','freeze','--all') -AllowFailure
   if ($LASTEXITCODE -ne 0) { return $false }
-  return (Get-DepoInstallFingerprint -Files @() -Values @($inventory))
+  return (Get-EifInstallFingerprint -Files @() -Values @($inventory))
 }
 if ($isolatedServices) {
   & (Join-Path $PSScriptRoot 'install-eif-service.ps1') -ServiceId all -EnvFile $EnvFile -Python $venvPython -EnableOcr:$EnableOcr -ForceReinstall:$ForceReinstall
@@ -114,7 +114,7 @@ for item in manifest.get("workers", []):
 from backend.data_pipeline_service.ingestor_catalog import check_acquisition_runtime
 check_acquisition_runtime()
 print("PASS: configured Semantica REST acquisition adapter")
-'@ | Invoke-DepoNativeCommand -Executable $venvPython -NativeArguments @('-')
+'@ | Invoke-EifNativeCommand -Executable $venvPython -NativeArguments @('-')
   if ($LASTEXITCODE -ne 0) { throw 'Service installation import/OpenAPI smoke check failed.' }
 } finally { Pop-Location }
 }
@@ -123,13 +123,13 @@ if (-not $SkipFrontend) {
   Push-Location $frontend
   try {
     if (-not (Test-Path (Join-Path $frontend "package-lock.json"))) { throw "Missing frontend/package-lock.json; restore the release lockfile before installation." }
-    $frontendFingerprint = Get-DepoInstallFingerprint -Files @((Join-Path $frontend 'package-lock.json'), (Join-Path $frontend 'package.json')) -Values @($nodeVersion, $npmVersion)
-    Invoke-DepoDependencyStage -Root $root -Name 'frontend' -Fingerprint $frontendFingerprint -Force:$ForceReinstall -Action {
+    $frontendFingerprint = Get-EifInstallFingerprint -Files @((Join-Path $frontend 'package-lock.json'), (Join-Path $frontend 'package.json')) -Values @($nodeVersion, $npmVersion)
+    Invoke-EifDependencyStage -Root $root -Name 'frontend' -Fingerprint $frontendFingerprint -Force:$ForceReinstall -Action {
     # Preserve the exact reviewed lockfile. An npm install fallback may select
     # a different graph after a transient Windows EBUSY and rewrite the lock.
     for ($attempt = 1; $attempt -le 3; $attempt++) {
       $npmLog = Join-Path $installLogDir ('npm-ci-' + [guid]::NewGuid().ToString('N') + '.log')
-      $npmExitCode = Invoke-DepoInstallCommand -Executable $nodeRuntime.Npm -NativeArguments @('ci','--no-audit','--no-fund') -LogPath $npmLog
+      $npmExitCode = Invoke-EifInstallCommand -Executable $nodeRuntime.Npm -NativeArguments @('ci','--no-audit','--no-fund') -LogPath $npmLog
       if ($npmExitCode -eq 0) { break }
       if ($attempt -lt 3) {
         Write-Warning "npm ci attempt $attempt failed. Close Vite/Node processes that may hold frontend/node_modules; retrying the locked install."
@@ -139,7 +139,7 @@ if (-not $SkipFrontend) {
     if ($npmExitCode -ne 0) { throw 'Frontend locked dependency installation failed after three attempts. Close Vite/Node processes, then rerun install-eif.ps1.' }
     } -Probe {
       if (-not (Test-Path -LiteralPath (Join-Path $frontend 'node_modules/.bin/vite.cmd'))) { return $false }
-      Invoke-DepoNativeCommand -Executable $nodeRuntime.Npm -NativeArguments @('ls','--depth=0','--offline') -AllowFailure | Out-Null
+      Invoke-EifNativeCommand -Executable $nodeRuntime.Npm -NativeArguments @('ls','--depth=0','--offline') -AllowFailure | Out-Null
       return ($LASTEXITCODE -eq 0)
     }
     & (Join-Path $PSScriptRoot 'build-eif-frontend.ps1') -EnvFile $EnvFile

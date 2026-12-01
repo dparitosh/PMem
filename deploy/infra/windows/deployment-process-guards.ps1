@@ -1,20 +1,20 @@
 # Shared guards for dependency installation and tracked process reuse.
-function Get-DepoProcessSnapshot {
+function Get-EifProcessSnapshot {
   try { return @(Get-CimInstance Win32_Process -ErrorAction Stop) }
   catch {
     throw "Windows process inspection is unavailable (CIM/WMI): $($_.Exception.Message). Use a Windows PowerShell session permitted to query Win32_Process; check the Windows Management Instrumentation service and host policy. Do not bypass running-process safety checks."
   }
 }
 
-function Assert-DepoWindowsManagementAccess {
-  $null = Get-DepoProcessSnapshot
+function Assert-EifWindowsManagementAccess {
+  $null = Get-EifProcessSnapshot
   try { $null = @(Get-NetTCPConnection -State Listen -ErrorAction Stop) }
   catch {
-    throw "Windows listener inspection is unavailable: $($_.Exception.Message). Use a Windows PowerShell session permitted to query Get-NetTCPConnection before installing or starting DEPO. No process-ownership checks were bypassed."
+    throw "Windows listener inspection is unavailable: $($_.Exception.Message). Use a Windows PowerShell session permitted to query Get-NetTCPConnection before installing or starting EIF. No process-ownership checks were bypassed."
   }
 }
 
-function Add-DepoRuntimePath([string]$Directory) {
+function Add-EifRuntimePath([string]$Directory) {
   $comparison = $Directory.Trim().Trim('"').Replace('/', '\').TrimEnd('\')
   $remaining = @($env:PATH -split ';' | Where-Object {
     $_.Trim().Trim('"').Replace('/', '\').TrimEnd('\') -ine $comparison
@@ -22,8 +22,8 @@ function Add-DepoRuntimePath([string]$Directory) {
   $env:PATH = (@($Directory) + $remaining) -join ';'
 }
 
-function Assert-DepoRuntimeIdle([string]$Python) {
-  $running = @(Get-DepoProcessSnapshot | Where-Object {
+function Assert-EifRuntimeIdle([string]$Python) {
+  $running = @(Get-EifProcessSnapshot | Where-Object {
     $_.ExecutablePath -and [string]::Equals($_.ExecutablePath, $Python, [StringComparison]::OrdinalIgnoreCase)
   })
   if ($running.Count) {
@@ -31,21 +31,21 @@ function Assert-DepoRuntimeIdle([string]$Python) {
   }
 }
 
-function Assert-DepoDeploymentStopped([string]$Root) {
+function Assert-EifDeploymentStopped([string]$Root) {
   $manifest = Get-Content -LiteralPath (Join-Path $Root 'deploy/infra/deployment/services.json') -Raw | ConvertFrom-Json
   $runtimes = @((Join-Path $Root 'backend/.dt_venv/Scripts/python.exe'))
   foreach ($entry in (@($manifest.services) + @($manifest.workers))) {
     $runtimes += Join-Path $Root ("backend/.dt_venv-" + $entry.id + '/Scripts/python.exe')
   }
-  if (@(Get-DepoProcessSnapshot | Where-Object { $_.ExecutablePath -in $runtimes }).Count) {
+  if (@(Get-EifProcessSnapshot | Where-Object { $_.ExecutablePath -in $runtimes }).Count) {
     throw 'EIF backend processes are running. Stop services before installation or schema migration; use update-eif.ps1 for an existing deployment.'
   }
 }
 
-function Get-DepoConfigurationFingerprint([string]$Root, [string]$EnvFile, [hashtable]$Overrides = @{}) {
+function Get-EifConfigurationFingerprint([string]$Root, [string]$EnvFile, [hashtable]$Overrides = @{}) {
   $path = if ([IO.Path]::IsPathRooted($EnvFile)) { $EnvFile } else { Join-Path $Root $EnvFile }
   # Persist only the digest. Configuration, including credentials, stays private.
-  $values = Read-DepoEnvironment -Root $Root -EnvFile $EnvFile
+  $values = Read-EifEnvironment -Root $Root -EnvFile $EnvFile
   $parts = @('EIF configuration v1', [IO.File]::ReadAllText($path))
   # Include inherited deployment settings as well as file-defined settings.
   # Ignore volatile shell variables (PID, prompt, terminal state).

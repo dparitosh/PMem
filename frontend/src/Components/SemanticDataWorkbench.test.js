@@ -71,7 +71,7 @@ test('AUD-CFG-04 late rejection from the previous session must not overwrite cur
  await screen.findByText('Connected requester: connected-user');
  fireEvent.change(screen.getByLabelText('Registered source'),{target:{value:'catalog:parts:1|sha256:source'}});
  fireEvent.click(screen.getByRole('button',{name:'Prepare semantic records with worker'}));
- await act(async()=>{window.dispatchEvent(new Event('depo:session-replaced'));});
+ await act(async()=>{window.dispatchEvent(new Event('eif:session-replaced'));});
  await screen.findByText('Connected requester: connected-user');
  await act(async()=>{rejectSubmission({response:{status:403,data:{detail:'OLD SESSION REJECTION'}}});});
  expect(screen.queryByText('OLD SESSION REJECTION')).not.toBeInTheDocument();
@@ -86,7 +86,7 @@ test('late success after navigation retains a recoverable run receipt without up
  fireEvent.click(screen.getByRole('button',{name:'Prepare semantic records with worker'}));
  page.unmount();
  await act(async()=>{finishSubmission({data:{run_manifest:{run_id:'recover-after-navigation'}}});});
- expect(JSON.parse(sessionStorage.getItem('depo-semantic-data-task'))).toEqual(expect.objectContaining({run_id:'recover-after-navigation',previousConnection:true}));
+ expect(JSON.parse(sessionStorage.getItem('eif-semantic-data-task'))).toEqual(expect.objectContaining({run_id:'recover-after-navigation',previousConnection:true}));
 });
 
  test('prepared snapshots show source versions and separate snapshot identities',async()=>{
@@ -147,7 +147,7 @@ test('refresh restores scoped source selection and reconnect does not push histo
  await screen.findByText('Connected requester: connected-user');
  expect(screen.getByLabelText('Registered source')).toHaveValue('catalog:parts:1|sha256:source');
  const before=push.mock.calls.length;
- act(()=>window.dispatchEvent(new Event('depo:session-replaced')));
+ act(()=>window.dispatchEvent(new Event('eif:session-replaced')));
  expect(push.mock.calls.length).toBe(before);
  expect(window.location.hash).not.toContain('analytics_step');
  expect(screen.getByLabelText('Registered source')).toHaveValue('');

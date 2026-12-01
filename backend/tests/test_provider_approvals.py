@@ -3,8 +3,8 @@ from copy import deepcopy
 import httpx
 import pytest
 
-from backend.depo_platform import peer_http
-from backend.depo_platform.bridge_contract import digest
+from backend.eif_platform import peer_http
+from backend.eif_platform.bridge_contract import digest
 from backend.oslc_service.provider_approvals import (
     CorrectionApprovalScope,
     OutcomeDeliveryScope,

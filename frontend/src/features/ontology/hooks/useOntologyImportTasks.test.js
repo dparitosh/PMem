@@ -70,7 +70,7 @@ test('credentials changes clear selected evidence and refresh the registry', asy
   render(<Workspace />);
   await screen.findByText('Preview A');
   api.getTasks.mockImplementation(() => new Promise(() => {}));
-  act(() => window.dispatchEvent(new Event('depo:credentials-changed')));
+  act(() => window.dispatchEvent(new Event('eif:credentials-changed')));
   expect(screen.queryByText('Preview A')).not.toBeInTheDocument();
   await waitFor(() => expect(api.getTasks).toHaveBeenCalledTimes(2));
 });
@@ -88,7 +88,7 @@ test('schema cleanup removes retained task choices and preview evidence', async 
 test('reconnect clears selected task evidence and reloads the registry',async()=>{
  render(<Workspace/>);await screen.findByText('Preview A');
  api.getTasks.mockImplementation(()=>new Promise(()=>{}));
- act(()=>window.dispatchEvent(new Event('depo:session-replaced')));
+ act(()=>window.dispatchEvent(new Event('eif:session-replaced')));
  expect(screen.queryByText('Preview A')).toBeNull();
  await waitFor(()=>expect(api.getTasks).toHaveBeenCalledTimes(2));
 });

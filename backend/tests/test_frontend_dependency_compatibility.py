@@ -32,6 +32,6 @@ def test_upgrade_enables_checkpointed_installer_before_shutdown(tmp_path):
     frontend=tmp_path/'frontend';frontend.mkdir()
     (frontend/'checkDependencies.mjs').write_text('console.log(JSON.stringify({current:false,mismatches:["example"]}))')
     script=tmp_path/'probe.ps1'
-    script.write_text("$ErrorActionPreference='Stop'\n$root='"+str(tmp_path)+"'\n$settings=@{}\n$SkipFrontend=$false\n$InstallDependencies=$false\nfunction Invoke-DepoUpgradeStep($Name,$Action){& $Action}\nfunction Get-DepoNodeRuntime {return @{Node='"+str(NODE)+"'}}\n"+text[begin:end]+"\nif(!$InstallDependencies){throw 'Installer not enabled'}\n",encoding='utf-8')
+    script.write_text("$ErrorActionPreference='Stop'\n$root='"+str(tmp_path)+"'\n$settings=@{}\n$SkipFrontend=$false\n$InstallDependencies=$false\nfunction Invoke-EifUpgradeStep($Name,$Action){& $Action}\nfunction Get-EifNodeRuntime {return @{Node='"+str(NODE)+"'}}\n"+text[begin:end]+"\nif(!$InstallDependencies){throw 'Installer not enabled'}\n",encoding='utf-8')
     r=subprocess.run([shell,'-NoProfile','-ExecutionPolicy','Bypass','-File',str(script)],capture_output=True,text=True)
     assert r.returncode==0,r.stdout+r.stderr

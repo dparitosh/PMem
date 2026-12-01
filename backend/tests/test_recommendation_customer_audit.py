@@ -218,10 +218,10 @@ def test_compatibility_callers_use_same_engine_and_preserve_scope():
 
 
 def test_each_candidate_has_separate_policy_subject_without_score_as_confidence():
-    from backend.depo_platform.decision_policy import assess_recommendation
+    from backend.eif_platform.decision_policy import assess_recommendation
     result = {'similar_parts':[{'node_id':'a','name':'Bearing','conflicts':['diameter'],'evidence_coverage':.5},
                               {'node_id':'b','name':'Shaft','conflicts':[],'evidence_coverage':.1}]}
-    with patch('backend.depo_platform.decision_policy.assess_decisions', return_value={'status':'not_configured'}) as assess:
+    with patch('backend.eif_platform.decision_policy.assess_decisions', return_value={'status':'not_configured'}) as assess:
         assessed = assess_recommendation(result,'similar-parts',{'ontology_id':'selected'})
     decisions = assess.call_args.args[1]
     assert [item['candidate_id'] for item in decisions] == ['a','b']
@@ -243,7 +243,7 @@ def test_engine_holds_publication_barrier_across_queries(monkeypatch):
     def query(*args,**kwargs):
         assert active
         return original(*args,**kwargs)
-    monkeypatch.setattr('backend.depo_platform.graph_access.projection_access',access)
+    monkeypatch.setattr('backend.eif_platform.graph_access.projection_access',access)
     graph._session_rows=query
     RecommendationEngine(graph).similar('root')
     assert not active

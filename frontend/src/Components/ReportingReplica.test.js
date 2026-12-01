@@ -26,6 +26,6 @@ test('wrong reporting identity is rejected instead of displayed',async()=>{
 test('reconnect clears selected reporting state and late responses',async()=>{
  let finish;apiClient.get.mockImplementation(path=>path.endsWith('/feeds')?Promise.resolve({data:{feeds:[feed]}}):new Promise(resolve=>{finish=resolve;}));
  render(<ReportingReplica/>);await screen.findByRole('option',{name:/Engineering reporting/});fireEvent.change(screen.getByLabelText('Reporting dataset'),{target:{value:feed.feed_id}});
- await act(async()=>window.dispatchEvent(new Event('depo:credentials-cleared')));
+ await act(async()=>window.dispatchEvent(new Event('eif:credentials-cleared')));
  await act(async()=>finish({data:result}));expect(screen.queryByText('Bearing assembly')).toBeNull();
 });

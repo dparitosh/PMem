@@ -33,9 +33,9 @@ class ChildJobCompletionTests(unittest.IsolatedAsyncioTestCase):
 
     async def call(self, replies):
         operation, calls = self.operation(replies)
-        network = ModuleType('backend.depo_platform.network')
+        network = ModuleType('backend.eif_platform.network')
         network.service_bearer_headers = lambda *args, **kwargs: {'Authorization': 'verified-service-profile'}
-        with patch.dict(sys.modules, {'backend.depo_platform.network': network}):
+        with patch.dict(sys.modules, {'backend.eif_platform.network': network}):
             result = await operation('child-1')
         return result, calls
 

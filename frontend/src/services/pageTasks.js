@@ -17,7 +17,7 @@ export function taskBookmarkKey(agent, context, task = '') {
   const input = JSON.stringify([config?.semanticServiceUrls || {}, agent, Object.entries(context || {}).sort(), task]);
   let value = 2166136261;
   for (let i = 0; i < input.length; i++) value = Math.imul(value ^ input.charCodeAt(i), 16777619);
-  return 'depo:page-goal:' + (value >>> 0).toString(16);
+  return 'eif:page-goal:' + (value >>> 0).toString(16);
 }
 export const pageTaskProfiles = {
   'change-control': { native:true, steps:['Find the retained change request','Review authorization and execution evidence','Open the owning workflow to approve or recover'],link:'change-control',action:'Review changes below' },

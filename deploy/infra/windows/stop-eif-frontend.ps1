@@ -6,7 +6,7 @@ $pidFile = Join-Path $root 'logs\windows-services\frontend.pid'
 
 function Test-ProjectFrontend($Process) {
   return [bool]($Process -and $Process.ExecutablePath -ieq $expectedPython -and
-    $Process.CommandLine -match '(?<![A-Za-z0-9_.])(?:http\.server|backend\.depo_platform\.frontend_server)(?![A-Za-z0-9_.])' -and
+    $Process.CommandLine -match '(?<![A-Za-z0-9_.])(?:http\.server|backend\.(?:eif|depo)_platform\.frontend_server)(?![A-Za-z0-9_.])' -and
     $Process.CommandLine -match 'frontend[\\/]dist')
 }
 
@@ -28,8 +28,9 @@ if (Test-Path -LiteralPath $pidFile) {
   }
 }
 foreach ($launcher in $launchers) {
-  $module = if ($launcher.CommandLine -match 'backend\.depo_platform\.frontend_server') { 'backend.depo_platform.frontend_server' } else { 'http.server' }
-  Stop-DepoProcessTree $launcher.ProcessId $expectedPython $module
+  # Launchers started before the platform package rename run backend.depo_platform.frontend_server.
+  $module = if ($launcher.CommandLine -match 'backend\.(eif|depo)_platform\.frontend_server') { "backend.$($matches[1])_platform.frontend_server" } else { 'http.server' }
+  Stop-EifProcessTree $launcher.ProcessId $expectedPython $module
 }
 if (Test-Path -LiteralPath $pidFile) { Remove-Item -LiteralPath $pidFile -Force }
 Write-Host 'EIF frontend processes stopped. Untracked base-Python processes are not controlled.'

@@ -5,9 +5,9 @@ from uuid import NAMESPACE_URL, uuid5
 
 from fastapi import HTTPException
 
-from backend.depo_platform.approval_matrix import order_valid
-from backend.depo_platform.bridge_contract import digest
-from backend.depo_platform.change_requests import REVIEW_ACTIONS, event
+from backend.eif_platform.approval_matrix import order_valid
+from backend.eif_platform.bridge_contract import digest
+from backend.eif_platform.change_requests import REVIEW_ACTIONS, event
 from backend.mesh_store import PostgresRegistry
 from backend.oslc_service.notifications import retain_native_change
 from . import event_jobs, run_records, speed_path

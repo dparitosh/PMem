@@ -6,9 +6,9 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $rootPath = if ([IO.Path]::IsPathRooted($RootEnvFile)) { $RootEnvFile } else { Join-Path $root $RootEnvFile }
 $unifiedRouting = $false
 if (Test-Path -LiteralPath $rootPath -PathType Leaf) {
-  $rootValues = Read-DepoEnvironment $root $rootPath
+  $rootValues = Read-EifEnvironment $root $rootPath
   if ($rootValues['EIF_ROUTING_MODE']) {
-    Resolve-DepoRouting $rootValues | Out-Null
+    Resolve-EifRouting $rootValues | Out-Null
     $unifiedRouting = $true
   }
 }
@@ -17,7 +17,7 @@ if (-not (Test-Path -LiteralPath $browserPath -PathType Leaf)) {
   if ($unifiedRouting) { Write-Host 'Frontend routing validated from root environment; no frontend environment file required.'; return }
   throw 'Missing frontend/.env.local. Run .\configure-eif.ps1 for a new installation, or copy frontend/.env.example to frontend/.env.local and configure it before rebuilding.'
 }
-$browser = Read-DepoEnvironment -Root $root -EnvFile $browserPath
+$browser = Read-EifEnvironment -Root $root -EnvFile $browserPath
 foreach ($key in $browser.Keys) {
   if ($key -match '^(VITE_|REACT_APP_).*(TOKEN|PASSWORD|SECRET|API_KEY)') {
     throw "Do not compile credentials into browser configuration: $key. Enter API keys through the application authentication UI."

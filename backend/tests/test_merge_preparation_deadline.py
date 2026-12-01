@@ -52,7 +52,7 @@ class MergePreparationDeadlineTests(unittest.TestCase):
                 prepare(self.service(),{'source_ontology_ids':['a','b']})
 
     def test_combined_source_budget_is_checked_before_parsing(self):
-        with patch('backend.depo_platform.upload_limits.ontology_upload_limit',return_value=5), patch('backend.ontology_service.merge_preparation.subprocess.run') as run:
+        with patch('backend.eif_platform.upload_limits.ontology_upload_limit',return_value=5), patch('backend.ontology_service.merge_preparation.subprocess.run') as run:
             with self.assertRaisesRegex(ValueError,'Combined merge sources'):
                 prepare(self.service(),{'source_ontology_ids':['a','b']})
         run.assert_not_called()

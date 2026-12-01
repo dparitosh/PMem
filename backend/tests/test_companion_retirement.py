@@ -5,8 +5,8 @@ from fastapi import FastAPI,HTTPException
 from fastapi.testclient import TestClient
 from backend.legacy.companion_routes import mount_companion_routes
 from backend.agentic_service import router as canonical
-from backend.depo_platform.authorization import graph_read_identity
-from backend.depo_platform.openapi_contract import effective_routes
+from backend.eif_platform.authorization import graph_read_identity
+from backend.eif_platform.openapi_contract import effective_routes
 
 
 def application():
@@ -83,7 +83,7 @@ async def test_legacy_completed_results_remain_owned_and_incomplete_jobs_do_not_
     import asyncio
     from types import SimpleNamespace
     from unittest.mock import AsyncMock
-    from backend.depo_platform import authorization
+    from backend.eif_platform import authorization
     from fastapi import Request
     import pytest
     tree=ast.parse(Path('backend/main.py').read_text(encoding='utf-8'))

@@ -44,8 +44,8 @@ async def _invoke(server, method, params=None, *, timeout_seconds=None, session=
     env = {key: os.environ[key] for key in ('PATH', 'SYSTEMROOT', 'WINDIR', 'TEMP', 'TMP', 'HOME', 'USERPROFILE', 'HOMEDRIVE', 'HOMEPATH', 'APPDATA', 'LOCALAPPDATA', *server.get('environment', []))
            if key in os.environ}
     limit = int(os.getenv('AGENTIC_MAX_RESPONSE_BYTES', str(8 * 1024 * 1024)))
-    from backend.depo_platform.network import bounded_timeout_seconds
-    from backend.depo_platform.operations import current_operation
+    from backend.eif_platform.network import bounded_timeout_seconds
+    from backend.eif_platform.operations import current_operation
     operation = current_operation()
     timeout = timeout_seconds if timeout_seconds is not None else bounded_timeout_seconds('AGENTIC_TOOL_TIMEOUT_SECONDS', default=30)
     if operation:
@@ -129,7 +129,7 @@ async def _invoke(server, method, params=None, *, timeout_seconds=None, session=
 
             if fresh:
                 initialized = await request('initialize', {'protocolVersion': '2025-06-18',
-                    'capabilities': {}, 'clientInfo': {'name': 'depo-agentic', 'version': '1.0'}})
+                    'capabilities': {}, 'clientInfo': {'name': 'eif-agentic', 'version': '1.0'}})
                 if initialized.get('protocolVersion') not in {'2024-11-05', '2025-03-26', '2025-06-18'}:
                     raise ValueError('Unsupported MCP protocol version')
                 if 'tools' not in initialized.get('capabilities', {}):
@@ -204,8 +204,8 @@ def start_pool():
     loop = asyncio.get_running_loop()
     if loop in _pools:
         return
-    from backend.depo_platform.qos import positive_capacity
-    from backend.depo_platform.network import bounded_timeout_seconds
+    from backend.eif_platform.qos import positive_capacity
+    from backend.eif_platform.network import bounded_timeout_seconds
     capacity = positive_capacity('AGENTIC_MCP_MAX_SESSIONS', 4)
     if capacity > 32:
         raise ValueError('AGENTIC_MCP_MAX_SESSIONS must be between 1 and 32')
@@ -238,7 +238,7 @@ async def invoke(server, method, params=None, *, timeout_seconds=None):
         return await _invoke(server, method, params, timeout_seconds=timeout_seconds)
     # Configuration and credential changes select a new session. Values remain
     # in server environment only; the pool key contains their digest.
-    from backend.depo_platform.operations import current_operation
+    from backend.eif_platform.operations import current_operation
     owner = current_operation()
     # Server state must never cross workflow/request authorization boundaries.
     if owner is None:
@@ -246,8 +246,8 @@ async def invoke(server, method, params=None, *, timeout_seconds=None):
     fingerprint = {'operation_id': owner.operation_id, 'context_identity': id(owner), 'server': server,
                    'environment': {key: os.environ.get(key) for key in server.get('environment', [])}}
     key = hashlib.sha256(json.dumps(fingerprint, sort_keys=True).encode()).hexdigest()
-    from backend.depo_platform.network import bounded_timeout_seconds
-    from backend.depo_platform.operations import current_operation
+    from backend.eif_platform.network import bounded_timeout_seconds
+    from backend.eif_platform.operations import current_operation
     timeout = timeout_seconds if timeout_seconds is not None else bounded_timeout_seconds('AGENTIC_TOOL_TIMEOUT_SECONDS', default=30)
     operation = current_operation()
     if operation:

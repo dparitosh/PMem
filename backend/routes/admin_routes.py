@@ -3,7 +3,7 @@ Admin Routes - Schema Management
 Provides endpoints for database cleaning and schema operations
 """
 
-from backend.depo_platform.ontology_maintenance import ontology_cleanup
+from backend.eif_platform.ontology_maintenance import ontology_cleanup
 from fastapi import APIRouter, Depends, HTTPException, Request
 import hmac
 from pydantic import BaseModel, ConfigDict, Field
@@ -36,7 +36,7 @@ def _maintenance_worker(handler):
 
 
 def _reconcile_reset():
-    from backend.depo_platform.maintenance import reconcile_graph_reset, invalidate_shared_caches
+    from backend.eif_platform.maintenance import reconcile_graph_reset, invalidate_shared_caches
     try:
         result = reconcile_graph_reset()
         invalidate_shared_caches()
@@ -50,11 +50,11 @@ def _reconcile_reset():
 
 async def require_admin_api_key(request: Request) -> None:
     """Require a verified admin credential for every maintenance request."""
-    from backend.depo_platform.credentials import uses_postgres, verify_key
+    from backend.eif_platform.credentials import uses_postgres, verify_key
     if uses_postgres():
         supplied = request.headers.get('X-API-Key', '')
-        if supplied.startswith('depo_session_'):
-            from backend.depo_platform.browser_credentials import verify_session
+        if supplied.startswith('eif_session_'):
+            from backend.eif_platform.browser_credentials import verify_session
             return await run_in_threadpool(verify_session, 'ADMIN_API_KEY', supplied, None, maintenance=True)
         else:
             return await run_in_threadpool(verify_key, 'ADMIN_API_KEY', supplied)
@@ -63,13 +63,13 @@ async def require_admin_api_key(request: Request) -> None:
     if not expected:
         raise HTTPException(status_code=503, detail="Admin API key is not configured")
     supplied = request.headers.get("X-API-Key", "")
-    from backend.depo_platform.authorization import require_active_token
+    from backend.eif_platform.authorization import require_active_token
     require_active_token('ADMIN_API_KEY')
     if not hmac.compare_digest(supplied, expected):
         raise HTTPException(status_code=401, detail="Invalid or missing admin API key")
 
 
-    from backend.depo_platform.authorization import token_actor
+    from backend.eif_platform.authorization import token_actor
     return token_actor('ADMIN_API_KEY', 'administrator')
 
 
@@ -81,19 +81,19 @@ class NumberingSchemeRequest(BaseModel):
     expected_revision: int = Field(ge=0)
 
 
-from backend.depo_platform.authorization import graph_read_identity
+from backend.eif_platform.authorization import graph_read_identity
 
 @router.get('/numbering-schemes', dependencies=[Depends(graph_read_identity)])
 @_maintenance_worker
 def numbering_schemes():
-    from backend.depo_platform.resource_identity import list_schemes
+    from backend.eif_platform.resource_identity import list_schemes
     return {'schemes': list_schemes(), 'existing_ids_unchanged': True}
 
 
 @router.put('/numbering-schemes/{kind}')
 @_maintenance_worker
 def save_numbering_scheme(kind: str, payload: NumberingSchemeRequest, actor: str = Depends(require_admin_api_key)):
-    from backend.depo_platform.resource_identity import update_scheme
+    from backend.eif_platform.resource_identity import update_scheme
     try: return update_scheme(kind, payload.model_dump(), actor)
     except ValueError as exc: raise HTTPException(409 if 'changed' in str(exc) else 422, str(exc)) from exc
     except RuntimeError as exc: raise HTTPException(409, 'Numbering is busy; refresh and retry.') from exc
@@ -512,7 +512,7 @@ def _standalone_service_registry() -> list[dict]:
     except (OSError, ValueError) as exc:
         logger.warning("Standalone service manifest unavailable: %s", exc)
         return []
-    from backend.depo_platform.service_catalog import service_rows
+    from backend.eif_platform.service_catalog import service_rows
     try:
         return service_rows(manifest)
     except (ValueError, KeyError) as exc:
@@ -651,7 +651,7 @@ def clean_neo4j_schema(body: CleanSchemaRequest | None = None):
     
     receipt = None
     try:
-        from backend.depo_platform.import_cleanup import clear_import_workflows
+        from backend.eif_platform.import_cleanup import clear_import_workflows
         # Reject active/uncertain imports before any graph data is removed.
         try:
             clear_import_workflows(dry_run=True)
@@ -659,7 +659,7 @@ def clean_neo4j_schema(body: CleanSchemaRequest | None = None):
             raise HTTPException(409, str(exc)) from exc
         # 1. Clean database and schema. The UI action is a destructive full schema clean,
         # so leave indexes/constraints empty instead of recreating default indexes.
-        from backend.depo_platform.cleanup_receipts import CleanupReceipt
+        from backend.eif_platform.cleanup_receipts import CleanupReceipt
         from backend.mesh_store import PostgresRegistry
         receipt = CleanupReceipt(PostgresRegistry('admin_cleanup_runs_v1'))
         receipt.phase('graph', 'running', required=True)
@@ -677,7 +677,7 @@ def clean_neo4j_schema(body: CleanSchemaRequest | None = None):
         # dropping constraints/indexes failed. Preserve that failure in the result.
         reconciliation = _reconcile_reset()
         receipt.phase('reconciliation', 'partial' if reconciliation['status'] == 'partial' else 'completed')
-        from backend.depo_platform.ontology_cleanup import clear_ontology_registrations
+        from backend.eif_platform.ontology_cleanup import clear_ontology_registrations
         metadata_result = clear_ontology_registrations()
         receipt.phase('ontology_metadata', 'completed' if metadata_result.get('status') == 'success' else 'partial')
         try:
@@ -690,7 +690,7 @@ def clean_neo4j_schema(body: CleanSchemaRequest | None = None):
         # Publish again after file deletion so peers cannot retain a list cached
         # between graph reset and the filesystem cleanup.
         try:
-            from backend.depo_platform.maintenance import invalidate_shared_caches
+            from backend.eif_platform.maintenance import invalidate_shared_caches
             invalidate_shared_caches()
         except Exception:
             reconciliation = {'status': 'partial', 'message': 'Files were processed, but shared cache invalidation failed; check PostgreSQL connectivity.'}
@@ -727,15 +727,15 @@ def clean_neo4j_schema(body: CleanSchemaRequest | None = None):
         }
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e),
-            headers={'X-DEPO-Cleanup-ID': receipt.record['run_id']} if receipt is not None else None)
+            headers={'X-EIF-Cleanup-ID': receipt.record['run_id']} if receipt is not None else None)
     except HTTPException as exc:
         if receipt is not None:
-            exc.headers = {**(exc.headers or {}), 'X-DEPO-Cleanup-ID': receipt.record['run_id']}
+            exc.headers = {**(exc.headers or {}), 'X-EIF-Cleanup-ID': receipt.record['run_id']}
         raise
     except Exception as e:
         logger.exception("Failed to clean schema")
         raise HTTPException(status_code=500, detail="Unable to clean the Neo4j schema",
-            headers={'X-DEPO-Cleanup-ID': receipt.record['run_id']} if receipt is not None else None) from e
+            headers={'X-EIF-Cleanup-ID': receipt.record['run_id']} if receipt is not None else None) from e
     finally:
         if receipt is not None and receipt.record['status'] == 'running':
             for phase, status in list(receipt.record['phases'].items()):
@@ -1017,7 +1017,7 @@ class VanillaResetRequest(BaseModel):
 @_maintenance_worker
 @ontology_cleanup
 def preview_vanilla_reset():
-    from backend.depo_platform.vanilla_reset import inventory, assert_isolated
+    from backend.eif_platform.vanilla_reset import inventory, assert_isolated
     from backend.mesh_store import PostgresRegistry
     try:
         with PostgresRegistry('maintenance_state')._connect() as db:
@@ -1038,7 +1038,7 @@ def preview_vanilla_reset():
 def reset_vanilla(body: VanillaResetRequest):
     if body.confirm != 'RESET EIF TO VANILLA':
         raise HTTPException(400, 'Typed reset confirmation is required')
-    from backend.depo_platform.vanilla_reset import reset
+    from backend.eif_platform.vanilla_reset import reset
     from backend.mesh_store import PostgresRegistry
     try:
         cleaner = Neo4jSchemaCleaner()
@@ -1061,7 +1061,7 @@ def reset_vanilla(body: VanillaResetRequest):
 def clear_import_workflow_history(body: ClearImportWorkflowsRequest):
     if body.confirm != 'CLEAR_IMPORT_WORKFLOWS':
         raise HTTPException(400, 'Confirmation required: CLEAR_IMPORT_WORKFLOWS')
-    from backend.depo_platform.import_cleanup import clear_import_workflows
+    from backend.eif_platform.import_cleanup import clear_import_workflows
     try:
         return clear_import_workflows()
     except ValueError as exc:
@@ -1085,7 +1085,7 @@ def clear_cache():
         "shared_cache_generation": False,
     }
     try:
-        from backend.depo_platform.maintenance import invalidate_shared_caches
+        from backend.eif_platform.maintenance import invalidate_shared_caches
         cleared['shared_cache_generation'] = invalidate_shared_caches()
     except Exception:
         logger.exception('Shared cache invalidation failed')
@@ -1141,7 +1141,7 @@ class ApprovalMatrixRequest(BaseModel):
     expected_revision: int = Field(ge=0)
 
 
-from backend.depo_platform.project_approval import ApprovalRole
+from backend.eif_platform.project_approval import ApprovalRole
 
 
 class ProjectApprovalMemberRequest(BaseModel):
@@ -1155,7 +1155,7 @@ class ProjectApprovalMemberRequest(BaseModel):
 @router.get('/project-approval-members')
 @_maintenance_worker
 def project_approval_members(actor: str = Depends(require_admin_api_key)):
-    from backend.depo_platform.project_approval import directory, scope
+    from backend.eif_platform.project_approval import directory, scope
 
     organization, project = scope()
     members = directory()
@@ -1166,7 +1166,7 @@ def project_approval_members(actor: str = Depends(require_admin_api_key)):
 @router.put('/project-approval-members')
 @_maintenance_worker
 def save_project_approval_member(payload: ProjectApprovalMemberRequest, actor: str = Depends(require_admin_api_key)):
-    from backend.depo_platform.project_approval import save_member
+    from backend.eif_platform.project_approval import save_member
 
     save_member(payload.subject, payload.display_name, payload.active, payload.roles, actor)
     return project_approval_members.__wrapped__(actor)
@@ -1176,7 +1176,7 @@ def save_project_approval_member(payload: ProjectApprovalMemberRequest, actor: s
 @_maintenance_worker
 def issue_project_approval_key(subject: str, actor: str = Depends(require_admin_api_key)):
     from fastapi.responses import JSONResponse
-    from backend.depo_platform.project_approval import issue_key
+    from backend.eif_platform.project_approval import issue_key
 
     return JSONResponse(issue_key(subject, actor), headers={'Cache-Control': 'no-store'})
 
@@ -1184,13 +1184,13 @@ def issue_project_approval_key(subject: str, actor: str = Depends(require_admin_
 @router.get('/approval-matrix', dependencies=[Depends(graph_read_identity)])
 @_maintenance_worker
 def approval_matrix_settings():
-    from backend.depo_platform.approval_matrix import current
+    from backend.eif_platform.approval_matrix import current
     return current()
 
 
 @router.put('/approval-matrix')
 @_maintenance_worker
 def save_approval_matrix(payload: ApprovalMatrixRequest, actor: str = Depends(require_admin_api_key)):
-    from backend.depo_platform.approval_matrix import update
+    from backend.eif_platform.approval_matrix import update
     try:return update(payload.model_dump(),actor)
     except ValueError as exc:raise HTTPException(422,str(exc)) from exc

@@ -3,7 +3,7 @@ from datetime import datetime,timezone
 import pytest
 from backend.mesh_store import InMemoryRegistry
 from backend.data_pipeline_service import run_records
-from backend.depo_platform import qos
+from backend.eif_platform import qos
 
 @pytest.mark.parametrize('path',[
  '/api/v1/pipeline/jobs/runs/run-1/replay',

@@ -1,8 +1,8 @@
 from copy import deepcopy
 import pytest
 from fastapi import HTTPException
-from backend.depo_platform import approval_matrix as matrix
-from backend.depo_platform.change_requests import event
+from backend.eif_platform import approval_matrix as matrix
+from backend.eif_platform.change_requests import event
 
 def policy(mode='ALL',separate=False):
  return {'name':'Engineering release','separate_requester':separate,'distinct_stage_actors':True,'expected_revision':0,'stages':[{'action':'accept','function':'Engineering','mode':mode,'members':['engineer-a','engineer-b']},{'action':'authorize','function':'Release','mode':'ALL','members':['release-owner']}]}
@@ -54,14 +54,14 @@ def test_tampered_matrix_does_not_authorize():
 
 def test_approval_settings_have_typed_deployment_contract():
  from backend.ontology_service.app import app
- from backend.depo_platform.openapi_contract import contract_errors
+ from backend.eif_platform.openapi_contract import contract_errors
  errors=contract_errors(app.openapi())
  assert not errors
  body=app.openapi()['paths']['/api/v1/admin/approval-matrix']['put']['requestBody']
  assert body['required'] is True
 
 def test_project_assignment_is_named_and_revocation_blocks_signoff(monkeypatch):
- from backend.depo_platform import project_approval
+ from backend.eif_platform import project_approval
  monkeypatch.setenv('AUTH_MODE', 'token')
  member = {'subject':'evidence-user','display_name':'Evidence Reviewer','active':True,'roles':['evidence_reviewer']}
  monkeypatch.setattr(project_approval, 'directory', lambda: [member])

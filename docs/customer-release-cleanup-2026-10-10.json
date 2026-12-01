@@ -20438,17 +20438,17 @@
       "sha256": "c4b40b922ee2db65ce1c880c1abc7a0ddfd9a070a7e547bbb55434ec89abc918"
     },
     {
-      "path": "deploy/infra/spark/__pycache__/neo4j_connector_smoke.cpython-312.pyc",
+      "path": "infra/spark/__pycache__/neo4j_connector_smoke.cpython-312.pyc",
       "bytes": 2344,
       "sha256": "65e6c86621ba445584b0454a90d52edbb17f793541bd5a141626f0b743f20182"
     },
     {
-      "path": "deploy/infra/spark/__pycache__/postgres_connector_smoke.cpython-312.pyc",
+      "path": "infra/spark/__pycache__/postgres_connector_smoke.cpython-312.pyc",
       "bytes": 863,
       "sha256": "f98891408bcb11620f6fafbd8923326dfad373a9cd2eecbd1c3e4be51ce52d9b"
     },
     {
-      "path": "deploy/infra/spark/__pycache__/smoke_job.cpython-312.pyc",
+      "path": "infra/spark/__pycache__/smoke_job.cpython-312.pyc",
       "bytes": 2206,
       "sha256": "5e2a9fac4561935434ca1decb8e5b616c75d77a0756a1b1b3886edfecd90181b"
     },
@@ -20478,47 +20478,47 @@
       "sha256": "041416f5b7c6d68cf9fa843fa60b2ac331a55b8367fe63fc55b3bc4c58a1752b"
     },
     {
-      "path": "backend/plugins/mbse_plugin/mbse_plugin/__pycache__/__init__.cpython-312.pyc",
+      "path": "plugins/mbse_plugin/mbse_plugin/__pycache__/__init__.cpython-312.pyc",
       "bytes": 230,
       "sha256": "7e7dac89d3cdc4758f7a66e2d91097284b050c10ff2093d2a3e6221f80f9fd1f"
     },
     {
-      "path": "backend/plugins/mbse_plugin/mbse_plugin/__pycache__/app.cpython-312.pyc",
+      "path": "plugins/mbse_plugin/mbse_plugin/__pycache__/app.cpython-312.pyc",
       "bytes": 10737,
       "sha256": "4469715f8e2229e4932980ebf6ba66d5fefd582440f70ae66ef89c056d8b340a"
     },
     {
-      "path": "backend/plugins/mbse_plugin/mbse_plugin/__pycache__/registration.cpython-312.pyc",
+      "path": "plugins/mbse_plugin/mbse_plugin/__pycache__/registration.cpython-312.pyc",
       "bytes": 1744,
       "sha256": "23b0d9e040a83d7989e4bf9d826469e5383dad0ad3a0007537a6f204755e9206"
     },
     {
-      "path": "backend/plugins/mbse_plugin/mbse_plugin/__pycache__/upstream.cpython-312.pyc",
+      "path": "plugins/mbse_plugin/mbse_plugin/__pycache__/upstream.cpython-312.pyc",
       "bytes": 2489,
       "sha256": "f60a540d18a51dafcfe335002867b6687528018aa4e09f3d67f47dd75ba76187"
     },
     {
-      "path": "backend/plugins/mbse_plugin/mbse_plugin/teamcenter_smw/__pycache__/__init__.cpython-312.pyc",
+      "path": "plugins/mbse_plugin/mbse_plugin/teamcenter_smw/__pycache__/__init__.cpython-312.pyc",
       "bytes": 276,
       "sha256": "24d3031081bea7f363534144aaac4f844184e4c6c1d855cd944f11d479a643aa"
     },
     {
-      "path": "backend/plugins/mbse_plugin/mbse_plugin/teamcenter_smw/__pycache__/mapping.cpython-312.pyc",
+      "path": "plugins/mbse_plugin/mbse_plugin/teamcenter_smw/__pycache__/mapping.cpython-312.pyc",
       "bytes": 9029,
       "sha256": "f9e89784827b714b606c5ebe4182a0814594e9469bfa8b5e3aea4c5e89d00b12"
     },
     {
-      "path": "backend/plugins/mbse_plugin/tests/__pycache__/test_api.cpython-312.pyc",
+      "path": "plugins/mbse_plugin/tests/__pycache__/test_api.cpython-312.pyc",
       "bytes": 7514,
       "sha256": "3dbca00da28812f0a6266696c841c1b29fe81ba43e8daf5a0846ded51d601d7e"
     },
     {
-      "path": "backend/plugins/mbse_plugin/tests/__pycache__/test_upstream_contract.cpython-312.pyc",
+      "path": "plugins/mbse_plugin/tests/__pycache__/test_upstream_contract.cpython-312.pyc",
       "bytes": 3886,
       "sha256": "12503e5450e504bb982505ecab3c263f5c3be19a965f136f606aaa678eb80f73"
     },
     {
-      "path": "deploy/scripts/__pycache__/frontend_api_contract.cpython-312.pyc",
+      "path": "scripts/__pycache__/frontend_api_contract.cpython-312.pyc",
       "bytes": 5453,
       "sha256": "8c813968678f012162801fb831c98cacca46da3f42bc4ff5f47439b7e3819a86"
     }

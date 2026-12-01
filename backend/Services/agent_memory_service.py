@@ -24,7 +24,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional
 
-from backend.depo_platform import agent_memory_config
+from backend.eif_platform import agent_memory_config
 
 logger = logging.getLogger(__name__)
 

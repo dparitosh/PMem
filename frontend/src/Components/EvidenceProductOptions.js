@@ -22,7 +22,7 @@ export default function EvidenceProductOptions({catalog=false,rows=[],loading=fa
         <h4>Structural analytics</h4>
         <p>A reviewable schema plan: entity tables, keys, relationships and generated SQL from an imported schema. Business dimensions and KPIs need their own definitions and approval.</p>
         <dl><dt>Schema drafts available</dt><dd>{draftCount===null?'Not verified':draftCount}</dd><dt>{label}</dt><dd>{count('schema-design-evidence')}</dd></dl>
-        {catalog?<a href="#/data-products?view=structural">Review structural analytics</a>:<button type="button" className="depo-button" onClick={onStructural}>Review structural analytics</button>}
+        {catalog?<a href="#/data-products?view=structural">Review structural analytics</a>:<button type="button" className="eif-button" onClick={onStructural}>Review structural analytics</button>}
       </article>
     </div>
     <div role="tabpanel" id={`${id}-panel-1`} aria-labelledby={`${id}-tab-1`} hidden={active!==1} tabIndex={0}>
@@ -30,7 +30,7 @@ export default function EvidenceProductOptions({catalog=false,rows=[],loading=fa
         <h4>Pipeline evidence</h4>
         <p>Validation reports, quality measurements and other retained outputs from completed Data Flow runs, packaged with source references and provenance.</p>
         <dl><dt>Evidence source</dt><dd>Completed runs with retained artifacts</dd><dt>{label}</dt><dd>{count('pipeline-evidence')}</dd></dl>
-        {catalog?<a href="#/data-products?view=pipeline">Review pipeline evidence</a>:<button type="button" className="depo-button" onClick={onPipeline}>Review pipeline evidence</button>}
+        {catalog?<a href="#/data-products?view=pipeline">Review pipeline evidence</a>:<button type="button" className="eif-button" onClick={onPipeline}>Review pipeline evidence</button>}
         {' · '}<a href="#/data-flow">Open Data Flow runs</a>
       </article>
     </div>

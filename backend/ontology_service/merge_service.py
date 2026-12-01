@@ -82,7 +82,7 @@ class GovernedMergeService:
                 context = OntologyReasoningService.semantic_context(ontology_id)
                 metadata = context['meta']
                 path = context['file_path']
-                from backend.depo_platform.upload_limits import ontology_upload_limit
+                from backend.eif_platform.upload_limits import ontology_upload_limit
                 with path.open('rb') as handle:
                     content = handle.read(ontology_upload_limit() + 1)
                 if len(content) > ontology_upload_limit():
@@ -118,7 +118,7 @@ class GovernedMergeService:
             source, target = URIRef(item['source_iri']), URIRef(item['target_iri'])
             if len(source_ids) != 2 or not any(candidate_graphs[0].triples((source, RDF.type, None))) or not any(candidate_graphs[-1].triples((target, RDF.type, None))):
                 raise ValueError('Reviewed mappings must link declared entities from the first source to the second source')
-            from backend.depo_platform.ontology_semantics import is_individual
+            from backend.eif_platform.ontology_semantics import is_individual
             source_types = set(merged.objects(source, RDF.type)) & kinds
             target_types = set(merged.objects(target, RDF.type)) & kinds
             if is_individual(candidate_graphs[0], source): source_types.add(OWL.NamedIndividual)
@@ -182,7 +182,7 @@ class GovernedMergeService:
                   "turtle": merged.serialize(format="turtle")}
         if payload.get('owl_dl_check') is True and not defer_semantics:
             from .owl_dl import inspect_graph
-            from backend.depo_platform.semantic_support import assessment
+            from backend.eif_platform.semantic_support import assessment
             result = inspect_graph(merged, artifact_sha256=hashlib.sha256(record['turtle'].encode('utf-8')).hexdigest())
             record['owl_dl_evidence'] = result
             record['semantic_support'] = assessment(result)
@@ -220,7 +220,7 @@ class GovernedMergeService:
         return acquire(0)
 
     def _decision_policy(self, record):
-        from backend.depo_platform.decision_policy import decision, unavailable_assessment
+        from backend.eif_platform.decision_policy import decision, unavailable_assessment
         try:
             # The owning service evaluates locally; never consume its own HTTP worker pool.
             return self.intelligence.evaluate_decisions('ontology_merge', [decision(
@@ -331,7 +331,7 @@ class GovernedMergeService:
                 metadata, content = self.catalog.read_artifact(ontology_id)
             else:
                 from .domain.reasoning import OntologyReasoningService
-                from backend.depo_platform.upload_limits import ontology_upload_limit
+                from backend.eif_platform.upload_limits import ontology_upload_limit
                 context = OntologyReasoningService.semantic_context(ontology_id)
                 metadata = context['meta']
                 with context['file_path'].open('rb') as stream:

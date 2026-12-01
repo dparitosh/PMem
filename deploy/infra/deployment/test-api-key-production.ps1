@@ -8,7 +8,7 @@ try {
   $content = Get-Content -LiteralPath (Join-Path $root 'config/deployment.env.example') -Raw
   $content = [regex]::Replace($content, '(?m)^([A-Z0-9_]*TOKEN)=<[^>]+>', '$1=' + ('a' * 64))
   $replacements = @{
-    EIF_DATABASE_URL='postgresql://app:fixture@db.example/depo'; NEO4J_URI='neo4j+s://graph.example'
+    EIF_DATABASE_URL='postgresql://app:fixture@db.example/eif'; NEO4J_URI='neo4j+s://graph.example'
     NEO4J_PASS='fixture'; ALLOWED_ORIGINS='https://app.example'; OSLC_BASE_URL='https://api.example'
     ADMIN_API_KEY=('b' * 64)
   }

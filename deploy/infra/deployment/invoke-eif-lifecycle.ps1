@@ -17,7 +17,7 @@ param(
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
 $EnvFile = if ([IO.Path]::IsPathRooted($EnvFile)) { [IO.Path]::GetFullPath($EnvFile) } else { [IO.Path]::GetFullPath((Join-Path $root $EnvFile)) }
-function Invoke-DepoLifecycleStep([string]$Name, [string]$Script, [hashtable]$Parameters = @{}) {
+function Invoke-EifLifecycleStep([string]$Name, [string]$Script, [hashtable]$Parameters = @{}) {
   if (-not (Test-Path -LiteralPath $Script -PathType Leaf)) { throw "Incomplete deployment: lifecycle script missing: $Script" }
   Write-Host "Lifecycle ${Action}: $Name"
   $global:LASTEXITCODE = 0
@@ -34,16 +34,16 @@ switch ($Action) {
     if ($LocalInsecureDemo) {
       if ($Profile -ne 'Bootstrap') { throw '-LocalInsecureDemo requires Bootstrap.' }
       . (Join-Path $root 'deploy/infra/windows/runtime-config.ps1')
-      $demoValues = Read-DepoEnvironment -Root $root -EnvFile $EnvFile
+      $demoValues = Read-EifEnvironment -Root $root -EnvFile $EnvFile
       if ($demoValues.AUTH_MODE -ne 'disabled' -or $demoValues.EIF_ALLOW_INSECURE_LOCAL_AUTH -ne 'true' -or $demoValues.EIF_SERVICE_HOST -notin @('127.0.0.1','localhost','::1')) {
         throw '-LocalInsecureDemo requires AUTH_MODE=disabled, EIF_ALLOW_INSECURE_LOCAL_AUTH=true and a loopback service host in the selected file.'
       }
     }
-    Invoke-DepoLifecycleStep 'Configuration preflight' (Join-Path $PSScriptRoot 'test-eif-deployment.ps1') @{EnvFile=$EnvFile; Profile=$Profile; SkipEndpointChecks=$true}
+    Invoke-EifLifecycleStep 'Configuration preflight' (Join-Path $PSScriptRoot 'test-eif-deployment.ps1') @{EnvFile=$EnvFile; Profile=$Profile; SkipEndpointChecks=$true}
     . (Join-Path $root 'deploy/infra/windows/runtime-config.ps1')
-    $schemaValues = Read-DepoEnvironment -Root $root -EnvFile $EnvFile
+    $schemaValues = Read-EifEnvironment -Root $root -EnvFile $EnvFile
     if ($schemaValues.NEO4J_URI -or $schemaValues.NEO4J_URL) {
-      Invoke-DepoLifecycleStep 'Neo4j publication constraints and indexes' (Join-Path $root 'deploy/infra/windows/test-eif-neo4j.ps1') @{EnvFile=$EnvFile; Production=$true}
+      Invoke-EifLifecycleStep 'Neo4j publication constraints and indexes' (Join-Path $root 'deploy/infra/windows/test-eif-neo4j.ps1') @{EnvFile=$EnvFile; Production=$true}
     }
     $startParameters = @{ EnvFile = $EnvFile; ServiceStartupTimeoutSeconds = $ServiceStartupTimeoutSeconds }
     if ($PostgresBinDir) { $startParameters.PostgresBinDir = $PostgresBinDir }
@@ -52,25 +52,25 @@ switch ($Action) {
     foreach ($option in @('EnableSpark','EnableNeo4jSparkConnector','EnablePostgresSparkConnector','EnablePipelineScheduler')) {
       if ($PSBoundParameters.ContainsKey($option)) { $startParameters[$option] = $PSBoundParameters[$option] }
     }
-    Invoke-DepoLifecycleStep 'Backend service startup' (Join-Path $root 'deploy/infra/windows/start-eif-services.ps1') $startParameters
-    Invoke-DepoLifecycleStep 'Endpoint validation' (Join-Path $PSScriptRoot 'test-eif-deployment.ps1') @{EnvFile=$EnvFile; Profile=$Profile}
+    Invoke-EifLifecycleStep 'Backend service startup' (Join-Path $root 'deploy/infra/windows/start-eif-services.ps1') $startParameters
+    Invoke-EifLifecycleStep 'Endpoint validation' (Join-Path $PSScriptRoot 'test-eif-deployment.ps1') @{EnvFile=$EnvFile; Profile=$Profile}
     if (-not $SkipBaselineProvisioning) {
-      Invoke-DepoLifecycleStep 'Baseline data jobs' (Join-Path $PSScriptRoot 'seed-eif-baseline-data-jobs.ps1') @{EnvFile=$EnvFile}
-      Invoke-DepoLifecycleStep 'Baseline semantic assets' (Join-Path $PSScriptRoot 'seed-eif-baseline-semantic-assets.ps1') @{EnvFile=$EnvFile}
+      Invoke-EifLifecycleStep 'Baseline data jobs' (Join-Path $PSScriptRoot 'seed-eif-baseline-data-jobs.ps1') @{EnvFile=$EnvFile}
+      Invoke-EifLifecycleStep 'Baseline semantic assets' (Join-Path $PSScriptRoot 'seed-eif-baseline-semantic-assets.ps1') @{EnvFile=$EnvFile}
     }
   }
-  "InitializeDatabase" { Invoke-DepoLifecycleStep 'Database initialization' (Join-Path $root 'deploy/infra/windows/initialize-eif-schema.ps1') @{EnvFile=$EnvFile} }
+  "InitializeDatabase" { Invoke-EifLifecycleStep 'Database initialization' (Join-Path $root 'deploy/infra/windows/initialize-eif-schema.ps1') @{EnvFile=$EnvFile} }
   "Stop" {
     $stopParameters = @{EnvFile=$EnvFile}
     if ($PostgresBinDir) { $stopParameters.PostgresBinDir=$PostgresBinDir }
     if ($PostgresDataDir) { $stopParameters.PostgresDataDir=$PostgresDataDir }
-    Invoke-DepoLifecycleStep 'Backend service shutdown' (Join-Path $root 'deploy/infra/windows/stop-eif-services.ps1') $stopParameters
+    Invoke-EifLifecycleStep 'Backend service shutdown' (Join-Path $root 'deploy/infra/windows/stop-eif-services.ps1') $stopParameters
   }
-  "Validate" { Invoke-DepoLifecycleStep 'Deployment validation' (Join-Path $PSScriptRoot 'test-eif-deployment.ps1') @{EnvFile=$EnvFile; Profile=$Profile} }
+  "Validate" { Invoke-EifLifecycleStep 'Deployment validation' (Join-Path $PSScriptRoot 'test-eif-deployment.ps1') @{EnvFile=$EnvFile; Profile=$Profile} }
   "ReleasePreflight" {
     $releaseParameters = @{ EnvFile = $EnvFile }
     if ($Profile -eq "Production") { $releaseParameters.Production = $true } else { $releaseParameters.Bootstrap = $true }
     if ($LocalInsecureDemo) { $releaseParameters.LocalInsecureDemo = $true }
-    Invoke-DepoLifecycleStep 'Release preflight' (Join-Path $root 'deploy/infra/windows/test-eif-release.ps1') $releaseParameters
+    Invoke-EifLifecycleStep 'Release preflight' (Join-Path $root 'deploy/infra/windows/test-eif-release.ps1') $releaseParameters
   }
 }

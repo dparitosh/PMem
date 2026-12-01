@@ -3,7 +3,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import TestCase, main
 from unittest.mock import MagicMock
-from backend.depo_platform.neo4j_setup import REQUIRED_CONSTRAINTS
+from backend.eif_platform.neo4j_setup import REQUIRED_CONSTRAINTS
 
 
 class ResetSchemaTests(TestCase):

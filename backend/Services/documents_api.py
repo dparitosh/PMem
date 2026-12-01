@@ -318,7 +318,7 @@ async def submit_document_job(
     request: Request, files: List[UploadFile] = File(...),
     index_name: Optional[str] = Form(None), change_id: str = Form("", max_length=36),
 ):
-    from backend.depo_platform.authorization import approval_identity
+    from backend.eif_platform.authorization import approval_identity
 
     if not change_id:
         raise HTTPException(409, "Create a draft Change Request before attaching documents")

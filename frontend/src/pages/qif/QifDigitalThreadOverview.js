@@ -15,11 +15,11 @@ export default function QifDigitalThreadOverview({ task }) {
     <section className="qif-digital-thread" aria-labelledby="qif-digital-thread-title">
       <div className="qif-digital-thread__heading">
         <div>
-          <div className="depo-panel__meta">QIF 3.0 digital thread</div>
+          <div className="eif-panel__meta">QIF 3.0 digital thread</div>
           <h3 id="qif-digital-thread-title">From product definition to verified measurement evidence</h3>
           <p>QIF 3.0 connects the engineering definition, inspection plan, measurement execution, and quality result in one traceable information model.</p>
         </div>
-        <a className="depo-button depo-button--secondary" href="#/graph">Explore connected graph</a>
+        <a className="eif-button eif-button--secondary" href="#/graph">Explore connected graph</a>
       </div>
       <details className="qif-digital-thread__guide">
         <summary>How QIF connects the digital thread</summary>

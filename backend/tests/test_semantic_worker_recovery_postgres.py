@@ -7,16 +7,16 @@ import psycopg
 from psycopg import sql
 from psycopg.conninfo import conninfo_to_dict
 
-@pytest.mark.skipif(not os.getenv('EIF_TEST_DATABASE_URL'), reason='Requires isolated depo_acceptance_test database')
+@pytest.mark.skipif(not os.getenv('EIF_TEST_DATABASE_URL'), reason='Requires isolated eif_acceptance_test database')
 def test_owned_worker_crash_recovers_one_projection():
  original_environment=os.environ.copy()
  try:
   root=Path(__file__).resolve().parents[2]
   dsn=os.environ['EIF_TEST_DATABASE_URL']
-  assert conninfo_to_dict(dsn)['dbname']=='depo_acceptance_test'
+  assert conninfo_to_dict(dsn)['dbname']=='eif_acceptance_test'
   schema='worker_acceptance_'+uuid.uuid4().hex[:12]
   with tempfile.TemporaryDirectory(prefix='pmem-worker-') as temporary,psycopg.connect(dsn,autocommit=True) as control:
-   assert control.info.dbname=='depo_acceptance_test'
+   assert control.info.dbname=='eif_acceptance_test'
    control.execute(sql.SQL('CREATE SCHEMA {}').format(sql.Identifier(schema)))
    child=None;blocker=None
    try:
@@ -62,7 +62,7 @@ def test_owned_worker_crash_recovers_one_projection():
     assert current['attempt']==2
     assert control.execute('SELECT count(*) FROM eif_semantic_datasets').fetchone()[0]==1
     assert current['output_manifest']['counts']['entities']==1
-    result={'status':'passed','run_id':r['run_id'],'attempt':2,'partial_datasets_after_crash':0,'datasets_after_recovery':1,'database':'depo_acceptance_test','schema_removed':False}
+    result={'status':'passed','run_id':r['run_id'],'attempt':2,'partial_datasets_after_crash':0,'datasets_after_recovery':1,'database':'eif_acceptance_test','schema_removed':False}
     print('PASS: replacement worker reclaimed expired lease; attempt 2 completed exactly one dataset',flush=True)
    finally:
     if blocker:blocker.rollback();blocker.close()

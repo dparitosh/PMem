@@ -3,20 +3,20 @@ import fs from 'node:fs';
 const read = name => fs.readFileSync(`frontend/src/services/${name}.js`, 'utf8');
 const registry = await import(`data:text/javascript;base64,${Buffer.from(read('serviceContractRegistry')).toString('base64')}`);
 const contract = { openapi: '3.0.3', servers: [{ url: 'https://untrusted.example' }], paths: {
-  '/api/v1/things': { post: { security: [{ BearerKey: [] }], 'x-depo-authorization': { credential_profiles: ['INGESTION_WRITE_TOKEN'] } } },
-  '/api/v1/things/{thing_id}': { get: { security: [{ BearerKey: [] }], 'x-depo-authorization': { credential_profiles: ['GRAPH_READ_TOKEN'] } } },
-  '/api/v1/admin': { post: { security: [{ ApiKey: [] }], 'x-depo-authorization': { credential_profiles: ['ADMIN_API_KEY'] } } },
+  '/api/v1/things': { post: { security: [{ BearerKey: [] }], 'x-eif-authorization': { credential_profiles: ['INGESTION_WRITE_TOKEN'] } } },
+  '/api/v1/things/{thing_id}': { get: { security: [{ BearerKey: [] }], 'x-eif-authorization': { credential_profiles: ['GRAPH_READ_TOKEN'] } } },
+  '/api/v1/admin': { post: { security: [{ ApiKey: [] }], 'x-eif-authorization': { credential_profiles: ['ADMIN_API_KEY'] } } },
   '/api/v1/unknown': { post: { security: [{ BearerKey: [] }] } },
-  '/api/v1/ambiguous': { post: { security: [{ BearerKey: [] }], 'x-depo-authorization': { credential_profiles: ['INGESTION_WRITE_TOKEN', 'DATA_JOB_EXECUTION_TOKEN'] } } },
+  '/api/v1/ambiguous': { post: { security: [{ BearerKey: [] }], 'x-eif-authorization': { credential_profiles: ['INGESTION_WRITE_TOKEN', 'DATA_JOB_EXECUTION_TOKEN'] } } },
 } };
-for (const root of ['http://10.0.2.16:8014', 'https://gateway.example/depo/ingestion']) {
+for (const root of ['http://10.0.2.16:8014', 'https://gateway.example/eif/ingestion']) {
   registry.clearServiceContracts();
   registry.registerServiceContract('ingestion', root, contract);
   assert.equal(registry.serviceForContractPath('/api/v1/things/a', 'get'), 'ingestion');
   assert.equal(registry.operationForUrl(`${root}/api/v1/things/a?q=1`).profiles[0], 'GRAPH_READ_TOKEN');
   assert.equal(registry.operationForUrl('https://untrusted.example/api/v1/things', 'post'), null);
   globalThis.__registry = registry;
-  const authSource = read('serviceAuth').replace("import { config } from '../config';", "const config = { gatewayUrl: 'https://gateway.example/depo' };")
+  const authSource = read('serviceAuth').replace("import { config } from '../config';", "const config = { gatewayUrl: 'https://gateway.example/eif' };")
     .replace("import { operationForUrl } from './serviceContractRegistry';", 'const { operationForUrl } = globalThis.__registry;');
   const auth = await import(`data:text/javascript;base64,${Buffer.from(authSource + `\n//${root}`).toString('base64')}`);
   auth.setServiceAuthToken('read'); auth.setCredentialProfile('INGESTION_WRITE_TOKEN', 'write'); auth.setCredentialProfile('ADMIN_API_KEY', 'admin');

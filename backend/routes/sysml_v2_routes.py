@@ -1,7 +1,7 @@
 """SysML v2 API connector readiness routes."""
 
 from fastapi import APIRouter, Query, Depends
-from backend.depo_platform.authorization import graph_read_identity
+from backend.eif_platform.authorization import graph_read_identity
 
 from ..Services.sysml_v2_connector_service import get_sysml_v2_connector_service
 

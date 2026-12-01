@@ -7,7 +7,7 @@ import time
 from contextlib import contextmanager
 from typing import Any
 
-from backend.depo_platform.postgres_schema import connect_timeout_seconds, select_schema, statement_options
+from backend.eif_platform.postgres_schema import connect_timeout_seconds, select_schema, statement_options
 
 
 @contextmanager
@@ -20,7 +20,7 @@ def _connection():
         url,
         autocommit=True,
         connect_timeout=connect_timeout_seconds(),
-        application_name="depo-runtime-state",
+        application_name="eif-runtime-state",
         options=statement_options(),
     ) as connection:
         with connection.cursor() as cursor:

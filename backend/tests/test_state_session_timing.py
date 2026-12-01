@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
-from backend.depo_platform.network import bounded_timeout_seconds
+from backend.eif_platform.network import bounded_timeout_seconds
 from backend.agentic_service.workflow_control import execution_heartbeat, last_activity, checkpoint
 from backend.agentic_service.recovery import prepare_recovery
 

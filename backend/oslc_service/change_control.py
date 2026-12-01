@@ -3,7 +3,7 @@ from urllib.parse import quote
 import logging
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from backend.mesh_store import PostgresRegistry
-from backend.depo_platform.authorization import graph_read_identity
+from backend.eif_platform.authorization import graph_read_identity
 from backend.Services.oslc_service import OSLCService
 from .representation import represent
 from backend.ontology_service.merge_plan import valid_merge_order
@@ -256,7 +256,7 @@ def normalize(kind, record):
     verdict = str(policy.get('overall_verdict') or 'Not recorded')[:80] if isinstance(policy, dict) else 'Not recorded'
     title = str(record.get('ontology_name') or record.get('name') or record.get('job_name') or record.get('job_id') or key)[:240]
     if kind == 'pipeline':
-        from backend.depo_platform.run_labels import source_name
+        from backend.eif_platform.run_labels import source_name
         subject = source_name(record)
         title = ('Publish ' if change else 'Validate ') + subject if subject else 'Engineering data ' + ('publication' if change else 'validation')
     else:

@@ -7,8 +7,8 @@ from datetime import datetime, timedelta, timezone
 from contextlib import contextmanager
 from typing import Any
 
-from backend.depo_platform.execution_guard import ensure_execution_allowed
-from backend.depo_platform.postgres_schema import connect_timeout_seconds, select_schema, statement_options
+from backend.eif_platform.execution_guard import ensure_execution_allowed
+from backend.eif_platform.postgres_schema import connect_timeout_seconds, select_schema, statement_options
 
 
 class PostgresRegistry:
@@ -24,12 +24,12 @@ class PostgresRegistry:
 
     @contextmanager
     def _connect(self):
-        from backend.depo_platform.postgres_pool import connection as pooled_connection
+        from backend.eif_platform.postgres_pool import connection as pooled_connection
         with pooled_connection(
             self.database_url,
             autocommit=True,
             connect_timeout=connect_timeout_seconds(),
-            application_name="depo-control-plane",
+            application_name="eif-control-plane",
             options=statement_options(),
         ) as connection:
             with connection.cursor() as cursor:
@@ -40,7 +40,7 @@ class PostgresRegistry:
     def _session_connect(self, *, bounded=False):
         """Dedicated sessions for advisory locks; never return locks to a pool."""
         import psycopg
-        from backend.depo_platform.operations import current_operation
+        from backend.eif_platform.operations import current_operation
         operation = current_operation() if bounded else None
         connect_timeout = connect_timeout_seconds()
         if operation:
@@ -50,8 +50,8 @@ class PostgresRegistry:
                 raise TimeoutError('Insufficient operation budget to open a PostgreSQL lock session')
             connect_timeout = max(2, math.floor(remaining))
         with psycopg.connect(self.database_url, autocommit=True, connect_timeout=connect_timeout,
-                application_name='depo-control-plane-lock', options=statement_options()) as connection:
-            from backend.depo_platform.postgres_pool import _DeadlineConnection
+                application_name='eif-control-plane-lock', options=statement_options()) as connection:
+            from backend.eif_platform.postgres_pool import _DeadlineConnection
             selected = _DeadlineConnection(connection) if operation else connection
             with selected.cursor() as cursor: select_schema(cursor)
             yield selected

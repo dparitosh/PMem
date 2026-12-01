@@ -3,7 +3,7 @@ import OntologyWorkspace from "../features/ontology/OntologyWorkspace.js";
 
 export default function OntologyJunctionPage({onCompanionContextChange}) {
   return (
-    <div className="depo-page depo-ontology-workspace">
+    <div className="eif-page eif-ontology-workspace">
       <OntologyWorkspace onCompanionContextChange={onCompanionContextChange} />
     </div>
   );

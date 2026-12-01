@@ -2,7 +2,7 @@ import json
 from unittest.mock import patch,Mock
 from types import SimpleNamespace
 import pytest
-from backend.depo_platform.graph_data_client import GraphDataClient
+from backend.eif_platform.graph_data_client import GraphDataClient
 
 
 def page(offset,following,revision='a'*64,count=5000):
@@ -12,7 +12,7 @@ def page(offset,following,revision='a'*64,count=5000):
 
 def read(pages):
     responses=[SimpleNamespace(content=json.dumps(item).encode(),raise_for_status=lambda:None) for item in pages]
-    with patch('backend.depo_platform.peer_http.peer_response',side_effect=responses),patch('backend.depo_platform.graph_data_client.service_bearer_headers',return_value={}):
+    with patch('backend.eif_platform.peer_http.peer_response',side_effect=responses),patch('backend.eif_platform.graph_data_client.service_bearer_headers',return_value={}):
         return GraphDataClient().mapping_terms('model')
 
 
@@ -48,7 +48,7 @@ def test_publisher_pagination_is_bounded_and_revision_tagged(monkeypatch):
     namespace={'Any':object,'cypher':query_repository}
     wrapper=ast.ClassDef(name='Publisher',bases=[],keywords=[],body=[method],decorator_list=[])
     exec(compile(ast.fix_missing_locations(ast.Module(body=[wrapper],type_ignores=[])),'publisher','exec'),namespace)
-    from backend.depo_platform import graph_access
+    from backend.eif_platform import graph_access
     monkeypatch.setattr(graph_access,'projection_access',nullcontext)
     publisher=namespace['Publisher']();publisher._session_rows=Mock(side_effect=[[{'id':'published','artifact':'a'*64}],[{'name':'one'},{'name':'two'}]])
     result=publisher.mapping_terms('model',offset=0,limit=1)

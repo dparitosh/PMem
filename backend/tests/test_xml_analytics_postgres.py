@@ -17,10 +17,10 @@ class XMLAnalyticsPostgres(unittest.TestCase):
 
         prepared = XMLAnalyticsMaterialization().prepare(
             b'<Root xmlns="urn:test" id="7"><tag>A</tag><tag>B</tag></Root>')
-        prepared['schema'] = 'depo_test_xml_' + uuid.uuid4().hex[:16]
+        prepared['schema'] = 'eif_test_xml_' + uuid.uuid4().hex[:16]
         from backend.Services.xsd_analytics_plan import build_analytics_schema_plan
         prepared['plan'] = build_analytics_schema_plan(prepared['model'], schema=prepared['schema'])
-        control = 'depo_test_control_' + uuid.uuid4().hex[:16]
+        control = 'eif_test_control_' + uuid.uuid4().hex[:16]
 
         class RollbackTest(Exception):
             pass
@@ -77,9 +77,9 @@ class AnalyticsDiscoveryPostgres(unittest.TestCase):
         from backend.data_pipeline_service import analytics_catalog
         dsn=os.environ['EIF_TEST_DATABASE_URL']
         suffix=uuid.uuid4().hex[:12]
-        control='depo_audit_control_'+suffix
+        control='eif_audit_control_'+suffix
         prepared=XMLAnalyticsMaterialization().prepare(b'<Root xmlns="urn:test" id="7"><tag>A</tag><tag>B</tag></Root>')
-        prepared['schema']='depo_audit_data_'+suffix
+        prepared['schema']='eif_audit_data_'+suffix
         prepared['plan']=build_analytics_schema_plan(prepared['model'],schema=prepared['schema'])
         class Registry:
             def __init__(self,namespace):self.namespace=namespace
@@ -93,7 +93,7 @@ class AnalyticsDiscoveryPostgres(unittest.TestCase):
                     row=db.execute('SELECT value FROM eif_registry WHERE namespace=%s AND key=%s',(self.namespace,key)).fetchone()
                     return row[0] if row else None
         with psycopg.connect(dsn,autocommit=True,connect_timeout=5) as db:
-            self.assertEqual(db.info.dbname,'depo_acceptance_test','Only the designated disposable database may be used')
+            self.assertEqual(db.info.dbname,'eif_acceptance_test','Only the designated disposable database may be used')
             try:
                 db.execute(sql.SQL('CREATE SCHEMA {}').format(sql.Identifier(control)))
                 db.execute(sql.SQL('SET search_path TO {}').format(sql.Identifier(control)))

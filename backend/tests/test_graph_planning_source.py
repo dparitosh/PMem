@@ -21,9 +21,9 @@ class GraphPlanningSource(unittest.TestCase):
     def setUp(self):
         self.client = Mock()
         self.client.mapping_terms.return_value = [{'kind': 'Class', 'iri': 'urn:Part', 'name': 'Part', 'element_id': 'node-1'}]
-        module = types.ModuleType('backend.depo_platform.graph_data_client')
+        module = types.ModuleType('backend.eif_platform.graph_data_client')
         module.graph_data_client = self.client
-        self.modules = patch.dict(sys.modules, {'backend.depo_platform.graph_data_client': module})
+        self.modules = patch.dict(sys.modules, {'backend.eif_platform.graph_data_client': module})
         self.modules.start()
         self.addCleanup(self.modules.stop)
         self.code = functions()

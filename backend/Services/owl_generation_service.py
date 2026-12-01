@@ -81,7 +81,7 @@ def _normalize_base_uri(namespace: str, fallback: str) -> str:
 
 
 def _derive_prefix_from_namespace(namespace: str, fallback: str = "xsd") -> str:
-    from backend.depo_platform.ontology_namespace import ontology_prefix
+    from backend.eif_platform.ontology_namespace import ontology_prefix
     return ontology_prefix(namespace, fallback)
 
 

@@ -44,12 +44,12 @@ def test_published_bridge_requires_authoritative_receipt():
 
 def test_bridge_gateway_header_is_scoped(monkeypatch):
     monkeypatch.setenv('GRAPH_PUBLICATION_TOKEN', 'test-token')
-    monkeypatch.setenv('EIF_API_GATEWAY_URL', 'https://gateway.test/depo')
+    monkeypatch.setenv('EIF_API_GATEWAY_URL', 'https://gateway.test/eif')
     monkeypatch.setenv('EIF_APIM_SUBSCRIPTION_KEY', 'test-subscription')
     response = MagicMock(status_code=200)
     response.json.return_value = {'ok': True}
-    with patch('backend.depo_platform.peer_http.peer_response', return_value=response) as peer:
-        for base, expected in [('https://gateway.test/depo/api/v1', True), ('https://peer.test/api/v1', False)]:
+    with patch('backend.eif_platform.peer_http.peer_response', return_value=response) as peer:
+        for base, expected in [('https://gateway.test/eif/api/v1', True), ('https://peer.test/api/v1', False)]:
             monkeypatch.setenv('GRAPH_SERVICE_URL', base)
             GraphBridgeClient().receipt('id')
             headers = peer.call_args.kwargs['headers']
@@ -113,12 +113,12 @@ def test_reqif_archive_accepts_small_member(monkeypatch):
 
 
 def test_graph_reset_invalidates_bridge_publications():
-    from backend.depo_platform.maintenance import reconcile_graph_reset
+    from backend.eif_platform.maintenance import reconcile_graph_reset
     cursor = MagicMock()
     cursor.rowcount = 2
     db = MagicMock()
     db.cursor.return_value.__enter__.return_value = cursor
-    with patch('backend.depo_platform.credentials.uses_postgres', return_value=True), \
+    with patch('backend.eif_platform.credentials.uses_postgres', return_value=True), \
          patch('backend.mesh_store.PostgresRegistry') as registry:
         registry.return_value._connect.return_value.__enter__.return_value = db
         result = reconcile_graph_reset()

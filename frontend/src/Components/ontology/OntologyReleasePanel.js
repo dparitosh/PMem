@@ -15,7 +15,7 @@ export default function OntologyReleasePanel({ ontologyId, actor = '' }) {
       request.current?.abort(); pending.current = false; setData(null); setBusy(false); setError('');
       setRefresh(value => value + 1);
     };
-    const events = ['depo:credentials-changed', 'depo:credentials-cleared', 'depo:session-expired'];
+    const events = ['eif:credentials-changed', 'eif:credentials-cleared', 'eif:session-expired'];
     events.forEach(name => window.addEventListener(name, invalidate));
     return () => { request.current?.abort(); events.forEach(name => window.removeEventListener(name, invalidate)); };
   }, [ontologyId]);
@@ -49,7 +49,7 @@ export default function OntologyReleasePanel({ ontologyId, actor = '' }) {
       if (!controller.signal.aborted) { pending.current = false; setBusy(false); }
     }
   };
-  const field = (name, label) => <label className="depo-field">{label}<input className="depo-input" value={form[name]} disabled={busy} maxLength={name === 'version' ? 32 : 64} required={name !== 'predecessor_id'} onChange={e => setForm({ ...form, [name]: e.target.value })} /></label>;
+  const field = (name, label) => <label className="eif-field">{label}<input className="eif-input" value={form[name]} disabled={busy} maxLength={name === 'version' ? 32 : 64} required={name !== 'predecessor_id'} onChange={e => setForm({ ...form, [name]: e.target.value })} /></label>;
   return <div aria-label="Ontology release versions">
     <p>A release identifies one retained artifact. It does not approve, publish or migrate mappings. Change classification is a reviewer declaration, not verified compatibility.</p>
     <button type="button" disabled={busy} onClick={() => setRefresh(value => value + 1)}>Refresh release history</button>
@@ -66,9 +66,9 @@ export default function OntologyReleasePanel({ ontologyId, actor = '' }) {
         {field('family_id', 'Ontology family (for example AP242)')}
         {field('version', 'Version (for example 1.0.0)')}
         {field('predecessor_id', 'Previous ontology ID (blank for first release)')}
-        <label className="depo-field">Change classification<select className="depo-input" disabled={busy} value={form.change_kind} onChange={e => setForm({ ...form, change_kind: e.target.value })}><option value="initial">First release</option><option value="breaking">Breaking — major increment</option><option value="additive">Additive — minor increment</option><option value="corrective">Corrective — patch increment</option></select></label>
+        <label className="eif-field">Change classification<select className="eif-input" disabled={busy} value={form.change_kind} onChange={e => setForm({ ...form, change_kind: e.target.value })}><option value="initial">First release</option><option value="breaking">Breaking — major increment</option><option value="additive">Additive — minor increment</option><option value="corrective">Corrective — patch increment</option></select></label>
       </div>
-      <label className="depo-field">Change notes<textarea className="depo-input" required disabled={busy} maxLength={8000} value={form.change_notes} onChange={e => setForm({ ...form, change_notes: e.target.value })} /></label>
+      <label className="eif-field">Change notes<textarea className="eif-input" required disabled={busy} maxLength={8000} value={form.change_notes} onChange={e => setForm({ ...form, change_notes: e.target.value })} /></label>
       <button type="submit" disabled={busy || !actor.trim() || !form.family_id || !form.version || !form.change_notes.trim()}>Declare immutable release</button>
     </form>}
   </div>;

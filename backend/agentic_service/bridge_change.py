@@ -1,8 +1,8 @@
 """CR/CO over the native publication job; immutable candidate preview is untouched."""
 from copy import deepcopy
 import re
-from backend.depo_platform.bridge_contract import BridgeConflict,digest
-from backend.depo_platform.change_requests import event,REVIEW_ACTIONS
+from backend.eif_platform.bridge_contract import BridgeConflict,digest
+from backend.eif_platform.change_requests import event,REVIEW_ACTIONS
 
 PLAN_SCHEMA='nexus.native-mapping-plan.v1'
 
@@ -34,7 +34,7 @@ def plan(value,identifiers):
 
 def valid_order(change,identifier,publication_id,current_plan):
     order=change.get('order') if isinstance(change,dict) else None
-    from backend.depo_platform.approval_matrix import order_valid as matrix_order_valid
+    from backend.eif_platform.approval_matrix import order_valid as matrix_order_valid
     return (matrix_order_valid(change) and isinstance(identifier,str) and identifier.startswith('bridge-preview-')
         and publication_id==identifier.replace('bridge-preview-','bridge-publication-',1)
         and isinstance(order,dict) and change.get('request_id')==publication_id
@@ -51,7 +51,7 @@ def save(jobs,job):
     job['updated_at']=history[-1]['at']
     from backend.mesh_store import PostgresRegistry
     if isinstance(jobs.store,PostgresRegistry):
-        from backend.depo_platform.change_trs_outbox import retain_native_change
+        from backend.eif_platform.change_trs_outbox import retain_native_change
         return retain_native_change(jobs.store,job['job_id'],job,'bridges',job['job_id'])
     jobs.store.put(job['job_id'],job)
 
@@ -128,7 +128,7 @@ def transition(jobs,identifier,action,actor,revision,expected_plan,reason='',can
         return view(jobs,identifier)
 
 
-from backend.depo_platform.release_chain import guarded as release_guard
+from backend.eif_platform.release_chain import guarded as release_guard
 
 @release_guard(lambda jobs,identifier,*args,**kwargs:('bridges',identifier.replace('bridge-preview-','bridge-publication-',1),jobs.store))
 def guarded_publish(jobs,identifier,identifiers,actor,approval_policy=None,revision=None,expected_plan=None):

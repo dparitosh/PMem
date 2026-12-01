@@ -1,9 +1,9 @@
 """Read metadata through its owning service, without a pipeline-local graph runtime."""
 from urllib.parse import quote
 import httpx
-from backend.depo_platform.service_urls import service_url
-from backend.depo_platform.network import service_bearer_headers
-from backend.depo_platform.peer_http import peer_response
+from backend.eif_platform.service_urls import service_url
+from backend.eif_platform.network import service_bearer_headers
+from backend.eif_platform.peer_http import peer_response
 
 def read_metadata(asset_id=None,offset=0):
     root=service_url('SEMANTIC_REGISTRY_URL','http://127.0.0.1:8011/api/v1/metadata-registry').rstrip('/')

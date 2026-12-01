@@ -19,7 +19,7 @@ test('completed automatic merge refreshes ontology context once across status re
   setCredentialProfile('AGENTIC_APPROVAL_TOKEN', 'approval');
   const changed = vi.fn();
   const result = vi.fn();
-  window.addEventListener('depo:ontologies-changed', changed);
+  window.addEventListener('eif:ontologies-changed', changed);
   try {
     vi.spyOn(agenticAPI, 'runWorkflow').mockResolvedValue({ data: { run_id: 'merged-run' } });
     vi.spyOn(agenticAPI, 'getRun').mockResolvedValue({ data: {
@@ -33,7 +33,7 @@ test('completed automatic merge refreshes ontology context once across status re
     await waitFor(() => expect(agenticAPI.getRun).toHaveBeenCalledTimes(2));
     expect(changed).toHaveBeenCalledTimes(1);
     expect(result).toHaveBeenCalledTimes(1);
-  } finally { window.removeEventListener('depo:ontologies-changed', changed); }
+  } finally { window.removeEventListener('eif:ontologies-changed', changed); }
 });
 test('retained failure displays actionable diagnostics outside the raw report', async () => {
   vi.spyOn(agenticAPI, 'runWorkflow').mockResolvedValue({ data: { run_id: 'failed-run' } });
@@ -92,7 +92,7 @@ test('governed merge passes delegated authorization and per-step inputs without 
   fireEvent.click(screen.getByRole('button',{name:'Automatic merge'}));
   await screen.findByText(/Workflow merge-run/);
   expect(start.mock.calls[0][2]).toEqual({approved_by:'ontology-merge-automation',approval_token:'governed-secret',step_inputs:steps});
-  expect(Object.keys(sessionStorage).filter(key => key.startsWith('["depo:task-run"')).join('')).not.toContain('governed-secret');
+  expect(Object.keys(sessionStorage).filter(key => key.startsWith('["eif:task-run"')).join('')).not.toContain('governed-secret');
 });
 
 test('uncertain submission blocks a second merge', async () => {
@@ -113,7 +113,7 @@ test('session expiration retains the running task bookmark and prevents another 
   render(<WorkflowTaskPanel workflowId="merge" inputs={{}} label="Merge" />);
   fireEvent.click(screen.getByRole('button',{name:'Merge'}));
   await screen.findByText(/Workflow running-run/);
-  fireEvent(window,new Event('depo:session-expired'));
+  fireEvent(window,new Event('eif:session-expired'));
   act(() => setCredentialProfile('GRAPH_READ_TOKEN','renewed-reader'));
   expect(screen.getByRole('button',{name:'Merge'})).toBeDisabled();
   expect(Object.keys(sessionStorage).some(key => sessionStorage.getItem(key)==='running-run')).toBe(true);
@@ -125,10 +125,10 @@ test('expiry during submission blocks another task after credentials reconnect',
   const start = vi.spyOn(agenticAPI, 'runWorkflow').mockImplementation(() => new Promise(done => { resolve = done; }));
   render(<WorkflowTaskPanel workflowId="merge" inputs={{}} label="Merge" />);
   fireEvent.click(screen.getByRole('button', {name:'Merge'}));
-  fireEvent(window, new Event('depo:session-expired'));
+  fireEvent(window, new Event('eif:session-expired'));
   act(() => {
     setCredentialProfile('GRAPH_READ_TOKEN', 'reconnected');
-    window.dispatchEvent(new Event('depo:credentials-changed'));
+    window.dispatchEvent(new Event('eif:credentials-changed'));
   });
   expect(screen.getByRole('button', {name:'Merge'})).toBeDisabled();
   expect(screen.getByLabelText('Recover workflow ID')).toBeVisible();

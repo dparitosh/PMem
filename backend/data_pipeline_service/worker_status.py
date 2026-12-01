@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import os
-from backend.depo_platform.network import bounded_timeout_seconds
+from backend.eif_platform.network import bounded_timeout_seconds
 from datetime import datetime, timezone
 from typing import Any
 

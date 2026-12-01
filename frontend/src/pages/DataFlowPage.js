@@ -113,7 +113,7 @@ export default function DataFlowPage({ onCompanionRecordChange }) {
   // submission key may be retried even if the definition was disabled meanwhile.
   const uncertainReplays = useRef(new Set());
   const replayIntent = runId => {
-    const key = `depo.pipeline.replay:${publicationRecoveryScope()}:${runId}`;
+    const key = `eif.pipeline.replay:${publicationRecoveryScope()}:${runId}`;
     let id = pendingReplays.current.get(key);
     try { id = id || sessionStorage.getItem(key); } catch { /* Memory remains available. */ }
     if (!/^[A-Za-z0-9._:-]{1,128}$/.test(String(id||''))) id = createSubmissionId();
@@ -207,7 +207,7 @@ export default function DataFlowPage({ onCompanionRecordChange }) {
       setReplayTarget(null); preferredRunId.current='';
       load({ initial: true });
     };
-    const events=['depo:credentials-changed','depo:credentials-cleared','depo:session-replaced','depo:session-expired'];
+    const events=['eif:credentials-changed','eif:credentials-cleared','eif:session-replaced','eif:session-expired'];
     events.forEach(event=>window.addEventListener(event,credentialsChanged));
     const verified=()=>{
       replayRejected.current=false;setReplayAccessRejected(false);
@@ -216,7 +216,7 @@ export default function DataFlowPage({ onCompanionRecordChange }) {
       loadSequence.current+=1; loadInFlight.current=false;
       load({initial:true});
     };
-    window.addEventListener('depo:access-verified',verified);
+    window.addEventListener('eif:access-verified',verified);
     const routeChanged=()=>{
       if(!window.location.hash.startsWith('#/data-flow'))return;
       const nextId=requestedRunId();
@@ -231,7 +231,7 @@ export default function DataFlowPage({ onCompanionRecordChange }) {
     return () => {
       window.clearInterval(interval);
       events.forEach(event=>window.removeEventListener(event,credentialsChanged));
-      window.removeEventListener('depo:access-verified',verified);
+      window.removeEventListener('eif:access-verified',verified);
       window.removeEventListener('hashchange',routeChanged);
       window.removeEventListener('popstate',routeChanged);
       loadController.current?.abort();

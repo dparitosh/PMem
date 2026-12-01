@@ -14,16 +14,16 @@ from typing import Any
 from fastapi import HTTPException
 
 from backend.artifact_store import artifact_store
-from backend.depo_platform.network import bounded_timeout_seconds, graph_dispatch_timeout_seconds
-from backend.depo_platform.operations import OperationContext, operation_scope, remaining_seconds
-from backend.depo_platform.execution_guard import ensure_execution_allowed, guarded_execution
-from backend.depo_platform.ontology_maintenance import ontology_writer
-from backend.depo_platform.import_cleanup import cleared
+from backend.eif_platform.network import bounded_timeout_seconds, graph_dispatch_timeout_seconds
+from backend.eif_platform.operations import OperationContext, operation_scope, remaining_seconds
+from backend.eif_platform.execution_guard import ensure_execution_allowed, guarded_execution
+from backend.eif_platform.ontology_maintenance import ontology_writer
+from backend.eif_platform.import_cleanup import cleared
 
 from .preparation_worker import run_stage
 from .ownership import task_root, state_lock, execution_owner, ensure_owner
 from .publishing import get_publisher
-from backend.depo_platform.graph_publication_transport import PublicationUnverified
+from backend.eif_platform.graph_publication_transport import PublicationUnverified
 
 
 def _now() -> str:
@@ -39,7 +39,7 @@ class QifTaskService:
         self._lock = threading.RLock()
         self._executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="qif-worker")
         self._running: set[str] = set()
-        from backend.depo_platform.qos import positive_capacity
+        from backend.eif_platform.qos import positive_capacity
         self._slots = threading.BoundedSemaphore(positive_capacity('QIF_MAX_PENDING_TASKS', 16))
         self._closing = threading.Event()
 

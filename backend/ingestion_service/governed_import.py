@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 import asyncio
 import re
-from backend.depo_platform.service_urls import service_url
+from backend.eif_platform.service_urls import service_url
 from pathlib import Path
 from typing import Any
 
@@ -44,7 +44,7 @@ class GovernedRunNotFound(Exception):
 class GovernedImportService:
     def __init__(self) -> None:
         self.pipeline_url = service_url("DATA_PIPELINE_SERVICE_URL", "http://127.0.0.1:8019/api/v1")
-        from backend.depo_platform.network import service_request_timeout_seconds
+        from backend.eif_platform.network import service_request_timeout_seconds
         self.timeout = service_request_timeout_seconds()
 
     def normalize(self, *, filename: str, content: bytes, profile: str = "auto", source_system: str = "") -> dict[str, Any]:
@@ -76,7 +76,7 @@ class GovernedImportService:
 
     def review_scope(self, scope: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any] | None]:
         from fastapi import HTTPException
-        from backend.depo_platform.network import service_bearer_headers
+        from backend.eif_platform.network import service_bearer_headers
 
         headers = service_bearer_headers('GRAPH_READ_TOKEN', service_name='governed import review', endpoint=self.pipeline_url)
         job_id, version = scope['job_id'], scope['job_version']
@@ -108,7 +108,7 @@ class GovernedImportService:
     async def get_retained_run(self, run_id: str) -> dict[str, Any]:
         from urllib.parse import quote
         from fastapi import HTTPException
-        from backend.depo_platform.network import service_bearer_headers
+        from backend.eif_platform.network import service_bearer_headers
 
         endpoint = f"{self.pipeline_url}/pipeline/jobs/runs/{quote(run_id, safe='')}"
         headers = service_bearer_headers('GRAPH_READ_TOKEN', service_name='governed import reconciliation', endpoint=endpoint)
@@ -135,7 +135,7 @@ class GovernedImportService:
         # reaching an internal service.  The ingestion service uses its scoped
         # execution credential; local disabled-auth remains loopback-only in
         # the data-pipeline service.
-        from backend.depo_platform.network import gateway_subscription_headers, service_bearer_headers
+        from backend.eif_platform.network import gateway_subscription_headers, service_bearer_headers
         headers = gateway_subscription_headers(self.pipeline_url)
         if request_id:
             headers["X-Request-ID"] = request_id
@@ -168,7 +168,7 @@ class GovernedImportService:
             else:
                 source = await run_in_threadpool(self.retain_source, filename=filename, content=content, normalized=normalized)
                 artifact_id = source["artifact_id"]
-                from backend.depo_platform.resource_identity import identify
+                from backend.eif_platform.resource_identity import identify
                 file_identity = await run_in_threadpool(
                     identify, 'FILE', 'ingestion', source_id, name=filename,
                     links={'artifact_id': artifact_id, 'content_sha256': artifact_id.removeprefix('sha256:'), 'workflow_id': job_id},

@@ -19,7 +19,7 @@ try:
     from semantica.reasoning import Reasoner
 except ModuleNotFoundError as exc:  # pragma: no cover - startup guard
     raise RuntimeError(
-        "Semantica is required for the ontology service. Install backend/requirements.txt before starting DEPO."
+        "Semantica is required for the ontology service. Install backend/requirements.txt before starting EIF."
     ) from exc
 
 
@@ -74,7 +74,7 @@ class SemanticaAdapter:
         ontology = engine.from_data(data, name=name, build_hierarchy=True, validate=True)
         validation = _result_dict(engine.validate(ontology))
         evaluation = _result_dict(engine.evaluate(ontology))
-        with tempfile.TemporaryDirectory(prefix="depo_semantica_") as directory:
+        with tempfile.TemporaryDirectory(prefix="eif_semantica_") as directory:
             root = Path(directory)
             ttl_path, owl_path, jsonld_path, shacl_path = root / "ontology.ttl", root / "ontology.owl", root / "ontology.jsonld", root / "shapes.ttl"
             engine.export_owl(ontology, str(ttl_path), format="turtle")

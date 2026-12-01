@@ -113,7 +113,7 @@ class RetainedResultTests(unittest.TestCase):
 
     def test_session_accepts_full_validated_thirty_day_lifetime(self):
         from datetime import datetime, timezone, timedelta
-        from backend.depo_platform.network import bounded_timeout_seconds
+        from backend.eif_platform.network import bounded_timeout_seconds
         current = datetime.now(timezone.utc)
         store = MagicMock()
         store.get.return_value = None

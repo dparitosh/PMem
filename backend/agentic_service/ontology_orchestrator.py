@@ -16,9 +16,9 @@ from typing import Any
 
 def retained_ontology_summary(ontology_id, expected_standard=None):
     from urllib.parse import quote
-    from backend.depo_platform.network import service_bearer_headers
-    from backend.depo_platform.peer_http import peer_response
-    from backend.depo_platform.service_urls import service_url
+    from backend.eif_platform.network import service_bearer_headers
+    from backend.eif_platform.peer_http import peer_response
+    from backend.eif_platform.service_urls import service_url
 
     if not re.fullmatch(r'[A-Za-z0-9_-]{1,200}', ontology_id or ''):
         raise ValueError('Select a registered ontology by its ID')
@@ -212,7 +212,7 @@ def structure_review(payload: dict[str, Any]) -> dict[str, Any]:
 
 def graph_planning_summary(ontology_id: str) -> dict[str, Any]:
     """Use current graph terms for operational mapping, never imply RDF reasoning."""
-    from backend.depo_platform.graph_data_client import graph_data_client
+    from backend.eif_platform.graph_data_client import graph_data_client
     terms = graph_data_client.mapping_terms(ontology_id)
     if not terms:
         raise ValueError('No published graph terms exist for this ontology; publish it before graph-backed planning')

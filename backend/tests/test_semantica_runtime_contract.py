@@ -149,7 +149,7 @@ def test_legacy_taxonomy_rejects_remote_context_before_parser_io(tmp_path, monke
 
 def test_extractor_does_not_bypass_artifact_size_rejection(tmp_path, monkeypatch):
     from backend.Services.ontology_extractor import OWLRDFExtractor
-    monkeypatch.setattr('backend.depo_platform.upload_limits.ontology_upload_limit', lambda: 5)
+    monkeypatch.setattr('backend.eif_platform.upload_limits.ontology_upload_limit', lambda: 5)
     source = tmp_path / 'parts.ttl'
     source.write_text('@prefix owl:<http://www.w3.org/2002/07/owl#> . <urn:Part> a owl:Class .')
     with pytest.raises(ValueError, match='Ontology inspection failed'):

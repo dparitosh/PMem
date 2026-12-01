@@ -15,7 +15,7 @@ if ((Get-ExecutionPolicy) -ne 'Bypass') {
 
 $root=(Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 . (Join-Path $PSScriptRoot 'native-install-command.ps1')
-Invoke-DepoLoggedAction -Root $root -Name ('setup-'+$Action) -Action {
+Invoke-EifLoggedAction -Root $root -Name ('setup-'+$Action) -Action {
 Set-Location -LiteralPath $root
 if($Action -eq 'Menu') {
   Write-Host '1. Install / update / repair'
@@ -37,7 +37,7 @@ if($Action -ne 'Setup') {
   return
 }
 . (Join-Path $PSScriptRoot 'runtime-config.ps1')
-function Invoke-DepoSetupPreflight([string]$Root, [string]$EnvPath, [string]$Python) {
+function Invoke-EifSetupPreflight([string]$Root, [string]$EnvPath, [string]$Python) {
   function Invoke-SetupCheck([string]$Path, [hashtable]$Arguments) {
     $global:LASTEXITCODE=0
     & (Join-Path $Root $Path) @Arguments
@@ -51,8 +51,8 @@ function Invoke-DepoSetupPreflight([string]$Root, [string]$EnvPath, [string]$Pyt
       $hasDriver = & $installedPython -c "from importlib.util import find_spec; print('yes' if find_spec('psycopg') else 'no')"
       if ($LASTEXITCODE -ne 0) { throw 'Unable to check the installed Python runtime before setup.' }
       if ($hasDriver -eq 'yes') {
-        Import-DepoEnvironment -Root $Root -EnvFile $EnvPath
-        $result = & $installedPython -m backend.depo_platform.ontology_upgrade --root $Root --detect
+        Import-EifEnvironment -Root $Root -EnvFile $EnvPath
+        $result = & $installedPython -m backend.eif_platform.ontology_upgrade --root $Root --detect
         if ($LASTEXITCODE -ne 0) { throw 'Database deployment detection failed. No application processes were stopped.' }
         $mode = ($result | ConvertFrom-Json).mode
         if ($mode -notin @('new','existing')) { throw 'Invalid deployment detection response.' }
@@ -68,11 +68,11 @@ function Invoke-DepoSetupPreflight([string]$Root, [string]$EnvPath, [string]$Pyt
     Invoke-SetupCheck 'deploy/infra/deployment/test-eif-frontend-config.ps1' @{RootEnvFile=$EnvPath}
     Invoke-SetupCheck 'deploy/infra/windows/install-eif.ps1' @{EnvFile=$EnvPath; Python=$Python; CheckPrerequisites=$true}
   }
-  $configuration=Read-DepoEnvironment -Root $Root -EnvFile $EnvPath
+  $configuration=Read-EifEnvironment -Root $Root -EnvFile $EnvPath
   $storage=$configuration['ARTIFACT_STORAGE']
   if (-not $storage -or -not [IO.Path]::IsPathRooted($storage)) { throw 'ARTIFACT_STORAGE must be an absolute durable directory. Application processes were not stopped.' }
   New-Item -ItemType Directory -Path $storage -Force | Out-Null
-  $probe=Join-Path $storage ('.depo-write-probe-'+[guid]::NewGuid().ToString('N'))
+  $probe=Join-Path $storage ('.eif-write-probe-'+[guid]::NewGuid().ToString('N'))
   try { [IO.File]::WriteAllText($probe,'Setup storage probe') }
   finally { if(Test-Path -LiteralPath $probe){Remove-Item -LiteralPath $probe -Force} }
 }
@@ -98,8 +98,8 @@ function ConvertTo-SetupEnvironmentValue([string]$Value) {
   return $Value
 }
 $nodeSettings=@{}
-if(Test-Path -LiteralPath (Join-Path $root '.env.local')){$nodeSettings=Read-DepoEnvironment -Root $root -EnvFile '.env.local'}
-$nodeRuntime=Get-DepoNodeRuntime -Root $root -NodeJsDir $nodeSettings['EIF_NODEJS_DIR']
+if(Test-Path -LiteralPath (Join-Path $root '.env.local')){$nodeSettings=Read-EifEnvironment -Root $root -EnvFile '.env.local'}
+$nodeRuntime=Get-EifNodeRuntime -Root $root -NodeJsDir $nodeSettings['EIF_NODEJS_DIR']
 $env:Path=$nodeRuntime.Directory+';'+$env:Path
 Write-Host "Setup using Node.js $($nodeRuntime.Version)"
 if ($Python -eq 'py' -and -not (Get-Command py -ErrorAction SilentlyContinue)) {
@@ -111,8 +111,8 @@ if (-not (Test-Path -LiteralPath $envPath)) {
   Write-Host 'First installation: application keys are generated automatically. Supply the existing PostgreSQL application database and running Neo4j connection. No database is deleted or recreated.'
   $dbHost=Read-SetupValue 'PostgreSQL host' '127.0.0.1'
   $dbPort=Read-SetupValue 'PostgreSQL port' '5432'
-  $dbName=Read-SetupValue 'Existing application database' 'depo'
-  $dbUser=Read-SetupValue 'Application database user' 'depo_app'
+  $dbName=Read-SetupValue 'Existing application database' 'eif'
+  $dbUser=Read-SetupValue 'Application database user' 'eif_app'
   $dbPassword=Read-SetupSecret 'Database password (hidden)'
   $graphUri=Read-SetupValue 'Neo4j URI' 'bolt://127.0.0.1:7687'
   $graphDatabase=Read-SetupValue 'Neo4j database' 'neo4j'
@@ -152,7 +152,7 @@ if (-not (Test-Path -LiteralPath $envPath)) {
   }
   foreach($key in $updates.Keys) { $lines.Add($key+'='+$updates[$key]) }
   [IO.File]::WriteAllLines($envPath,$lines,[Text.UTF8Encoding]::new($false))
-  $null=Read-DepoEnvironment -Root $root -EnvFile $envPath
+  $null=Read-EifEnvironment -Root $root -EnvFile $envPath
   Move-Item -LiteralPath $envPath -Destination $finalEnvPath -ErrorAction Stop
   } finally {
     if(Test-Path -LiteralPath $envPath -PathType Leaf){Remove-Item -LiteralPath $envPath -Force}
@@ -164,8 +164,8 @@ if (-not (Test-Path -LiteralPath $envPath)) {
 $browser=Join-Path $root 'frontend/.env.local'
 if(-not(Test-Path -LiteralPath $browser)){Copy-Item -LiteralPath (Join-Path $root 'frontend/.env.example') -Destination $browser}
 Write-Host 'Validating release, configuration and prerequisites before stopping PMem...'
-Invoke-DepoSetupPreflight -Root $root -EnvPath $envPath -Python $Python
-$setupConfiguration=Read-DepoEnvironment -Root $root -EnvFile $envPath
+Invoke-EifSetupPreflight -Root $root -EnvPath $envPath -Python $Python
+$setupConfiguration=Read-EifEnvironment -Root $root -EnvFile $envPath
 $synchronizeCredentials=($CredentialPolicy -eq 'Synchronize' -and $setupConfiguration['AUTH_MODE'] -eq 'token' -and $setupConfiguration['EIF_CREDENTIAL_STORE'] -eq 'postgres')
 if($synchronizeCredentials) { Write-Host 'Credential policy: Synchronize. Changed supplied application profiles will be updated from root .env.local after migration; matching and omitted profiles are retained. Changed keys require clients to reconnect.' }
 else { Write-Host 'Credential replacement is disabled for this setup; existing central profiles must match when central token storage is enabled.' }

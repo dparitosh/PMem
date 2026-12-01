@@ -7,7 +7,7 @@ from backend.Services.semantic_taxonomy_service import (
 
 def _payload():
     return {
-        "scheme": {"scheme_id": "depo-taxonomy", "pref_label": "EIF Taxonomy", "version": "1"},
+        "scheme": {"scheme_id": "eif-taxonomy", "pref_label": "EIF Taxonomy", "version": "1"},
         "concepts": [
             {
                 "concept_id": "asset",

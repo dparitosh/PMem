@@ -3,7 +3,7 @@ import json
 import math
 import re
 from difflib import SequenceMatcher
-from backend.depo_platform.graph_evidence_contract import kind, local
+from backend.eif_platform.graph_evidence_contract import kind, local
 
 
 ALIASES = {

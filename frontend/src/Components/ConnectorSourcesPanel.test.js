@@ -30,10 +30,10 @@ test('acquisition retains one idempotent request and late reconnect responses ca
  const button=screen.getByRole('button',{name:'Acquire records with worker'});fireEvent.click(button);fireEvent.click(button);
  expect(api.runDefinition).toHaveBeenCalledTimes(1);
  const payload=api.runDefinition.mock.calls[0][2];expect(payload).toMatchObject({source_id:'parts-source',idempotency_key:expect.any(String)});
- fireEvent(window,new Event('depo:session-replaced'));resolve({data:{run_manifest:{run_id:'old-run',status:'queued'}}});
+ fireEvent(window,new Event('eif:session-replaced'));resolve({data:{run_manifest:{run_id:'old-run',status:'queued'}}});
  await waitFor(()=>expect(api.connectorProfiles.mock.calls.length).toBeGreaterThan(1));
  expect(screen.queryByRole('link',{name:'Open acquisition run'})).not.toBeInTheDocument();
- expect(JSON.parse(localStorage.getItem('depo:connector-acquisition:v1')).key).toBe(payload.idempotency_key);
+ expect(JSON.parse(localStorage.getItem('eif:connector-acquisition:v1')).key).toBe(payload.idempotency_key);
 });
 
 test('lost acknowledgement keeps the submission for read-only recovery',async()=>{
@@ -41,7 +41,7 @@ test('lost acknowledgement keeps the submission for read-only recovery',async()=
  render(<ConnectorSourcesPanel/>);await choose();fireEvent.click(screen.getByRole('button',{name:'Acquire records with worker'}));
  await screen.findByRole('alert');fireEvent.click(screen.getByRole('button',{name:'Check retained acquisition'}));
  expect(await screen.findByRole('link',{name:'Open acquisition run'})).toHaveAttribute('href','#/data-flow?run_id=retained-run');expect(api.runDefinition).toHaveBeenCalledTimes(1);
- fireEvent.click(screen.getByRole('button',{name:'Prepare another acquisition'}));expect(localStorage.getItem('depo:connector-acquisition:v1')).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Prepare another acquisition'}));expect(localStorage.getItem('eif:connector-acquisition:v1')).toBeNull();
 });
 
 test('failed inventory is unavailable rather than empty and can be refreshed',async()=>{
@@ -68,7 +68,7 @@ test('failed refresh removes stale source selections and prevents acquisition',a
 });
 
 test('retained receipt can be checked when unrelated inventory loading failed',async()=>{
- localStorage.setItem('depo:connector-acquisition:v1',JSON.stringify({key:'saved-intent',source:'parts-source',job:'source-acquisition@1.0.0'}));
+ localStorage.setItem('eif:connector-acquisition:v1',JSON.stringify({key:'saved-intent',source:'parts-source',job:'source-acquisition@1.0.0'}));
  api.connectorProfiles.mockRejectedValue(new Error('Inventory offline'));
  api.connectorSubmission.mockResolvedValue({data:{status:'completed',run_manifest:{run_id:'retained-run',status:'completed'}}});
  render(<ConnectorSourcesPanel/>);await screen.findByRole('alert');
@@ -106,12 +106,12 @@ test('removed resource is cleared after profile refresh and cannot be registered
 
 test('malformed receipt preserves the last confirmed run and does not replay',async()=>{
  const retained={key:'saved-intent',source:'parts-source',job:'source-acquisition@1.0.0',run_id:'confirmed-run',status:'running'};
- localStorage.setItem('depo:connector-acquisition:v1',JSON.stringify(retained));
+ localStorage.setItem('eif:connector-acquisition:v1',JSON.stringify(retained));
  api.connectorSubmission.mockResolvedValue({data:{status:'completed',run_manifest:{run_id:'wrong-run',status:'completed'}}});
  render(<ConnectorSourcesPanel/>);await screen.findByRole('option',{name:'Local parts · Parquet'});
  fireEvent.click(screen.getByRole('button',{name:'Check retained acquisition'}));
  await screen.findByRole('alert');
- expect(JSON.parse(localStorage.getItem('depo:connector-acquisition:v1'))).toEqual(retained);
+ expect(JSON.parse(localStorage.getItem('eif:connector-acquisition:v1'))).toEqual(retained);
  expect(screen.getByRole('link',{name:'Open acquisition run'})).toHaveAttribute('href','#/data-flow?run_id=confirmed-run');
  expect(api.runDefinition).not.toHaveBeenCalled();
 });
@@ -121,9 +121,9 @@ test('late acquisition response cannot replace a different tab submission',async
  render(<ConnectorSourcesPanel/>);await choose();
  fireEvent.click(screen.getByRole('button',{name:'Acquire records with worker'}));
  const newer={key:'another-tab',source:'other-source',job:'source-acquisition@1.0.0'};
- localStorage.setItem('depo:connector-acquisition:v1',JSON.stringify(newer));
+ localStorage.setItem('eif:connector-acquisition:v1',JSON.stringify(newer));
  finish({data:{run_manifest:{run_id:'old-run',status:'queued'}}});
  await screen.findByRole('alert');
- expect(JSON.parse(localStorage.getItem('depo:connector-acquisition:v1'))).toEqual(newer);
+ expect(JSON.parse(localStorage.getItem('eif:connector-acquisition:v1'))).toEqual(newer);
  expect(screen.queryByRole('link',{name:'Open acquisition run'})).not.toBeInTheDocument();
 });

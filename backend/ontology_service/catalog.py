@@ -5,7 +5,7 @@ replacement persistence boundary for newly published ontology artifacts.
 """
 from __future__ import annotations
 
-from backend.depo_platform.ontology_maintenance import ontology_writer
+from backend.eif_platform.ontology_maintenance import ontology_writer
 
 from contextlib import nullcontext, contextmanager
 import json
@@ -26,7 +26,7 @@ from rdflib.namespace import OWL
 
 from backend.artifact_store import artifact_store
 from backend.mesh_store import PostgresRegistry
-from backend.depo_platform.upload_limits import ontology_upload_limit
+from backend.eif_platform.upload_limits import ontology_upload_limit
 
 
 def validate_rdf_input(content: bytes, rdf_format: str) -> None:
@@ -160,7 +160,7 @@ class OntologyCatalog:
                 graph.parse(data=content, format=rdf_format)
                 if not graph:
                     raise ValueError('Ontology artifact contains no RDF triples')
-                from backend.depo_platform.ontology_semantics import inventory
+                from backend.eif_platform.ontology_semantics import inventory
                 return {"rdf_format": rdf_format, "triple_count": len(graph), "semantic_inventory": inventory(graph),
                         **({'graph': graph} if include_graph else {})}
             except Exception as exc:  # try the other supported syntax

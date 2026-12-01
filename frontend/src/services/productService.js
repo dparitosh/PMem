@@ -3,7 +3,7 @@ import { buildSemanticServiceUrl } from '../config';
 import { loadProductCollection } from './productCollection';
 
 export const PRODUCT_REFRESH_MS = 15000;
-export const PRODUCT_CHANGED_EVENT = 'depo:products-changed';
+export const PRODUCT_CHANGED_EVENT = 'eif:products-changed';
 const paths = { catalog: '/api/v1/catalog/products', dataProducts: '/api/v1/data-products' };
 export async function readProductCollection(service, signal) {
   if (!paths[service]) throw new Error('Unknown product service.');

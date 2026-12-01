@@ -96,17 +96,17 @@ export default function AdminPage({ onSchemaCleaned }) {
   useEffect(()=>{const update=()=>setAgentSource(new URLSearchParams(window.location.hash.split('?')[1]||'').get('source'));window.addEventListener('hashchange',update);window.addEventListener('popstate',update);return()=>{window.removeEventListener('hashchange',update);window.removeEventListener('popstate',update);};},[]);
   const sourceIsDataFlow=agentSource==='data-flow';
   const [section, setSection] = useRouteView(ADMIN_VIEWS,'overview',undefined,'#/admin');
-  const legacySection = useRef((()=>{try{return sessionStorage.getItem('depo:admin-tab');}catch{return null;}})());
+  const legacySection = useRef((()=>{try{return sessionStorage.getItem('eif:admin-tab');}catch{return null;}})());
   useEffect(() => {
     // Honor the old header's one-shot access-tab handoff, then make URL history authoritative.
     if (!new URLSearchParams(window.location.hash.split('?')[1]||'').has('view') && ADMIN_VIEWS.includes(legacySection.current)) setSection(legacySection.current);
   }, []);
   useEffect(() => {
     const select = event => { if (adminTabs.some(tab => tab.id === event.detail)) setSection(event.detail); };
-    window.addEventListener('depo:admin-section', select);
-    return () => window.removeEventListener('depo:admin-section', select);
+    window.addEventListener('eif:admin-section', select);
+    return () => window.removeEventListener('eif:admin-section', select);
   }, [setSection]);
-  useEffect(() => { try { sessionStorage.setItem('depo:admin-tab', section); } catch {} }, [section]);
+  useEffect(() => { try { sessionStorage.setItem('eif:admin-tab', section); } catch {} }, [section]);
   const agenticEnabled = agenticAPI.isEnabled();
   const agenticConfigured = agenticAPI.isConfigured();
   const [registry, setRegistry] = useState(null);
@@ -192,12 +192,12 @@ export default function AdminPage({ onSchemaCleaned }) {
 
   useEffect(() => {
     loadAgenticCatalog();
-    window.addEventListener('depo:credentials-changed', loadAgenticCatalog);
-    window.addEventListener('depo:credentials-cleared', loadAgenticCatalog);
+    window.addEventListener('eif:credentials-changed', loadAgenticCatalog);
+    window.addEventListener('eif:credentials-cleared', loadAgenticCatalog);
     return () => {
       agenticControllerRef.current?.abort();
-      window.removeEventListener('depo:credentials-changed', loadAgenticCatalog);
-      window.removeEventListener('depo:credentials-cleared', loadAgenticCatalog);
+      window.removeEventListener('eif:credentials-changed', loadAgenticCatalog);
+      window.removeEventListener('eif:credentials-cleared', loadAgenticCatalog);
     };
   }, [loadAgenticCatalog]);
 
@@ -277,8 +277,8 @@ export default function AdminPage({ onSchemaCleaned }) {
   ];
 
   return (
-    <div className="depo-page">
-      <IxTabsBar tabs={adminTabs} active={section} onChange={setSection} ariaLabel="Admin sections" idPrefix="depo-admin" />
+    <div className="eif-page">
+      <IxTabsBar tabs={adminTabs} active={section} onChange={setSection} ariaLabel="Admin sections" idPrefix="eif-admin" />
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <div style={{ fontSize: 12, color: widgetColors.muted, lineHeight: 1.4, maxWidth: 720 }}>
           {TAB_DESCRIPTIONS[section]}
@@ -309,9 +309,9 @@ export default function AdminPage({ onSchemaCleaned }) {
         </div>
       )}
 
-      <div hidden={section !== 'access'} role="tabpanel" id="depo-admin-panel-access" aria-labelledby="depo-admin-tab-access"><CredentialSettings /></div>
+      <div hidden={section !== 'access'} role="tabpanel" id="eif-admin-panel-access" aria-labelledby="eif-admin-tab-access"><CredentialSettings /></div>
       {section === 'sources' && <div className="admin-data-sources"><IngestorCapabilities /><div id="rest-source-configuration"><RestSourcesPanel /></div><ConnectorSourcesPanel /><OslcSourcesPanel /></div>}
-      <div hidden={section !== 'overview'} role="tabpanel" id="depo-admin-panel-overview" aria-labelledby="depo-admin-tab-overview">{section === 'overview' && <ServiceIntegrationPanel />}
+      <div hidden={section !== 'overview'} role="tabpanel" id="eif-admin-panel-overview" aria-labelledby="eif-admin-tab-overview">{section === 'overview' && <ServiceIntegrationPanel />}
 
       <KpiStrip
         items={[
@@ -325,35 +325,35 @@ export default function AdminPage({ onSchemaCleaned }) {
       />
       </div>
 
-      <div hidden={section !== 'agents'} role="tabpanel" id="depo-admin-panel-agents" aria-labelledby="depo-admin-tab-agents">
+      <div hidden={section !== 'agents'} role="tabpanel" id="eif-admin-panel-agents" aria-labelledby="eif-admin-tab-agents">
       {section === 'agents' && agenticConfigured && (sourceIsDataFlow ? <DataFlowAgentContext/> : <AgentProposalPanel />)}
       {section === 'agents' && agenticConfigured && !sourceIsDataFlow && <AgentControlPanel />}
 
-      <section className="depo-panel depo-agentic-catalog" aria-busy={agenticLoading} style={{ marginBottom: 12 }}>
-        <div className="depo-panel__header">
+      <section className="eif-panel eif-agentic-catalog" aria-busy={agenticLoading} style={{ marginBottom: 12 }}>
+        <div className="eif-panel__header">
           <div>
-            <div className="depo-panel__title">Agent Registry</div>
-            <div className="depo-panel__meta">
+            <div className="eif-panel__title">Agent Registry</div>
+            <div className="eif-panel__meta">
               {agenticEnabled
                 ? 'Registered agents, their responsibilities and permitted actions. Registration does not verify model or service readiness.'
                 : 'Disabled. Set VITE_AGENTIC_ENABLED=true and rebuild the frontend to enable this optional service.'}
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-            <label className="depo-button depo-button--secondary" style={{ cursor: openApiLoading ? 'wait' : 'pointer' }}>
+            <label className="eif-button eif-button--secondary" style={{ cursor: openApiLoading ? 'wait' : 'pointer' }}>
               {openApiLoading ? 'Importing OpenAPI...' : 'Import OpenAPI JSON'}
               <input type="file" accept="application/json,.json" onChange={importOpenApi} disabled={openApiLoading} style={{ display: 'none' }} />
             </label>
-            <button type="button" className="depo-button depo-button--secondary" onClick={loadAgenticCatalog} disabled={agenticLoading || !agenticConfigured}>
+            <button type="button" className="eif-button eif-button--secondary" onClick={loadAgenticCatalog} disabled={agenticLoading || !agenticConfigured}>
               {agenticLoading ? 'Loading...' : 'Refresh'}
             </button>
           </div>
         </div>
-        {agenticError && <div className="depo-alert depo-alert--warning">{agenticError}</div>}
+        {agenticError && <div className="eif-alert eif-alert--warning">{agenticError}</div>}
         {agenticLoading && <p role="status">Loading registered agents…</p>}
         {agenticCatalog && <p>Registry revision: <code title={agenticCatalog.registry.revision}>{agenticCatalog.registry.revision.slice(0, 12)}</code> · Source: {agenticCatalog.registry.source} · Readiness: not verified</p>}
         {agenticCatalog && (
-          <div className="depo-agentic-catalog__grids" style={{ gridTemplateColumns: 'minmax(0, 1fr)' }}>
+          <div className="eif-agentic-catalog__grids" style={{ gridTemplateColumns: 'minmax(0, 1fr)' }}>
             <RegistryWidget
               title={`Agents (${agenticCatalog.agents.length})`}
               rows={agenticCatalog.agents}
@@ -377,7 +377,7 @@ export default function AdminPage({ onSchemaCleaned }) {
         )}
         {openApiCatalog && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 12 }}>
-            <span className="depo-badge">
+            <span className="eif-badge">
               {openApiCatalog.title} · {openApiCatalog.summary?.operations || 0} operations · {openApiCatalog.summary?.schemas || 0} schemas · metadata preview; routes and keys unchanged
             </span>
           </div>
@@ -396,17 +396,17 @@ export default function AdminPage({ onSchemaCleaned }) {
       </div>
 
       <div>
-        <section hidden={section !== 'numbering'} role="tabpanel" id="depo-admin-panel-numbering" aria-labelledby="depo-admin-tab-numbering">{section === 'numbering' && <NumberingSchemes/>}</section>
-        <section className="depo-panel" hidden={section !== 'maintenance'} role="tabpanel" id="depo-admin-panel-maintenance" aria-labelledby="depo-admin-tab-maintenance">
-          <div className="depo-panel__header">
+        <section hidden={section !== 'numbering'} role="tabpanel" id="eif-admin-panel-numbering" aria-labelledby="eif-admin-tab-numbering">{section === 'numbering' && <NumberingSchemes/>}</section>
+        <section className="eif-panel" hidden={section !== 'maintenance'} role="tabpanel" id="eif-admin-panel-maintenance" aria-labelledby="eif-admin-tab-maintenance">
+          <div className="eif-panel__header">
             <div>
-              <div className="depo-panel__title">Operations</div>
-              <div className="depo-panel__meta">Controlled cleanup and current knowledge graph schema status.</div>
+              <div className="eif-panel__title">Operations</div>
+              <div className="eif-panel__meta">Controlled cleanup and current knowledge graph schema status.</div>
             </div>
           </div>
           {section === 'maintenance' && <AdminPanel onSchemaCleaned={onSchemaCleaned} />}
         </section>
-        <div hidden={section !== 'services'} style={section === 'services' ? { display: 'flex', flexDirection: 'column', gap: 12 } : undefined} role="tabpanel" id="depo-admin-panel-services" aria-labelledby="depo-admin-tab-services">
+        <div hidden={section !== 'services'} style={section === 'services' ? { display: 'flex', flexDirection: 'column', gap: 12 } : undefined} role="tabpanel" id="eif-admin-panel-services" aria-labelledby="eif-admin-tab-services">
           <RegistryWidget title="Service Catalog" rows={registry?.services || []} columns={serviceColumns} height={320} />
           <RegistryWidget title="Data Sources" rows={registry?.data_sources || []} columns={dataSourceColumns} height={250} />
         </div>

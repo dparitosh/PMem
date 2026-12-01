@@ -4,7 +4,7 @@ import xml.etree.ElementTree as ET
 import pytest
 
 from backend.Services.xmi_validation import validate_xmi_root, local_reference
-from backend.depo_platform.plm_questions import intent
+from backend.eif_platform.plm_questions import intent
 from backend.agentic_service.business_answers import render
 from backend.agentic_service.prompt_security import validate_summary
 from backend.graph_service.plm_answers import retrieve

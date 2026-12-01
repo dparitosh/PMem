@@ -125,21 +125,21 @@
       "service": "schema-sets",
       "method": "GET",
       "path": "/healthz",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
       "service": "schema-sets",
       "method": "GET",
       "path": "/readyz",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
       "service": "schema-sets",
       "method": "GET",
       "path": "/openapi.json",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
@@ -755,21 +755,21 @@
       "service": "ontology",
       "method": "GET",
       "path": "/healthz",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
       "service": "ontology",
       "method": "GET",
       "path": "/readyz",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
       "service": "ontology",
       "method": "GET",
       "path": "/openapi.json",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
@@ -1147,21 +1147,21 @@
       "service": "agentic",
       "method": "GET",
       "path": "/healthz",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
       "service": "agentic",
       "method": "GET",
       "path": "/readyz",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
       "service": "agentic",
       "method": "GET",
       "path": "/openapi.json",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
@@ -1350,21 +1350,21 @@
       "service": "graph",
       "method": "GET",
       "path": "/healthz",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
       "service": "graph",
       "method": "GET",
       "path": "/readyz",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
       "service": "graph",
       "method": "GET",
       "path": "/openapi.json",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
@@ -1721,21 +1721,21 @@
       "service": "ingestion",
       "method": "GET",
       "path": "/healthz",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
       "service": "ingestion",
       "method": "GET",
       "path": "/readyz",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
       "service": "ingestion",
       "method": "GET",
       "path": "/openapi.json",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
@@ -1896,21 +1896,21 @@
       "service": "oslc",
       "method": "GET",
       "path": "/healthz",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
       "service": "oslc",
       "method": "GET",
       "path": "/readyz",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
       "service": "oslc",
       "method": "GET",
       "path": "/openapi.json",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
@@ -1973,21 +1973,21 @@
       "service": "catalog",
       "method": "GET",
       "path": "/healthz",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
       "service": "catalog",
       "method": "GET",
       "path": "/readyz",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
       "service": "catalog",
       "method": "GET",
       "path": "/openapi.json",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
@@ -2057,21 +2057,21 @@
       "service": "data-products",
       "method": "GET",
       "path": "/healthz",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
       "service": "data-products",
       "method": "GET",
       "path": "/readyz",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
       "service": "data-products",
       "method": "GET",
       "path": "/openapi.json",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
@@ -2176,21 +2176,21 @@
       "service": "ceim",
       "method": "GET",
       "path": "/healthz",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
       "service": "ceim",
       "method": "GET",
       "path": "/readyz",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
       "service": "ceim",
       "method": "GET",
       "path": "/openapi.json",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
@@ -2365,21 +2365,21 @@
       "service": "data-pipeline",
       "method": "GET",
       "path": "/healthz",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
       "service": "data-pipeline",
       "method": "GET",
       "path": "/readyz",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     },
     {
       "service": "data-pipeline",
       "method": "GET",
       "path": "/openapi.json",
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 0
     }
   ],

@@ -9,7 +9,7 @@ from pyspark.sql import SparkSession
 def main() -> None:
     warehouse = os.environ["EIF_SPARK_OUTPUT_ROOT"]
     spark = (
-        SparkSession.builder.appName("depo-spark-smoke")
+        SparkSession.builder.appName("eif-spark-smoke")
         .config("spark.ui.enabled", "false")
         .config("spark.sql.warehouse.dir", warehouse)
         .getOrCreate()

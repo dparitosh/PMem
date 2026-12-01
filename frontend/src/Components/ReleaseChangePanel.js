@@ -19,7 +19,7 @@ export default function ReleaseChangePanel({records=[],loading=false,requestId,o
  const lock=useRef(false),request=useRef(null),generation=useRef(0);
  useEffect(()=>{
   const invalidate=()=>{generation.current++;request.current?.abort();lock.current=false;setData(null);setBusy(false);setConsent(false);setSelected([]);setReason('');setSource('');setError('');setRevision(value=>value+1);};
-  const events=['depo:credentials-changed','depo:credentials-cleared','depo:session-expired','depo:session-replaced','depo:access-verified'];
+  const events=['eif:credentials-changed','eif:credentials-cleared','eif:session-expired','eif:session-replaced','eif:access-verified'];
   events.forEach(name=>window.addEventListener(name,invalidate));return()=>{events.forEach(name=>window.removeEventListener(name,invalidate));request.current?.abort();};
  },[]);
  useEffect(()=>{

@@ -1,5 +1,5 @@
 # Shared audit capture for customer entry points and native installers.
-function ConvertTo-DepoAuditMessage([string]$Message, [string]$Root='', [string]$EnvFile='.env.local') {
+function ConvertTo-EifAuditMessage([string]$Message, [string]$Root='', [string]$EnvFile='.env.local') {
   $values=@()
   foreach($entry in [Environment]::GetEnvironmentVariables().GetEnumerator()) {
     if($entry.Key -match '(?i)(TOKEN|PASSWORD|PASS$|API_KEY|SECRET|DATABASE_URL)') { $values += [string]$entry.Value }
@@ -25,14 +25,14 @@ function ConvertTo-DepoAuditMessage([string]$Message, [string]$Root='', [string]
   $Message=[regex]::Replace($Message,'(?i)(Bearer\s+)[A-Za-z0-9._~-]+','$1[REDACTED]')
   return $Message
 }
-function Format-DepoAuditError([Management.Automation.ErrorRecord]$Record) {
+function Format-EifAuditError([Management.Automation.ErrorRecord]$Record) {
   $details = @($Record.ToString())
   if ($Record.FullyQualifiedErrorId) { $details += 'Error ID: ' + $Record.FullyQualifiedErrorId }
   if ($Record.InvocationInfo.PositionMessage) { $details += $Record.InvocationInfo.PositionMessage }
   if ($Record.ScriptStackTrace) { $details += $Record.ScriptStackTrace }
   return ($details -join [Environment]::NewLine)
 }
-function Invoke-DepoLoggedAction {
+function Invoke-EifLoggedAction {
   param([string]$Root,[string]$Name,[Alias("Action")][scriptblock]$Body,[string]$AuditEnvFile='.env.local')
   $safeName=$Name -replace '[^A-Za-z0-9_-]','-'
   $folder=Join-Path $Root 'logs/installation/runs'
@@ -41,7 +41,7 @@ function Invoke-DepoLoggedAction {
   $console=Join-Path $folder ($safeName+'-'+$id+'.log')
   $events=Join-Path $folder ($safeName+'-'+$id+'.jsonl')
   function Write-AuditEvent([string]$Level,[string]$Message) {
-    $clean=ConvertTo-DepoAuditMessage -Message $Message -Root $Root -EnvFile $AuditEnvFile
+    $clean=ConvertTo-EifAuditMessage -Message $Message -Root $Root -EnvFile $AuditEnvFile
     [IO.File]::AppendAllText($console,$clean+[Environment]::NewLine,[Text.UTF8Encoding]::new($false))
     $record=@{atUtc=[DateTime]::UtcNow.ToString('o');runId=$id;action=$Name;level=$Level;message=$clean}|ConvertTo-Json -Compress
     [IO.File]::AppendAllText($events,$record+[Environment]::NewLine,[Text.UTF8Encoding]::new($false))
@@ -55,7 +55,7 @@ function Invoke-DepoLoggedAction {
     & $Body *>&1 | ForEach-Object {
       $level=if($_ -is [Management.Automation.ErrorRecord]){'error'}elseif($_ -is [Management.Automation.WarningRecord]){'warning'}else{'output'}
       if($level -eq 'error'){$hadErrors=$true}
-      $message = if ($level -eq 'error') { Format-DepoAuditError $_ } else { [string]$_ }
+      $message = if ($level -eq 'error') { Format-EifAuditError $_ } else { [string]$_ }
       Write-AuditEvent $level $message
     }
     if($hadErrors){throw "Action $Name reported errors; see the retained audit log"}
@@ -63,13 +63,13 @@ function Invoke-DepoLoggedAction {
     Write-AuditEvent 'succeeded' "Completed $Name"
   } catch {
     $failure=$_
-    Write-AuditEvent 'failed' (Format-DepoAuditError $failure)
+    Write-AuditEvent 'failed' (Format-EifAuditError $failure)
     Write-Host "FAILED. Audit log retained: $console" -ForegroundColor Red
-    throw (ConvertTo-DepoAuditMessage -Message $failure.ToString() -Root $Root -EnvFile $AuditEnvFile)
+    throw (ConvertTo-EifAuditMessage -Message $failure.ToString() -Root $Root -EnvFile $AuditEnvFile)
   }
 }
 
-function Invoke-DepoInstallCommand {
+function Invoke-EifInstallCommand {
   param([string]$Executable, [string[]]$NativeArguments, [string]$LogPath)
   $previousPreference = $ErrorActionPreference
   try {
@@ -78,7 +78,7 @@ function Invoke-DepoInstallCommand {
     $ErrorActionPreference = 'Continue'
     $PSNativeCommandUseErrorActionPreference = $false
     & $Executable @NativeArguments 2>&1 | ForEach-Object {
-      $line = ConvertTo-DepoAuditMessage -Message $_.ToString()
+      $line = ConvertTo-EifAuditMessage -Message $_.ToString()
       Write-Host $line
       Add-Content -LiteralPath $LogPath -Value $line -ErrorAction Stop
     }
@@ -88,7 +88,7 @@ function Invoke-DepoInstallCommand {
 
 # Keep native stderr out of PowerShell's terminating-error stream, while retaining
 # stdout separately for JSON consumers. Exit status remains authoritative.
-function Invoke-DepoNativeCommand {
+function Invoke-EifNativeCommand {
   param(
     [Parameter(Mandatory=$true)][string]$Executable,
     [string[]]$NativeArguments,
@@ -104,7 +104,7 @@ function Invoke-DepoNativeCommand {
       $PSNativeCommandUseErrorActionPreference=$false
       $consume={
         if($_ -is [Management.Automation.ErrorRecord]) {
-          Write-Host (ConvertTo-DepoAuditMessage -Message $_.ToString() -Root $Root)
+          Write-Host (ConvertTo-EifAuditMessage -Message $_.ToString() -Root $Root)
         } else { $_ }
       }
       if($inputLines.Count) {

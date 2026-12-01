@@ -14,7 +14,7 @@ class OSLCClient:
     def __init__(self) -> None:
         self.base_url = os.getenv("OSLC_REMOTE_BASE_URL", "").strip().rstrip("/")
         self.token = os.getenv("OSLC_REMOTE_TOKEN", "").strip()
-        from backend.depo_platform.network import bounded_timeout_seconds
+        from backend.eif_platform.network import bounded_timeout_seconds
         self.timeout = bounded_timeout_seconds("OSLC_CLIENT_TIMEOUT_SECONDS", default=20, maximum=3600)
 
     def _request(self, path: str, params: dict[str, Any] | None = None, *, budget: float | None = None, continuation: bool = False) -> dict[str, Any]:
@@ -22,7 +22,7 @@ class OSLCClient:
             raise RuntimeError("OSLC_REMOTE_BASE_URL is not configured")
         if os.getenv('OSLC_REMOTE_ENABLED', 'false').lower() != 'true':
             raise RuntimeError('Remote OSLC is disabled')
-        from backend.depo_platform.service_urls import service_url
+        from backend.eif_platform.service_urls import service_url
         self.base_url = service_url('OSLC_REMOTE_BASE_URL', self.base_url)
         parsed = urlsplit(self.base_url)
         if (parsed.scheme not in {"http", "https"} or not parsed.hostname or
@@ -36,12 +36,12 @@ class OSLCClient:
             params = {key: value for key, value in (params or {}).items() if key in allowed}
         headers = {"Accept": "application/json"}
         if self.token: headers["Authorization"] = f"Bearer {self.token}"
-        from backend.depo_platform.network import gateway_subscription_headers
+        from backend.eif_platform.network import gateway_subscription_headers
         endpoint = f"{self.base_url}/{path.lstrip('/')}"
         headers.update(gateway_subscription_headers(endpoint))
         limit = int(os.getenv('OSLC_MAX_RESPONSE_BYTES', str(8 * 1024 * 1024)))
         if limit <= 0: raise RuntimeError('OSLC_MAX_RESPONSE_BYTES must be positive')
-        from backend.depo_platform.peer_http import peer_response
+        from backend.eif_platform.peer_http import peer_response
         response = peer_response('GET', endpoint, params=params, headers=headers, budget=min(self.timeout,budget) if budget is not None else self.timeout,
                                  response_limit=limit)
         response.raise_for_status()

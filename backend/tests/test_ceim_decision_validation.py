@@ -86,7 +86,7 @@ def test_inconsistent_baseline_never_establishes_entailment(monkeypatch):
 @pytest.mark.asyncio
 async def test_plm_assessment_rejects_service_results_for_other_projection(monkeypatch):
     from backend.agentic_service import goal_routes, router
-    from backend.depo_platform import network
+    from backend.eif_platform import network
 
     monkeypatch.setattr(router, "_base", lambda service: "http://127.0.0.1")
     monkeypatch.setattr(network, "service_bearer_headers", lambda *args, **kwargs: {})
@@ -249,7 +249,7 @@ async def test_plm_worker_claims_once_and_persists_hold(monkeypatch):
 ])
 async def test_plm_holds_projection_outside_retained_source_scope(monkeypatch, retained_revision, status):
     from backend.agentic_service import goal_routes, router
-    from backend.depo_platform import network
+    from backend.eif_platform import network
     from backend.ceim.decision_validation import validate_case
 
     monkeypatch.setattr(router, "_base", lambda service: "http://127.0.0.1")
@@ -321,7 +321,7 @@ def test_ambiguous_source_link_does_not_satisfy_d4():
 async def test_d4_source_lookup_checks_identity_type_and_scope(monkeypatch, kind, revision, configuration, expected):
     import httpx
     from backend.agentic_service import goal_routes, router
-    from backend.depo_platform import network
+    from backend.eif_platform import network
 
     source = "https://source.invalid/result/one"
     monkeypatch.setattr(router, "_base", lambda service: "http://127.0.0.1:8015/api/v1")
@@ -375,7 +375,7 @@ async def test_d5_selection_reverifies_signed_oslc_evidence(monkeypatch, provide
     from types import SimpleNamespace
     from fastapi import HTTPException
     from backend.agentic_service import goal_routes as routes
-    from backend.depo_platform import project_approval
+    from backend.eif_platform import project_approval
 
     option_iri = "urn:case:option"
     evidence = {

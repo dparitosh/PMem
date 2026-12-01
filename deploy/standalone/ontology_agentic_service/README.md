@@ -9,7 +9,7 @@ ontology_agentic_service/
 |   |-- Agents/                 # four agent YAML definitions
 |   |-- CodedTools/             # seven self-contained one-file/one-object UI tools
 |   `-- MCPTools/               # one self-contained optional Neo4j MCP tool
-|-- FastAPIAdapter/             # optional existing-Depo-frontend API compatibility
+|-- FastAPIAdapter/             # optional existing-EIF-frontend API compatibility
 |-- tests/                      # tool and registry contract tests
 |-- HOW_TO_BUILD_AND_TEST_WORKFLOWS.txt
 `-- uses ../../../backend/requirements.txt

@@ -40,7 +40,7 @@ Assert-HttpsUrl "DataProductsServiceUrl" $DataProductsServiceUrl
 Assert-HttpsUrl "CeimServiceUrl" $CeimServiceUrl
 Assert-HttpsUrl "DataPipelineServiceUrl" $DataPipelineServiceUrl
 
-function Register-DepoApi([string]$ApiId, [string]$Path, [string]$DisplayName, [string]$ServiceUrl) {
+function Register-EifApi([string]$ApiId, [string]$Path, [string]$DisplayName, [string]$ServiceUrl) {
   $baseUrl = $ServiceUrl.TrimEnd('/')
   $subscriptionRequired = if ($AllowAnonymous) { "false" } else { "true" }
   az apim api import `
@@ -58,7 +58,7 @@ function Register-DepoApi([string]$ApiId, [string]$Path, [string]$DisplayName, [
   if ($LASTEXITCODE -ne 0) { throw "APIM OpenAPI import failed for $ApiId; later APIs were not imported." }
 }
 
-function Register-DepoODataApi([string]$ApiId, [string]$Path, [string]$DisplayName, [string]$ServiceUrl) {
+function Register-EifODataApi([string]$ApiId, [string]$Path, [string]$DisplayName, [string]$ServiceUrl) {
   $baseUrl = $ServiceUrl.TrimEnd('/')
   $subscriptionRequired = -not [bool]$AllowAnonymous
   $body = @{
@@ -84,12 +84,12 @@ if ($LASTEXITCODE -ne 0) { throw 'Cannot select the Azure subscription. Verify a
 
 $urls = @{ 'schema-sets'=$QifServiceUrl; ontology=$OntologyServiceUrl; agentic=$AgenticServiceUrl; graph=$GraphServiceUrl; ingestion=$IngestionServiceUrl; oslc=$OslcServiceUrl; catalog=$CatalogServiceUrl; 'data-products'=$DataProductsServiceUrl; ceim=$CeimServiceUrl; 'data-pipeline'=$DataPipelineServiceUrl }
 # Keep the generated IDs stable for APIM policies and subscriptions.
-# Examples: "depo-ontology-odata" and "depo-oslc-odata".
+# Examples: "eif-ontology-odata" and "eif-oslc-odata".
 foreach ($service in $manifest.services) {
   $url = $urls[$service.id]
   if (-not $url) { throw "Missing APIM service URL for $($service.id)." }
-  Register-DepoApi "depo-$($service.id)" $service.apim_path $service.display_name $url
-  Register-DepoODataApi "depo-$($service.id)-odata" "$($service.apim_path)-odata" "$($service.display_name) OData" $url
+  Register-EifApi "depo-$($service.id)" $service.apim_path $service.display_name $url
+  Register-EifODataApi "depo-$($service.id)-odata" "$($service.apim_path)-odata" "$($service.display_name) OData" $url
 }
 
 Write-Host 'APIM APIs imported. Product membership, subscriptions, CORS and security policies require separate setup: docs/installation/API_GATEWAY_SETUP.md. No subscription key was generated or printed.'

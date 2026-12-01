@@ -13,7 +13,7 @@ from urllib.parse import quote
 from rdflib import Graph, Literal, URIRef, RDF, RDFS, OWL, Namespace
 from rdflib.namespace import SKOS, DCTERMS, XSD
 
-from backend.depo_platform.bridge_contract import bridge_findings as bridge_findings
+from backend.eif_platform.bridge_contract import bridge_findings as bridge_findings
 
 VERSION = 'steward-governance-v1'
 PROV = Namespace('http://www.w3.org/ns/prov#')
@@ -211,8 +211,8 @@ def audit_ontology_bounded(record):
     """Keep parsing and graph traversal outside the long-lived service process."""
     import subprocess
     import sys
-    from backend.depo_platform.network import bounded_timeout_seconds
-    from backend.depo_platform.operations import current_operation
+    from backend.eif_platform.network import bounded_timeout_seconds
+    from backend.eif_platform.operations import current_operation
     budget = bounded_timeout_seconds('GOVERNANCE_AUDIT_TIMEOUT_SECONDS', default=60, maximum=300)
     operation = current_operation()
     if operation: budget = operation.timeout(budget)

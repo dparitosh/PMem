@@ -2,11 +2,11 @@
 from pathlib import Path
 from rdflib import Graph, URIRef
 from rdflib.namespace import RDF, OWL
-from backend.depo_platform.ontology_namespace import ontology_prefix as namespace_prefix
+from backend.eif_platform.ontology_namespace import ontology_prefix as namespace_prefix
 from defusedxml import ElementTree
 from defusedxml.common import DefusedXmlException
 from backend.artifact_store import ArtifactStore
-from backend.depo_platform.upload_limits import ontology_upload_limit
+from backend.eif_platform.upload_limits import ontology_upload_limit
 
 
 def convert_rdf(*, filename, content):

@@ -32,7 +32,7 @@ export default function NativeChangeActions({previewId,onChanged,kind='merges',e
  const endpoint=buildSemanticServiceUrl('oslc',`/api/v1/change-control/${eventProcessing?'event_changes':importing?'import_changes':workflow?'workflow_changes':ontology?'publications':pipeline?'pipeline':product?'product_changes':mapping?'bridges':'merges'}/${encodeURIComponent(previewId)}/request`);
  useEffect(()=>{
   const invalidate=()=>{generation.current++;request.current?.abort();writeLock.current=false;setState(null);setSelected([]);setError('');setBusy(false);setReason('');setReviewed(false);setRevision(value=>value+1);};
-  const events=['depo:session-replaced','depo:session-expired','depo:credentials-changed','depo:credentials-cleared','depo:access-verified'];
+  const events=['eif:session-replaced','eif:session-expired','eif:credentials-changed','eif:credentials-cleared','eif:access-verified'];
   events.forEach(name=>window.addEventListener(name,invalidate));return()=>events.forEach(name=>window.removeEventListener(name,invalidate));
  },[]);
  useEffect(()=>{

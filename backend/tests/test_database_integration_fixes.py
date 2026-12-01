@@ -10,8 +10,8 @@ from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import MagicMock, Mock, patch
 
-from backend.depo_platform.operations import OperationContext, operation_scope
-from backend.depo_platform import postgres_pool, metadata_projection, metadata_service
+from backend.eif_platform.operations import OperationContext, operation_scope
+from backend.eif_platform import postgres_pool, metadata_projection, metadata_service
 
 
 def function(path, name, scope):
@@ -32,7 +32,7 @@ class DatabaseIntegrationFixes(unittest.TestCase):
         cursor.fetchone.side_effect=[('bad','a',1,event('a')),('good','b',1,event('b')),None]
         graph=SimpleNamespace(query=Mock(side_effect=[None,RuntimeError('lost response'),None,[]]))
         module=ModuleType('backend.core.graph'); module.graph=graph
-        with patch.object(metadata_service,'enabled',return_value=True), patch.object(metadata_service,'repository',return_value=SimpleNamespace(store=SimpleNamespace(_connect=lambda:db))), patch.dict(sys.modules,{'backend.core.graph':module}), patch('backend.depo_platform.ontology_maintenance.ontology_operation',return_value=nullcontext()) as lock:
+        with patch.object(metadata_service,'enabled',return_value=True), patch.object(metadata_service,'repository',return_value=SimpleNamespace(store=SimpleNamespace(_connect=lambda:db))), patch.dict(sys.modules,{'backend.core.graph':module}), patch('backend.eif_platform.ontology_maintenance.ontology_operation',return_value=nullcontext()) as lock:
             self.assertEqual(metadata_projection.project_pending(),1)
         lock.assert_called_once()
         acknowledgements=[c.args[1] for c in cursor.execute.call_args_list if "SET status='published'" in c.args[0]]
@@ -42,14 +42,14 @@ class DatabaseIntegrationFixes(unittest.TestCase):
         self.assertIn('SET a.projection_lock',graph.query.call_args.args[0])
 
     def test_cleanup_busy_prevents_any_projection_query(self):
-        with patch.object(metadata_service,'enabled',return_value=True), patch.object(metadata_service,'repository',return_value=SimpleNamespace(store=Mock())), patch.dict(sys.modules,{'backend.core.graph':SimpleNamespace(graph=Mock())}), patch('backend.depo_platform.ontology_maintenance.ontology_operation',side_effect=ValueError('cleanup active')):
+        with patch.object(metadata_service,'enabled',return_value=True), patch.object(metadata_service,'repository',return_value=SimpleNamespace(store=Mock())), patch.dict(sys.modules,{'backend.core.graph':SimpleNamespace(graph=Mock())}), patch('backend.eif_platform.ontology_maintenance.ontology_operation',side_effect=ValueError('cleanup active')):
             with self.assertRaisesRegex(ValueError,'cleanup active'):
                 metadata_projection.project_pending()
 
     def test_graph_reset_requeues_metadata_without_deleting_governance(self):
-        from backend.depo_platform import maintenance
+        from backend.eif_platform import maintenance
         db=MagicMock(); cursor=db.cursor.return_value.__enter__.return_value; cursor.rowcount=4
-        with patch.dict(sys.modules,{'psycopg.types.json':SimpleNamespace(Jsonb=lambda value:value)}), patch('backend.depo_platform.credentials.uses_postgres',return_value=True),patch('backend.mesh_store.PostgresRegistry') as registry:
+        with patch.dict(sys.modules,{'psycopg.types.json':SimpleNamespace(Jsonb=lambda value:value)}), patch('backend.eif_platform.credentials.uses_postgres',return_value=True),patch('backend.mesh_store.PostgresRegistry') as registry:
             registry.return_value._connect.return_value.__enter__.return_value=db
             result=maintenance.reconcile_graph_reset()
         self.assertEqual(result['requeued_metadata_events'],4)
@@ -145,7 +145,7 @@ class DatabaseIntegrationFixes(unittest.TestCase):
         function('backend/graph_service/bridge_publication.py','verify_semantic_projection',scope)
         publish=function('backend/graph_service/bridge_publication.py','_publish_transaction',scope)
         command={'publication_id':'p','request_digest':'hash','approved_by':'actor','preview_id':'preview','ontology_id':'onto','rows':[{'candidate_id':'c'}]}
-        with patch('backend.depo_platform.agent_memory_config.enabled',return_value=False):
+        with patch('backend.eif_platform.agent_memory_config.enabled',return_value=False):
             self.assertEqual(publish(tx,command)['applied_links'],1)
         query=tx.run.call_args_list[2].args[0]
         self.assertIn('evidence:DepoBridgeMapping {publication_id:$id, candidate_id:row.candidate_id}',query)
@@ -159,7 +159,7 @@ if __name__=='__main__': unittest.main()
 
 def test_deadline_streaming_cursor_delegates_batch_size_and_checks_before_advance():
     import pytest
-    from backend.depo_platform.postgres_pool import _DeadlineCursor
+    from backend.eif_platform.postgres_pool import _DeadlineCursor
     class Cursor:
         itersize=1
         def __iter__(self):return iter([(1,),(2,)])

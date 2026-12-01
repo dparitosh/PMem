@@ -2491,7 +2491,7 @@
           "default": "None"
         },
         {
-          "name": "x_depo_service_token",
+          "name": "x_eif_service_token",
           "annotation": "str | None",
           "default": "Header(default=None)"
         }
@@ -4644,7 +4644,7 @@
       ]
     },
     {
-      "file": "backend/depo_platform/odata.py",
+      "file": "backend/eif_platform/odata.py",
       "line": 83,
       "method": "GET",
       "router_path": "",
@@ -4658,7 +4658,7 @@
       ]
     },
     {
-      "file": "backend/depo_platform/odata.py",
+      "file": "backend/eif_platform/odata.py",
       "line": 83,
       "method": "GET",
       "router_path": "/",
@@ -4672,7 +4672,7 @@
       ]
     },
     {
-      "file": "backend/depo_platform/odata.py",
+      "file": "backend/eif_platform/odata.py",
       "line": 90,
       "method": "GET",
       "router_path": "/$metadata",
@@ -4680,7 +4680,7 @@
       "parameters": []
     },
     {
-      "file": "backend/depo_platform/odata.py",
+      "file": "backend/eif_platform/odata.py",
       "line": 94,
       "method": "GET",
       "router_path": "/ServiceCapabilities",
@@ -4694,7 +4694,7 @@
       ]
     },
     {
-      "file": "backend/depo_platform/odata.py",
+      "file": "backend/eif_platform/odata.py",
       "line": 122,
       "method": "GET",
       "router_path": "/ServiceCapabilities('{capability_id}')",
@@ -4713,7 +4713,7 @@
       ]
     },
     {
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 157,
       "method": "GET",
       "router_path": "/auth/credential-check",
@@ -4732,7 +4732,7 @@
       ]
     },
     {
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 169,
       "method": "GET",
       "router_path": "/auth/admin-access",
@@ -4746,7 +4746,7 @@
       ]
     },
     {
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 175,
       "method": "POST",
       "router_path": "/auth/credentials/{profile}",
@@ -4804,7 +4804,7 @@
       }
     },
     {
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 190,
       "method": "POST",
       "router_path": "/auth/browser-session",
@@ -4840,7 +4840,7 @@
       }
     },
     {
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 205,
       "method": "DELETE",
       "router_path": "/auth/browser-session",
@@ -4854,7 +4854,7 @@
       ]
     },
     {
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 212,
       "method": "POST",
       "router_path": "/auth/browser-session/renew",
@@ -4868,7 +4868,7 @@
       ]
     },
     {
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 223,
       "method": "GET",
       "router_path": "/auth/credentials",
@@ -4882,7 +4882,7 @@
       ]
     },
     {
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 234,
       "method": "DELETE",
       "router_path": "/auth/credentials/{profile}",
@@ -4901,7 +4901,7 @@
       ]
     },
     {
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 250,
       "method": "GET",
       "router_path": "/auth/access",
@@ -4915,7 +4915,7 @@
       ]
     },
     {
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 254,
       "method": "GET",
       "router_path": "/healthz",
@@ -4923,7 +4923,7 @@
       "parameters": []
     },
     {
-      "file": "backend/depo_platform/service_runtime.py",
+      "file": "backend/eif_platform/service_runtime.py",
       "line": 259,
       "method": "GET",
       "router_path": "/readyz",
@@ -6434,7 +6434,7 @@
           },
           "title": "SourceRecordBody",
           "type": "object",
-          "x-depo-dynamic-body": true
+          "x-eif-dynamic-body": true
         }
       }
     },

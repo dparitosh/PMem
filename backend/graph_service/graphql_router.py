@@ -1,14 +1,14 @@
 """HTTP transport for the graph service's deliberately read-only GraphQL API."""
 from __future__ import annotations
 
-from backend.depo_platform.request_bodies import GraphQLBody
+from backend.eif_platform.request_bodies import GraphQLBody
 
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 from graphql import GraphQLError, parse
 
-from backend.depo_platform.authorization import graph_read_identity
+from backend.eif_platform.authorization import graph_read_identity
 from .graphql_schema import execute
 
 router = APIRouter(prefix="/api/v1/graphql", tags=["graphql"])

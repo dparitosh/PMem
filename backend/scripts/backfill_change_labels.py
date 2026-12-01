@@ -16,8 +16,8 @@ def main():
         raise SystemExit('Stop application services with manage-eif before applying display metadata. No records changed.')
     from backend.mesh_store import PostgresRegistry
     from backend.oslc_service.change_control import SOURCES
-    from backend.depo_platform.resource_identity import ensure, identify
-    from backend.depo_platform.run_labels import source_name
+    from backend.eif_platform.resource_identity import ensure, identify
+    from backend.eif_platform.run_labels import source_name
     counts={'scanned':0,'eligible':0,'updated':0,'applied':args.apply}
     for source,(namespace,*_) in SOURCES.items():
         if source in {'products','learning'}:continue

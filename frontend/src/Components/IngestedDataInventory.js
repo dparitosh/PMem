@@ -18,8 +18,8 @@ export default function IngestedDataInventory({ ontologies = [] }) {
       if (!controller.signal.aborted) setState({ loading: false, tasks: [], error: apiErrorMessage(error, 'Ingested-data inventory is unavailable.') });
     });
     const invalidate = () => setRefresh(value => value + 1);
-    const accessEvents = ['depo:credentials-changed', 'depo:credentials-cleared',
-      'depo:session-replaced', 'depo:session-expired', 'depo:access-verified'];
+    const accessEvents = ['eif:credentials-changed', 'eif:credentials-cleared',
+      'eif:session-replaced', 'eif:session-expired', 'eif:access-verified'];
     accessEvents.forEach(name => window.addEventListener(name, invalidate));
     return () => { controller.abort(); accessEvents.forEach(name => window.removeEventListener(name, invalidate)); };
   }, [refresh]);

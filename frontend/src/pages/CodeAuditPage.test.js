@@ -33,10 +33,10 @@ test('changing credentials replaces an in-flight audit request', async () => {
   render(<CodeAuditPage />);
   await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(1));
   const oldSignal = apiClient.get.mock.calls[0][1].signal;
-  fireEvent(window, new Event('depo:credentials-changed'));
+  fireEvent(window, new Event('eif:credentials-changed'));
   await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(2));
   expect(oldSignal.aborted).toBe(true);
   finishOld({ data: { graph: { nodes: [], links: [] } } });
-  fireEvent(window, new Event('depo:credentials-cleared'));
+  fireEvent(window, new Event('eif:credentials-cleared'));
   await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(3));
 });

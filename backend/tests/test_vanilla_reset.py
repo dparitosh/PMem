@@ -2,7 +2,7 @@ from contextlib import nullcontext
 from unittest.mock import Mock
 import json
 import pytest
-from backend.depo_platform import vanilla_reset as resetter
+from backend.eif_platform import vanilla_reset as resetter
 
 
 class Database:
@@ -33,7 +33,7 @@ def fixture(tmp_path, monkeypatch):
     foundation.mkdir(parents=True)
     (foundation / 'ido.ttl').write_text('embedded')
     (tmp_path / '.env.local').write_text('credentials retained')
-    monkeypatch.setattr('backend.depo_platform.maintenance.invalidate_shared_caches', lambda: True)
+    monkeypatch.setattr('backend.eif_platform.maintenance.invalidate_shared_caches', lambda: True)
     return Database(), tmp_path
 
 
@@ -154,7 +154,7 @@ def test_legal_hold_blocks_before_graph_deletion(fixture):
 
 def test_maintenance_rejects_workflow_writes_and_read_side_effects(monkeypatch):
     monkeypatch.setenv('EIF_VANILLA_MAINTENANCE', 'true')
-    from backend.depo_platform.service_runtime import create_service_app
+    from backend.eif_platform.service_runtime import create_service_app
     from fastapi.testclient import TestClient
     app = create_service_app(title='test', version='1', dependencies=())
     with TestClient(app) as client:
@@ -230,8 +230,8 @@ def test_windows_launcher_logs_native_stderr_without_stopping_real_services(tmp_
     (tmp_path / '.env.local').write_text('# disposable test configuration\n')
     shim = tmp_path / 'fixture-runtime.cmd'
     shim.write_text('@echo off\necho fixture native readiness note 1>&2\nexit /b 0\n')
-    (scripts / 'runtime-config.ps1').write_text('function Import-DepoEnvironment { param($Root,$EnvFile) }\n')
-    (scripts / 'service-runtimes.ps1').write_text("function Get-DepoServicePython { param($Root,$ServiceId) return '" + str(shim).replace("'", "''") + "' }\n")
+    (scripts / 'runtime-config.ps1').write_text('function Import-EifEnvironment { param($Root,$EnvFile) }\n')
+    (scripts / 'service-runtimes.ps1').write_text("function Get-EifServicePython { param($Root,$ServiceId) return '" + str(shim).replace("'", "''") + "' }\n")
     (scripts / 'stop-eif-services.ps1').write_text("param($EnvFile)\nWrite-Host 'fixture stop only'\n")
     result = subprocess.run(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(scripts / 'open-vanilla-maintenance.ps1')], capture_output=True, text=True, timeout=30)
     assert result.returncode == 0, result.stdout + result.stderr

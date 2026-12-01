@@ -35,7 +35,7 @@ Initial input limits: 25 MiB, 250,000 triples and indexed IRIs of 800 UTF-8 byte
 
 ## Verification
 
-`backend/tests/test_semantic_datasets.py` checks identity, repeated/language values, numeric typing, artifact ownership and unsafe parsing inputs. `backend/tests/test_semantic_datasets_postgres.py` exercises migration, actual COPY writes, retry idempotency, dimension values, numeric guards and failure rollback in `depo_acceptance_test`; its disposable schema is removed. Frontend tests exercise catalog selection, approved worker submission, duplicate-click protection and unavailable sources.
+`backend/tests/test_semantic_datasets.py` checks identity, repeated/language values, numeric typing, artifact ownership and unsafe parsing inputs. `backend/tests/test_semantic_datasets_postgres.py` exercises migration, actual COPY writes, retry idempotency, dimension values, numeric guards and failure rollback in `eif_acceptance_test`; its disposable schema is removed. Frontend tests exercise catalog selection, approved worker submission, duplicate-click protection and unavailable sources.
 
 ## Configuration baselines and tracked changes
 
@@ -111,4 +111,4 @@ Expand **Use a published graph as reporting data**. Choose an active published g
 
 The exporter reads active published RDF resources, literals and predicate relationships under the publication barrier; it excludes staging nodes and retains the selected publication identity. A changed publication is rejected rather than silently substituted. Content is deterministically retained and registered as a draft. Graph data and approvals are unchanged. Limits are 10,000 projected resources, 100,000 relationships, 250,000 triples and 25 MiB: oversized sources must be partitioned; they are not silently truncated. Only projections with current publication receipts are offered; ungoverned legacy nodes require a proper publication first.
 
-Local regression coverage is in `backend/tests/test_business_mart_postgres.py`, `backend/tests/test_graph_analytics_snapshot.py` and `frontend/src/Components/GovernedAnalyticsModel.test.js`. The PostgreSQL test only creates/drops a disposable schema in `depo_acceptance_test`.
+Local regression coverage is in `backend/tests/test_business_mart_postgres.py`, `backend/tests/test_graph_analytics_snapshot.py` and `frontend/src/Components/GovernedAnalyticsModel.test.js`. The PostgreSQL test only creates/drops a disposable schema in `eif_acceptance_test`.

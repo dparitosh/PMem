@@ -7,9 +7,9 @@ from pathlib import Path
 
 
 def prepare(service, payload, *, defer_semantics=False, stop=None):
-    from backend.depo_platform.network import bounded_timeout_seconds
-    from backend.depo_platform.operations import current_operation
-    from backend.depo_platform.upload_limits import ontology_upload_limit
+    from backend.eif_platform.network import bounded_timeout_seconds
+    from backend.eif_platform.operations import current_operation
+    from backend.eif_platform.upload_limits import ontology_upload_limit
     budget = bounded_timeout_seconds('MERGE_VALIDATION_TIMEOUT_SECONDS', default=180, maximum=900)
     operation = current_operation()
     if operation: budget = operation.timeout(budget)

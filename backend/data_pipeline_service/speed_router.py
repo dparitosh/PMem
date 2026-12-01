@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from backend.depo_platform.request_bodies import ApprovalBody, JobPublicationBody, SpeedEventBody, SpeedReconciliationBody, SpeedSourceBody, EventJobBody, MergeChangeCommand
+from backend.eif_platform.request_bodies import ApprovalBody, JobPublicationBody, SpeedEventBody, SpeedReconciliationBody, SpeedSourceBody, EventJobBody, MergeChangeCommand
 
 import json
 from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from fastapi import APIRouter, HTTPException, Request, Query, Depends, File, Form, UploadFile
 from starlette.concurrency import run_in_threadpool
-from backend.depo_platform.authorization import approval_identity, graph_read_identity
+from backend.eif_platform.authorization import approval_identity, graph_read_identity
 from . import speed_path
 
 router = APIRouter(prefix="/pipeline/speed", tags=["speed-path"])
@@ -254,7 +254,7 @@ def event_change_status(identifier: str):
 
 @router.post('/event-changes/{identifier}/change')
 def event_change_command(identifier: str, payload: MergeChangeCommand, request: Request):
-    from backend.depo_platform.project_approval import review_actor, EVENT_REVIEW_ROLES
+    from backend.eif_platform.project_approval import review_actor, EVENT_REVIEW_ROLES
     from .event_change import command
 
     if payload.action in EVENT_REVIEW_ROLES:

@@ -23,7 +23,7 @@ from typing import List, Dict, Any, Optional
 
 from dotenv import load_dotenv
 from neo4j import Query
-from backend.depo_platform.graph_access import GraphDatabase
+from backend.eif_platform.graph_access import GraphDatabase
 import tiktoken
 
 # ---------------------------------------------------------------------------

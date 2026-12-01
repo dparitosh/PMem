@@ -81,7 +81,7 @@
       "tracked_files": 5
     },
     {
-      "path": "backend/depo_platform",
+      "path": "backend/eif_platform",
       "direct_files": 21,
       "direct_bytes": 104109,
       "tracked_files": 21
@@ -6127,7 +6127,7 @@
     "backend/data_catalog_service/__pycache__",
     "backend/data_pipeline_service/__pycache__",
     "backend/data_product_service/__pycache__",
-    "backend/depo_platform/__pycache__",
+    "backend/eif_platform/__pycache__",
     "backend/graph_service/__pycache__",
     "backend/ingestion_service/__pycache__",
     "backend/ingestion_service/api/__pycache__",

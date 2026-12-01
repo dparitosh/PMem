@@ -6,9 +6,9 @@ param(
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
 . (Join-Path $root 'deploy/infra/windows/runtime-config.ps1')
-$settings = Read-DepoEnvironment -Root $root -EnvFile $EnvFile
+$settings = Read-EifEnvironment -Root $root -EnvFile $EnvFile
 if ($settings.AUTH_MODE -ne 'disabled') {
-  $routing = Resolve-DepoRouting $settings
+  $routing = Resolve-EifRouting $settings
   foreach ($key in $routing.Keys) { $settings[$key] = $routing[$key] }
 }
 $readHeaders = @{}

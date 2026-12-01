@@ -1,7 +1,7 @@
 from contextlib import nullcontext
 from unittest import TestCase, main
 from unittest.mock import Mock, patch, MagicMock
-from backend.depo_platform import credential_import as importer
+from backend.eif_platform import credential_import as importer
 
 
 class CredentialImportTests(TestCase):

@@ -77,7 +77,7 @@ async def test_unresolvable_reference_finishes_state_and_telemetry(client, monke
     with pytest.raises(HTTPException) as rejected:
         await router._execute_workflow({'workflow_id':'test','inputs':{'id':'$steps.1.result.id'}}, request)
     assert rejected.value.status_code == 422
-    record = store.get(rejected.value.headers['X-DEPO-Run-ID'])
+    record = store.get(rejected.value.headers['X-EIF-Run-ID'])
     assert record['status'] == 'failed' and record['finished_at']
     assert record['traces'][0]['attempt'] == 0
     assert router.telemetry.recent()[0]['status'] == 'failed'
@@ -104,7 +104,7 @@ async def test_unexpected_failure_or_cancellation_finishes_workflow(monkeypatch,
 @pytest.mark.asyncio
 async def test_deadline_finishes_workflow(client, monkeypatch):
     store = workflow(monkeypatch)
-    from backend.depo_platform import network
+    from backend.eif_platform import network
     monkeypatch.setattr(network, 'agent_run_timeout_seconds', lambda: 0.01)
     async def dispatch(*args):
         await asyncio.sleep(1)
@@ -113,7 +113,7 @@ async def test_deadline_finishes_workflow(client, monkeypatch):
     with pytest.raises(HTTPException) as expired:
         await router._execute_workflow({'workflow_id':'test'}, request)
     assert expired.value.status_code == 504
-    assert store.get(expired.value.headers['X-DEPO-Run-ID'])['status'] == 'timed_out'
+    assert store.get(expired.value.headers['X-EIF-Run-ID'])['status'] == 'timed_out'
     assert router.telemetry.summary()['timed_out'] == 1
 
 

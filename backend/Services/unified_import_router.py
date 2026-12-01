@@ -3,7 +3,7 @@ Unified Data Import Router
 Compatibility ontology source staging, browsing, read-only merge preview and cleanup.
 Tracked instance imports are served by ingestion_service.tracked_import.
 """
-from backend.depo_platform.request_bodies import LegacyCleanupBody, LegacyMergeBody
+from backend.eif_platform.request_bodies import LegacyCleanupBody, LegacyMergeBody
 
 
 import logging
@@ -414,7 +414,7 @@ async def cleanup_old_xsd_schemas(body: LegacyCleanupBody):
             from backend.ontology_service.catalog import catalog
             native_result = catalog.clear_registration_metadata(deleted_ontology_ids)
             errors.extend({'ontology_id': identifier, 'error': 'Native catalog cleanup failed'} for identifier in native_result['failed'])
-            from backend.depo_platform.maintenance import invalidate_shared_caches
+            from backend.eif_platform.maintenance import invalidate_shared_caches
             invalidate_shared_caches()
         except Exception:
             logger.exception('Native catalog reconciliation failed after old XSD cleanup')

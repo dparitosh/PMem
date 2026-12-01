@@ -12,7 +12,7 @@ export default function GovernedLearningPanel({ontologyId,importTaskId,publicati
  const scope=JSON.stringify([ontologyId,importTaskId,publication?.job_id||'']);
  const rows=(preview?.candidates||[]).filter(row=>publication?.approved_ids?.includes(row.candidate_id));
  const [credentials,setCredentials]=useState(0);
- useEffect(()=>{const reset=()=>setCredentials(value=>value+1);const events=['depo:credentials-changed','depo:credentials-cleared','depo:session-replaced','depo:session-expired'];events.forEach(event=>window.addEventListener(event,reset));return()=>events.forEach(event=>window.removeEventListener(event,reset));},[]);
+ useEffect(()=>{const reset=()=>setCredentials(value=>value+1);const events=['eif:credentials-changed','eif:credentials-cleared','eif:session-replaced','eif:session-expired'];events.forEach(event=>window.addEventListener(event,reset));return()=>events.forEach(event=>window.removeEventListener(event,reset));},[]);
  function validateSupport(body){
    if(body?.ontology_id!==ontologyId||body?.import_task_id!==importTaskId||!Array.isArray(body?.lessons)||body.lessons.length>20||body.advisory_only!==true)throw new Error('Learning evidence changed the selected source.');
    if(body.lessons.some(row=>typeof row?.lesson_id!=='string'||typeof row?.review_hint!=='string'||typeof row?.mapping_pattern?.source_term!=='string'||typeof row?.mapping_pattern?.target_ontology_iri!=='string'))throw new Error('Learning evidence returned an invalid review hint.');

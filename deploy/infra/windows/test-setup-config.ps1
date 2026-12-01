@@ -34,7 +34,7 @@ $global:capturedSetupSynchronization=[bool]$ReplaceExistingCredentials
  foreach($value in @('simple',' value with spaces ','value # literal',('"quoted'),("'quoted"),'a=b#c')) {
   $encoded=ConvertTo-SetupEnvironmentValue $value
   [IO.File]::WriteAllText((Join-Path $testRoot '.env.local'),('EXAMPLE='+$encoded),[Text.UTF8Encoding]::new($false))
-  $read=Read-DepoEnvironment -Root $testRoot -EnvFile '.env.local'
+  $read=Read-EifEnvironment -Root $testRoot -EnvFile '.env.local'
   if($read.EXAMPLE -cne $value){throw 'Environment value round trip failed'}
  }
  foreach($value in @("line`nbreak",(' '+[char]34+"' ambiguous"))) {

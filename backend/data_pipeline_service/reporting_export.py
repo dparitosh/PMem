@@ -1,7 +1,7 @@
 """Freeze a consistent reporting snapshot for the existing product review flow."""
 import json
 from backend.artifact_store import ArtifactStore
-from backend.depo_platform.execution_guard import ensure_execution_allowed
+from backend.eif_platform.execution_guard import ensure_execution_allowed
 from . import reporting_store as store
 
 

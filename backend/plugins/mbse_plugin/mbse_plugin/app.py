@@ -1,4 +1,4 @@
-"""HTTP plugin boundary; all imports use DEPO's governed data jobs."""
+"""HTTP plugin boundary; all imports use EIF's governed data jobs."""
 import base64
 import binascii
 import os

@@ -14,7 +14,7 @@ Use this procedure only when choosing `EIF_ROUTING_MODE=gateway`. A local workst
 | Engineering Intelligence Fabric application credentials | Existing root `.env.local` profiles and delegated browser sessions; independent of the APIM key. |
 | LLM gateway | Optional `OLLAMA_BASE_URL`, AOI or provider configuration; it is not `EIF_API_GATEWAY_URL`. |
 
-Do not use the developer portal URL, Azure management URL, frontend URL, `/ollama`, `/ontology` or `/api/v1` as the gateway base. The supplied import script creates service suffixes directly below the gateway host. Add `/depo` to the base only if your gateway administrator actually configured that shared prefix for every service; the default import script does not create it.
+Do not use the developer portal URL, Azure management URL, frontend URL, `/ollama`, `/ontology` or `/api/v1` as the gateway base. The supplied import script creates service suffixes directly below the gateway host. Add `/eif` to the base only if your gateway administrator actually configured that shared prefix for every service; the default import script does not create it.
 
 ## 2. Prepare APIM and private connectivity
 
@@ -95,8 +95,8 @@ At the API/global inbound policy, adapt this CORS fragment to the actual fronten
   <expose-headers>
     <header>Content-Disposition</header><header>X-Request-ID</header>
     <header>X-Session-ID</header><header>X-Session-Expires-At</header>
-    <header>X-DEPO-Run-ID</header><header>X-DEPO-Run-Kind</header>
-    <header>X-DEPO-Cleanup-ID</header><header>OData-Version</header>
+    <header>X-EIF-Run-ID</header><header>X-EIF-Run-Kind</header>
+    <header>X-EIF-Cleanup-ID</header><header>OData-Version</header>
   </expose-headers>
 </cors>
 ```

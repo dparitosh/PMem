@@ -8,7 +8,7 @@ from backend.core.graphvis_cache import (
 
 def test_graphvis_cache_invalidation_clears_shared_state(monkeypatch):
     monkeypatch.setattr("backend.core.graphvis_cache.GRAPHVIS_CACHE_ENABLED", True)
-    monkeypatch.setattr("backend.depo_platform.maintenance.cache_generation", lambda: 'test-generation')
+    monkeypatch.setattr("backend.eif_platform.maintenance.cache_generation", lambda: 'test-generation')
     store_cached_graph({"results": [1]})
     assert get_cached_graph() == {"results": [1]}
 

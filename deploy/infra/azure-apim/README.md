@@ -148,7 +148,7 @@ OpenID Connect document and applies a per-subscription/IP rate limit.
   -ResourceGroup "<resource-group>" `
   -ApimServiceName "<apim-name>" `
   -OpenIdConfigUrl "https://login.microsoftonline.com/<tenant-id>/v2.0/.well-known/openid-configuration" `
-  -Audience "api://<depo-api-app-id>"
+  -Audience "api://<eif-api-app-id>"
 ```
 
 Keep every backend private behind APIM (private endpoint/VNet integration),

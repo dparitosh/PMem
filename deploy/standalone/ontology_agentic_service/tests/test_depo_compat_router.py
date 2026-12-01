@@ -18,7 +18,7 @@ def client(monkeypatch, tmp_path: Path) -> TestClient:
     return TestClient(app)
 
 
-def test_depo_catalog_contract(monkeypatch, tmp_path: Path):
+def test_eif_catalog_contract(monkeypatch, tmp_path: Path):
     api = client(monkeypatch, tmp_path)
     health = api.get("/health")
     assert health.status_code == 200

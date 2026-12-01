@@ -55,7 +55,7 @@ function RegistryDictionaryTable({ nodes, filter, prefixFilter, onPrefixFilterCh
         <td><strong>{node.label || 'Unnamed term'}</strong><details><summary>Term identity</summary><code>{node.term_id}</code></details></td>
         <td><span className="registry-dictionary__type">{node.source || 'Unspecified'}</span></td>
         <td><p className="registry-dictionary__definition">{node.definition || 'No definition provided.'}</p>{node.definition?.length > 220 && <details><summary>Read full definition</summary><p>{node.definition}</p></details>}</td>
-        <td><button className="depo-button depo-button--secondary" type="button" aria-label="Prepare draft registration" disabled={disabled} onClick={()=>onRegister(node)}>Prepare draft</button></td>
+        <td><button className="eif-button eif-button--secondary" type="button" aria-label="Prepare draft registration" disabled={disabled} onClick={()=>onRegister(node)}>Prepare draft</button></td>
       </tr>)}{!visible.length && <tr><td colSpan={4}>No terms match the filter.</td></tr>}</tbody>
     </table></div>
     <nav className="registry-dictionary__pagination" aria-label="Dictionary pages"><span>Page {currentPage+1} of {lastPage+1} · 25 terms per page</span><button disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}>Previous</button><button disabled={currentPage>=lastPage} onClick={()=>setPage(currentPage+1)}>Next</button></nav>
@@ -140,14 +140,14 @@ export default function MetadataRegistryPage() {
       setNewAsset({ name: '', definition: '', asset_type: 'DataElement', owner: '', steward: '', domain: '', ontology_uri: '' });
       loadRegistryAssets();
     };
-    const sessionEvents = ['depo:credentials-changed','depo:credentials-cleared','depo:session-replaced','depo:session-expired'];
+    const sessionEvents = ['eif:credentials-changed','eif:credentials-cleared','eif:session-replaced','eif:session-expired'];
     sessionEvents.forEach(name => window.addEventListener(name, resetSession));
     const refreshReads = () => refreshReadRef.current?.();
-    window.addEventListener('depo:access-verified', refreshReads);
+    window.addEventListener('eif:access-verified', refreshReads);
     loadRegistryAssets();
     return () => {
       sessionEvents.forEach(name => window.removeEventListener(name, resetSession));
-      window.removeEventListener('depo:access-verified', refreshReads);
+      window.removeEventListener('eif:access-verified', refreshReads);
       registryControllerRef.current?.abort();
       dictionaryControllerRef.current?.abort();
       mutationControllers.forEach((controller) => controller.abort());
@@ -300,9 +300,9 @@ export default function MetadataRegistryPage() {
   };
 
   return (
-    <div className="depo-page metadata-registry">
+    <div className="eif-page metadata-registry">
       {/* Layout classes live in MetadataRegistryPage.css */}
-      {governanceAction && <section className="depo-panel" aria-label="Metadata governance evidence">
+      {governanceAction && <section className="eif-panel" aria-label="Metadata governance evidence">
         <form onSubmit={event => {
           event.preventDefault();
           const key = governanceAction.action.status === 'approved' ? 'approval_evidence' : 'deprecation_reason';
@@ -314,22 +314,22 @@ export default function MetadataRegistryPage() {
           <button type="button" disabled={transitioningAssetIds.has(governanceAction.asset.asset_id)} onClick={() => setGovernanceAction(null)}>Cancel</button>
         </form>
       </section>}
-      <section className="depo-panel depo-panel--workspace">
-        <div className="depo-panel__header">
+      <section className="eif-panel eif-panel--workspace">
+        <div className="eif-panel__header">
           <div>
-            <div className="depo-panel__meta">
+            <div className="eif-panel__meta">
               Governed catalog for definitions, ownership, lifecycle, versions, and physical implementations.
             </div>
           </div>
-          <button type="button" className="depo-button depo-button--secondary" onClick={() => {
+          <button type="button" className="eif-button eif-button--secondary" onClick={() => {
             fetchOntologies(); loadRegistryAssets();
             if (section === 'dictionary' && selectedOntology) loadDictionary(selectedOntology);
           }} disabled={loading || registryLoading || dictionaryLoading || createLoading || transitioningAssetIds.size > 0}>
-            <RefreshCw size={14} className={loading ? 'depo-spin' : ''} />
+            <RefreshCw size={14} className={loading ? 'eif-spin' : ''} />
             Refresh catalog
           </button>
         </div>
-        <div className="depo-panel__body metadata-registry__body">
+        <div className="eif-panel__body metadata-registry__body">
           {registryStale && <p role="status">Registry refresh failed. Retained rows may be stale; current counts are unavailable until refresh succeeds.</p>}
           <IxTabsBar ariaLabel="Metadata registry views" tabs={[{id:'assets',label:'Registry assets'},{id:'dictionary',label:'Terms'}]} active={section} onChange={setSection} />
 
@@ -337,17 +337,17 @@ export default function MetadataRegistryPage() {
             <div className="metadata-registry__dictionary">
               <h2 className="metadata-registry__heading">Data Dictionary</h2>
               <div className="metadata-registry__controls">
-                <select className="depo-input metadata-registry__source" value={selectedOntology} onChange={(event) => loadDictionary(event.target.value)} aria-label="Select registry source for Data Dictionary">
+                <select className="eif-input metadata-registry__source" value={selectedOntology} onChange={(event) => loadDictionary(event.target.value)} aria-label="Select registry source for Data Dictionary">
                   <option value="">Select a registered source</option>
                   {ontologies.map((entry) => <option key={entry.ontology_id || entry.value || entry.prefix} value={entry.ontology_id || entry.value || entry.prefix}>{entry.label || entry.prefix}</option>)}
                 </select>
                 <div className="metadata-registry__filter">
                   <TextField label="Filter terms" value={dictionaryFilter} onValueChange={setDictionaryFilter} />
                 </div>
-                {selectedOntology && <span className="depo-panel__meta">Dictionary terms are scoped to the selected source.</span>}
+                {selectedOntology && <span className="eif-panel__meta">Dictionary terms are scoped to the selected source.</span>}
               </div>
-              {dictionaryLoading && <div className="depo-empty">Loading dictionary terms...</div>}
-              {dictionaryError && <div className="depo-alert depo-alert--warning">{dictionaryError}</div>}
+              {dictionaryLoading && <div className="eif-empty">Loading dictionary terms...</div>}
+              {dictionaryError && <div className="eif-alert eif-alert--warning">{dictionaryError}</div>}
               {!dictionaryLoading && selectedOntology && !dictionaryError && (
                 <RegistryDictionaryTable nodes={dictionary} filter={dictionaryFilter} prefixFilter={prefixFilter} onPrefixFilterChange={setPrefixFilter}
                   disabled={createLoading || registryLoading || !registryLoaded} onRegister={node => {

@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import socket
 import unittest
 from unittest.mock import patch
-from backend.depo_platform.postgres_connectivity import network_check
+from backend.eif_platform.postgres_connectivity import network_check
 
 
 class NetworkChecks(unittest.TestCase):

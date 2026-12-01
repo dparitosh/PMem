@@ -93,9 +93,9 @@ def test_agent_reads_retained_metadata_from_ingestion_peer(monkeypatch):
         assert (method, url) == ('POST', endpoint)
         return httpx.Response(200, json=metadata, request=httpx.Request(method, url))
 
-    monkeypatch.setattr('backend.depo_platform.service_urls.service_url',
+    monkeypatch.setattr('backend.eif_platform.service_urls.service_url',
                         lambda key, default: default)
-    monkeypatch.setattr('backend.depo_platform.network.service_bearer_headers',
+    monkeypatch.setattr('backend.eif_platform.network.service_bearer_headers',
                         lambda *args, **kwargs: {})
-    monkeypatch.setattr('backend.depo_platform.peer_http.peer_response', respond)
+    monkeypatch.setattr('backend.eif_platform.peer_http.peer_response', respond)
     assert _instance_metadata('task-1', None) == metadata

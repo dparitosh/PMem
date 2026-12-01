@@ -5,7 +5,7 @@ import logging
 from backend.Services.xsd_relational_report import sql_name
 from psycopg import Error as DatabaseError
 from fastapi import APIRouter, Depends, HTTPException, Query
-from backend.depo_platform.authorization import graph_read_identity
+from backend.eif_platform.authorization import graph_read_identity
 from backend.mesh_store import PostgresRegistry
 
 router = APIRouter(prefix='/pipeline/analytics', tags=['Available analytics'], dependencies=[Depends(graph_read_identity)])

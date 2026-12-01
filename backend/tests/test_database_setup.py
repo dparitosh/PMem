@@ -3,8 +3,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from backend.depo_platform import database_setup as setup
-from backend.depo_platform import postgres_schema
+from backend.eif_platform import database_setup as setup
+from backend.eif_platform import postgres_schema
 from backend import postgres_migrations
 from backend.tests.test_schema_audit_fixes import catalog_fixture
 
@@ -88,7 +88,7 @@ def test_connection_only_does_not_touch_schema(monkeypatch):
     conn = MagicMock()
     cursor = conn.cursor.return_value.__enter__.return_value
     cursor.fetchone.side_effect = None
-    cursor.fetchone.return_value = ('depo', 'depo_app')
+    cursor.fetchone.return_value = ('eif', 'eif_app')
     driver = MagicMock()
     driver.connect.return_value.__enter__.return_value = conn
     monkeypatch.setitem(sys.modules, 'psycopg', driver)
@@ -98,7 +98,7 @@ def test_connection_only_does_not_touch_schema(monkeypatch):
     monkeypatch.setattr(setup, 'apply_migrations', migrate)
     result = setup.setup_database(connection_only=True)
     assert result['check'] == 'connectivity'
-    assert (result['database'], result['user']) == ('depo', 'depo_app')
+    assert (result['database'], result['user']) == ('eif', 'eif_app')
     initialize.assert_not_called()
     migrate.assert_not_called()
 

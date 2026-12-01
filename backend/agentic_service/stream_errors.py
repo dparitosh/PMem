@@ -11,4 +11,4 @@ def stream_failure(exc, request_id):
     headers = getattr(exc, 'headers', None) or {}
     return {'error': 'Knowledge companion stream failed; no complete answer was delivered.',
             'category': category, 'action': action, 'request_id': request_id,
-            'run_id': headers.get('X-DEPO-Run-ID')}
+            'run_id': headers.get('X-EIF-Run-ID')}

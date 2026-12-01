@@ -73,8 +73,8 @@ def _execute_migration(cursor, statement, version, name, *, parameters=None, ope
 def apply_migrations(connection) -> None:
     """Apply each migration once and record its immutable version/name pair."""
     with connection.transaction(), connection.cursor() as cursor:
-        cursor.execute("SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':depo-migrations', 0))")
-        cursor.execute("SELECT pg_catalog.to_regclass(pg_catalog.format('%I.depo_schema_migrations', pg_catalog.current_schema()))")
+        cursor.execute("SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':eif-migrations', 0))")
+        cursor.execute("SELECT pg_catalog.to_regclass(pg_catalog.format('%I.eif_schema_migrations', pg_catalog.current_schema()))")
         legacy = cursor.fetchone()
         if legacy and isinstance(legacy[0], str):
             raise RuntimeError('Legacy PostgreSQL schema detected. Use a fresh EIF schema or the explicit EIF reset script.')

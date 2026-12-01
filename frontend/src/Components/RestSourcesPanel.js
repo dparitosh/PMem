@@ -7,8 +7,8 @@ import { createSubmissionId } from '../utils/submissionId';
 import { acquisitionRun, checkAcquisitionReference, retainAcquisition, clearAcquisition } from '../utils/acquisitionReceipt';
 
 const empty = { source_id:'', name:'', endpoint:'', credential_ref:'', auth_header:'Authorization', records_path:'', target_model:'' };
-const events = ['depo:credentials-changed','depo:credentials-cleared','depo:session-replaced','depo:session-expired'];
-const pendingKey = 'depo:rest-source-submission:v1';
+const events = ['eif:credentials-changed','eif:credentials-cleared','eif:session-replaced','eif:session-expired'];
+const pendingKey = 'eif:rest-source-submission:v1';
 function readPending() {
   try { const value=JSON.parse(localStorage.getItem(pendingKey)); return value && ['key','source','jobId','version'].every(key => typeof value[key]==='string') ? value : null; } catch { return null; }
 }

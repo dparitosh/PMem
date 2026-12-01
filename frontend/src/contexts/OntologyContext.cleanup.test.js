@@ -64,7 +64,7 @@ test('session expiry removes previously visible ontology registrations', async (
   render(<OntologyProvider><Registry /></OntologyProvider>);
   await screen.findByText('Previous session ontology');
   mocks.get.mockRejectedValue(new Error('Access expired'));
-  act(() => window.dispatchEvent(new Event('depo:session-expired')));
+  act(() => window.dispatchEvent(new Event('eif:session-expired')));
   await screen.findByText('Empty registry');
   expect(screen.queryByText('Previous session ontology')).not.toBeInTheDocument();
 });
@@ -74,7 +74,7 @@ test('session replacement discards the previous registry and cancels its pending
  render(<OntologyProvider><Registry/></OntologyProvider>);
  await screen.findByText('Previous identity ontology');
  mocks.get.mockImplementation(()=>new Promise(()=>{}));
- act(()=>window.dispatchEvent(new Event('depo:session-replaced')));
+ act(()=>window.dispatchEvent(new Event('eif:session-replaced')));
  expect(screen.queryByText('Previous identity ontology')).toBeNull();
  expect(screen.getByText('Empty registry')).toBeVisible();
 });
@@ -85,7 +85,7 @@ test('access revalidation retains the current registry while its read is pending
   await screen.findByText('Retained product ontology');
   const rejects = [];
   mocks.get.mockImplementation(() => new Promise((_resolve, reject) => rejects.push(reject)));
-  act(() => window.dispatchEvent(new Event('depo:access-verified')));
+  act(() => window.dispatchEvent(new Event('eif:access-verified')));
   expect(screen.getByText('Retained product ontology')).toBeVisible();
   await act(async () => rejects.forEach(reject => reject({code:'ERR_NETWORK'})));
   await screen.findByRole('alert');

@@ -43,10 +43,10 @@ export function prepareMultipartHeaders(requestConfig) {
 
 const MAX_GET_RETRIES = 2;
 const RETRY_BASE_DELAY_MS = 700;
-const SESSION_STORAGE_KEY = 'depo.sessionId.v1';
-const SESSION_SCOPE_KEY = 'depo.sessionScope.v1';
+const SESSION_STORAGE_KEY = 'eif.sessionId.v1';
+const SESSION_SCOPE_KEY = 'eif.sessionScope.v1';
 if (typeof window !== 'undefined') {
-  window.addEventListener('depo:credentials-cleared', () => {
+  window.addEventListener('eif:credentials-cleared', () => {
     clearClientSessionId();
   });
 }
@@ -261,7 +261,7 @@ apiClient.interceptors.response.use(
     // Handle specific status codes
     const authorization = requestConfig.headers?.get?.('Authorization') || requestConfig.headers?.Authorization || requestConfig.headers?.authorization || '';
     const adminAuthorization = requestConfig.headers?.get?.('X-API-Key') || requestConfig.headers?.['X-API-Key'] || '';
-    handleSessionRejection(error.response?.status, String(adminAuthorization).startsWith('depo_session_') ? adminAuthorization : authorization, errorInfo.detail);
+    handleSessionRejection(error.response?.status, String(adminAuthorization).startsWith('eif_session_') ? adminAuthorization : authorization, errorInfo.detail);
     if (error.response?.status === 401) {
     } else if (error.response?.status === 403) {
       logger.warn('[API] Access forbidden');

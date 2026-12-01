@@ -51,7 +51,7 @@ def test_existing_graph_analyst_has_only_read_recommendation_bindings():
 
 def test_graph_tools_resolve_under_the_canonical_api_base():
  import ast
- from backend.depo_platform.request_bodies import ContextBody
+ from backend.eif_platform.request_bodies import ContextBody
  from backend.agentic_service.proposal_contracts import input_schema
  from pydantic import TypeAdapter
  schema=TypeAdapter(ContextBody).json_schema()

@@ -7,17 +7,17 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
-from backend.depo_platform.rdf_preparation import prepare_rdf
-from backend.depo_platform.publication_state import missing_receipt_status
+from backend.eif_platform.rdf_preparation import prepare_rdf
+from backend.eif_platform.publication_state import missing_receipt_status
 
 class DeadlineTests(unittest.TestCase):
     def test_preparation_timeout_terminates_subprocess_call(self):
-        with patch('backend.depo_platform.rdf_preparation.subprocess.run', side_effect=subprocess.TimeoutExpired('worker',1)) as run:
+        with patch('backend.eif_platform.rdf_preparation.subprocess.run', side_effect=subprocess.TimeoutExpired('worker',1)) as run:
             with self.assertRaises(TimeoutError): prepare_rdf(b'ttl','turtle')
         self.assertGreater(run.call_args.kwargs['timeout'],0)
 
     def test_serialization_result_is_returned(self):
-        with patch('backend.depo_platform.rdf_preparation.subprocess.run', return_value=SimpleNamespace(returncode=0, stdout=pickle.dumps(b'ttl'))):
+        with patch('backend.eif_platform.rdf_preparation.subprocess.run', return_value=SimpleNamespace(returncode=0, stdout=pickle.dumps(b'ttl'))):
             self.assertEqual(prepare_rdf(b'rdf','xml'), b'ttl')
 
     def test_missing_receipt_preserves_active_attempt(self):
@@ -55,7 +55,7 @@ class DeadlineTests(unittest.TestCase):
         self.assertEqual(missing_receipt_status(active,graph_idle=True),'not_published')
 
     def test_graph_lock_activity_is_visible_and_released_after_failure(self):
-        from backend.depo_platform.graph_publication_lock import publication_lock
+        from backend.eif_platform.graph_publication_lock import publication_lock
         with patch.dict('os.environ',{'EIF_DATABASE_URL':'','DATABASE_URL':''}):
             with self.assertRaises(RuntimeError):
                 with publication_lock('demo') as acquired:

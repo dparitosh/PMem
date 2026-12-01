@@ -4,8 +4,8 @@ from datetime import datetime, timedelta, timezone
 import httpx
 import pytest
 from fastapi import FastAPI
-from backend.depo_platform.qos import QoSMiddleware, QoSState
-from backend.depo_platform.postgres_pool import PoolBusy
+from backend.eif_platform.qos import QoSMiddleware, QoSState
+from backend.eif_platform.postgres_pool import PoolBusy
 
 
 def test_saturation_reserves_control_capacity_and_records_metrics(monkeypatch):
@@ -42,7 +42,7 @@ def test_saturation_reserves_control_capacity_and_records_metrics(monkeypatch):
 
 @pytest.mark.parametrize('busy', [False, True])
 def test_deadline_and_pool_saturation_have_distinct_http_status(monkeypatch, busy):
-    from backend.depo_platform import qos
+    from backend.eif_platform import qos
     monkeypatch.setattr(qos, 'request_budget', lambda path: .03)
     app = FastAPI()
     app.add_middleware(QoSMiddleware, state=QoSState())
@@ -71,7 +71,7 @@ def test_expired_inherited_deadline_prevents_dispatch():
     async def scenario():
         expired = (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat()
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url='http://test') as client:
-            response = await client.get('/work', headers={'X-DEPO-Deadline': expired})
+            response = await client.get('/work', headers={'X-EIF-Deadline': expired})
             assert response.status_code == 504
     asyncio.run(scenario())
     assert not calls

@@ -25,8 +25,8 @@ if (-not (Test-Path -LiteralPath (Join-Path $root 'backend/.dt_venv/Scripts/pyth
 . (Join-Path $PSScriptRoot 'runtime-config.ps1')
 . (Join-Path $PSScriptRoot 'service-runtimes.ps1')
 . (Join-Path $PSScriptRoot 'process-control.ps1')
-$settings = Read-DepoEnvironment -Root $root -EnvFile $envPath
-function Invoke-DepoUpgradeStep([string]$Name, [scriptblock]$Action) {
+$settings = Read-EifEnvironment -Root $root -EnvFile $envPath
+function Invoke-EifUpgradeStep([string]$Name, [scriptblock]$Action) {
   Write-Host "Upgrade: $Name"
   $global:LASTEXITCODE = 0
   try {
@@ -39,19 +39,19 @@ function Invoke-DepoUpgradeStep([string]$Name, [scriptblock]$Action) {
 }
 # Validate the selected release configuration while the running deployment is
 # still available. No environment edits or shutdown may precede these checks.
-Invoke-DepoUpgradeStep 'Release package validation' { & (Join-Path $root 'deploy/infra/deployment/test-installation-package.ps1') }
-Invoke-DepoUpgradeStep 'Retired vendor file preflight' { & (Join-Path $PSScriptRoot 'remove-retired-release-files.ps1') -Root $root -CheckOnly }
-Invoke-DepoUpgradeStep 'Configuration preflight' { & (Join-Path $root 'deploy/infra/deployment/test-eif-deployment.ps1') -EnvFile $envPath -Profile $Profile -SkipEndpointChecks }
+Invoke-EifUpgradeStep 'Release package validation' { & (Join-Path $root 'deploy/infra/deployment/test-installation-package.ps1') }
+Invoke-EifUpgradeStep 'Retired vendor file preflight' { & (Join-Path $PSScriptRoot 'remove-retired-release-files.ps1') -Root $root -CheckOnly }
+Invoke-EifUpgradeStep 'Configuration preflight' { & (Join-Path $root 'deploy/infra/deployment/test-eif-deployment.ps1') -EnvFile $envPath -Profile $Profile -SkipEndpointChecks }
 if (-not $SkipFrontend) {
-  Invoke-DepoUpgradeStep 'Frontend configuration' { & (Join-Path $root 'deploy/infra/deployment/test-eif-frontend-config.ps1') -RootEnvFile $envPath }
+  Invoke-EifUpgradeStep 'Frontend configuration' { & (Join-Path $root 'deploy/infra/deployment/test-eif-frontend-config.ps1') -RootEnvFile $envPath }
 }
-Invoke-DepoUpgradeStep 'Runtime prerequisites' { & (Join-Path $PSScriptRoot 'install-eif.ps1') -Python $Python -CheckPrerequisites -SkipFrontend:$SkipFrontend -EnvFile $envPath }
-Invoke-DepoUpgradeStep 'Agentic configuration before shutdown' {
-  Import-DepoEnvironment -Root $root -EnvFile $envPath
+Invoke-EifUpgradeStep 'Runtime prerequisites' { & (Join-Path $PSScriptRoot 'install-eif.ps1') -Python $Python -CheckPrerequisites -SkipFrontend:$SkipFrontend -EnvFile $envPath }
+Invoke-EifUpgradeStep 'Agentic configuration before shutdown' {
+  Import-EifEnvironment -Root $root -EnvFile $envPath
   if (-not $env:NEO4J_USER -and $env:NEO4J_USERNAME) { $env:NEO4J_USER = $env:NEO4J_USERNAME }
   if (-not $env:NEO4J_PASS -and $env:NEO4J_PASSWORD) { $env:NEO4J_PASS = $env:NEO4J_PASSWORD }
   $bindHost = if ($env:EIF_SERVICE_HOST) { $env:EIF_SERVICE_HOST } else { '127.0.0.1' }
-  $probeHost = Get-DepoProbeHost $bindHost
+  $probeHost = Get-EifProbeHost $bindHost
   $peerPorts = @{ AGENTIC_SERVICE_URL=8012; ONTOLOGY_SERVICE_URL=8011; GRAPH_SERVICE_URL=8013; INGESTION_SERVICE_URL=8014; OSLC_SERVICE_URL=8015; QIF_SERVICE_URL=8010; DATA_CATALOG_URL=8016; DATA_PRODUCT_SERVICE_URL=8017; CEIM_SERVICE_URL=8018; DATA_PIPELINE_SERVICE_URL=8019 }
   foreach ($entry in $peerPorts.GetEnumerator()) {
     if (-not [Environment]::GetEnvironmentVariable($entry.Key, 'Process')) {
@@ -66,8 +66,8 @@ Invoke-DepoUpgradeStep 'Agentic configuration before shutdown' {
 }
 # Detect changed locked frontend dependencies before stopping a working release.
 if (-not $SkipFrontend -and -not $InstallDependencies) {
-  Invoke-DepoUpgradeStep 'Frontend dependency compatibility' {
-    $nodeRuntime = Get-DepoNodeRuntime -Root $root -NodeJsDir $settings.EIF_NODEJS_DIR
+  Invoke-EifUpgradeStep 'Frontend dependency compatibility' {
+    $nodeRuntime = Get-EifNodeRuntime -Root $root -NodeJsDir $settings.EIF_NODEJS_DIR
     $report = & $nodeRuntime.Node (Join-Path $root 'frontend/checkDependencies.mjs')
     if ($LASTEXITCODE -ne 0) { throw 'Frontend dependency inspection failed. Services were not stopped.' }
     $compatibility = ($report -join "`n") | ConvertFrom-Json
@@ -81,23 +81,23 @@ if ($EnableOcr -and -not $InstallDependencies) { throw '-EnableOcr requires -Ins
 if (-not $InstallDependencies) {
   $manifest = Get-Content -LiteralPath (Join-Path $root 'deploy/infra/deployment/services.json') -Raw | ConvertFrom-Json
   foreach ($entry in (@($manifest.services) + @($manifest.workers))) {
-    $runtime = Get-DepoServicePython -Root $root -ServiceId $entry.id -Mode $settings.EIF_SERVICE_RUNTIME_MODE
+    $runtime = Get-EifServicePython -Root $root -ServiceId $entry.id -Mode $settings.EIF_SERVICE_RUNTIME_MODE
     if (-not (Test-Path -LiteralPath $runtime -PathType Leaf)) { throw "Missing runtime for '$($entry.id)'. Rerun with -InstallDependencies. Services were not stopped." }
   }
 }
-Invoke-DepoUpgradeStep 'Tracked service process access (before shutdown)' { Assert-DepoTrackedServiceIdentities -Root $root }
-Invoke-DepoUpgradeStep 'PostgreSQL upgrade history and privileges' { & (Join-Path $PSScriptRoot 'initialize-eif-schema.ps1') -EnvFile $envPath -UpgradePreflight }
-Invoke-DepoUpgradeStep 'Neo4j existing schema compatibility' { & (Join-Path $PSScriptRoot 'test-eif-neo4j.ps1') -EnvFile $envPath -UpgradePreflight }
+Invoke-EifUpgradeStep 'Tracked service process access (before shutdown)' { Assert-EifTrackedServiceIdentities -Root $root }
+Invoke-EifUpgradeStep 'PostgreSQL upgrade history and privileges' { & (Join-Path $PSScriptRoot 'initialize-eif-schema.ps1') -EnvFile $envPath -UpgradePreflight }
+Invoke-EifUpgradeStep 'Neo4j existing schema compatibility' { & (Join-Path $PSScriptRoot 'test-eif-neo4j.ps1') -EnvFile $envPath -UpgradePreflight }
 if ($PreflightOnly) { Write-Host 'Upgrade preflight passed. No services stopped, migrations applied, or configuration changed.'; return }
 if ($PSBoundParameters.ContainsKey('LlmTimeoutSeconds')) {
-  Invoke-DepoUpgradeStep 'Explicit timeout configuration update' { & (Join-Path $PSScriptRoot 'update-eif-runtime-timeouts.ps1') -EnvFile $envPath -LlmTimeoutSeconds $LlmTimeoutSeconds }
+  Invoke-EifUpgradeStep 'Explicit timeout configuration update' { & (Join-Path $PSScriptRoot 'update-eif-runtime-timeouts.ps1') -EnvFile $envPath -LlmTimeoutSeconds $LlmTimeoutSeconds }
 }
 Write-Host 'Read-only database upgrade checks passed. Stopping application processes next.'
-if (-not $SkipFrontend) { Invoke-DepoUpgradeStep 'Frontend shutdown' { & (Join-Path $PSScriptRoot 'stop-eif-frontend.ps1') } }
-Invoke-DepoUpgradeStep 'Backend shutdown' { & (Join-Path $PSScriptRoot 'stop-eif-services.ps1') -EnvFile $envPath }
+if (-not $SkipFrontend) { Invoke-EifUpgradeStep 'Frontend shutdown' { & (Join-Path $PSScriptRoot 'stop-eif-frontend.ps1') } }
+Invoke-EifUpgradeStep 'Backend shutdown' { & (Join-Path $PSScriptRoot 'stop-eif-services.ps1') -EnvFile $envPath }
 # Delegate migration, graph provisioning and release validation to the same
 # installer used for a new deployment; do not duplicate those lifecycle stages.
-Invoke-DepoUpgradeStep 'Migration, installation and service verification' {
+Invoke-EifUpgradeStep 'Migration, installation and service verification' {
   & (Join-Path $root 'deploy/install-eif.ps1') -Python $Python -EnvFile $envPath -Profile $Profile -ServiceStartupTimeoutSeconds $ServiceStartupTimeoutSeconds -SkipFrontend:$SkipFrontend -SkipDependencyInstall:(!$InstallDependencies) -EnableOcr:$EnableOcr -SkipBaselineProvisioning
 }
 Write-Host 'Review logs/installation/ceim-upgrade-review/plan.json. New PMI rules require source regeneration and governed publication; existing graph publications were not replaced.'

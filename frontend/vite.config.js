@@ -52,7 +52,7 @@ export default defineConfig(({ mode }) => {
     ...(mode === 'test' ? { envDir: '.no-test-env' } : {}),
     plugins: [react(), buildReceiptPlugin(process.cwd()), ...(process.env.EIF_BUNDLE_AUDIT==='1'?[bundleAuditPlugin()]:[])],
     define: {
-      '__DEPO_ROOT_ROUTING__': JSON.stringify(rootRouting),
+      '__EIF_ROOT_ROUTING__': JSON.stringify(rootRouting),
       'process.env': JSON.stringify(clientEnv),
     },
     server: { host: '127.0.0.1', port: 3000, strictPort: true },

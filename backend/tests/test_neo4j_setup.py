@@ -1,7 +1,7 @@
 import re
 import pytest
 
-from backend.depo_platform import neo4j_setup
+from backend.eif_platform import neo4j_setup
 
 
 def constraint_rows(kind='UNIQUENESS'):

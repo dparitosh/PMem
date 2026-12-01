@@ -34,7 +34,7 @@ def test_disallowed_standard_is_rejected_before_a_run_is_queued(monkeypatch):
         async def get(self,*args,**kwargs): return Response()
         async def post(self,*args,**kwargs): return post(*args,**kwargs)
     monkeypatch.setattr('backend.ingestion_service.governed_import.httpx.AsyncClient',Client)
-    monkeypatch.setattr('backend.depo_platform.network.service_bearer_headers',lambda *args,**kwargs:{})
+    monkeypatch.setattr('backend.eif_platform.network.service_bearer_headers',lambda *args,**kwargs:{})
     monkeypatch.setattr(governed_import,'normalize',lambda **kwargs:{'standard':'sysml-v1','entities':[],'relationships':[],'source_artifact_id':'fixture'})
     with pytest.raises(ValueError,match='does not allow sysml-v1'):
         asyncio.run(governed_import.run_job(filename='model.xmi',content=b'fixture',job_id='semantic-source-validation',job_version='1.0.0'))
@@ -73,7 +73,7 @@ def test_legacy_instance_adapters_receive_the_ceim_version_at_job_submission(mon
             return Response()
 
     monkeypatch.setattr("backend.ingestion_service.governed_import.httpx.AsyncClient", Client)
-    monkeypatch.setattr('backend.depo_platform.network.service_bearer_headers',lambda *args,**kwargs:{})
+    monkeypatch.setattr('backend.eif_platform.network.service_bearer_headers',lambda *args,**kwargs:{})
     import asyncio
     result = asyncio.run(governed_import.run_job(
         filename="requirements.reqif",
@@ -84,7 +84,7 @@ def test_legacy_instance_adapters_receive_the_ceim_version_at_job_submission(mon
 
 
 def test_legacy_governed_import_endpoint_requires_a_cr_and_only_stages(monkeypatch):
-    from backend.depo_platform import authorization
+    from backend.eif_platform import authorization
 
     monkeypatch.setenv("INGESTION_WRITE_TOKEN", "test-ingestion-token")
     monkeypatch.setattr(authorization, "approval_identity", lambda *args, **kwargs: "requester")
@@ -118,7 +118,7 @@ def test_disabled_job_recovers_existing_submission_without_retaining_source(monk
         "standard": "ap242", "profile": "ap242-step-mbd",
         "entities": [], "relationships": [], "source_summary": {},
     })
-    monkeypatch.setattr("backend.depo_platform.network.service_bearer_headers", lambda *args, **kwargs: {})
+    monkeypatch.setattr("backend.eif_platform.network.service_bearer_headers", lambda *args, **kwargs: {})
 
     class Response:
         status_code = 200

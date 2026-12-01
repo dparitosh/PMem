@@ -17,7 +17,7 @@ vi.mock('../services/apiClient',()=>({metadataRegistryAPI:{list:vi.fn()},dataPip
 test('Data Flow refreshes immediately after session replacement',async()=>{
  render(<DataFlowPage/>);await screen.findByText('configured');
  const before=dataPipelineAPI.runs.mock.calls.length;
- act(()=>window.dispatchEvent(new Event('depo:session-replaced')));
+ act(()=>window.dispatchEvent(new Event('eif:session-replaced')));
  await waitFor(()=>expect(dataPipelineAPI.runs.mock.calls.length).toBeGreaterThan(before),{timeout:200});
 });
 
@@ -51,7 +51,7 @@ test('successful reconnect replaces an in-flight pre-reconnect load',async()=>{
  const before=dataPipelineAPI.runs.mock.calls.length;
  render(<DataFlowPage/>);
  await waitFor(()=>expect(dataPipelineAPI.runs.mock.calls.length).toBe(before+1));
- act(()=>window.dispatchEvent(new Event('depo:access-verified')));
+ act(()=>window.dispatchEvent(new Event('eif:access-verified')));
  await waitFor(()=>expect(dataPipelineAPI.runs.mock.calls.length).toBe(before+2),{timeout:300});
  await screen.findByText('configured');
  await act(async()=>resolveOld({data:{runs:[{run_id:'obsolete-run',job_id:'obsolete-job'}]}}));

@@ -11,18 +11,18 @@ New-Item -ItemType Directory -Force -Path (Join-Path $testRoot 'deploy/infra/win
 function TestPython {
   if ($args[0] -ne '-c') { throw 'Unexpected Python installation attempted.' }
   $global:LASTEXITCODE = 0
-  if ($args[1] -like '*sys.maxsize*') { return $global:depoTestPythonBits }
-  $global:depoTestPythonVersion
+  if ($args[1] -like '*sys.maxsize*') { return $global:eifTestPythonBits }
+  $global:eifTestPythonVersion
 }
 function node {
   if ($args[0] -ne '--version') { throw 'Unexpected Node execution.' }
   $global:LASTEXITCODE = 0
-  $global:depoTestNodeVersion
+  $global:eifTestNodeVersion
 }
 function npm.cmd {
   if ($args[0] -ne '--version') { throw 'Unexpected npm installation attempted.' }
   $global:LASTEXITCODE = 0
-  $global:depoTestNpmVersion
+  $global:eifTestNpmVersion
 }
 function Assert-Rejected([string]$Expected) {
   $message = ''
@@ -34,36 +34,36 @@ try {
   Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'native-install-command.ps1') -Destination (Join-Path $testRoot 'deploy/infra/windows')
   # Isolate OS inspection and executable discovery, while exercising the real
   # installer's version/lock checks. No dependency installation is permitted.
-  Set-Content -LiteralPath (Join-Path $testRoot 'deploy/infra/windows/deployment-process-guards.ps1') -Value 'function Assert-DepoWindowsManagementAccess {}'
+  Set-Content -LiteralPath (Join-Path $testRoot 'deploy/infra/windows/deployment-process-guards.ps1') -Value 'function Assert-EifWindowsManagementAccess {}'
   Set-Content -LiteralPath (Join-Path $testRoot 'deploy/infra/windows/runtime-config.ps1') -Value @'
-function Read-DepoEnvironment { @{} }
-function Get-DepoNodeRuntime {
-  if ([version]$global:depoTestNodeVersion.TrimStart('v') -lt [version]'24.0.0') { throw 'Node.js 24 or newer is required.' }
-  @{ Directory=$PSScriptRoot; Version=$global:depoTestNodeVersion; Npm='npm.cmd' }
+function Read-EifEnvironment { @{} }
+function Get-EifNodeRuntime {
+  if ([version]$global:eifTestNodeVersion.TrimStart('v') -lt [version]'24.0.0') { throw 'Node.js 24 or newer is required.' }
+  @{ Directory=$PSScriptRoot; Version=$global:eifTestNodeVersion; Npm='npm.cmd' }
 }
 '@
   Set-Content -LiteralPath (Join-Path $testRoot 'frontend/package-lock.json') -Value '{}'
   Set-Content -LiteralPath (Join-Path $testRoot 'backend/requirements-lock.txt') -Value ('example==1.0 --hash=sha256:' + ('a' * 64))
   $script:installer = Join-Path $testRoot 'deploy/infra/windows/install-eif.ps1'
-  $global:depoTestPythonVersion = '3.12.12'
-  $global:depoTestPythonBits = '64'
-  $global:depoTestNodeVersion = 'v24.0.0'
-  $global:depoTestNpmVersion = '10.2.0'
+  $global:eifTestPythonVersion = '3.12.12'
+  $global:eifTestPythonBits = '64'
+  $global:eifTestNodeVersion = 'v24.0.0'
+  $global:eifTestNpmVersion = '10.2.0'
   & $script:installer -Python TestPython -CheckPrerequisites -Development
-  $global:depoTestPythonVersion = '3.11.9'
+  $global:eifTestPythonVersion = '3.11.9'
   Assert-Rejected 'CPython 3.12'
-  $global:depoTestPythonVersion = '3.12.12'
-  $global:depoTestPythonBits = '32'
+  $global:eifTestPythonVersion = '3.12.12'
+  $global:eifTestPythonBits = '32'
   Assert-Rejected '64-bit CPython'
-  $global:depoTestPythonBits = '64'
-  $global:depoTestNodeVersion = 'v20.0.0'
+  $global:eifTestPythonBits = '64'
+  $global:eifTestNodeVersion = 'v20.0.0'
   Assert-Rejected 'Node.js 24'
-  $global:depoTestNodeVersion = 'v24.0.0'
-  $global:depoTestNpmVersion = '10.1.0'
+  $global:eifTestNodeVersion = 'v24.0.0'
+  $global:eifTestNpmVersion = '10.1.0'
   Assert-Rejected 'npm 10.2'
   # Backend-only checking must not require a compatible frontend runtime.
   & $script:installer -Python TestPython -CheckPrerequisites -SkipFrontend
-  $global:depoTestNpmVersion = '10.2.0'
+  $global:eifTestNpmVersion = '10.2.0'
   Remove-Item -LiteralPath (Join-Path $testRoot 'frontend/package-lock.json')
   Assert-Rejected 'Missing frontend/package-lock.json'
   if (Test-Path -LiteralPath (Join-Path $testRoot 'backend/.dt_venv')) { throw 'Check-only mode created an environment.' }

@@ -92,12 +92,12 @@ dist/
 # Cache
 .vite*/
 frontend/.vite-*/
-frontend/.depo-build-*/
+frontend/.eif-build-*/
 .cache/
 .npm/
 *.cache
 
-# Reference/vendor clones not packaged with DEPO runtime
+# Reference/vendor clones not packaged with EIF runtime
 external/
 
 # Local audit/runtime artifacts

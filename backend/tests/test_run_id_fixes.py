@@ -48,7 +48,7 @@ class RunIds(unittest.TestCase):
         namespace['_dispatch'] = fail
         with self.assertRaises(HTTPException) as caught:
             asyncio.run(namespace['run']({}, request))
-        self.assertEqual(caught.exception.headers['X-DEPO-Run-ID'], 'agent-one')
+        self.assertEqual(caught.exception.headers['X-EIF-Run-ID'], 'agent-one')
     def test_workflow_submission_uses_durable_worker(self):
         from unittest.mock import AsyncMock, patch
         import sys

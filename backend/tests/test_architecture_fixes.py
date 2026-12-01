@@ -10,7 +10,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase, main
 from unittest.mock import MagicMock
-from backend.depo_platform.execution_guard import guarded_execution, ensure_execution_allowed
+from backend.eif_platform.execution_guard import guarded_execution, ensure_execution_allowed
 from backend.mesh_store import PostgresRegistry, InMemoryRegistry
 from backend.artifact_store import ArtifactStore
 

@@ -18,4 +18,4 @@ for pid_file in "$state_dir"/*.pid; do
   fi
   rm -f "$pid_file"
 done
-echo 'DEPO Linux services stopped.'
+echo 'EIF Linux services stopped.'

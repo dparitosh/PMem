@@ -52,7 +52,7 @@ def _success(state, generation):
 @asynccontextmanager
 async def request_slot(endpoint):
     from .ollama_auth import ollama_timeout
-    from backend.depo_platform.operations import current_operation
+    from backend.eif_platform.operations import current_operation
     operation = current_operation()
     budget = operation.timeout(ollama_timeout()) if operation else ollama_timeout()
     deadline = time.monotonic() + budget

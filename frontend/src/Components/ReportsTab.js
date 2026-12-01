@@ -360,14 +360,14 @@ const ReportsTab = ({ searchResults, graphData }) => {
   useEffect(() => {
     const refresh = () => { setFallbackGraphData({ nodes: [], links: [] }); setXsdReport(null); setPipelineTelemetry(null); setContentRevision(value => value + 1); setTelemetryRevision(value => value + 1); };
     const timer = window.setInterval(() => { if (!document.hidden) setTelemetryRevision(value => value + 1); }, 15000);
-    window.addEventListener('depo:credentials-changed', refresh);
-    window.addEventListener('depo:credentials-cleared', refresh);
-    window.addEventListener('depo:ontologies-changed', refresh);
+    window.addEventListener('eif:credentials-changed', refresh);
+    window.addEventListener('eif:credentials-cleared', refresh);
+    window.addEventListener('eif:ontologies-changed', refresh);
     return () => {
       window.clearInterval(timer);
-      window.removeEventListener('depo:credentials-changed', refresh);
-      window.removeEventListener('depo:credentials-cleared', refresh);
-      window.removeEventListener('depo:ontologies-changed', refresh);
+      window.removeEventListener('eif:credentials-changed', refresh);
+      window.removeEventListener('eif:credentials-cleared', refresh);
+      window.removeEventListener('eif:ontologies-changed', refresh);
     };
   }, []);
 
@@ -1450,7 +1450,7 @@ function XsdRelationalReport({ report, loading, error, selectedOntology, ontolog
         <div style={{ border: '1px solid #d9e2ec', borderRadius: 7, overflow: 'auto', maxHeight: 520 }}>
           {tables.map((table) => <button key={table.name} type="button" onClick={() => setSelectedTable(table.name)} style={{ display: 'block', width: '100%', padding: '9px 10px', textAlign: 'left', border: 0, borderBottom: '1px solid #eef2f6', background: activeTable?.name === table.name ? '#e8f1fc' : '#fff', color: '#102a43', cursor: 'pointer' }}><strong>{table.name}</strong><small style={{ display: 'block', color: '#697586' }}>{table.columns.length} columns · {table.foreign_key_candidates.length} FK candidates</small></button>)}
         </div>
-        {activeTable ? <div style={{ border: '1px solid #d9e2ec', borderRadius: 7, overflow: 'auto' }}><table className="depo-table"><thead><tr><th>Column</th><th>Type</th><th>Kind</th><th>Occurrence</th><th>Key role</th></tr></thead><tbody>{activeTable.columns.map((column) => <tr key={`${activeTable.name}:${column.name}`}><td><strong>{column.name}</strong></td><td>{column.xsd_type}</td><td>{column.kind}</td><td>{column.min_occurs}..{column.max_occurs}</td><td>{column.is_primary_key_candidate ? 'PK candidate' : column.is_foreign_key_candidate ? `FK → ${column.foreign_key_target}` : '—'}</td></tr>)}</tbody></table></div> : <div style={{ padding: 24, color: '#52606d' }}>No complexType tables found.</div>}
+        {activeTable ? <div style={{ border: '1px solid #d9e2ec', borderRadius: 7, overflow: 'auto' }}><table className="eif-table"><thead><tr><th>Column</th><th>Type</th><th>Kind</th><th>Occurrence</th><th>Key role</th></tr></thead><tbody>{activeTable.columns.map((column) => <tr key={`${activeTable.name}:${column.name}`}><td><strong>{column.name}</strong></td><td>{column.xsd_type}</td><td>{column.kind}</td><td>{column.min_occurs}..{column.max_occurs}</td><td>{column.is_primary_key_candidate ? 'PK candidate' : column.is_foreign_key_candidate ? `FK → ${column.foreign_key_target}` : '—'}</td></tr>)}</tbody></table></div> : <div style={{ padding: 24, color: '#52606d' }}>No complexType tables found.</div>}
       </div>
       <div style={{ fontSize: 12, color: '#52606d' }}>{report.semantics?.primary_key} {report.semantics?.foreign_key}</div>
     </div>

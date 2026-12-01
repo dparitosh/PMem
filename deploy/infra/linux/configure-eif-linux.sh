@@ -19,11 +19,11 @@ prompt() {
   fi
   [[ -n "${!key}" && "${!key}" != *'<'* ]] || { echo "$key cannot be empty or a placeholder." >&2; exit 1; }
 }
-EIF_SPARK_HOME="${EIF_SPARK_HOME:-/opt/depo/runtime/spark-4.1.2-bin-hadoop3}"
+EIF_SPARK_HOME="${EIF_SPARK_HOME:-/opt/eif/runtime/spark-4.1.2-bin-hadoop3}"
 EIF_JAVA_HOME="${EIF_JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")}"
-ARTIFACT_STORAGE="${ARTIFACT_STORAGE:-/var/lib/depo/artifacts}"
-EIF_SPARK_OUTPUT_ROOT="${EIF_SPARK_OUTPUT_ROOT:-/var/lib/depo/spark-output}"
-prompt EIF_DATABASE_URL 'PostgreSQL URL, for example postgresql://depo_app:password@10.20.30.40:5432/depo?sslmode=require' true
+ARTIFACT_STORAGE="${ARTIFACT_STORAGE:-/var/lib/eif/artifacts}"
+EIF_SPARK_OUTPUT_ROOT="${EIF_SPARK_OUTPUT_ROOT:-/var/lib/eif/spark-output}"
+prompt EIF_DATABASE_URL 'PostgreSQL URL, for example postgresql://eif_app:password@10.20.30.40:5432/eif?sslmode=require' true
 prompt NEO4J_URI 'Neo4j URI, for example neo4j+s://graph.customer.example:7687'
 prompt NEO4J_DATABASE 'Neo4j database name'
 prompt ALLOWED_ORIGINS 'Comma-separated frontend origins, for example https://depo.customer.example,http://localhost:3000'

@@ -8,7 +8,7 @@ from typing import Any
 from uuid import uuid4
 
 from backend.mesh_store import PostgresRegistry
-from backend.depo_platform.network import agent_run_timeout_seconds
+from backend.eif_platform.network import agent_run_timeout_seconds
 
 
 def _now() -> str:
@@ -116,21 +116,21 @@ class AgentTelemetry:
     def prometheus(self) -> str:
         values = self.summary()
         lines = [
-            "# HELP depo_agent_runs_total Agent runs in the bounded telemetry window.",
-            "# TYPE depo_agent_runs_total gauge",
-            f"depo_agent_runs_total {values['runs']}",
-            "# TYPE depo_agent_failures_total gauge",
-            f"depo_agent_failures_total {values['failed']}",
-            "# TYPE depo_agent_failure_ratio gauge",
-            f"depo_agent_failure_ratio {values['failure_rate']}",
-            "# TYPE depo_agent_duration_milliseconds gauge",
-            f"depo_agent_duration_milliseconds {values['average_duration_ms']}",
-            "# TYPE depo_agent_tool_calls_total gauge",
-            f"depo_agent_tool_calls_total {values['tool_calls']}",
-            "# TYPE depo_agent_tool_failures_total gauge",
-            f"depo_agent_tool_failures_total {values['tool_failures']}",
-            "# TYPE depo_agent_evidence_total gauge",
-            f"depo_agent_evidence_total {values['evidence_total']}",
+            "# HELP eif_agent_runs_total Agent runs in the bounded telemetry window.",
+            "# TYPE eif_agent_runs_total gauge",
+            f"eif_agent_runs_total {values['runs']}",
+            "# TYPE eif_agent_failures_total gauge",
+            f"eif_agent_failures_total {values['failed']}",
+            "# TYPE eif_agent_failure_ratio gauge",
+            f"eif_agent_failure_ratio {values['failure_rate']}",
+            "# TYPE eif_agent_duration_milliseconds gauge",
+            f"eif_agent_duration_milliseconds {values['average_duration_ms']}",
+            "# TYPE eif_agent_tool_calls_total gauge",
+            f"eif_agent_tool_calls_total {values['tool_calls']}",
+            "# TYPE eif_agent_tool_failures_total gauge",
+            f"eif_agent_tool_failures_total {values['tool_failures']}",
+            "# TYPE eif_agent_evidence_total gauge",
+            f"eif_agent_evidence_total {values['evidence_total']}",
         ]
         return "\n".join(lines) + "\n"
 

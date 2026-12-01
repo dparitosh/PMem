@@ -1,10 +1,10 @@
 # Process identity and listener checks shared by Windows launchers.
-function Test-DepoAdministrator {
+function Test-EifAdministrator {
   $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
   return ([Security.Principal.WindowsPrincipal]::new($identity)).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 }
 
-function Invoke-DepoVisibleManagement {
+function Invoke-EifVisibleManagement {
   [CmdletBinding()]
   param([string]$Root,[string]$Action,[string]$EnvFile,[string]$Profile,
     [switch]$SkipPostgres,[switch]$SkipFrontend,[switch]$SkipBaselineProvisioning,[switch]$ElevatedRetry)
@@ -23,7 +23,7 @@ function Invoke-DepoVisibleManagement {
     }
   } catch {$hidden=$true}
   if(-not $hidden){return $false}
-  if($ElevatedRetry -or (Test-DepoAdministrator)) {
+  if($ElevatedRetry -or (Test-EifAdministrator)) {
     throw 'Windows still hides tracked process identities in the elevated session. No lifecycle action was started. Inspect Windows CIM/WMI and process-access policy; do not delete PID files or disable ownership checks.'
   }
   $scriptPath = Join-Path $Root 'deploy/manage-eif.ps1'
@@ -50,7 +50,7 @@ function Invoke-DepoVisibleManagement {
   return $true
 }
 
-function Get-DepoProcessTree([int]$ProcessId, [string]$ExpectedPython, [string]$Module) {
+function Get-EifProcessTree([int]$ProcessId, [string]$ExpectedPython, [string]$Module) {
   $snapshot = @(Get-CimInstance Win32_Process -ErrorAction Stop)
   $rootProcess = $snapshot | Where-Object { $_.ProcessId -eq $ProcessId } | Select-Object -First 1
   if (-not $rootProcess) { return @() }
@@ -73,8 +73,8 @@ function Get-DepoProcessTree([int]$ProcessId, [string]$ExpectedPython, [string]$
   return $nodes
 }
 
-function Test-DepoListener([int]$ProcessId, [string]$ExpectedPython, [string]$Module, [int]$Port, [string]$BindHost) {
-  $tree = @(Get-DepoProcessTree $ProcessId $ExpectedPython $Module)
+function Test-EifListener([int]$ProcessId, [string]$ExpectedPython, [string]$Module, [int]$Port, [string]$BindHost) {
+  $tree = @(Get-EifProcessTree $ProcessId $ExpectedPython $Module)
   $owners = @($tree | ForEach-Object { [int]$_.Process.ProcessId })
   $addresses = if ($BindHost -in @('0.0.0.0','::')) { @($BindHost) } else {
     @([Net.Dns]::GetHostAddresses($BindHost) | ForEach-Object { $_.ToString() })
@@ -87,10 +87,11 @@ function Test-DepoListener([int]$ProcessId, [string]$ExpectedPython, [string]$Mo
     Where-Object { $_.LocalPort -eq $Port -and $_.OwningProcess -in $owners -and $_.LocalAddress -in $addresses }).Count)
 }
 
-function Stop-DepoProcessTree([int]$ProcessId, [string]$ExpectedPython, [string]$Module, [datetime]$BatchDeadline = [datetime]::MaxValue) {
-  $tree = @(Get-DepoProcessTree $ProcessId $ExpectedPython $Module)
+function Stop-EifProcessTree([int]$ProcessId, [string]$ExpectedPython, [string]$Module, [datetime]$BatchDeadline = [datetime]::MaxValue) {
+  $tree = @(Get-EifProcessTree $ProcessId $ExpectedPython $Module)
   $rootNode = $tree | Where-Object { $_.Depth -eq 0 } | Select-Object -First 1
-  if ($rootNode -and $rootNode.Process.CommandLine -match 'backend\.depo_platform\.windows_runtime') {
+  # Also recognizes services started by the release before the platform package rename, so upgrades can stop them.
+  if ($rootNode -and $rootNode.Process.CommandLine -match 'backend\.(eif|depo)_platform\.windows_runtime') {
     $repository = Split-Path (Split-Path (Split-Path $ExpectedPython -Parent) -Parent) -Parent
     $repository = Split-Path $repository -Parent
     $requestPath = Join-Path $repository "logs\windows-services\stop-$ProcessId.request"
@@ -131,7 +132,7 @@ function Stop-DepoProcessTree([int]$ProcessId, [string]$ExpectedPython, [string]
   throw 'EIF process cleanup left an owned listener; tracking is retained for diagnosis.'
 }
 
-function Get-DepoProbeHost([string]$BindHost) {
+function Get-EifProbeHost([string]$BindHost) {
   if ($BindHost -eq '0.0.0.0') { return '127.0.0.1' }
   if ($BindHost -eq '::') { return '[::1]' }
   if ($BindHost.Contains(':') -and -not $BindHost.StartsWith('[')) { return '[' + $BindHost + ']' }
@@ -139,7 +140,7 @@ function Get-DepoProbeHost([string]$BindHost) {
 }
 
 # A PID file is a hint, not proof of ownership. Never control an unrelated PID.
-function Get-DepoTrackedProcessState($Process, [string[]]$AllowedRuntimes, [string]$Module) {
+function Get-EifTrackedProcessState($Process, [string[]]$AllowedRuntimes, [string]$Module) {
   if (-not $Process) { return 'exited' }
   if (-not $Process.ExecutablePath -or -not $Process.CommandLine) {
     throw 'Cannot inspect tracked process identity; tracking retained. Retry with sufficient process inspection permissions.'
@@ -154,7 +155,7 @@ function Get-DepoTrackedProcessState($Process, [string[]]$AllowedRuntimes, [stri
 
 # Inspect every tracked service before any stop request is written. A late
 # hidden/reused PID must not leave an upgrade with only half its services stopped.
-function Assert-DepoTrackedServiceIdentities {
+function Assert-EifTrackedServiceIdentities {
   param([Parameter(Mandatory=$true)][string]$Root, [object[]]$Snapshot)
   $stateDir = Join-Path $Root 'logs/windows-services'
   if (-not (Test-Path -LiteralPath $stateDir -PathType Container)) { return }
@@ -173,8 +174,8 @@ function Assert-DepoTrackedServiceIdentities {
       throw "Invalid tracked PID for $($entry.id). No stop requests were sent; tracking is retained."
     }
     $process = $Snapshot | Where-Object { $_.ProcessId -eq $trackedId } | Select-Object -First 1
-    $allowed = @((Get-DepoServicePython -Root $Root -ServiceId $entry.id -Mode shared), (Get-DepoServicePython -Root $Root -ServiceId $entry.id -Mode isolated))
-    try { $null = Get-DepoTrackedProcessState $process $allowed ([string]$entry.module) }
+    $allowed = @((Get-EifServicePython -Root $Root -ServiceId $entry.id -Mode shared), (Get-EifServicePython -Root $Root -ServiceId $entry.id -Mode isolated))
+    try { $null = Get-EifTrackedProcessState $process $allowed ([string]$entry.module) }
     catch { throw "Cannot verify tracked service '$($entry.id)' before shutdown. No stop requests were sent. Tracking is retained; run as the service owner or an authorized administrator and verify process inspection permissions." }
   }
 }

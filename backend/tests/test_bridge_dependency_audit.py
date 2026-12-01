@@ -19,7 +19,7 @@ class DependencyAuditTests(unittest.TestCase):
         cls = namespace['Lookup']
         cls._normalized_key = staticmethod(lambda value: value.lower())
         cls._is_generic_term = staticmethod(lambda value: False)
-        from backend.depo_platform.graph_data_client import graph_data_client
+        from backend.eif_platform.graph_data_client import graph_data_client
         with patch.object(graph_data_client, 'mapping_terms', return_value=[{'element_id': 'graph-property', 'name': 'Mass', 'iri': 'urn:parts#mass', 'kind': 'DatatypeProperty'}]) as read:
             lookup = cls._load_graph_term_lookup('parts')
             self.assertEqual(lookup['mass'][0]['target_ontology_type'], 'DatatypeProperty')
@@ -45,11 +45,11 @@ class DependencyAuditTests(unittest.TestCase):
             publisher.mapping_terms('parts')
 
     def test_peer_data_read_uses_configured_service_and_private_credential(self):
-        from backend.depo_platform.graph_data_client import GraphDataClient
+        from backend.eif_platform.graph_data_client import GraphDataClient
         response = MagicMock()
         response.content = b'{"terms":[{"kind":"Class","element_id":"graph-id","name":"Part"}]}'
         for base in ('http://graph:8013', 'http://graph:8013/api/v1'):
-            with patch.dict(os.environ, {'GRAPH_SERVICE_URL': base}), patch('backend.depo_platform.peer_http.peer_response', return_value=response) as peer, patch('backend.depo_platform.graph_data_client.service_bearer_headers', return_value={'Authorization': 'Bearer server-test'}) as auth:
+            with patch.dict(os.environ, {'GRAPH_SERVICE_URL': base}), patch('backend.eif_platform.peer_http.peer_response', return_value=response) as peer, patch('backend.eif_platform.graph_data_client.service_bearer_headers', return_value={'Authorization': 'Bearer server-test'}) as auth:
                 result = GraphDataClient().mapping_terms('parts')
                 self.assertEqual(result[0]['element_id'], 'graph-id')
                 self.assertEqual(peer.call_args.args, ('GET', 'http://graph:8013/api/v1/graph/mapping-terms'))
@@ -58,7 +58,7 @@ class DependencyAuditTests(unittest.TestCase):
                 self.assertEqual(peer.call_args.kwargs['response_limit'], 16 * 1024 * 1024)
                 response.raise_for_status.assert_called()
         response.content = b'{"terms":null}'
-        with patch('backend.depo_platform.peer_http.peer_response', return_value=response), patch('backend.depo_platform.graph_data_client.service_bearer_headers', return_value={}):
+        with patch('backend.eif_platform.peer_http.peer_response', return_value=response), patch('backend.eif_platform.graph_data_client.service_bearer_headers', return_value={}):
             with self.assertRaisesRegex(RuntimeError, 'invalid mapping terms'):
                 GraphDataClient().mapping_terms('parts')
 

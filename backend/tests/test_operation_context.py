@@ -2,9 +2,9 @@ import os
 import unittest
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
-from backend.depo_platform.operations import OperationContext, operation_scope, current_operation
+from backend.eif_platform.operations import OperationContext, operation_scope, current_operation
 from backend.agentic_service.tool_timeouts import tool_timeout_seconds
-from backend.depo_platform.network import timeout_configuration_warnings
+from backend.eif_platform.network import timeout_configuration_warnings
 
 
 class OperationTests(unittest.TestCase):

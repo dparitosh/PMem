@@ -1,6 +1,6 @@
 # API Configuration & Usage Guide
 
-This guide explains how to use the centralized API configuration system for the Depo_onto frontend.
+This guide explains how to use the centralized API configuration system for the EIF frontend.
 
 ## Overview
 

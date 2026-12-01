@@ -1,6 +1,6 @@
 {
   "manifest_version": "1.0",
-  "description": "Authoritative standalone DEPO service inventory for deployment automation.",
+  "description": "Authoritative standalone EIF service inventory for deployment automation.",
   "services": [
     {"id": "schema-sets", "display_name": "Engineering Schema-Set Service", "module": "backend.qif.app:app", "port": 8110, "apim_path": "qif"},
     {"id": "ontology", "display_name": "Ontology Service", "module": "backend.ontology_service.app:app", "port": 8111, "apim_path": "ontology"},

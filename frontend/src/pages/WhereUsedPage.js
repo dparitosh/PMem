@@ -4,7 +4,7 @@ import GraphWidget from '../widgets/GraphWidget';
 
 export default function WhereUsedPage(props) {
   return (
-    <div className="depo-page" style={{ height: '100%' }}>
+    <div className="eif-page" style={{ height: '100%' }}>
       <GraphWidget appearance="embedded" title="Where Used Analysis" minHeight={620}>
         <WhereUsedView {...props} remoteSearch />
       </GraphWidget>

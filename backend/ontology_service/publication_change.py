@@ -5,9 +5,9 @@ import hashlib
 import re
 import uuid
 from fastapi import HTTPException
-from backend.depo_platform.bridge_contract import digest
-from backend.depo_platform.change_requests import event,REVIEW_ACTIONS
-from backend.depo_platform.network import publication_job_timeout_seconds,bounded_timeout_seconds
+from backend.eif_platform.bridge_contract import digest
+from backend.eif_platform.change_requests import event,REVIEW_ACTIONS
+from backend.eif_platform.network import publication_job_timeout_seconds,bounded_timeout_seconds
 
 PLAN_SCHEMA='nexus.native-ontology-publication.v1'
 
@@ -36,7 +36,7 @@ def valid_order(job):
     change=job.get('change_request');order=change.get('order') if isinstance(change,dict) else None
     plan=change.get('plan') if isinstance(change,dict) else None
     checksum=change.get('plan_digest') if isinstance(change,dict) else None
-    from backend.depo_platform.approval_matrix import order_valid as matrix_order_valid
+    from backend.eif_platform.approval_matrix import order_valid as matrix_order_valid
     return (matrix_order_valid(change) and isinstance(order,dict) and isinstance(plan,dict) and isinstance(checksum,str)
         and re.fullmatch('[0-9a-f]{64}',checksum) is not None and digest(plan)==checksum
         and change.get('request_id')==job.get('ontology_id')==plan.get('ontology_id')
@@ -116,7 +116,7 @@ def _transition_locked(ontology_id,action,actor,revision,expected_plan,reason):
     elif not change:raise HTTPException(404,'No ontology publication review request is retained')
     elif action=='execute':
         if change['state']!='authorized' or not valid_order(job):raise HTTPException(409,'The exact ontology release must be authorized before queueing')
-        from backend.depo_platform.release_chain import operation
+        from backend.eif_platform.release_chain import operation
         with operation('publications',ontology_id,jobs.registry):pass
         current=jobs.clock();total=publication_job_timeout_seconds();queue=bounded_timeout_seconds('ONTOLOGY_PUBLICATION_QUEUE_TIMEOUT_SECONDS',default=600,maximum=86400)
         job.update(status='queued',reconciliation_required=False,next_attempt_at=None,recovery_action='wait_and_verify',queued_at=current.isoformat(),deadline_at=(current+timedelta(seconds=total)).isoformat(),
@@ -150,7 +150,7 @@ def worker_guard(job):
     if checksum!=job['change_request']['plan_digest']:raise ValueError('Managed ontology publication scope changed')
     from backend.mesh_store import PostgresRegistry
     if isinstance(owner()[1].registry,PostgresRegistry):
-        from backend.depo_platform.release_chain import check,ReleaseDependencyPending
+        from backend.eif_platform.release_chain import check,ReleaseDependencyPending
         try:check('publications',job['ontology_id'])
         except HTTPException as exc:raise ReleaseDependencyPending('Release dependency is not ready; graph dispatch was not attempted') from exc
 

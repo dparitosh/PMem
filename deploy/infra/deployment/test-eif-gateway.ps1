@@ -4,9 +4,9 @@ param([string]$EnvFile = '.env.local', [Security.SecureString]$AccessToken)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 . (Join-Path $root 'deploy/infra/windows/runtime-config.ps1')
-$values = Read-DepoEnvironment $root $EnvFile
+$values = Read-EifEnvironment $root $EnvFile
 if ($values['EIF_ROUTING_MODE'] -ne 'gateway') { throw 'Gateway diagnostic requires EIF_ROUTING_MODE=gateway.' }
-$routing = Resolve-DepoRouting $values
+$routing = Resolve-EifRouting $values
 $manifest = Get-Content -LiteralPath (Join-Path $root 'deploy/infra/deployment/services.json') -Raw | ConvertFrom-Json
 $origin = @($values['ALLOWED_ORIGINS'].Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })[0]
 if (-not $origin) { throw 'Configure ALLOWED_ORIGINS before the gateway diagnostic.' }

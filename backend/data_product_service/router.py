@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from backend.depo_platform.request_bodies import ApprovalBody, ProductPublicationBody, ReasonApprovalBody, ReconcileProductsBody
+from backend.eif_platform.request_bodies import ApprovalBody, ProductPublicationBody, ReasonApprovalBody, ReconcileProductsBody
 
 import os
 import asyncio
@@ -16,11 +16,11 @@ from fastapi.responses import FileResponse
 
 from backend.artifact_store import ArtifactStore
 from backend.mesh_store import PostgresRegistry
-from backend.depo_platform.authorization import approval_identity, graph_read_identity, service_write_identity
-from backend.depo_platform.semantic_registry import release_reference, resolve_approved_release
+from backend.eif_platform.authorization import approval_identity, graph_read_identity, service_write_identity
+from backend.eif_platform.semantic_registry import release_reference, resolve_approved_release
 from .packaging import build_package, publication_digest, verify_package
-from backend.depo_platform.product_lineage import validate_lineage, resolve_lineage
-from backend.depo_platform.ontology_maintenance import ontology_writer
+from backend.eif_platform.product_lineage import validate_lineage, resolve_lineage
+from backend.eif_platform.ontology_maintenance import ontology_writer
 
 logger = logging.getLogger(__name__)
 
@@ -171,12 +171,12 @@ async def _register_catalog(record: dict) -> dict:
     try:
         if not catalog_token:
             return {**record, **retry_metadata, "status": "pending_catalog_registration", "catalog_error": "CATALOG_SERVICE_TOKEN is not configured"}
-        from backend.depo_platform.peer_http import async_peer_response
-        from backend.depo_platform.network import gateway_subscription_headers
+        from backend.eif_platform.peer_http import async_peer_response
+        from backend.eif_platform.network import gateway_subscription_headers
         response = await async_peer_response('PUT',
             f"{catalog_url}/catalog/products/{record['product_id']}/versions/{record['version']}",
             budget=10, json=_catalog_payload(record),
-            headers={**gateway_subscription_headers(catalog_url), "X-DEPO-Service-Token": catalog_token})
+            headers={**gateway_subscription_headers(catalog_url), "X-EIF-Service-Token": catalog_token})
         response.raise_for_status()
     except (httpx.HTTPError, TimeoutError) as exc:
         logger.exception('Catalog delivery failed for product %s version %s', record['product_id'], record['version'])
@@ -186,9 +186,9 @@ async def _register_catalog(record: dict) -> dict:
 
 async def reconcile_pending(limit: int = 100) -> dict:
     """Deliver independently under a bounded batch budget; retain all deferred records."""
-    from backend.depo_platform.network import bounded_timeout_seconds
-    from backend.depo_platform.operations import OperationContext, current_operation, operation_scope, remaining_seconds
-    from backend.depo_platform.qos import positive_capacity
+    from backend.eif_platform.network import bounded_timeout_seconds
+    from backend.eif_platform.operations import OperationContext, current_operation, operation_scope, remaining_seconds
+    from backend.eif_platform.qos import positive_capacity
     budget = bounded_timeout_seconds('DATA_PRODUCT_OUTBOX_BATCH_TIMEOUT_SECONDS', default=30, maximum=300)
     inherited = current_operation()
     if inherited:
@@ -400,7 +400,7 @@ def get_product(product_version: str, request: Request = None) -> dict:
     record = store.get(product_version)
     if not record:
         raise HTTPException(404, "Data product not found")
-    from backend.depo_platform.semantic_support import read_support
+    from backend.eif_platform.semantic_support import read_support
     refs = record.get('ontologies') or []
     references = [ref if isinstance(ref, str) else ref.get('ontology_id') for ref in refs if isinstance(ref, (str, dict))]
     ids = list(dict.fromkeys(key for key in references if isinstance(key, str) and key))[:2]
@@ -408,7 +408,7 @@ def get_product(product_version: str, request: Request = None) -> dict:
             'semantic_support_scope': 'Up to two current referenced models; does not revalidate immutable product contents or replace approved semantic releases'}
 
 
-from backend.depo_platform.request_bodies import ProductChangeSubmission,ProductChangeCommand
+from backend.eif_platform.request_bodies import ProductChangeSubmission,ProductChangeCommand
 
 def _release_change_actor(request: Request):
     return approval_identity(request,{},token_env='DATA_PRODUCT_APPROVAL_TOKEN')

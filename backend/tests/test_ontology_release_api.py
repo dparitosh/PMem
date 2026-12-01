@@ -4,9 +4,9 @@ from pathlib import Path
 import pytest
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.testclient import TestClient
-from backend.depo_platform.authorization import approval_identity, graph_read_identity, service_write_identity
-from backend.depo_platform.ontology_maintenance import ontology_writer
-from backend.depo_platform.request_bodies import OntologyReleaseBody
+from backend.eif_platform.authorization import approval_identity, graph_read_identity, service_write_identity
+from backend.eif_platform.ontology_maintenance import ontology_writer
+from backend.eif_platform.request_bodies import OntologyReleaseBody
 from backend.tests.test_ontology_release_lineage import setup, payload
 
 

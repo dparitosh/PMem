@@ -17,8 +17,8 @@ while [[ $# -gt 0 ]]; do
 done
 [[ "$ENV_FILE" = /* ]] || ENV_FILE="$EIF_ROOT/$ENV_FILE"
 python3 "$EIF_ROOT/deploy/infra/deployment/migrate-eif-settings.py" --env-file "$ENV_FILE" >/dev/null  # former DEPO_* names -> EIF_*
-depo_load_env "$ENV_FILE"
-depo_require_command python3.12
+eif_load_env "$ENV_FILE"
+eif_require_command python3.12
 python_version="$(python3.12 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
 [[ "$python_version" == '3.12' ]] || { echo 'CPython 3.12 is required.' >&2; exit 1; }
 venv="$EIF_ROOT/backend/.dt_venv"
@@ -37,8 +37,8 @@ fi
 [[ -x "$python_bin" ]] || { echo "Missing backend runtime: $python_bin" >&2; exit 1; }
 
 if [[ "$SKIP_FRONTEND" == false ]]; then
-  depo_require_command node
-  depo_require_command npm
+  eif_require_command node
+  eif_require_command npm
   node_major="$(node -p 'process.versions.node.split(".")[0]')"
   (( node_major >= 24 )) || { echo 'Node.js 24 or newer is required.' >&2; exit 1; }
   browser_routing="$("$python_bin" "$SCRIPT_DIR/browser-routing.py")"
@@ -62,5 +62,5 @@ PY
 if [[ "${EIF_SPARK_ENABLED:-false}" == 'true' ]]; then
   "$SCRIPT_DIR/test-eif-spark.sh" "$ENV_FILE"
 fi
-echo 'DEPO Linux installation validation passed.'
+echo 'EIF Linux installation validation passed.'
 echo "Start services: bash deploy/infra/linux/start-eif-services.sh '$ENV_FILE'"

@@ -6,12 +6,12 @@ their dedicated, governed HTTP APIs.
 """
 from __future__ import annotations
 
-from backend.depo_platform.service_urls import service_url
+from backend.eif_platform.service_urls import service_url
 from urllib.parse import quote
 
 import httpx
-from backend.depo_platform.peer_http import peer_response
-from backend.depo_platform.network import service_bearer_headers
+from backend.eif_platform.peer_http import peer_response
+from backend.eif_platform.network import service_bearer_headers
 
 
 class ControlPlaneUnavailable(RuntimeError):

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Query, Request, Depends
 
-from backend.depo_platform.authorization import graph_read_identity
+from backend.eif_platform.authorization import graph_read_identity
 
 from ..Services.oslc_query_service import OSLCQueryService, OSLCQueryValidationError
 from ..Services.oslc_service import OSLCService

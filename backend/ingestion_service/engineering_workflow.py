@@ -1,6 +1,6 @@
 """Service-to-service workflow for engineering schema and exchange conversion."""
 from __future__ import annotations
-from backend.depo_platform.ontology_maintenance import ontology_writer
+from backend.eif_platform.ontology_maintenance import ontology_writer
 
 import hashlib
 import json
@@ -9,12 +9,12 @@ import logging
 import time
 from contextlib import contextmanager
 from starlette.concurrency import run_in_threadpool
-from backend.depo_platform.service_urls import service_url
+from backend.eif_platform.service_urls import service_url
 from typing import Any
 
 import httpx
 
-from backend.depo_platform.network import service_bearer_headers
+from backend.eif_platform.network import service_bearer_headers
 from .schema_conversion import EngineeringSchemaConverter
 
 logger = logging.getLogger(__name__)
@@ -57,14 +57,14 @@ class EngineeringWorkflow:
         self._isolated_conversion = converter is None
         self.ontology_url = service_url("ONTOLOGY_SERVICE_URL", "http://127.0.0.1:8011/api/v1")
         self.graph_url = service_url("GRAPH_SERVICE_URL", "http://127.0.0.1:8013/api/v1")
-        from backend.depo_platform.network import service_request_timeout_seconds
+        from backend.eif_platform.network import service_request_timeout_seconds
         self.timeout = service_request_timeout_seconds()
 
     @ontology_writer
     async def run(
         self, **kwargs,
     ) -> dict[str, Any]:
-        from backend.depo_platform.network import engineering_workflow_timeout_seconds
+        from backend.eif_platform.network import engineering_workflow_timeout_seconds
         deadline = engineering_workflow_timeout_seconds()
         async with asyncio.timeout(deadline):
             return await self._run(**kwargs)
@@ -94,7 +94,7 @@ class EngineeringWorkflow:
         if not register:
             return {"status": "converted", "conversion": conversion}
         ontology = conversion["ontology"]
-        from backend.depo_platform.upload_limits import ontology_upload_limit
+        from backend.eif_platform.upload_limits import ontology_upload_limit
         turtle_bytes = ontology['turtle'].encode('utf-8')
         if len(turtle_bytes) > ontology_upload_limit():
             raise ValueError(f'Generated ontology is {len(turtle_bytes)} bytes and exceeds ONTOLOGY_MAX_UPLOAD_BYTES={ontology_upload_limit()}. Increase that setting consistently in ingestion, ontology and graph services and restart them, or narrow the schema set. No ontology registration or publication was requested.')
@@ -117,7 +117,7 @@ class EngineeringWorkflow:
             ).hexdigest(),
         }
         async with httpx.AsyncClient(timeout=self.timeout, headers=headers, trust_env=False) as client:
-            from backend.depo_platform.decision_policy import decision, policy_blocks
+            from backend.eif_platform.decision_policy import decision, policy_blocks
             policy_response = await self._request(client, 'policy_evaluation', request_id,
                 f"{self.ontology_url}/ontologies/policies/evaluate",
                 json={"decision": decision(operation="ontology_import", decision_maker="engineering-ingestion",

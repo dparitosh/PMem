@@ -25,7 +25,7 @@ class OntologySemanticRuntime:
     @staticmethod
     def inspect_ontology(file_path, prefix=''):
         from backend.ontology_service.catalog import OntologyCatalog, validate_rdf_input
-        from backend.depo_platform.upload_limits import ontology_upload_limit
+        from backend.eif_platform.upload_limits import ontology_upload_limit
         empty = {key: [] for key in ('classes','object_properties','datatype_properties','annotation_properties','individuals','subclass_edges')}
         try:
             with Path(file_path).open('rb') as source:

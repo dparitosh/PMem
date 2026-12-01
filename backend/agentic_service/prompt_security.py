@@ -4,7 +4,7 @@ import hashlib
 import os
 import re
 
-SECRET_KEYS = {'authorization', 'api_key', 'admin_api_key', 'password', 'secret', 'access_token', 'approval_token', 'subscription_key', 'ocp_apim_subscription_key', 'depo_database_url', 'database_url', 'neo4j_pass'}
+SECRET_KEYS = {'authorization', 'api_key', 'admin_api_key', 'password', 'secret', 'access_token', 'approval_token', 'subscription_key', 'ocp_apim_subscription_key', 'eif_database_url', 'database_url', 'neo4j_pass'}
 SECRET_KEYS |= {'refresh_token', 'client_secret', 'connection_string'}
 SECRET_KEYS |= {'token', 'private_key', 'credential', 'credentials'}
 SECRET_COMPACT_KEYS = {key.replace('_', '') for key in SECRET_KEYS}

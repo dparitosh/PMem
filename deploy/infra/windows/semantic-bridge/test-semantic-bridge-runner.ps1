@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param([string]$PythonPath = 'python')
 $ErrorActionPreference='Stop'
-$testRoot=Join-Path ([IO.Path]::GetTempPath()) ('depo-bridge-runner-'+[guid]::NewGuid().ToString('N'))
+$testRoot=Join-Path ([IO.Path]::GetTempPath()) ('eif-bridge-runner-'+[guid]::NewGuid().ToString('N'))
 [IO.Directory]::CreateDirectory($testRoot) | Out-Null
 $envFile=Join-Path $testRoot 'test.env'
 @('AUTH_MODE=token','EIF_CREDENTIAL_STORE=postgres','ADMIN_API_KEY=fixture-only','EIF_SERVICE_HOST=127.0.0.1') | Set-Content $envFile
@@ -25,7 +25,7 @@ function Invoke-RestMethod {
     if ($path -eq '/auth/browser-session') {
         if ($Method -eq 'DELETE') { $global:bridgeFixtureDisconnects++; return @{status='disconnected'} }
         $expiry=if ($global:bridgeFixtureFailure -eq 'expiry') {[DateTime]::UtcNow.AddSeconds(20)} else {[DateTime]::UtcNow.AddMinutes(15)}
-        return @{token='depo_session_fixture';expires_at=$expiry.ToString('o');profiles=@('GRAPH_READ_TOKEN','AGENTIC_APPROVAL_TOKEN','INGESTION_WRITE_TOKEN')}
+        return @{token='eif_session_fixture';expires_at=$expiry.ToString('o');profiles=@('GRAPH_READ_TOKEN','AGENTIC_APPROVAL_TOKEN','INGESTION_WRITE_TOKEN')}
     }
     if ($path -eq '/auth/access') { return @{status='authorized'} }
     if ($path -eq '/api/v1/ontologies') { return @{ontologies=@(@{ontology_id='source'},@{ontology_id='target'},@{ontology_id='merged'})} }
@@ -111,7 +111,7 @@ foreach ($case in @('preview','merge','mapping','llm','receipt','xsd','xsd-bundl
     $artifactDirectory=@(Get-ChildItem $artifactParent -Directory)[0].FullName
     if ($report.status -ne $(if ($expectedFailure) {'failed'} elseif ($case -in @('xsd','xsd-bundle')) {'awaiting_schema_approval'} else {'passed'})) { throw "Incorrect report status: $case" }
     if ($case -eq 'preview' -and $global:bridgeFixturePosts -ne $previousPosts) { throw 'Preview unexpectedly launched publication.' }
-    if ((Get-Content $reportFile -Raw) -match 'depo_session_fixture|fixture-only|approval_token') { throw 'Report contains credentials.' }
+    if ((Get-Content $reportFile -Raw) -match 'eif_session_fixture|fixture-only|approval_token') { throw 'Report contains credentials.' }
     if ($case -eq 'merge') {
         foreach ($file in @('merged-ontology.ttl','merged-ontology.owl','merge-receipt.json')) {
             if (-not (Test-Path (Join-Path $artifactDirectory $file))) { throw "Missing merge output: $file" }

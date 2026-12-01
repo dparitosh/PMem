@@ -1,6 +1,6 @@
 <# Offline lifecycle orchestration tests. No services or databases are contacted. #>
 $ErrorActionPreference = 'Stop'
-$workspace = Join-Path ([IO.Path]::GetTempPath()) ('depo-lifecycle-test-' + [guid]::NewGuid().ToString('N'))
+$workspace = Join-Path ([IO.Path]::GetTempPath()) ('eif-lifecycle-test-' + [guid]::NewGuid().ToString('N'))
 try {
   $deployment = Join-Path $workspace 'deploy/infra/deployment'
   $windows = Join-Path $workspace 'deploy/infra/windows'
@@ -8,7 +8,7 @@ try {
   Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'invoke-eif-lifecycle.ps1') -Destination $deployment
   # Stub only configuration reads; never import a real customer environment.
   Set-Content -LiteralPath (Join-Path $windows 'runtime-config.ps1') -Value @'
-function Read-DepoEnvironment([string]$Root,[string]$EnvFile) { return @{NEO4J_URI='bolt://fixture.invalid:7687'} }
+function Read-EifEnvironment([string]$Root,[string]$EnvFile) { return @{NEO4J_URI='bolt://fixture.invalid:7687'} }
 '@
   $stub = @'
 param([string]$EnvFile,[string]$Profile,[switch]$SkipEndpointChecks,[switch]$EnableSpark,
@@ -72,11 +72,11 @@ if ((Test-Path -LiteralPath (Join-Path $root 'fail-at')) -and (Get-Content -Lite
     }
     . (Join-Path $PSScriptRoot '../windows/runtime-config.ps1')
     foreach ($case in @(@{value='';expected=20},@{value='3';expected=20},@{value='30';expected=155},@{value='2.5';expected=18})) {
-      if ((Get-DepoReadinessProbeTimeoutSeconds @{'EIF_READINESS_TIMEOUT_SECONDS'=$case.value}) -ne $case.expected) { throw 'Incorrect readiness request budget.' }
+      if ((Get-EifReadinessProbeTimeoutSeconds @{'EIF_READINESS_TIMEOUT_SECONDS'=$case.value}) -ne $case.expected) { throw 'Incorrect readiness request budget.' }
     }
     foreach ($invalid in @('NaN','Infinity','bad','0','31')) {
       $caught = $false
-      try { Get-DepoReadinessProbeTimeoutSeconds @{'EIF_READINESS_TIMEOUT_SECONDS'=$invalid} | Out-Null } catch { $caught = $true }
+      try { Get-EifReadinessProbeTimeoutSeconds @{'EIF_READINESS_TIMEOUT_SECONDS'=$invalid} | Out-Null } catch { $caught = $true }
       if (-not $caught) { throw 'Invalid readiness budget accepted.' }
     }
     Write-Host 'PASS: lifecycle automatic sequence, root-relative environment, option forwarding, and fail-fast child exit handling.'
@@ -84,6 +84,6 @@ if ((Test-Path -LiteralPath (Join-Path $root 'fail-at')) -and (Get-Content -Lite
 } finally {
   $resolved = [IO.Path]::GetFullPath($workspace)
   $boundary = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\'
-  if (-not $resolved.StartsWith($boundary, [StringComparison]::OrdinalIgnoreCase) -or [IO.Path]::GetFileName($resolved) -notlike 'depo-lifecycle-test-*') { throw 'Refusing cleanup outside isolated lifecycle fixture.' }
+  if (-not $resolved.StartsWith($boundary, [StringComparison]::OrdinalIgnoreCase) -or [IO.Path]::GetFileName($resolved) -notlike 'eif-lifecycle-test-*') { throw 'Refusing cleanup outside isolated lifecycle fixture.' }
   if (Test-Path -LiteralPath $resolved) { Remove-Item -LiteralPath $resolved -Recurse -Force }
 }

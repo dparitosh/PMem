@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from backend.tests.test_bridge_change_lifecycle import setup
 from backend.agentic_service import bridge_router,bridge_change
 from backend.oslc_service import change_commands
-from backend.depo_platform.authorization import graph_read_identity
+from backend.eif_platform.authorization import graph_read_identity
 
 @pytest.fixture
 def native(setup,monkeypatch):
@@ -53,9 +53,9 @@ def test_central_mapping_command_forwards_only_callers_profile(monkeypatch):
 
 
 def test_openapi_resolves_native_and_central_mapping_profile(native):
-    from backend.depo_platform.service_runtime import create_service_app
+    from backend.eif_platform.service_runtime import create_service_app
     app=create_service_app(title='Mapping contracts',version='1',dependencies=())
     app.include_router(bridge_router.router);app.include_router(change_commands.router)
     paths=app.openapi()['paths']
     for path in ['/api/v1/change-control/bridges/{preview_id}/request','/api/v1/workflows/bridge/previews/{preview_id}/change']:
-        assert paths[path]['post']['x-depo-authorization']['credential_profiles']==['AGENTIC_APPROVAL_TOKEN']
+        assert paths[path]['post']['x-eif-authorization']['credential_profiles']==['AGENTIC_APPROVAL_TOKEN']

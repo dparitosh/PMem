@@ -47,7 +47,7 @@ def _load(path: Path) -> Graph:
         rdf_format = OntologyCatalog._parse_ontology(content, path.name)["rdf_format"]
         validate_rdf_input(content, rdf_format)
     graph = Graph().parse(data=content, format=rdf_format)
-    graph._depo_source_digest = hashlib.sha256(content).hexdigest()
+    graph._eif_source_digest = hashlib.sha256(content).hexdigest()
     if not graph:
         raise ValueError("Ontology contains no RDF triples")
     return graph
@@ -79,7 +79,7 @@ def inspect_ontology(ontology_path: str) -> dict[str, Any]:
         "path": str(path.relative_to(ROOT)).replace("\\", "/") if ROOT in path.parents else path.name,
         "format": path.suffix.lower().lstrip("."),
         "engine": "rdflib",
-        "artifact_digest": graph._depo_source_digest,
+        "artifact_digest": graph._eif_source_digest,
         "triples": len(graph),
         "classes": len(classes),
         "object_properties": len(object_properties),

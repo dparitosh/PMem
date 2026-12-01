@@ -15,11 +15,11 @@ fi
 check test -f "$EIF_ROOT/backend/requirements-linux-lock.txt"
 check test -f "$EIF_ROOT/frontend/package-lock.json"
 if [[ -f "$ENV_FILE" ]]; then
-  depo_load_env "$ENV_FILE"
+  eif_load_env "$ENV_FILE"
   for key in EIF_DATABASE_URL NEO4J_URI NEO4J_DATABASE ARTIFACT_STORAGE EIF_SPARK_HOME EIF_JAVA_HOME EIF_SPARK_OUTPUT_ROOT GRAPH_READ_TOKEN GRAPH_PUBLICATION_TOKEN; do
     if [[ -n "${!key:-}" && "${!key}" != *'<'* ]]; then echo "PASS: $key configured"; else echo "FAIL: $key missing or placeholder" >&2; failures=$((failures+1)); fi
   done
-  if ! depo_assert_spark_runtime; then failures=$((failures+1)); fi
+  if ! eif_assert_spark_runtime; then failures=$((failures+1)); fi
 else
   echo "FAIL: missing $ENV_FILE" >&2; failures=$((failures+1))
 fi
@@ -29,4 +29,4 @@ if [[ -x "$EIF_ROOT/backend/.dt_venv/bin/python" && -f "$ENV_FILE" ]]; then
   else failures=$((failures+1)); fi
 fi
 (( failures == 0 )) || { echo "Linux preflight failed with $failures issue(s)." >&2; exit 1; }
-echo 'DEPO Linux preflight passed.'
+echo 'EIF Linux preflight passed.'

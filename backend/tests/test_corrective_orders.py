@@ -3,7 +3,7 @@ from copy import deepcopy
 import pytest
 from fastapi import HTTPException
 
-from backend.depo_platform import approval_matrix
+from backend.eif_platform import approval_matrix
 from backend.mesh_store import InMemoryRegistry
 from backend.oslc_service import corrective_orders as orders
 
@@ -136,7 +136,7 @@ def test_d6_requires_scoped_post_implementation_evidence(handoff, monkeypatch, o
 
 
 def test_provider_approval_replay_and_outcome_preserve_order_scope(handoff, monkeypatch):
-    from backend.depo_platform.bridge_contract import digest
+    from backend.eif_platform.bridge_contract import digest
     from backend.oslc_service import corrective_orders as orders
 
     handoff.update(source_provider_id='plm-sandbox', source_change_id='urn:plm:cr',
@@ -171,7 +171,7 @@ def test_provider_approval_replay_and_outcome_preserve_order_scope(handoff, monk
 
 
 def test_outcome_acknowledgment_is_provider_scoped_and_version_bound(handoff, monkeypatch):
-    from backend.depo_platform.bridge_contract import digest
+    from backend.eif_platform.bridge_contract import digest
 
     handoff.update(source_provider_id='plm-sandbox', source_change_id='urn:plm:cr', source_issue_id='urn:qm:issue')
     submitted = apply(handoff, 'prepare')
@@ -227,7 +227,7 @@ def test_outcome_acknowledgment_is_provider_scoped_and_version_bound(handoff, mo
 
 def test_ontology_named_approval_requires_service_credential(monkeypatch):
     from types import SimpleNamespace
-    from backend.depo_platform import authorization, project_approval
+    from backend.eif_platform import authorization, project_approval
 
     checks = []
     def service(request, payload, *, token_env):

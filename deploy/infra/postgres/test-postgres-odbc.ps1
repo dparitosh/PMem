@@ -6,7 +6,7 @@ This is for an external ODBC consumer. EIF itself connects with psycopg.
 The password is entered interactively and never printed or saved in a DSN.
 #>
 [CmdletBinding()]
-param([string]$Dsn = 'EIF_PG_REMOTE', [string]$User = 'depo_app')
+param([string]$Dsn = 'EIF_PG_REMOTE', [string]$User = 'eif_app')
 $ErrorActionPreference = 'Stop'
 $driver = @(Get-OdbcDriver -Name '*PostgreSQL*' -ErrorAction SilentlyContinue | Where-Object Platform -eq '64-bit')
 if (-not $driver.Count) { throw 'No 64-bit PostgreSQL ODBC driver is installed.' }

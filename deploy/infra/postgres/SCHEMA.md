@@ -43,17 +43,17 @@ customer data before an upgrade. With the database already running:
 
 The application role must be able to connect and migrate its dedicated schema.
 Run this once as the PostgreSQL administrator in pgAdmin Query Tool, replacing
-`depo_app` and `semantic` when the customer uses different names:
+`eif_app` and `semantic` when the customer uses different names:
 
 ```sql
-GRANT CONNECT ON DATABASE depo TO depo_app;
-GRANT USAGE, CREATE ON SCHEMA semantic TO depo_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA semantic TO depo_app;
-GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA semantic TO depo_app;
+GRANT CONNECT ON DATABASE eif TO eif_app;
+GRANT USAGE, CREATE ON SCHEMA semantic TO eif_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA semantic TO eif_app;
+GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA semantic TO eif_app;
 ```
 
 If the schema does not exist, the administrator should first run
-`CREATE SCHEMA semantic AUTHORIZATION depo_app;`. The migration command emits a
+`CREATE SCHEMA semantic AUTHORIZATION eif_app;`. The migration command emits a
 sanitized `sqlstate` and a corrective `action` when authentication, networking,
 privileges, existing data, or untracked objects prevent an upgrade.
 
@@ -88,7 +88,7 @@ owner role whose privileges it inherits). Table DML grants alone do not permit A
 The existing `eif_ontology_analytics` view requires `SELECT`, not ownership:
 current migrations create it once and do not alter it on upgrades. A readable
 view owned by the DBA therefore does not block installation. If read access is
-missing, the DBA can run `GRANT SELECT ON semantic.eif_ontology_analytics TO depo_app;`
+missing, the DBA can run `GRANT SELECT ON semantic.eif_ontology_analytics TO eif_app;`
 using the actual configured schema and migration role. No ownership transfer or
 view recreation is needed. Future migrations that alter views must validate
 the required ownership for those operations.

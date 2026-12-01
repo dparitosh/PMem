@@ -33,7 +33,7 @@ class DomainProjectionTests(unittest.TestCase):
         module = ast.fix_missing_locations(ast.Module(body=[ast.ClassDef(name='Service', bases=[], keywords=[], body=members, decorator_list=[])], type_ignores=[]))
         exec(compile(module, '<actual discovery>', 'exec'), namespace)
         service = namespace['Service']
-        service.config = classmethod(lambda cls: SimpleNamespace(base_url='http://oslc', provider_id='depo', provider_title='EIF'))
+        service.config = classmethod(lambda cls: SimpleNamespace(base_url='http://oslc', provider_id='eif', provider_title='EIF'))
         service._ontology_domains = classmethod(lambda cls: [{'ontology_id': 'qif', 'id': 'ontology:qif', 'title': 'QIF', 'prefix': 'qif'}])
         result = service.service_provider()
         for domain in result['services']:

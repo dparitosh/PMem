@@ -19,7 +19,7 @@ def test_offline_lifecycle_fixture_matches_current_prerequisites():
     assert 'PASS: lifecycle automatic sequence' in result.stdout
 
 
-@pytest.mark.parametrize('missing', ['deploy/Setup-EIF.cmd', 'deploy/infra/windows/setup-eif.ps1', 'deploy/infra/windows/install-checkpoints.ps1', 'backend/depo_platform/import_cleanup.py', 'backend/data_pipeline_service/connector_semantics.py', 'deploy/infra/postgres/migrations/017_speed_event_pagination.sql'])
+@pytest.mark.parametrize('missing', ['deploy/Setup-EIF.cmd', 'deploy/infra/windows/setup-eif.ps1', 'deploy/infra/windows/install-checkpoints.ps1', 'backend/eif_platform/import_cleanup.py', 'backend/data_pipeline_service/connector_semantics.py', 'deploy/infra/postgres/migrations/017_speed_event_pagination.sql'])
 def test_release_gate_rejects_missing_guided_entrypoint(tmp_path, missing):
     shell = shutil.which('powershell.exe')
     if not shell:
@@ -49,7 +49,7 @@ def test_direct_entrypoints_set_process_policy_before_loading_helpers():
 def test_first_setup_validates_before_generating_and_promotes_after_parsing():
     text = (ROOT / 'deploy/infra/windows/setup-eif.ps1').read_text(encoding='utf-8')
     assert text.index('foreach($key in @($updates.Keys))') < text.index("new-eif-deployment-config.ps1') -OutputPath $envPath")
-    assert text.index('$null=Read-DepoEnvironment -Root $root -EnvFile $envPath') < text.index('Move-Item -LiteralPath $envPath -Destination $finalEnvPath')
+    assert text.index('$null=Read-EifEnvironment -Root $root -EnvFile $envPath') < text.index('Move-Item -LiteralPath $envPath -Destination $finalEnvPath')
     assert "'.setup-'" in text
     assert 'Remove-Item -LiteralPath $stagingDir' in text
 
@@ -63,7 +63,7 @@ def test_portable_postgres_uses_exit_code_wrapper_for_status_and_start():
 
 def test_installation_guide_does_not_execute_removed_wrapper():
     text = (ROOT / 'INSTALLATION.md').read_text(encoding='utf-8')
-    assert 'deploy\infra\\windows\\install-depo-windows.ps1' not in text
+    assert 'deploy\infra\\windows\\install-eif-windows.ps1' not in text
     assert 'does not serve the frontend**' not in text
     assert 'First-run connection values are validated' in text
 

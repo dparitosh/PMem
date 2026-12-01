@@ -10,14 +10,14 @@ param(
   [string]$OutputDirectory = 'release-evidence'
 )
 $ErrorActionPreference = 'Stop'
-$DepoRoot = Split-Path -Parent $PSScriptRoot  # deploy/ lives under the release root
-$root = $DepoRoot
+$EifRoot = Split-Path -Parent $PSScriptRoot  # deploy/ lives under the release root
+$root = $EifRoot
 $releaseCommit = (& git -C $root rev-parse HEAD 2>$null)
 if ($LASTEXITCODE -ne 0 -or -not $releaseCommit) { throw 'A Git release commit is required for certification.' }
 $releaseCommit = $releaseCommit.Trim()
 $certificationSettings = $null
 . (Join-Path $root 'deploy/infra/windows/runtime-config.ps1')
-$certificationSettings = Read-DepoEnvironment -Root $root -EnvFile $EnvFile
+$certificationSettings = Read-EifEnvironment -Root $root -EnvFile $EnvFile
 $deploymentId = [string]$certificationSettings['EIF_DEPLOYMENT_ID']
 if (-not $deploymentId -or $deploymentId -match '[<>\s]') { throw 'Set a completed EIF_DEPLOYMENT_ID in the selected root environment for release evidence.' }
 function Resolve-Evidence([string]$Path, [string]$Name) {
@@ -26,7 +26,7 @@ function Resolve-Evidence([string]$Path, [string]$Name) {
   $item = Get-Item -LiteralPath $candidate
   if ($item.Length -eq 0) { throw "$Name evidence file is empty: $candidate" }
   try { $acceptance = Get-Content -LiteralPath $candidate -Raw | ConvertFrom-Json } catch { throw "$Name evidence must be a structured JSON acceptance record." }
-  if ($acceptance.contract_version -ne 'depo-acceptance-v1' -or $acceptance.status -ne 'passed' -or
+  if ($acceptance.contract_version -ne 'eif-acceptance-v1' -or $acceptance.status -ne 'passed' -or
       $acceptance.git_commit -ne $releaseCommit -or $acceptance.deployment_id -ne $deploymentId -or
       $acceptance.evidence_type -ne $Name -or -not $acceptance.reviewer -or -not $acceptance.executed_at -or
       -not $acceptance.checks -or @($acceptance.checks | Where-Object { $_.status -ne 'passed' -or -not $_.name }).Count) {
@@ -81,6 +81,6 @@ $record = [ordered]@{
   release_artifacts = @($hashes)
   acceptance_evidence = @($evidenceHashes)
 }
-$destination = Join-Path $output ('depo-release-' + [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssZ') + '.json')
+$destination = Join-Path $output ('eif-release-' + [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssZ') + '.json')
 $record | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $destination -Encoding utf8
 Write-Host "Production release evidence created: $destination" -ForegroundColor Green

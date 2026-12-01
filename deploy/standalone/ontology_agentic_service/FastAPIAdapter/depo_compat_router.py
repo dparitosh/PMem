@@ -1,4 +1,4 @@
-"""Translate the existing Depo frontend contract to an exported IIF runtime.
+"""Translate the existing EIF frontend contract to an exported IIF runtime.
 
 This module is a router factory, not a second FastAPI application. Mount the
 returned router on the IIF-exported ``app`` without an additional prefix.
@@ -263,32 +263,32 @@ def create_depo_compat_router() -> APIRouter:
     """Create routes matching ``frontend/src/services/agenticApi.js``."""
     router = APIRouter(dependencies=[Depends(_authorize)])
 
-    @router.get("/health", tags=["Depo compatibility"])
+    @router.get("/health", tags=["EIF compatibility"])
     async def health() -> dict[str, Any]:
         agents, tools, invalid = _catalogs()
         return {
             "status": "ok" if not invalid else "degraded",
-            "service": "iif-depo-ontology-adapter",
+            "service": "iif-eif-ontology-adapter",
             "agents": len(agents),
             "tools": len(tools),
             "invalid_exports": len(invalid),
         }
 
-    @router.get("/api/v1/agents", tags=["Depo compatibility"])
+    @router.get("/api/v1/agents", tags=["EIF compatibility"])
     async def list_agents() -> dict[str, Any]:
         agents, _, _ = _catalogs()
         return {"agents": agents}
 
-    @router.get("/api/v1/tools", tags=["Depo compatibility"])
+    @router.get("/api/v1/tools", tags=["EIF compatibility"])
     async def list_tools() -> dict[str, Any]:
         _, tools, invalid = _catalogs()
         return {"tools": tools, "invalid_exports": invalid}
 
-    @router.post("/api/v1/openapi/import", tags=["Depo compatibility"])
+    @router.post("/api/v1/openapi/import", tags=["EIF compatibility"])
     async def inspect_openapi(payload: OpenAPIImportRequest) -> dict[str, Any]:
         return _openapi_catalog(payload)
 
-    @router.post("/api/v1/agents/{agent_name}/run", tags=["Depo compatibility"])
+    @router.post("/api/v1/agents/{agent_name}/run", tags=["EIF compatibility"])
     async def run_agent(agent_name: str, payload: InputsRequest) -> dict[str, Any]:
         specs = {spec["name"]: spec for spec in _read_agent_specs()}
         if agent_name not in specs:
@@ -298,13 +298,13 @@ def create_depo_compat_router() -> APIRouter:
         result = await _workflow_execute(_query(payload.inputs), plan)
         return {"status": "completed", "agent": agent_name, "result": result}
 
-    @router.post("/api/v1/workflows/run", tags=["Depo compatibility"])
+    @router.post("/api/v1/workflows/run", tags=["EIF compatibility"])
     async def run_workflow(payload: WorkflowRunRequest) -> dict[str, Any]:
         plan = _load_workflow(payload.workflow_id)
         result = await _workflow_execute(_query(payload.inputs), plan)
         return {"status": "completed", "workflow_id": payload.workflow_id, "result": result}
 
-    @router.post("/api/v1/ontology/files", tags=["Depo compatibility"])
+    @router.post("/api/v1/ontology/files", tags=["EIF compatibility"])
     async def upload_ontology(file: UploadFile = File(...)) -> dict[str, Any]:
         original = Path(file.filename or "").name
         suffix = Path(original).suffix.lower()

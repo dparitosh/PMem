@@ -205,7 +205,7 @@ async def test_catalog_validation_reports_each_binding_without_executing_tools(m
     monkeypatch.setattr(routes.catalog, 'read', lambda: {'tools': tools})
     monkeypatch.setattr(routes, '_base', lambda service: f'http://{service}/api/v1')
     monkeypatch.setattr(routes.httpx, 'AsyncClient', ContractClient)
-    monkeypatch.setattr('backend.depo_platform.openapi_contract.contract_errors', lambda document: [])
+    monkeypatch.setattr('backend.eif_platform.openapi_contract.contract_errors', lambda document: [])
     result = await routes.validate_openapi_catalog()
     assert result['execution_verified'] is False
     assert [binding['status'] for binding in result['bindings']] == [

@@ -3,18 +3,18 @@ param([string]$EnvFile = '.env.local', [Alias('Synchronize')][switch]$ReplaceExi
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 . (Join-Path $PSScriptRoot 'runtime-config.ps1')
-$values = Read-DepoEnvironment -Root $root -EnvFile $EnvFile
+$values = Read-EifEnvironment -Root $root -EnvFile $EnvFile
 if ($values['EIF_CREDENTIAL_STORE'] -ne 'postgres') { throw 'Set EIF_CREDENTIAL_STORE=postgres in the selected root .env.local before applying central credentials.' }
 if ($values['AUTH_MODE'] -and $values['AUTH_MODE'] -ne 'token') { throw 'This script applies token-mode application keys. Configure AUTH_MODE=token; Entra identity uses its separate gateway configuration.' }
 if (-not $values['EIF_DATABASE_URL'] -and -not $values['DATABASE_URL']) { throw 'The selected file must configure EIF_DATABASE_URL or DATABASE_URL.' }
-Import-DepoEnvironment -Root $root -EnvFile $EnvFile
+Import-EifEnvironment -Root $root -EnvFile $EnvFile
 $python = Join-Path $root 'backend/.dt_venv/Scripts/python.exe'
 if (-not (Test-Path -LiteralPath $python -PathType Leaf)) { throw 'Install backend dependencies first.' }
 Push-Location $root
 $previousOutputEncoding = $OutputEncoding
 try {
   $OutputEncoding = New-Object Text.UTF8Encoding($false)
-  $profileJson = & $python -m backend.depo_platform.credential_import --list-profiles
+  $profileJson = & $python -m backend.eif_platform.credential_import --list-profiles
   if ($LASTEXITCODE -ne 0) { throw 'Could not load credential profiles from this release.' }
   $profiles = $profileJson | ConvertFrom-Json
   $selected = @{}
@@ -31,7 +31,7 @@ try {
   if ($ReplaceExisting) { Write-Host 'Synchronization mode: changed supplied keys and actor/expiry metadata update central profiles atomically; matching and omitted profiles are retained. Changed keys may require clients to reconnect.' }
   else { Write-Host 'Validation mode: creates missing profiles and verifies existing profiles. To deliberately make the selected file authoritative, rerun with -Synchronize.' }
   if ($values.ContainsKey('EIF_TOKEN_EXPIRES_AT')) { $selected['EIF_TOKEN_EXPIRES_AT'] = $values['EIF_TOKEN_EXPIRES_AT'] }
-  $arguments = @('-m', 'backend.depo_platform.credential_import')
+  $arguments = @('-m', 'backend.eif_platform.credential_import')
   if ($ReplaceExisting) { $arguments += '--replace-existing' }
   # Secret values travel only over stdin, never command-line arguments or logs.
   $selected | ConvertTo-Json -Compress | & $python @arguments

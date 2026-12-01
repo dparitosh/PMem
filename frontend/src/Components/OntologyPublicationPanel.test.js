@@ -108,7 +108,7 @@ test('changing credentials clears the pending approver identity', async () => {
   render(<OntologyPublicationPanel ontologyId="demo" />);
   await screen.findByText('Publish to knowledge graph');
   fireEvent.change(screen.getByPlaceholderText('Your approval identity'), {target:{value:'previous-user'}});
-  fireEvent(window, new Event('depo:credentials-changed'));
+  fireEvent(window, new Event('eif:credentials-changed'));
   expect(screen.getByPlaceholderText('Your approval identity')).toHaveValue('');
 });
 

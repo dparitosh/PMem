@@ -19,7 +19,7 @@ test('uses a retained selection and separates semantic validation from approval'
 test('reconnect aborts a late inspection before it can restore companion context',async()=>{
  let resolve;api.speedReview.mockImplementation(()=>new Promise(r=>{resolve=r;}));const onSelect=vi.fn();render(<EventReviewPanel onSelect={onSelect}/>);
  await screen.findByRole('button',{name:'Review',exact:true});fireEvent.click(screen.getByRole('button',{name:'Review',exact:true}));
- fireEvent(window,new Event('depo:session-replaced'));resolve({data:{reconciliation_id:'one',status:'published',advisory_only:true}});
+ fireEvent(window,new Event('eif:session-replaced'));resolve({data:{reconciliation_id:'one',status:'published',advisory_only:true}});
  await waitFor(()=>expect(api.speedReviews).toHaveBeenCalledTimes(2));expect(screen.queryByText('Verified publication receipt retained')).toBeNull();expect(onSelect).not.toHaveBeenCalledWith('one');
 });
 
@@ -45,7 +45,7 @@ test('verified reconnect restores the URL selection only through a fresh evidenc
  window.history.replaceState(null,'','#/data-flow?view=events&reconciliation_id=one');
  api.speedReview.mockResolvedValue({data:{reconciliation_id:'one',status:'ready_for_approved_publication',advisory_only:true,semantic_conforms:true}});
  render(<EventReviewPanel onSelect={vi.fn()}/>);await screen.findByText('Passed for this retained partition');
- fireEvent(window,new Event('depo:access-verified'));await waitFor(()=>expect(api.speedReview).toHaveBeenCalledTimes(2));
+ fireEvent(window,new Event('eif:access-verified'));await waitFor(()=>expect(api.speedReview).toHaveBeenCalledTimes(2));
  expect(await screen.findByText('Passed for this retained partition')).toBeInTheDocument();
 });
 test('same-page event navigation rejects a missing record without retaining previous evidence',async()=>{

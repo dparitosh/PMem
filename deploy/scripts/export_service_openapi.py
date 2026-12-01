@@ -11,7 +11,7 @@ from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path: sys.path.insert(0,str(ROOT))
-from backend.depo_platform.openapi_contract import contract_errors
+from backend.eif_platform.openapi_contract import contract_errors
 
 
 def collect(services, load):
@@ -57,13 +57,13 @@ def export(output, services, documents):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',default=str(ROOT/'logs'/'openapi-release'))
-    parser.add_argument('--live-template',help='Optional running service URL template, e.g. http://127.0.0.1:{port} or https://gateway/depo/{apim_path}')
+    parser.add_argument('--live-template',help='Optional running service URL template, e.g. http://127.0.0.1:{port} or https://gateway/eif/{apim_path}')
     args = parser.parse_args()
     services = json.loads((ROOT/'deploy/infra/deployment/services.json').read_text())['services']
     def load(service):
         if args.live_template:
             import httpx
-            from backend.depo_platform.network import gateway_subscription_headers
+            from backend.eif_platform.network import gateway_subscription_headers
             endpoint = args.live_template.format(**service).rstrip('/') + '/openapi.json'
             with httpx.Client(timeout=15,trust_env=False) as client:
                 with client.stream('GET',endpoint,headers=gateway_subscription_headers(endpoint)) as response:

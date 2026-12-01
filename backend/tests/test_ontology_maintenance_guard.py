@@ -5,7 +5,7 @@ from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
-from backend.depo_platform.ontology_maintenance import ontology_operation, OntologyMaintenanceBusy
+from backend.eif_platform.ontology_maintenance import ontology_operation, OntologyMaintenanceBusy
 from backend.Services.ontology_identity import normalize_ontology_entry, normalize_ontology_entries
 
 

@@ -103,7 +103,7 @@ def register(payload, actor):
         record['openapi']={**metadata,'artifact_id':artifact['artifact_id'],'sha256':artifact['sha256']}
     from .job_definitions import now
     if isinstance(store, PostgresRegistry):
-        from backend.depo_platform.resource_identity import identify
+        from backend.eif_platform.resource_identity import identify
         identity=identify('DS','rest',source_id,name=record['name'])
         record.update(source_uuid=identity['object_id'],source_number=identity['number'])
     return store.create(source_id, {**record, 'source_id': source_id, 'created_by': actor, 'created_at': now(), 'kind': 'rest'})
@@ -131,7 +131,7 @@ def _worker_command():
 
 
 def _isolated_fetch(source, *, preview=False):
-    from backend.depo_platform.operations import current_operation, remaining_seconds
+    from backend.eif_platform.operations import current_operation, remaining_seconds
     context = current_operation()
     timeout = min(FETCH_TIMEOUT_SECONDS, remaining_seconds(context.deadline_at)) if context else FETCH_TIMEOUT_SECONDS
     process = subprocess.Popen(_worker_command(), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -158,7 +158,7 @@ def _isolated_fetch(source, *, preview=False):
 
 
 def _fetch_in_process(source, *, preview=False):
-    from backend.depo_platform.semantica_ingestors import load_ingestor
+    from backend.eif_platform.semantica_ingestors import load_ingestor
     RESTIngestor = load_ingestor('REST')
     endpoint = endpoint_url(source['endpoint'])  # recheck operator policy on every run
     host = urlsplit(endpoint).hostname

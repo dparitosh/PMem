@@ -184,7 +184,7 @@ test('rejects execution preflight once and blocks repeated replay until revalida
  expect(replay).toBeDisabled();fireEvent.click(replay);
  expect(dataPipelineAPI.executionIdentity).toHaveBeenCalledTimes(1);
  expect(dataPipelineAPI.replay).not.toHaveBeenCalled();
- fireEvent(window,new Event('depo:access-verified'));
+ fireEvent(window,new Event('eif:access-verified'));
  await waitFor(()=>expect(screen.getByRole('button',{name:'Replay',exact:true})).toBeEnabled());
 });
 
@@ -195,7 +195,7 @@ test('connection change during execution preflight never submits replay',async()
  fireEvent.click(await screen.findByRole('button',{name:'Replay',exact:true}));
  fireEvent.click(screen.getByRole('button',{name:'Confirm replay retained run'}));
  await waitFor(()=>expect(finish).toBeTypeOf('function'));
- fireEvent(window,new Event('depo:session-replaced'));finish({data:{actor:'old-connection'}});
+ fireEvent(window,new Event('eif:session-replaced'));finish({data:{actor:'old-connection'}});
  await waitFor(()=>expect(screen.queryByText('Replaying…')).toBeNull());
  expect(dataPipelineAPI.replay).not.toHaveBeenCalled();
 });

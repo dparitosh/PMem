@@ -51,7 +51,7 @@ test('credential replacement ignores late decision responses and clears consent'
  render(<ReleaseChangePanel requestId="release-a" onChanged={onChanged}/>);
  await screen.findByRole('button',{name:'Accept source-to-release request'});
  fireEvent.click(screen.getByRole('checkbox'));fireEvent.click(screen.getByRole('button',{name:'Accept source-to-release request'}));
- fireEvent(window,new Event('depo:credentials-cleared'));
+ fireEvent(window,new Event('eif:credentials-cleared'));
  await act(async()=>finish({data:record('accepted')}));
  expect(onChanged).not.toHaveBeenCalled();
  expect(screen.getByRole('checkbox')).not.toBeChecked();

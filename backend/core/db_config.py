@@ -75,7 +75,7 @@ class Neo4jConfig:
     trust_custom_ca_signed_certificates: Optional[str] = None
     
     # Metadata
-    user_agent: str = "depo-ontology/1.0.0"
+    user_agent: str = "eif-ontology/1.0.0"
     
     def __repr__(self) -> str:
         """Representation without exposing password"""
@@ -552,7 +552,7 @@ def get_driver() -> Driver:
         with driver.session() as session:
             result = session.run("MATCH (n) RETURN count(n)")
     """
-    from backend.depo_platform.graph_access import guard_driver
+    from backend.eif_platform.graph_access import guard_driver
     return guard_driver(_pool.get_driver())
 
 

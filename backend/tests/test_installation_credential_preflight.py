@@ -24,11 +24,11 @@ def test_credential_option_is_validated_before_installation_side_effects(tmp_pat
     shutil.copyfile(ROOT/'deploy/infra/windows/native-install-command.ps1', windows/'native-install-command.ps1')
     (tmp_path/'.env.local').write_text('AUTH_MODE='+mode+'\nEIF_CREDENTIAL_STORE='+store+'\n')
     (windows/'runtime-config.ps1').write_text(
-        "function Read-DepoEnvironment { return @{AUTH_MODE='"+mode+"';EIF_CREDENTIAL_STORE='"+store+"'} }\n")
+        "function Read-EifEnvironment { return @{AUTH_MODE='"+mode+"';EIF_CREDENTIAL_STORE='"+store+"'} }\n")
     (windows/'deployment-process-guards.ps1').write_text("""
 Set-Content -LiteralPath (Join-Path $PSScriptRoot '../../../process-guards-imported') -Value 'reached'
-function Assert-DepoWindowsManagementAccess { throw 'VALID_OPTION_REACHED_PROCESS_PREFLIGHT' }
-function Assert-DepoDeploymentStopped { throw 'Unexpected stopped check' }
+function Assert-EifWindowsManagementAccess { throw 'VALID_OPTION_REACHED_PROCESS_PREFLIGHT' }
+function Assert-EifDeploymentStopped { throw 'Unexpected stopped check' }
 """)
     command = "function Get-ExecutionPolicy { 'Bypass' }; & '" + str(tmp_path/'deploy/install-eif.ps1').replace("'", "''") + "'"
     result = subprocess.run([shell,'-NoProfile','-ExecutionPolicy','Bypass','-Command',command,

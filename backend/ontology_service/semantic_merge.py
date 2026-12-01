@@ -5,7 +5,7 @@ import hashlib
 def check(turtle):
     from rdflib import Graph
     from .owl_dl import inspect_graph
-    from backend.depo_platform.semantic_support import assessment
+    from backend.eif_platform.semantic_support import assessment
     evidence = inspect_graph(Graph().parse(data=turtle, format='turtle'),
                              artifact_sha256=hashlib.sha256(turtle.encode('utf-8')).hexdigest())
     return {'evidence': evidence, 'assessment': assessment(evidence)}

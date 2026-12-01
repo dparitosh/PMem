@@ -18,7 +18,7 @@ from backend.mesh_store import PostgresRegistry
 from backend.Services.schema_upload_paths import validate_schema_upload
 from backend.Services.xsd_relational_report import build_xsd_relational_report, sql_name
 from backend.Services.xsd_analytics_plan import build_analytics_schema_plan
-from backend.depo_platform.execution_guard import ensure_execution_allowed
+from backend.eif_platform.execution_guard import ensure_execution_allowed
 from .schema_limits import read_schema_bytes
 from .analytics_fields import resolve_property, numeric_type
 
@@ -64,7 +64,7 @@ def prepare_xml_load(payload, artifacts=None):
     # Entity expansion, DTDs and network resolution are forbidden before compilation.
     if any(marker in xml_content.replace(b'\x00', b'').upper() for marker in (b'<!DOCTYPE', b'<!ENTITY')):
         raise ValueError('XML DTDs and entity declarations are forbidden')
-    with tempfile.TemporaryDirectory(prefix='depo-xml-load-') as temporary:
+    with tempfile.TemporaryDirectory(prefix='eif-xml-load-') as temporary:
         root_path = Path(temporary) / filename
         root_path.write_bytes(schema_content)
         for name, content in dependencies.items():

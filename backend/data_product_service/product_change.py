@@ -4,8 +4,8 @@ from pathlib import Path
 import re
 from fastapi import HTTPException
 from starlette.concurrency import run_in_threadpool
-from backend.depo_platform.change_requests import event,REVIEW_ACTIONS
-from backend.depo_platform.bridge_contract import digest
+from backend.eif_platform.change_requests import event,REVIEW_ACTIONS
+from backend.eif_platform.bridge_contract import digest
 
 PLAN_SCHEMA='nexus.native-product-release.v1'
 
@@ -45,7 +45,7 @@ async def checked_payload(payload):
 def valid_order(record):
     change=record.get('change_request');order=change.get('order') if isinstance(change,dict) else None
     plan=record.get('plan_digest')
-    from backend.depo_platform.approval_matrix import order_valid as matrix_order_valid
+    from backend.eif_platform.approval_matrix import order_valid as matrix_order_valid
     return (matrix_order_valid(change) and isinstance(order,dict) and isinstance(plan,str) and re.fullmatch('[0-9a-f]{64}',plan) is not None
         and change.get('request_id')==record.get('request_id') and change.get('plan_digest')==plan
         and change.get('state') in ('authorized','executing','awaiting_delivery','executed','needs_recovery')
@@ -111,7 +111,7 @@ async def verify_package(record):
     return retained
 
 
-from backend.depo_platform.release_chain import guarded as release_guard
+from backend.eif_platform.release_chain import guarded as release_guard
 
 @release_guard(lambda payload,*args,**kwargs:('product_changes',owner()._key(payload),owner().store))
 async def guarded_publish(payload,actor,artifacts,revision=None,expected_plan=None):

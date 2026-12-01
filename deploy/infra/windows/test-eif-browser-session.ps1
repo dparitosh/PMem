@@ -12,7 +12,7 @@ param([string]$EnvFile = '.env.local', [switch]$Gateway, [string]$OntologyId = '
 $ErrorActionPreference = 'Stop'
 if ($OntologyId -and $OntologyId -notmatch '^[A-Za-z0-9_-]{1,128}$') { throw 'Use the retained ontology ID, without URL characters.' }
 if ($RequirePublished -and -not $OntologyId) { throw '-RequirePublished requires -OntologyId.' }
-function Get-DepoSessionFailureHint($Failure) {
+function Get-EifSessionFailureHint($Failure) {
   $status = $null
   if ($Failure.Exception.Response) {
     try { $status = [int]$Failure.Exception.Response.StatusCode } catch { }
@@ -33,22 +33,22 @@ function Get-DepoSessionFailureHint($Failure) {
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 . (Join-Path $PSScriptRoot 'runtime-config.ps1')
 . (Join-Path $PSScriptRoot 'process-control.ps1')
-$values = Read-DepoEnvironment -Root $root -EnvFile $EnvFile
+$values = Read-EifEnvironment -Root $root -EnvFile $EnvFile
 if ($values['AUTH_MODE'] -ne 'token' -or $values['EIF_CREDENTIAL_STORE'] -ne 'postgres') {
   throw 'Browser sessions require AUTH_MODE=token and EIF_CREDENTIAL_STORE=postgres in the selected file.'
 }
 if (-not $values['ADMIN_API_KEY']) { throw 'The selected file must contain the current ADMIN_API_KEY.' }
 $manifest = Get-Content -LiteralPath (Join-Path $root 'deploy/infra/deployment/services.json') -Raw | ConvertFrom-Json
-$manifest = Set-DepoLocalServicePorts $manifest $values
+$manifest = Set-EifLocalServicePorts $manifest $values
 $bases = @{}
 if ($Gateway) {
   if ($values['EIF_ROUTING_MODE'] -ne 'gateway') { throw 'For -Gateway configure EIF_ROUTING_MODE=gateway and EIF_API_GATEWAY_URL.' }
-  $routing = Resolve-DepoRouting $values
+  $routing = Resolve-EifRouting $values
   $names = @{ 'schema-sets'='QIF'; ontology='ONTOLOGY'; agentic='AGENTIC'; graph='GRAPH'; ingestion='INGESTION'; oslc='OSLC'; catalog='CATALOG'; 'data-products'='DATA_PRODUCT'; ceim='CEIM'; 'data-pipeline'='DATA_PIPELINE' }
   foreach ($service in $manifest.services) { $bases[$service.id] = $routing["VITE_$($names[$service.id])_SERVICE_URL"] }
 } else {
   $bindHost = if ($values['EIF_SERVICE_HOST']) { $values['EIF_SERVICE_HOST'] } else { '127.0.0.1' }
-  $probeHost = Get-DepoProbeHost $bindHost
+  $probeHost = Get-EifProbeHost $bindHost
   foreach ($service in $manifest.services) { $bases[$service.id] = "http://${probeHost}:$($service.port)" }
 }
 $headers = @{}
@@ -59,9 +59,9 @@ $failed = $false
 try {
   $headers['X-API-Key'] = $values['ADMIN_API_KEY']
   try { $session = Invoke-RestMethod -Uri $url -Method Post -ContentType 'application/json' -Body '{"include_writes":false}' -Headers $headers -MaximumRedirection 0 -TimeoutSec 15 }
-  catch { throw ('Central browser connection failed at ontology POST /auth/browser-session: ' + (Get-DepoSessionFailureHint $_)) }
+  catch { throw ('Central browser connection failed at ontology POST /auth/browser-session: ' + (Get-EifSessionFailureHint $_)) }
   $headers.Remove('X-API-Key')
-  if (-not $session.token -or $session.token -notlike 'depo_session_*' -or $session.profiles -notcontains 'GRAPH_READ_TOKEN' -or $session.profiles.Count -ne 1) {
+  if (-not $session.token -or $session.token -notlike 'eif_session_*' -or $session.profiles -notcontains 'GRAPH_READ_TOKEN' -or $session.profiles.Count -ne 1) {
     throw 'Service returned an invalid read-only browser session.'
   }
   $headers.Authorization = 'Bearer ' + $session.token
@@ -69,19 +69,19 @@ try {
     try {
       $access = Invoke-RestMethod -Uri ($bases[$service.id] + '/auth/access') -Headers $headers -MaximumRedirection 0 -TimeoutSec 15
       if ($access.status -ne 'authorized') { throw 'Not authorized' }
-    } catch { throw ("Browser session check failed at $($service.id) GET /auth/access: " + (Get-DepoSessionFailureHint $_)) }
+    } catch { throw ("Browser session check failed at $($service.id) GET /auth/access: " + (Get-EifSessionFailureHint $_)) }
     Write-Host "PASS: central browser session accepted by $($service.id)."
   }
   # Authentication endpoints alone do not prove that the UI's business routes
   # accept the same delegated session. Exercise the exact failing read paths.
   foreach ($path in @('/api/v1/ontologies/health','/api/v1/ontologies')) {
     try { $null = Invoke-RestMethod -Uri ($bases['ontology'] + $path) -Headers $headers -MaximumRedirection 0 -TimeoutSec 30 }
-    catch { throw ("Ontology business-route session check failed at GET ${path}: " + (Get-DepoSessionFailureHint $_)) }
+    catch { throw ("Ontology business-route session check failed at GET ${path}: " + (Get-EifSessionFailureHint $_)) }
     Write-Host "PASS: delegated read access accepted by GET $path."
   }
   if ($OntologyId) {
     try { $publication = Invoke-RestMethod -Uri ($bases['ontology'] + '/api/v1/ontologies/' + $OntologyId + '/publication') -Headers $headers -MaximumRedirection 0 -TimeoutSec 30 }
-    catch { throw ('Publication status could not be verified: ' + (Get-DepoSessionFailureHint $_)) }
+    catch { throw ('Publication status could not be verified: ' + (Get-EifSessionFailureHint $_)) }
     if ($publication.status -notin @('not_verified','not_published','unverified','publishing','published','failed','timed_out','cancelled')) { throw 'Invalid publication status contract.' }
     Write-Host "Publication status: $($publication.status). No publication was submitted or retried."
     if ($RequirePublished -and ($publication.status -ne 'published' -or -not $publication.receipt)) {
@@ -91,7 +91,7 @@ try {
 } catch { $failed = $true; throw }
 finally {
   $disconnectFailed = $false
-  if ($session -and $session.token -like 'depo_session_*') {
+  if ($session -and $session.token -like 'eif_session_*') {
     $headers.Remove('X-API-Key')
     $headers.Authorization = 'Bearer ' + $session.token
     try {

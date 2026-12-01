@@ -8,13 +8,13 @@ from pathlib import Path
 from unittest.mock import patch
 import httpx
 from http.server import ThreadingHTTPServer
-from backend.depo_platform.frontend_server import FrontendHandler, allowed_request, configuration, COOKIE, PREFIX, validate_delegate
+from backend.eif_platform.frontend_server import FrontendHandler, allowed_request, configuration, COOKIE, PREFIX, validate_delegate
 
 
 def test_slow_valid_authority_does_not_become_a_false_access_outage():
     import time
     from http.server import BaseHTTPRequestHandler
-    delegate={'token':'depo_session_slow_valid_token','profiles':['GRAPH_READ_TOKEN'],
+    delegate={'token':'eif_session_slow_valid_token','profiles':['GRAPH_READ_TOKEN'],
               'expires_at':'2099-01-01T00:00:00Z','absolute_expires_at':'2099-01-02T00:00:00Z'}
     class Authority(BaseHTTPRequestHandler):
         def do_POST(self):
@@ -56,7 +56,7 @@ class LocalFrontendAccessTests(unittest.TestCase):
         self.assertFalse(configuration(values,'127.0.0.1')['writes'])
 
     def test_read_only_scope_and_expiry_are_enforced(self):
-        body = {'token':'depo_session_valid_opaque_token','profiles':['GRAPH_READ_TOKEN'],
+        body = {'token':'eif_session_valid_opaque_token','profiles':['GRAPH_READ_TOKEN'],
                 'expires_at':'2099-01-01T00:00:00Z','absolute_expires_at':'2099-01-02T00:00:00Z'}
         self.assertEqual(validate_delegate(body, False), body)
         for change in [{'profiles':['GRAPH_READ_TOKEN','ONTOLOGY_APPROVAL_TOKEN']},
@@ -88,7 +88,7 @@ class LocalFrontendAccessTests(unittest.TestCase):
             thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
             self.addCleanup(server.server_close); self.addCleanup(server.shutdown)
             url=f'http://127.0.0.1:{server.server_port}'
-            upstream=httpx.Response(200,json={'token':'depo_session_opaque_valid_token','profiles':['GRAPH_READ_TOKEN'],
+            upstream=httpx.Response(200,json={'token':'eif_session_opaque_valid_token','profiles':['GRAPH_READ_TOKEN'],
                                             'expires_at':'2099-01-01T00:00:00+00:00','absolute_expires_at':'2099-01-02T00:00:00+00:00','ignored':'server-secret'})
             with httpx.Client(base_url=url,trust_env=False) as client:
                 response=client.get(PREFIX+'config')
@@ -133,13 +133,13 @@ class LocalFrontendAccessTests(unittest.TestCase):
 
 
 def test_startup_probe_checks_business_reads_and_revokes_its_session(monkeypatch):
-    from backend.depo_platform.frontend_server import verify_local_access
+    from backend.eif_platform.frontend_server import verify_local_access
     seen=[]
     def handle(request):
         seen.append((request.method,request.url.path))
         if request.url.path.endswith('/config'):return httpx.Response(200,json={'mode':'local','writes':False})
         if request.url.path.endswith('/session'):
-            return httpx.Response(200,json={'token':'depo_session_opaque_valid_token','profiles':['GRAPH_READ_TOKEN'],
+            return httpx.Response(200,json={'token':'eif_session_opaque_valid_token','profiles':['GRAPH_READ_TOKEN'],
                 'expires_at':'2099-01-01T00:00:00Z','absolute_expires_at':'2099-01-02T00:00:00Z'})
         return httpx.Response(200,json={})
     real=httpx.Client

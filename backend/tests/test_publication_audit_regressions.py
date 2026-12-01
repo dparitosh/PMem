@@ -4,7 +4,7 @@ import hashlib
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
-from backend.depo_platform.neo4j_setup import CONSTRAINT_DEFINITIONS, verify_constraints
+from backend.eif_platform.neo4j_setup import CONSTRAINT_DEFINITIONS, verify_constraints
 
 
 class AuditRegressions(unittest.TestCase):
@@ -21,7 +21,7 @@ class AuditRegressions(unittest.TestCase):
     def test_label_choice_is_independent_of_iteration_order(self):
         from rdflib import Graph, URIRef, Literal
         from rdflib.namespace import RDFS
-        from backend.depo_platform.projection_preparation import build_projection
+        from backend.eif_platform.projection_preparation import build_projection
         subject=URIRef('urn:a')
         triples=[(subject,RDFS.label,Literal('Zulu',lang='en')),
                  (subject,RDFS.label,Literal('Alpha',lang='en')),

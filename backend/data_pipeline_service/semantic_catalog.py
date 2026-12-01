@@ -1,7 +1,7 @@
 """Catalog/registry entry point for reusable, versioned semantic datasets."""
 from fastapi import APIRouter, Depends, HTTPException, Query
 from psycopg import Error as DatabaseError
-from backend.depo_platform.authorization import graph_read_identity
+from backend.eif_platform.authorization import graph_read_identity
 from backend.mesh_store import PostgresRegistry
 
 router=APIRouter(prefix='/pipeline/semantic',tags=['Semantic datasets'],dependencies=[Depends(graph_read_identity)])
@@ -147,8 +147,8 @@ def analysis_result(run_id: str):
 
 
 from fastapi import Request
-from backend.depo_platform.request_bodies import AnalyticsModelBody, ApprovalBody
-from backend.depo_platform.authorization import approval_identity
+from backend.eif_platform.request_bodies import AnalyticsModelBody, ApprovalBody
+from backend.eif_platform.authorization import approval_identity
 
 @router.get('/models')
 def analytics_models(dataset_id: str=Query(pattern='^[0-9a-f]{64}$')):

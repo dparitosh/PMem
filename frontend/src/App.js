@@ -16,7 +16,7 @@ const Chatbot = lazy(() => import('./Components/Chatbot'));
 const LandingPage = lazy(() => import('./Components/LandingPage'));
 
 
-const NAV_STORAGE_KEY = 'depo.activePage';
+const NAV_STORAGE_KEY = 'eif.activePage';
 
 function getInitialActivePage() {
   if (typeof window === 'undefined') return 'graph';
@@ -65,7 +65,7 @@ function persistActivePage(value) {
 
 function PageFallback() {
   return (
-    <div className="depo-page-loading" role="status" aria-busy="true">
+    <div className="eif-page-loading" role="status" aria-busy="true">
       Loading page...
     </div>
   );
@@ -145,10 +145,10 @@ function App() {
       }
     };
     const verifyHealth = () => { if (!inFlight) void checkHealth(); else currentController?.abort(); };
-    window.addEventListener('depo:access-verified', verifyHealth);
+    window.addEventListener('eif:access-verified', verifyHealth);
     checkHealth();
     return () => {
-      window.removeEventListener('depo:access-verified', verifyHealth);
+      window.removeEventListener('eif:access-verified', verifyHealth);
       active = false;
       if (retryTimer) window.clearTimeout(retryTimer);
       currentController?.abort();

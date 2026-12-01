@@ -140,7 +140,7 @@ async def post_cloud_chat(client, provider, body):
     from backend.core.payload_limits import check_model_budget
     check_model_budget({**payload, 'options': {'num_predict': payload[token_key]}})
     from backend.core.ollama_auth import ollama_timeout
-    from backend.depo_platform.operations import current_operation
+    from backend.eif_platform.operations import current_operation
     from backend.core.ollama_limits import request_slot
     endpoint = settings.base_url + '/chat/completions'
     operation = current_operation()
@@ -232,7 +232,7 @@ async def _post_anthropic_chat(client, settings, body):
     from backend.core.payload_limits import check_model_budget
     check_model_budget({**payload, 'options': {'num_predict': max_tokens}})
     from backend.core.ollama_auth import ollama_timeout
-    from backend.depo_platform.operations import current_operation
+    from backend.eif_platform.operations import current_operation
     from backend.core.ollama_limits import request_slot
     from backend.agentic_service.response_limits import read_bounded_response
     endpoint = settings.base_url + '/messages'

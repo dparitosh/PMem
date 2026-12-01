@@ -16,8 +16,8 @@ from uuid import uuid4
 import pytest
 
 from backend.mesh_store import PostgresRegistry
-from backend.depo_platform.postgres_pool import close_idle, _DeadlineConnection
-from backend.depo_platform.operations import operation_scope
+from backend.eif_platform.postgres_pool import close_idle, _DeadlineConnection
+from backend.eif_platform.operations import operation_scope
 from backend.tests.test_orchestration_recovery_api import recovery_api
 
 
@@ -38,7 +38,7 @@ def isolated_postgres():
     if not dsn:pytest.fail('No configured PostgreSQL connection; credentials are never printed')
     if conninfo_to_dict(dsn).get('host','localhost') not in {'localhost','127.0.0.1','::1'}:
         pytest.fail('This integration suite only permits localhost PostgreSQL')
-    from backend.depo_platform.postgres_schema import configured_schema
+    from backend.eif_platform.postgres_schema import configured_schema
     schema=settings.get('EIF_DATABASE_SCHEMA','semantic')
     if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]{0,62}',schema):pytest.fail('Invalid configured schema')
     table='timing_audit_'+uuid4().hex

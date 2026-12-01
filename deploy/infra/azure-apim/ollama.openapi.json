@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "DEPO Ollama Gateway",
+    "title": "EIF Ollama Gateway",
     "version": "1.0.0",
     "description": "Native Ollama discovery, generation and embedding operations. Configure the private Ollama backend root when importing into APIM; use API suffix ollama. Authentication is configured in APIM policies and subscription settings."
   },

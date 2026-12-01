@@ -1,8 +1,8 @@
 """Annotations and instance declarations must survive graph preparation."""
 import json
 from rdflib import Graph
-from backend.depo_platform.ontology_semantics import inventory
-from backend.depo_platform.projection_preparation import build_projection
+from backend.eif_platform.ontology_semantics import inventory
+from backend.eif_platform.projection_preparation import build_projection
 
 
 def test_annotations_exist_without_local_annotation_property_declarations():

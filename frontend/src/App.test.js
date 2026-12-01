@@ -106,13 +106,13 @@ test('successful access verification immediately refreshes an earlier health fai
   platformAPI.coreHealth.mockResolvedValueOnce({ontology:false}).mockResolvedValue({ontology:true});
   render(<App />);
   await screen.findByText('offline');
-  act(()=>window.dispatchEvent(new Event('depo:access-verified')));
+  act(()=>window.dispatchEvent(new Event('eif:access-verified')));
   await screen.findByText('online');
   expect(platformAPI.coreHealth).toHaveBeenCalledTimes(2);
 });
 
 test('renders the landing-page boundary when home is persisted', async () => {
-  window.localStorage.setItem('depo.activePage', 'home');
+  window.localStorage.setItem('eif.activePage', 'home');
   render(<App />);
   expect(await screen.findByText('Landing Mock')).toBeInTheDocument();
 });
@@ -125,7 +125,7 @@ test('renders the landing page for the root hash route', async () => {
 
 test('falls back to Graph Explorer for invalid persisted navigation', async () => {
   window.history.replaceState({}, '', '/#/graph');
-  window.localStorage.setItem('depo.activePage', 'removed-page');
+  window.localStorage.setItem('eif.activePage', 'removed-page');
   render(<App />);
   expect(await screen.findByTestId('page-graph')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Graph Explorer' })).toHaveAttribute('aria-current', 'page');

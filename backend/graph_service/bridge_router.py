@@ -1,5 +1,5 @@
 
-from backend.depo_platform.request_bodies import BridgePublicationBody
+from backend.eif_platform.request_bodies import BridgePublicationBody
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 router = APIRouter(prefix="/graph", tags=["semantic-bridge"])
@@ -7,12 +7,12 @@ router = APIRouter(prefix="/graph", tags=["semantic-bridge"])
 def bridge_service_identity(request: Request):
     """Private service credential, never forwarded to browser clients."""
     import os, hmac
-    from backend.depo_platform.credentials import uses_postgres, verify_key
+    from backend.eif_platform.credentials import uses_postgres, verify_key
     if uses_postgres():
         authorization = request.headers.get('authorization', '')
         key = authorization[7:] if authorization.lower().startswith('bearer ') else ''
         return verify_key('GRAPH_PUBLICATION_TOKEN', key)
-    from backend.depo_platform.authorization import require_active_token
+    from backend.eif_platform.authorization import require_active_token
     require_active_token('GRAPH_PUBLICATION_TOKEN')
     expected = os.getenv('GRAPH_PUBLICATION_TOKEN', '')
     supplied = request.headers.get('authorization', '')

@@ -11,9 +11,9 @@ It does not install binaries on the EIF application VM.
 #>
 param(
   [ValidateSet('3.4.2')][string]$HadoopVersion = '3.4.2',
-  [string]$BuildRoot = 'C:\DEPO\hadoop-build',
+  [string]$BuildRoot = 'C:\EIF\hadoop-build',
   [string]$VcpkgRoot = 'C:\vcpkg',
-  [string]$OutputDirectory = 'C:\DEPO\approved\hadoop-3.4.2-windows-x64',
+  [string]$OutputDirectory = 'C:\EIF\approved\hadoop-3.4.2-windows-x64',
   [string]$GitBashPath = '',
   [switch]$Resume,
   [switch]$SkipSignatureVerification

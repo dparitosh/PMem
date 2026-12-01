@@ -1,6 +1,6 @@
 # Semantica MCP client registration
 
-Copy the `depo-semantica` entry from `semantica-mcp.json` into the selected
+Copy the `eif-semantica` entry from `semantica-mcp.json` into the selected
 MCP client's local configuration. Set `SEMANTICA_KG_PATH` to a persistent,
 service-owned graph location and use the same Python environment in which
 Semantica is installed.

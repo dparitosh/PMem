@@ -1,6 +1,6 @@
 # Offline: a stub npm command inspects the build environment. No packages or services run.
 $ErrorActionPreference = 'Stop'
-$workspace = Join-Path ([IO.Path]::GetTempPath()) ('depo-build-test-' + [Guid]::NewGuid().ToString('N'))
+$workspace = Join-Path ([IO.Path]::GetTempPath()) ('eif-build-test-' + [Guid]::NewGuid().ToString('N'))
 $previousGateway = $env:REACT_APP_API_GATEWAY_URL
 $previousOverride = $env:EIF_BROWSER_ROUTING_OVERRIDE_JSON
 try {
@@ -13,7 +13,7 @@ try {
   # Runtime discovery is independently tested; this fixture must not require
   # a customer's installed Node binary or launch a real package build.
   Add-Content -LiteralPath (Join-Path $workspace 'deploy/infra/windows/runtime-config.ps1') -Value @'
-function Get-DepoNodeRuntime {
+function Get-EifNodeRuntime {
   param([string]$Root,[string]$NodeJsDir)
   return @{Directory=$Root;Node='node';Npm='npm.cmd';Version='v24.0.0'}
 }
@@ -32,7 +32,7 @@ function Get-DepoNodeRuntime {
   $builder = Join-Path $workspace 'deploy/infra/windows/build-eif-frontend.ps1'
   & $builder
   if ($env:REACT_APP_API_GATEWAY_URL -ne 'http://old.example' -or $env:EIF_BROWSER_ROUTING_OVERRIDE_JSON -ne '{"existing":"value"}') { throw 'Build did not restore the caller environment.' }
-  $runtimeFile = Join-Path $workspace 'frontend/dist/depo-runtime-config.js'
+  $runtimeFile = Join-Path $workspace 'frontend/dist/eif-runtime-config.js'
   if (-not (Test-Path -LiteralPath $runtimeFile)) { throw 'Public runtime routing was not written.' }
   Set-Content -LiteralPath (Join-Path $workspace 'fail-build') -Value 'fail'
   $failed = $false
@@ -45,6 +45,6 @@ function Get-DepoNodeRuntime {
   Remove-Item -LiteralPath 'Function:\npm.cmd' -ErrorAction SilentlyContinue
   $resolved = [IO.Path]::GetFullPath($workspace)
   $boundary = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\'
-  if (-not $resolved.StartsWith($boundary,[StringComparison]::OrdinalIgnoreCase) -or [IO.Path]::GetFileName($resolved) -notlike 'depo-build-test-*') { throw 'Refusing unsafe fixture cleanup.' }
+  if (-not $resolved.StartsWith($boundary,[StringComparison]::OrdinalIgnoreCase) -or [IO.Path]::GetFileName($resolved) -notlike 'eif-build-test-*') { throw 'Refusing unsafe fixture cleanup.' }
   if (Test-Path -LiteralPath $resolved) { Remove-Item -LiteralPath $resolved -Recurse -Force }
 }

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import os
-from backend.depo_platform.network import bounded_timeout_seconds
+from backend.eif_platform.network import bounded_timeout_seconds
 import logging
 import json
 import signal
@@ -69,7 +69,7 @@ def run() -> None:
                     worker_status.put(worker_id, status="busy", run_id=record["run_id"], spark=runner.health())
                 except Exception as exc:
                     logging.getLogger(__name__).warning("Worker telemetry deferred: %s", type(exc).__name__)
-        heartbeat_thread = threading.Thread(target=renew_lease, name="depo-pipeline-lease-heartbeat", daemon=True)
+        heartbeat_thread = threading.Thread(target=renew_lease, name="eif-pipeline-lease-heartbeat", daemon=True)
         heartbeat_thread.start()
         definition = None
         try:

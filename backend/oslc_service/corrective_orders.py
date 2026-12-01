@@ -10,14 +10,14 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from backend.depo_platform.approval_matrix import order_valid
-from backend.depo_platform.authorization import graph_read_identity, service_write_identity
-from backend.depo_platform.bridge_contract import digest
-from backend.depo_platform.change_requests import event
-from backend.depo_platform.network import service_bearer_headers
-from backend.depo_platform.project_approval import review_actor
-from backend.depo_platform.resource_identity import identify
-from backend.depo_platform.service_urls import service_url
+from backend.eif_platform.approval_matrix import order_valid
+from backend.eif_platform.authorization import graph_read_identity, service_write_identity
+from backend.eif_platform.bridge_contract import digest
+from backend.eif_platform.change_requests import event
+from backend.eif_platform.network import service_bearer_headers
+from backend.eif_platform.project_approval import review_actor
+from backend.eif_platform.resource_identity import identify
+from backend.eif_platform.service_urls import service_url
 from backend.mesh_store import PostgresRegistry
 
 from .correction_evidence import order_identity, verify_implementation
