@@ -53,13 +53,13 @@ class UpgradeHistoryTests(unittest.TestCase):
 
     def test_legacy_checksum_requires_explicit_review(self):
         v, n, _ = migrations.MIGRATIONS[0]
-        with patch.dict(os.environ, {'DEPO_ACCEPT_LEGACY_MIGRATION_CHECKSUMS': 'false'}):
+        with patch.dict(os.environ, {'EIF_ACCEPT_LEGACY_MIGRATION_CHECKSUMS': 'false'}):
             with self.assertRaisesRegex(RuntimeError, 'Legacy migration checksums'):
                 self.run_upgrade([(v, n, None)])
 
     def test_reviewed_legacy_checksum_is_recorded_without_replaying_sql(self):
         v, n, statements = migrations.MIGRATIONS[0]
-        with patch.dict(os.environ, {'DEPO_ACCEPT_LEGACY_MIGRATION_CHECKSUMS': 'true'}):
+        with patch.dict(os.environ, {'EIF_ACCEPT_LEGACY_MIGRATION_CHECKSUMS': 'true'}):
             cursor = self.run_upgrade([(v, n, None)])
         executed = [call.args[0] for call in cursor.execute.call_args_list]
         for statement in statements:

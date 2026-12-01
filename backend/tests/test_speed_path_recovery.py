@@ -109,7 +109,7 @@ def test_reconciliation_inspection_requires_read_access(setup,monkeypatch):
  from fastapi import FastAPI
  from fastapi.testclient import TestClient
  from backend.data_pipeline_service.speed_router import router
- monkeypatch.setenv('AUTH_MODE','token');monkeypatch.setenv('DEPO_CREDENTIAL_STORE','environment');monkeypatch.setenv('GRAPH_READ_TOKEN','fixture-read')
+ monkeypatch.setenv('AUTH_MODE','token');monkeypatch.setenv('EIF_CREDENTIAL_STORE','environment');monkeypatch.setenv('GRAPH_READ_TOKEN','fixture-read')
  speed.capture_event(envelope(),'reviewer');record=speed.reconcile(['event-one'],'reviewer')
  app=FastAPI();app.include_router(router)
  with TestClient(app) as client:

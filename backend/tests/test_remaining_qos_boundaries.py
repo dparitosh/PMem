@@ -22,7 +22,7 @@ def deadline(seconds):
 
 
 def test_pipeline_legacy_deadline_uses_original_start_and_never_retry_time(monkeypatch):
-    monkeypatch.setenv('DEPO_PIPELINE_JOB_TIMEOUT_SECONDS', '90')
+    monkeypatch.setenv('EIF_PIPELINE_JOB_TIMEOUT_SECONDS', '90')
     record = {'started_at': '2000-01-01T00:00:00+00:00', 'attempt': 8}
     assert run_records.execution_deadline(record) == '2000-01-01T00:01:30+00:00'
     record['deadline_at'] = '2000-01-01T00:00:20+00:00'

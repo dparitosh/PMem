@@ -99,7 +99,7 @@ function ConvertTo-SetupEnvironmentValue([string]$Value) {
 }
 $nodeSettings=@{}
 if(Test-Path -LiteralPath (Join-Path $root '.env.local')){$nodeSettings=Read-DepoEnvironment -Root $root -EnvFile '.env.local'}
-$nodeRuntime=Get-DepoNodeRuntime -Root $root -NodeJsDir $nodeSettings['DEPO_NODEJS_DIR']
+$nodeRuntime=Get-DepoNodeRuntime -Root $root -NodeJsDir $nodeSettings['EIF_NODEJS_DIR']
 $env:Path=$nodeRuntime.Directory+';'+$env:Path
 Write-Host "Setup using Node.js $($nodeRuntime.Version)"
 if ($Python -eq 'py' -and -not (Get-Command py -ErrorAction SilentlyContinue)) {
@@ -127,12 +127,12 @@ if (-not (Test-Path -LiteralPath $envPath)) {
   $tls=if($graphParsed.Scheme.EndsWith('+s')){'required'}else{'disabled'}
   if ($tls -eq 'disabled' -and -not $graphParsed.IsLoopback) { throw 'Use bolt+s or neo4j+s for a remote Neo4j server.' }
   $updates=@{
-    DEPO_DATABASE_URL=('postgresql://'+[Uri]::EscapeDataString($dbUser)+':'+[Uri]::EscapeDataString($dbPassword)+'@'+$dbHost+':'+$dbPort+'/'+[Uri]::EscapeDataString($dbName)+'?sslmode='+$sslMode)
+    EIF_DATABASE_URL=('postgresql://'+[Uri]::EscapeDataString($dbUser)+':'+[Uri]::EscapeDataString($dbPassword)+'@'+$dbHost+':'+$dbPort+'/'+[Uri]::EscapeDataString($dbName)+'?sslmode='+$sslMode)
     ARTIFACT_STORAGE=(Join-Path $root 'data/artifacts'); ALLOWED_ORIGINS='http://127.0.0.1:3000'; OSLC_BASE_URL='http://127.0.0.1:8015'
     NEO4J_URI=$graphUri; NEO4J_USER=$graphUser; NEO4J_PASS=$graphPassword; NEO4J_DATABASE=$graphDatabase
     NEO4J_TLS_MODE=$tls; NEO4J_ENCRYPTED=([string]($tls -eq 'required')).ToLower(); NEO4J_TLS_VERIFY='true'
-    DEPO_BROWSER_AUTH_MODE='local'; DEPO_LOCAL_BROWSER_WRITES='true'; DEPO_LOCAL_SESSION_AUTHORITY_URL='http://127.0.0.1:8011'
-    DEPO_TENANT_ID='local'; DEPO_PROJECT_ID='pmem'; AGENT_MEMORY_SCOPE='local:pmem'
+    EIF_BROWSER_AUTH_MODE='local'; EIF_LOCAL_BROWSER_WRITES='true'; EIF_LOCAL_SESSION_AUTHORITY_URL='http://127.0.0.1:8011'
+    EIF_TENANT_ID='local'; EIF_PROJECT_ID='pmem'; AGENT_MEMORY_SCOPE='local:pmem'
   }
   foreach($key in @($updates.Keys)) { $updates[$key]=ConvertTo-SetupEnvironmentValue ([string]$updates[$key]) }
   $finalEnvPath=$envPath
@@ -166,7 +166,7 @@ if(-not(Test-Path -LiteralPath $browser)){Copy-Item -LiteralPath (Join-Path $roo
 Write-Host 'Validating release, configuration and prerequisites before stopping PMem...'
 Invoke-DepoSetupPreflight -Root $root -EnvPath $envPath -Python $Python
 $setupConfiguration=Read-DepoEnvironment -Root $root -EnvFile $envPath
-$synchronizeCredentials=($CredentialPolicy -eq 'Synchronize' -and $setupConfiguration['AUTH_MODE'] -eq 'token' -and $setupConfiguration['DEPO_CREDENTIAL_STORE'] -eq 'postgres')
+$synchronizeCredentials=($CredentialPolicy -eq 'Synchronize' -and $setupConfiguration['AUTH_MODE'] -eq 'token' -and $setupConfiguration['EIF_CREDENTIAL_STORE'] -eq 'postgres')
 if($synchronizeCredentials) { Write-Host 'Credential policy: Synchronize. Changed supplied application profiles will be updated from root .env.local after migration; matching and omitted profiles are retained. Changed keys require clients to reconnect.' }
 else { Write-Host 'Credential replacement is disabled for this setup; existing central profiles must match when central token storage is enabled.' }
 Write-Host 'Preflight passed. Stopping tracked PMem processes before upgrade; database servers remain running.'

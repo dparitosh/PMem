@@ -32,7 +32,7 @@ if ([IO.Path]::GetFileName($PSCommandPath) -eq 'install-eif.ps1' -and (Split-Pat
   if (Test-Path -LiteralPath (Join-Path $root 'fail-prerequisite')) { throw 'simulated prerequisite failure' }
 }
 '@
-  $env:DEPO_UPDATE_TEST_ROOT=$workspace
+  $env:EIF_UPDATE_TEST_ROOT=$workspace
   $rootStub=$stub.Replace("`$root = (Resolve-Path (Join-Path `$PSScriptRoot '../../..')).Path","`$root = Split-Path -Parent `$PSScriptRoot")
   Set-Content -LiteralPath (Join-Path $workspace 'deploy/install-eif.ps1') -Value $rootStub
   foreach ($name in @('stop-eif-frontend.ps1','stop-eif-services.ps1','initialize-eif-schema.ps1','test-eif-neo4j.ps1','install-eif.ps1','build-eif-frontend.ps1','start-eif-frontend.ps1')) {

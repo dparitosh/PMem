@@ -14,5 +14,5 @@ REVOKE ALL ON DATABASE depo_acceptance_test FROM PUBLIC;
 GRANT CONNECT, CREATE ON DATABASE depo_acceptance_test TO :"depo_role";
 \connect depo_acceptance_test
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
-\echo 'Test database provisioned. Set DEPO_TEST_DATABASE_URL privately to this database and run test_xml_analytics_postgres.py.'
+\echo 'Test database provisioned. Set EIF_TEST_DATABASE_URL privately to this database and run test_xml_analytics_postgres.py.'
 \echo 'The integration test creates unique schemas and rolls back its objects.'

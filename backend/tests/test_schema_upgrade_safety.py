@@ -47,7 +47,7 @@ class SchemaUpgradeSafetyTests(unittest.TestCase):
     def test_final_verification_failure_reaches_transaction_rollback(self):
         driver, db = MagicMock(), MagicMock()
         driver.connect.return_value.__enter__.return_value = db
-        with patch.dict('sys.modules', {'psycopg': driver}), patch.dict('os.environ', {'DEPO_DATABASE_URL': 'postgresql://fixture'}), \
+        with patch.dict('sys.modules', {'psycopg': driver}), patch.dict('os.environ', {'EIF_DATABASE_URL': 'postgresql://fixture'}), \
                 patch.object(setup, 'initialise_schema'), patch.object(setup, 'verify_migration_privileges'), \
                 patch.object(setup, 'apply_migrations') as migrate, \
                 patch('backend.depo_platform.credentials.bootstrap_environment') as bootstrap, \
@@ -61,7 +61,7 @@ class SchemaUpgradeSafetyTests(unittest.TestCase):
     def test_check_only_does_not_migrate_or_bootstrap(self):
         driver, db = MagicMock(), MagicMock()
         driver.connect.return_value.__enter__.return_value = db
-        with patch.dict('sys.modules', {'psycopg': driver}), patch.dict('os.environ', {'DEPO_DATABASE_URL': 'postgresql://fixture'}), \
+        with patch.dict('sys.modules', {'psycopg': driver}), patch.dict('os.environ', {'EIF_DATABASE_URL': 'postgresql://fixture'}), \
                 patch.object(setup, 'initialise_schema') as initialize, \
                 patch.object(setup, 'apply_migrations') as migrate, \
                 patch('backend.depo_platform.credentials.bootstrap_environment') as bootstrap, \

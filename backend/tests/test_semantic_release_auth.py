@@ -7,8 +7,8 @@ from backend.depo_platform import semantic_registry
 async def test_release_check_forwards_read_and_gateway_credentials(monkeypatch):
     monkeypatch.setenv('SEMANTIC_REGISTRY_URL','https://example.invalid/depo/ontology/api/v1/metadata-registry')
     monkeypatch.setenv('GRAPH_READ_TOKEN','server-read-key')
-    monkeypatch.setenv('DEPO_API_GATEWAY_URL','https://example.invalid/depo')
-    monkeypatch.setenv('DEPO_APIM_SUBSCRIPTION_KEY','gateway-key')
+    monkeypatch.setenv('EIF_API_GATEWAY_URL','https://example.invalid/depo')
+    monkeypatch.setenv('EIF_APIM_SUBSCRIPTION_KEY','gateway-key')
     observed={}
     class Client:
         def __init__(self, **kwargs): pass

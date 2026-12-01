@@ -24,7 +24,7 @@ function Get-ExecutionCredentials {
       if (-not $entry -or $entry.StartsWith('#')) { continue }
       if ($entry -notmatch '^([A-Za-z_][A-Za-z0-9_]*)=(.*)$') { throw 'Invalid environment entry; expected KEY=value' }
       $name = $Matches[1]
-      if ($name -notin @('DATA_JOB_EXECUTION_TOKEN','DEPO_APIM_SUBSCRIPTION_KEY')) { continue }
+      if ($name -notin @('DATA_JOB_EXECUTION_TOKEN','EIF_APIM_SUBSCRIPTION_KEY')) { continue }
       if ($values.ContainsKey($name)) { throw "Duplicate setting: $name" }
       $value = $Matches[2].Trim()
       if ($value.Length -ge 2 -and (($value.StartsWith('"') -and $value.EndsWith('"')) -or ($value.StartsWith("'") -and $value.EndsWith("'")))) { $value = $value.Substring(1, $value.Length - 2) }
@@ -32,7 +32,7 @@ function Get-ExecutionCredentials {
     }
   } else {
     $values['DATA_JOB_EXECUTION_TOKEN'] = $env:DATA_JOB_EXECUTION_TOKEN
-    $values['DEPO_APIM_SUBSCRIPTION_KEY'] = $env:DEPO_APIM_SUBSCRIPTION_KEY
+    $values['EIF_APIM_SUBSCRIPTION_KEY'] = $env:EIF_APIM_SUBSCRIPTION_KEY
   }
   if (-not $values['DATA_JOB_EXECUTION_TOKEN'] -or $values['DATA_JOB_EXECUTION_TOKEN'] -match '<.*>') { throw 'Supply -EnvFile with the current central DATA_JOB_EXECUTION_TOKEN before configuring or synchronizing the plugin' }
   return $values
@@ -59,7 +59,7 @@ if ($Action -eq 'Configure') {
   $bytes = New-Object byte[] 48
   $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
   try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
-  @{ MBSE_PLUGIN_TOKEN=[Convert]::ToBase64String($bytes); DEPO_INGESTION_URL=$IngestionUrl; DEPO_INGESTION_TOKEN=$credentials['DATA_JOB_EXECUTION_TOKEN']; DEPO_APIM_SUBSCRIPTION_KEY=$credentials['DEPO_APIM_SUBSCRIPTION_KEY']; Port=$Port } | ConvertTo-Json | Set-Content -LiteralPath $configPath
+  @{ MBSE_PLUGIN_TOKEN=[Convert]::ToBase64String($bytes); EIF_INGESTION_URL=$IngestionUrl; EIF_INGESTION_TOKEN=$credentials['DATA_JOB_EXECUTION_TOKEN']; EIF_APIM_SUBSCRIPTION_KEY=$credentials['EIF_APIM_SUBSCRIPTION_KEY']; Port=$Port } | ConvertTo-Json | Set-Content -LiteralPath $configPath
   Write-Host "Created $configPath. Protect this file with user-only access; it contains a plaintext secret."
   exit
 }
@@ -70,8 +70,8 @@ $Port = [int]$settings.Port
 if (-not $settings.MBSE_PLUGIN_TOKEN -or $Port -lt 1024 -or $Port -gt 65535) { throw 'Invalid configuration' }
 if ($Action -eq 'SyncCredentials') {
   $credentials = Get-ExecutionCredentials
-  $settings | Add-Member -NotePropertyName DEPO_INGESTION_TOKEN -NotePropertyValue $credentials['DATA_JOB_EXECUTION_TOKEN'] -Force
-  $settings | Add-Member -NotePropertyName DEPO_APIM_SUBSCRIPTION_KEY -NotePropertyValue $credentials['DEPO_APIM_SUBSCRIPTION_KEY'] -Force
+  $settings | Add-Member -NotePropertyName EIF_INGESTION_TOKEN -NotePropertyValue $credentials['DATA_JOB_EXECUTION_TOKEN'] -Force
+  $settings | Add-Member -NotePropertyName EIF_APIM_SUBSCRIPTION_KEY -NotePropertyValue $credentials['EIF_APIM_SUBSCRIPTION_KEY'] -Force
   $settings | ConvertTo-Json | Set-Content -LiteralPath $configPath
   Write-Host 'Execution credentials synchronized. Restart the plugin, then run Verify. The plugin access token was preserved.'
   exit
@@ -88,9 +88,9 @@ if ($Action -eq 'Stop') {
   exit
 }
 if ($Action -eq 'Start') {
-  if (-not $settings.DEPO_INGESTION_TOKEN) { throw 'Run SyncCredentials with -EnvFile before Start' }
+  if (-not $settings.EIF_INGESTION_TOKEN) { throw 'Run SyncCredentials with -EnvFile before Start' }
   if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) { throw "Port $Port is already occupied" }
-  foreach ($key in @('MBSE_PLUGIN_TOKEN','DEPO_INGESTION_URL','DEPO_INGESTION_TOKEN','DEPO_APIM_SUBSCRIPTION_KEY')) { [Environment]::SetEnvironmentVariable($key, [string]$settings.$key, 'Process') }
+  foreach ($key in @('MBSE_PLUGIN_TOKEN','EIF_INGESTION_URL','EIF_INGESTION_TOKEN','EIF_APIM_SUBSCRIPTION_KEY')) { [Environment]::SetEnvironmentVariable($key, [string]$settings.$key, 'Process') }
   $process = Start-Process -FilePath $runtimePython -ArgumentList "-m uvicorn mbse_plugin.app:app --host 127.0.0.1 --port $Port" -WorkingDirectory $InstallDir -WindowStyle Hidden -RedirectStandardOutput (Join-Path $InstallDir 'stdout.log') -RedirectStandardError (Join-Path $InstallDir 'stderr.log') -PassThru
   Set-Content -LiteralPath $pidPath -Value $process.Id
   $deadline = (Get-Date).AddSeconds(60)

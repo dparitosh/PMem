@@ -7,8 +7,8 @@ def service_url(name: str, local_default: str) -> str:
     value = os.getenv(name, '').strip()
     if not value:
         production = any(os.getenv(key, '').strip().lower() in {'prod', 'production'}
-                         for key in ('DEPO_ENV', 'ENVIRONMENT', 'APP_ENV', 'DEPLOYMENT_ENV'))
-        if production or os.getenv('DEPO_ROUTING_MODE', '').strip().lower() == 'gateway':
+                         for key in ('EIF_ENV', 'ENVIRONMENT', 'APP_ENV', 'DEPLOYMENT_ENV'))
+        if production or os.getenv('EIF_ROUTING_MODE', '').strip().lower() == 'gateway':
             raise RuntimeError(f'{name} must be configured for production or gateway routing')
         value = local_default
     try:

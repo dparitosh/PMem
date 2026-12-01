@@ -18,8 +18,8 @@ $releaseCommit = $releaseCommit.Trim()
 $certificationSettings = $null
 . (Join-Path $root 'deploy/infra/windows/runtime-config.ps1')
 $certificationSettings = Read-DepoEnvironment -Root $root -EnvFile $EnvFile
-$deploymentId = [string]$certificationSettings['DEPO_DEPLOYMENT_ID']
-if (-not $deploymentId -or $deploymentId -match '[<>\s]') { throw 'Set a completed DEPO_DEPLOYMENT_ID in the selected root environment for release evidence.' }
+$deploymentId = [string]$certificationSettings['EIF_DEPLOYMENT_ID']
+if (-not $deploymentId -or $deploymentId -match '[<>\s]') { throw 'Set a completed EIF_DEPLOYMENT_ID in the selected root environment for release evidence.' }
 function Resolve-Evidence([string]$Path, [string]$Name) {
   $candidate = if ([IO.Path]::IsPathRooted($Path)) { $Path } else { Join-Path $root $Path }
   if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) { throw "Missing $Name evidence file: $candidate" }

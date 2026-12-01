@@ -101,7 +101,7 @@ class ExistingSearchTests(unittest.TestCase):
         from unittest.mock import patch
         rows = [record('issue','Bearing noise','Change'), record('ref','Reference','ApplicationRef'), record('part','Bearing assembly','Assembly')]
         graph = Graph(rows,[('issue','ref','MASTERREF','reference')])
-        with patch.dict('os.environ', {'DEPO_DATABASE_URL':'','DATABASE_URL':''}):
+        with patch.dict('os.environ', {'EIF_DATABASE_URL':'','DATABASE_URL':''}):
             result = RecommendationEngine(graph).impact('issue')
             self.assertIsNone(result['impact_score'])
             self.assertEqual(result['evidence_status'], 'insufficient')

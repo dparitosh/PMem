@@ -58,11 +58,11 @@ Assert-Startup ($backend.IndexOf("initialize-eif-schema.ps1") -lt $backend.Index
 Assert-Startup ($backend.IndexOf('$startedServices +=') -lt $backend.IndexOf('Set-Content -LiteralPath $pidFile')) 'Rollback tracking occurs after PID-file writing'
 Assert-Startup ($backend.IndexOf('if (-not $ready) { throw') -lt $backend.IndexOf('/auth/access')) 'Auth probe still masks readiness failure'
 Assert-Startup (-not $frontend.Contains('LastWriteTimeUtc -gt')) 'Timestamp freshness still overrides build hashes'
-Assert-Startup ($frontend.Contains("DEPO_FRONTEND_HOST") -and $frontend.Contains("DEPO_FRONTEND_PORT")) 'Central frontend binding is missing'
+Assert-Startup ($frontend.Contains("EIF_FRONTEND_HOST") -and $frontend.Contains("EIF_FRONTEND_PORT")) 'Central frontend binding is missing'
 Assert-Startup ($frontend.Contains('$response.Content.Contains($bundleMatch.Groups[1].Value)')) 'Frontend reuse does not verify its bundle'
 Assert-Startup ($frontend.IndexOf('try {', $frontend.IndexOf('$process = Start-Process')) -lt $frontend.IndexOf('Set-Content -LiteralPath $pidFile')) 'Frontend PID write is not protected by cleanup'
 $savedFlags=@{}
-foreach ($key in @('DEPO_SPARK_ENABLED','DEPO_SPARK_NEO4J_ENABLED','DEPO_SPARK_POSTGRES_ENABLED','DEPO_PIPELINE_SCHEDULER_ENABLED')) { $savedFlags[$key]=[Environment]::GetEnvironmentVariable($key,'Process'); [Environment]::SetEnvironmentVariable($key,'false','Process') }
+foreach ($key in @('EIF_SPARK_ENABLED','EIF_SPARK_NEO4J_ENABLED','EIF_SPARK_POSTGRES_ENABLED','EIF_PIPELINE_SCHEDULER_ENABLED')) { $savedFlags[$key]=[Environment]::GetEnvironmentVariable($key,'Process'); [Environment]::SetEnvironmentVariable($key,'false','Process') }
 try {
   $options=Resolve-DepoSparkOptions @{EnablePipelineScheduler=$true}
   Assert-Startup ($options.EnablePipelineScheduler -and -not $options.EnableSpark) 'Non-Spark scheduling remains blocked'

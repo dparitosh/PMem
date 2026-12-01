@@ -185,7 +185,7 @@ def test_approved_dispatch_uses_destination_token_and_verified_actor(client, mon
 
 
 def test_entra_revalidates_bearer_at_gateway_without_forwarding_identity_headers(client, monkeypatch):
-    monkeypatch.setenv('AUTH_MODE', 'entra'); monkeypatch.setenv('DEPO_TRUSTED_GATEWAY_IPS', 'testclient')
+    monkeypatch.setenv('AUTH_MODE', 'entra'); monkeypatch.setenv('EIF_TRUSTED_GATEWAY_IPS', 'testclient')
     monkeypatch.setenv('GRAPH_SERVICE_URL', 'https://gateway.example/graph/api/v1')
     headers = {'Authorization': 'Bearer gateway-jwt', 'X-DEPO-Principal-Id': 'reader', 'X-DEPO-Roles': 'Graph.Reader'}
     def handler(request):
@@ -195,9 +195,9 @@ def test_entra_revalidates_bearer_at_gateway_without_forwarding_identity_headers
     mock_transport(monkeypatch, handler)
     payload = {'agent_id': 'graph-analyst', 'tool_id': 'graph.analytics', 'inputs': {'ontology_id': 'one'}}
     assert client.post('/api/v1/runs', json=payload, headers=headers).status_code == 200
-    monkeypatch.setenv('DEPO_TRUSTED_GATEWAY_IPS', 'another-host')
+    monkeypatch.setenv('EIF_TRUSTED_GATEWAY_IPS', 'another-host')
     assert client.post('/api/v1/runs', json=payload, headers=headers).status_code == 403
-    monkeypatch.setenv('DEPO_TRUSTED_GATEWAY_IPS', 'testclient')
+    monkeypatch.setenv('EIF_TRUSTED_GATEWAY_IPS', 'testclient')
     monkeypatch.setenv('GRAPH_SERVICE_URL', 'http://graph/api/v1')
     assert client.post('/api/v1/runs', json=payload, headers=headers).status_code == 503
 
@@ -205,7 +205,7 @@ def test_entra_revalidates_bearer_at_gateway_without_forwarding_identity_headers
 def valid_configuration(monkeypatch):
     for key in SERVICE_KEYS:
         monkeypatch.setenv(key, 'http://service/api/v1')
-    for key in ('DEPO_DATABASE_URL', 'NEO4J_URI', 'NEO4J_USER', 'NEO4J_PASS', 'NEO4J_DATABASE',
+    for key in ('EIF_DATABASE_URL', 'NEO4J_URI', 'NEO4J_USER', 'NEO4J_PASS', 'NEO4J_DATABASE',
                 'ONTOLOGY_APPROVAL_TOKEN', 'DATA_PRODUCT_APPROVAL_TOKEN', 'DATA_JOB_EXECUTION_TOKEN',
                 'GRAPH_PUBLICATION_TOKEN', 'INGESTION_WRITE_TOKEN'):
         monkeypatch.setenv(key, 'test-setting')
@@ -215,7 +215,7 @@ def test_missing_configuration_fails_readiness_but_not_liveness(client):
     assert client.get('/healthz').status_code == 200
     response = client.get('/readyz')
     assert response.status_code == 503
-    assert 'DEPO_DATABASE_URL' in response.json()['dependencies']['configuration']['invalid_settings']
+    assert 'EIF_DATABASE_URL' in response.json()['dependencies']['configuration']['invalid_settings']
     assert 'read-test' not in response.text
 
 

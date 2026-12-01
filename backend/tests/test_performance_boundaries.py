@@ -76,7 +76,7 @@ def test_catalog_page_delegates_filter_sort_and_limits_to_database(tmp_path, mon
     from unittest.mock import Mock
     registry = Mock()
     registry.page.return_value = (450, [{'ontology_id': 'demo'}])
-    monkeypatch.setenv('DEPO_DATABASE_URL', 'postgresql://unused/test')
+    monkeypatch.setenv('EIF_DATABASE_URL', 'postgresql://unused/test')
     catalog = OntologyCatalog(root=tmp_path, registry=registry)
     assert catalog.page(limit=200, offset=200) == (450, [{'ontology_id': 'demo'}])
     registry.page.assert_called_once_with(limit=200, offset=200, exclude_superseded=True, order_field='created_at')

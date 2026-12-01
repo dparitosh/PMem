@@ -9,7 +9,7 @@ from .rest_sources import _fetch_in_process, FETCH_TIMEOUT_SECONDS
 def main():
     if sys.argv[1:] == ['--check']:
         from .ingestor_catalog import check_required_adapter
-        print('DEPO_RESULT:' + json.dumps(check_required_adapter()))
+        print('EIF_RESULT:' + json.dumps(check_required_adapter()))
         return 0
     # If the owning worker crashes, the acquisition child must not outlive its
     # own budget while blocked in DNS or a slow socket read.
@@ -29,7 +29,7 @@ def main():
         code = 1
     finally:
         watchdog.cancel()
-    print('DEPO_RESULT:' + json.dumps(message, ensure_ascii=False), flush=True)
+    print('EIF_RESULT:' + json.dumps(message, ensure_ascii=False), flush=True)
     return code
 
 

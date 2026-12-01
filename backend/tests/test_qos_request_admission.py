@@ -9,8 +9,8 @@ from backend.depo_platform.postgres_pool import PoolBusy
 
 
 def test_saturation_reserves_control_capacity_and_records_metrics(monkeypatch):
-    monkeypatch.setenv('DEPO_MAX_INFLIGHT_REQUESTS', '1')
-    monkeypatch.setenv('DEPO_MAX_INFLIGHT_CONTROL_REQUESTS', '1')
+    monkeypatch.setenv('EIF_MAX_INFLIGHT_REQUESTS', '1')
+    monkeypatch.setenv('EIF_MAX_INFLIGHT_CONTROL_REQUESTS', '1')
     async def scenario():
         app = FastAPI()
         state = QoSState()

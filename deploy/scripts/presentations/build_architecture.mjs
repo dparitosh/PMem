@@ -1,17 +1,17 @@
 /** Rebuild the consolidated deck using the bundled Artifact Tool runtime.
- * Required environment: DEPO_ARTIFACT_MODULE, DEPO_PRESENTATION_SKILL_DIR,
- * DEPO_PRESENTATION_PYTHON. Run from the repository root. No application secrets.
+ * Required environment: EIF_ARTIFACT_MODULE, EIF_PRESENTATION_SKILL_DIR,
+ * EIF_PRESENTATION_PYTHON. Run from the repository root. No application secrets.
  * The finalizer refuses to overwrite an existing final file; use --output PATH.
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
-const {Presentation,PresentationFile,FileBlob}=await import(pathToFileURL(process.env.DEPO_ARTIFACT_MODULE).href);
-const skill=process.env.DEPO_PRESENTATION_SKILL_DIR;
+const {Presentation,PresentationFile,FileBlob}=await import(pathToFileURL(process.env.EIF_ARTIFACT_MODULE).href);
+const skill=process.env.EIF_PRESENTATION_SKILL_DIR;
 const {finalizePresentation}=await import(pathToFileURL(path.join(skill,'container_tools/artifact_tool_utils.mjs')).href);
 const root=process.cwd(), build=path.join(root,'.release-test-tmp/presentation/consolidated');
 const outputArg=process.argv.indexOf('--output');
-const finalPath=path.resolve(root,outputArg>=0?process.argv[outputArg+1]:'deliverables/DEPO_Functional_Architecture_and_Deployment.pptx');
+const finalPath=path.resolve(root,outputArg>=0?process.argv[outputArg+1]:'deliverables/EIF_Functional_Architecture_and_Deployment.pptx');
 await fs.mkdir(build,{recursive:true}); await fs.mkdir(path.dirname(finalPath),{recursive:true});
 const p=Presentation.create({slideSize:{width:1280,height:720}});
 const C={navy:'#0B2133',ink:'#20313E',muted:'#526779',teal:'#007F8B',blue:'#DFF0F5',green:'#E1F2E9',amber:'#FFF0D1',white:'#FFFFFF',line:'#B9CCD5',bg:'#F5F8FA'};
@@ -209,7 +209,7 @@ function table(s,headers,rows,widths,y=192,h=422,size=21){
 await fs.writeFile(path.join(build,'outline.json'),JSON.stringify(outline,null,2));
 const candidate=path.join(build,'candidate.pptx');
 await (await PresentationFile.exportPptx(p)).save(candidate);
-await finalizePresentation({workspaceDir:root,candidatePath:candidate,finalPath,pythonExecutable:process.env.DEPO_PRESENTATION_PYTHON,integrityValidatorPath:path.join(skill,'container_tools/inspect_presentation_package_integrity.py'),layoutValidatorPath:path.join(skill,'container_tools/inspect_presentation_layout_geometry.py'),layoutArgs:['--expected-slide-size-emu','12192000,6858000','--validate-bullet-geometry','--validate-heading-fit',...tableSlides.flatMap(n=>['--require-native-table-slide',String(n)])],requiredNativeTableOwnerSlides:tableSlides,explicitTotalSlideCount:20,fontPolicy:{basis:'design',families:[FONT]},verifyArtifactToolImport:true,receiptPath:path.join(build,`${path.basename(finalPath)}.validation.json`)});
+await finalizePresentation({workspaceDir:root,candidatePath:candidate,finalPath,pythonExecutable:process.env.EIF_PRESENTATION_PYTHON,integrityValidatorPath:path.join(skill,'container_tools/inspect_presentation_package_integrity.py'),layoutValidatorPath:path.join(skill,'container_tools/inspect_presentation_layout_geometry.py'),layoutArgs:['--expected-slide-size-emu','12192000,6858000','--validate-bullet-geometry','--validate-heading-fit',...tableSlides.flatMap(n=>['--require-native-table-slide',String(n)])],requiredNativeTableOwnerSlides:tableSlides,explicitTotalSlideCount:20,fontPolicy:{basis:'design',families:[FONT]},verifyArtifactToolImport:true,receiptPath:path.join(build,`${path.basename(finalPath)}.validation.json`)});
 const final=await PresentationFile.importPptx(await FileBlob.load(finalPath));
 for(let i=0;i<final.slides.items.length;i++){ const blob=await final.export({slide:final.slides.items[i],format:'png',scale:1});await fs.writeFile(path.join(build,`slide-${i+1}.png`),new Uint8Array(await blob.arrayBuffer())); }
 await fs.writeFile(path.join(build,'inspect.ndjson'),(await final.inspect({kind:'slide,textbox,shape,table',maxChars:500000})).ndjson);

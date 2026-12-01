@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-DEPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+EIF_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 
 depo_load_env() {
-  local env_file="${1:-$DEPO_ROOT/.env.local}"
+  local env_file="${1:-$EIF_ROOT/.env.local}"
   [[ -f "$env_file" ]] || { echo "Missing DEPO environment file: $env_file" >&2; return 1; }
   local line key value quote rest line_number=0
   declare -A seen_keys=()
@@ -34,6 +34,11 @@ depo_load_env() {
     fi
     export "$key=$value"
   done < "$env_file"
+  # Settings were renamed from DEPO_* to EIF_*; accept old names until the file is migrated.
+  local legacy
+  for legacy in $(compgen -e | grep '^DEPO_' || true); do
+    [[ -n "${!legacy}" && -z "$(printenv "EIF_${legacy#DEPO_}" || true)" ]] && export "EIF_${legacy#DEPO_}=${!legacy}"
+  done
   [[ -n "${NEO4J_USER:-}" ]] || export NEO4J_USER="${NEO4J_USERNAME:-}"
   [[ -n "${NEO4J_PASS:-}" ]] || export NEO4J_PASS="${NEO4J_PASSWORD:-}"
 }
@@ -43,9 +48,9 @@ depo_require_command() {
 }
 
 depo_assert_spark_runtime() {
-  local spark_home="${DEPO_SPARK_HOME:-}" java_home="${DEPO_JAVA_HOME:-}"
-  [[ -n "$spark_home" && "$spark_home" = /* ]] || { echo 'DEPO_SPARK_HOME must be an absolute Linux path.' >&2; return 1; }
-  [[ -n "$java_home" && "$java_home" = /* ]] || { echo 'DEPO_JAVA_HOME must be an absolute Linux path.' >&2; return 1; }
+  local spark_home="${EIF_SPARK_HOME:-}" java_home="${EIF_JAVA_HOME:-}"
+  [[ -n "$spark_home" && "$spark_home" = /* ]] || { echo 'EIF_SPARK_HOME must be an absolute Linux path.' >&2; return 1; }
+  [[ -n "$java_home" && "$java_home" = /* ]] || { echo 'EIF_JAVA_HOME must be an absolute Linux path.' >&2; return 1; }
   [[ -x "$spark_home/bin/spark-submit" ]] || { echo "Missing executable: $spark_home/bin/spark-submit" >&2; return 1; }
   [[ -f "$spark_home/python/lib/pyspark.zip" ]] || { echo "Missing file: $spark_home/python/lib/pyspark.zip" >&2; return 1; }
   compgen -G "$spark_home/python/lib/py4j-*-src.zip" >/dev/null || { echo 'Spark Py4J archive is missing.' >&2; return 1; }
@@ -55,7 +60,7 @@ depo_assert_spark_runtime() {
   local java_major
   java_major="$("$java_home/bin/java" -version 2>&1 | sed -n '1s/.*version "\([0-9]*\).*/\1/p')"
   [[ "$java_major" == '21' ]] || { echo "DEPO requires JDK 21; configured Java is ${java_major:-unknown}." >&2; return 1; }
-  [[ -n "${DEPO_SPARK_OUTPUT_ROOT:-}" && "$DEPO_SPARK_OUTPUT_ROOT" = /* ]] || { echo 'DEPO_SPARK_OUTPUT_ROOT must be an absolute Linux path.' >&2; return 1; }
-  mkdir -p "$DEPO_SPARK_OUTPUT_ROOT"
-  [[ -w "$DEPO_SPARK_OUTPUT_ROOT" ]] || { echo "Spark output directory is not writable: $DEPO_SPARK_OUTPUT_ROOT" >&2; return 1; }
+  [[ -n "${EIF_SPARK_OUTPUT_ROOT:-}" && "$EIF_SPARK_OUTPUT_ROOT" = /* ]] || { echo 'EIF_SPARK_OUTPUT_ROOT must be an absolute Linux path.' >&2; return 1; }
+  mkdir -p "$EIF_SPARK_OUTPUT_ROOT"
+  [[ -w "$EIF_SPARK_OUTPUT_ROOT" ]] || { echo "Spark output directory is not writable: $EIF_SPARK_OUTPUT_ROOT" >&2; return 1; }
 }

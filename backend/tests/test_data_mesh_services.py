@@ -12,7 +12,7 @@ from backend.data_product_service.packaging import build_package
 @pytest.fixture(autouse=True)
 def read_credentials(monkeypatch):
     monkeypatch.setenv('AUTH_MODE', 'token')
-    monkeypatch.setenv('DEPO_CREDENTIAL_STORE', 'environment')
+    monkeypatch.setenv('EIF_CREDENTIAL_STORE', 'environment')
     monkeypatch.setenv('GRAPH_READ_TOKEN', 'test-read-token')
 
 def test_catalog_retains_independent_versions(tmp_path: Path, monkeypatch):

@@ -134,7 +134,7 @@ def test_release_rejects_missing_semantic_and_context_helpers(tmp_path,module):
 def test_real_reasoner_omitted_target_checked_directly(monkeypatch):
     from backend.ontology_service.owl_dl import inspect_graph
     from rdflib import Graph as RDFGraph, RDF, RDFS, OWL, URIRef
-    monkeypatch.setenv('DEPO_REASONER_JAVA',r'C:\Program Files\Microsoft\jdk-25.0.4.101-hotspot\bin\java.exe')
+    monkeypatch.setenv('EIF_REASONER_JAVA',r'C:\Program Files\Microsoft\jdk-25.0.4.101-hotspot\bin\java.exe')
     graph=RDFGraph()
     for i in range(205):
         term=URIRef(f'urn:Bad{i:03d}')

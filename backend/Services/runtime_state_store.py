@@ -13,9 +13,9 @@ from backend.depo_platform.postgres_schema import connect_timeout_seconds, selec
 @contextmanager
 def _connection():
     import psycopg
-    url = os.getenv("DEPO_DATABASE_URL") or os.getenv("DATABASE_URL")
+    url = os.getenv("EIF_DATABASE_URL") or os.getenv("DATABASE_URL")
     if not url:
-        raise RuntimeError("DEPO_DATABASE_URL must configure PostgreSQL persistence")
+        raise RuntimeError("EIF_DATABASE_URL must configure PostgreSQL persistence")
     with psycopg.connect(
         url,
         autocommit=True,

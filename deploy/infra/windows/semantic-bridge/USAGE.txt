@@ -8,7 +8,7 @@ Requirements
 Start EIF services first. Integration checks need ontology, ingestion, agentic
 and graph APIs, PostgreSQL/Neo4j, and the configured LLM recommendation endpoint.
 Worker execution mode also needs the agentic workflow worker. No frontend needed.
-Use AUTH_MODE=token and DEPO_CREDENTIAL_STORE=postgres. Credentials are read from
+Use AUTH_MODE=token and EIF_CREDENTIAL_STORE=postgres. Credentials are read from
 the selected server environment file, not entered into the prompt or output.
 For executed merge exports, use application Python with rdflib installed.
 
@@ -32,8 +32,8 @@ Existing registered inputs
 .\test-eif-semantic-bridge.ps1 -Mode Integration -Interactive -ExecuteAutomation
 
 Choose OntologyMerge or InstanceMapping, then source and target from API lists.
-Use -Gateway to exercise DEPO_ROUTING_MODE=gateway / DEPO_API_GATEWAY_URL routes.
-Without -Gateway, the script targets local service listeners on DEPO_SERVICE_HOST.
+Use -Gateway to exercise EIF_ROUTING_MODE=gateway / EIF_API_GATEWAY_URL routes.
+Without -Gateway, the script targets local service listeners on EIF_SERVICE_HOST.
 
 Outputs and validation
 ----------------------

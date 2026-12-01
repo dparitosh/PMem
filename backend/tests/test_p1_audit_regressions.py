@@ -44,8 +44,8 @@ def test_published_bridge_requires_authoritative_receipt():
 
 def test_bridge_gateway_header_is_scoped(monkeypatch):
     monkeypatch.setenv('GRAPH_PUBLICATION_TOKEN', 'test-token')
-    monkeypatch.setenv('DEPO_API_GATEWAY_URL', 'https://gateway.test/depo')
-    monkeypatch.setenv('DEPO_APIM_SUBSCRIPTION_KEY', 'test-subscription')
+    monkeypatch.setenv('EIF_API_GATEWAY_URL', 'https://gateway.test/depo')
+    monkeypatch.setenv('EIF_APIM_SUBSCRIPTION_KEY', 'test-subscription')
     response = MagicMock(status_code=200)
     response.json.return_value = {'ok': True}
     with patch('backend.depo_platform.peer_http.peer_response', return_value=response) as peer:
@@ -92,7 +92,7 @@ def reqif_parser():
 
 
 def test_reqif_archive_rejects_expansion_over_budget(monkeypatch):
-    monkeypatch.setenv('DEPO_MAX_INGEST_BYTES', '1024')
+    monkeypatch.setenv('EIF_MAX_INGEST_BYTES', '1024')
     archive = io.BytesIO()
     with zipfile.ZipFile(archive, 'w', compression=zipfile.ZIP_DEFLATED) as writer:
         writer.writestr('sample.reqif', '<REQ-IF>' + ' ' * 2048 + '</REQ-IF>')
@@ -104,7 +104,7 @@ def test_reqif_archive_rejects_expansion_over_budget(monkeypatch):
 
 
 def test_reqif_archive_accepts_small_member(monkeypatch):
-    monkeypatch.setenv('DEPO_MAX_INGEST_BYTES', '1024')
+    monkeypatch.setenv('EIF_MAX_INGEST_BYTES', '1024')
     archive = io.BytesIO()
     with zipfile.ZipFile(archive, 'w') as writer:
         writer.writestr('sample.reqif', '<REQ-IF/>')

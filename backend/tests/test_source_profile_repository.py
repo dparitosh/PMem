@@ -6,7 +6,7 @@ import pytest
 
 
 def test_source_profile_versions_are_control_plane_records(tmp_path, monkeypatch):
-    monkeypatch.setenv("DEPO_DATABASE_URL", "postgresql://configured-for-test")
+    monkeypatch.setenv("EIF_DATABASE_URL", "postgresql://configured-for-test")
     registry = InMemoryRegistry()
     store = SourceProfileStore(root=tmp_path, registry=registry)
 

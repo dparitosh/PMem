@@ -99,7 +99,7 @@ def test_http_json_rdf_and_input_contract(monkeypatch):
 
 def test_missing_credentials_are_rejected(monkeypatch):
     monkeypatch.setenv('GRAPH_READ_TOKEN','configured-read-token')
-    monkeypatch.setenv('DEPO_ALLOW_DEMO_APPROVAL','false')
+    monkeypatch.setenv('EIF_ALLOW_DEMO_APPROVAL','false')
     assert client(monkeypatch,False).get('/api/v1/change-control/records').status_code in {401,403}
 
 

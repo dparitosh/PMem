@@ -58,7 +58,7 @@ def test_each_service_declared_catalog_has_unique_keys(module):
 
 
 def test_nullable_schema_and_security_are_valid_openapi_30(monkeypatch):
-    monkeypatch.setenv('AUTH_MODE', 'token'); monkeypatch.setenv('DEPO_CREDENTIAL_STORE', 'environment')
+    monkeypatch.setenv('AUTH_MODE', 'token'); monkeypatch.setenv('EIF_CREDENTIAL_STORE', 'environment')
     monkeypatch.setenv('GRAPH_READ_TOKEN', 'configured-read-token')  # configured service, unauthenticated caller
     from openapi_spec_validator import validate
     app = make_app()

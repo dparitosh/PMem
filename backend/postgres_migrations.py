@@ -102,8 +102,8 @@ def apply_migrations(connection) -> None:
             checksum = migration_checksum(statements)
             if existing:
                 if existing[1] is None:
-                    if os.getenv('DEPO_ACCEPT_LEGACY_MIGRATION_CHECKSUMS', 'false').lower() != 'true':
-                        raise RuntimeError('Legacy migration checksums require explicit DEPO_ACCEPT_LEGACY_MIGRATION_CHECKSUMS=true after reviewing this release SQL against the deployed schema')
+                    if os.getenv('EIF_ACCEPT_LEGACY_MIGRATION_CHECKSUMS', 'false').lower() != 'true':
+                        raise RuntimeError('Legacy migration checksums require explicit EIF_ACCEPT_LEGACY_MIGRATION_CHECKSUMS=true after reviewing this release SQL against the deployed schema')
                     _execute_migration(cursor, 'UPDATE eif_schema_migrations SET checksum=%s WHERE version=%s', version, name,
                                        parameters=(checksum, version), operation='adopt_checksum')
                 elif existing[1] != checksum:

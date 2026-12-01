@@ -44,7 +44,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\manage-plugin.ps1 -Action Sta
 powershell -ExecutionPolicy Bypass -File .\scripts\manage-plugin.ps1 -Action Verify
 ```
 
-SyncCredentials copies the execution key and optional `DEPO_APIM_SUBSCRIPTION_KEY`
+SyncCredentials copies the execution key and optional `EIF_APIM_SUBSCRIPTION_KEY`
 into plugin configuration; it does not rotate PostgreSQL credentials. The selected
 file must already match the central credential store. The plugin access token is preserved.
 This is a managed child process, not a Windows SCM service. Stop checks ownership.
@@ -82,8 +82,8 @@ Independent FastAPI service and IIF-style coded-tool overlay, following the layo
 in `D:/Githuv_repo/iif_pdf_to_nx_delivery`. No PMem Python imports are required.
 
 Install from this directory with `python -m pip install .`, then set
-`MBSE_PLUGIN_TOKEN`, `DEPO_INGESTION_URL` (including `/api/v1`) and, where required,
-`DEPO_INGESTION_TOKEN` from the central `DATA_JOB_EXECUTION_TOKEN`. Start using
+`MBSE_PLUGIN_TOKEN`, `EIF_INGESTION_URL` (including `/api/v1`) and, where required,
+`EIF_INGESTION_TOKEN` from the central `DATA_JOB_EXECUTION_TOKEN`. Start using
 `python -m uvicorn mbse_plugin.app:app --host 127.0.0.1 --port 8020`.
 Open port 8020 for visualization and `/docs` for API documentation.
 
@@ -144,4 +144,4 @@ the repository root or from the Python module directory.
 
 ## Current environment configuration reference
 
-For current `.env.local` ownership, copy-and-paste update commands, central credential synchronization and Ollama REST settings, use the [environment configuration reference](../../../deliverables/DEPO_Environment_Configuration_Reference.md#applying-environment-configuration-in-sequence). Use the selected root server file consistently; never copy its secrets into public frontend variables. The [installation guide](../../../INSTALLATION.md) defines the complete deployment sequence.
+For current `.env.local` ownership, copy-and-paste update commands, central credential synchronization and Ollama REST settings, use the [environment configuration reference](../../../deliverables/EIF_Environment_Configuration_Reference.md#applying-environment-configuration-in-sequence). Use the selected root server file consistently; never copy its secrets into public frontend variables. The [installation guide](../../../INSTALLATION.md) defines the complete deployment sequence.

@@ -13,8 +13,8 @@ def enabled():
 def scope():
     value = os.getenv('AGENT_MEMORY_SCOPE', '').strip()
     if not value:
-        tenant = os.getenv('DEPO_TENANT_ID', '').strip()
-        project = os.getenv('DEPO_PROJECT_ID', '').strip()
+        tenant = os.getenv('EIF_TENANT_ID', '').strip()
+        project = os.getenv('EIF_PROJECT_ID', '').strip()
         if tenant and project:
             if not all(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,127}', part) for part in (tenant, project)):
                 raise ValueError('AGENT_MEMORY_SCOPE')

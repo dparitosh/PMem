@@ -19,7 +19,7 @@ function Invoke-RestMethod {
 }
 try {
   New-Item -ItemType Directory -Path (Split-Path $fixture) -Force | Out-Null
-  Set-Content -LiteralPath $fixture -Value @('DEPO_ROUTING_MODE=gateway','DEPO_API_GATEWAY_URL=https://gateway.example/depo','AUTH_MODE=token','ALLOWED_ORIGINS=http://app.example:3000','GRAPH_READ_TOKEN=fixture-read','DEPO_APIM_SUBSCRIPTION_KEY=fixture-subscription')
+  Set-Content -LiteralPath $fixture -Value @('EIF_ROUTING_MODE=gateway','EIF_API_GATEWAY_URL=https://gateway.example/depo','AUTH_MODE=token','ALLOWED_ORIGINS=http://app.example:3000','GRAPH_READ_TOKEN=fixture-read','EIF_APIM_SUBSCRIPTION_KEY=fixture-subscription')
   & (Join-Path $PSScriptRoot 'test-eif-gateway.ps1') -EnvFile $fixture
   if ($global:depoGatewayContractCalls.Count -ne 40) { throw 'Not all ten service routes were checked.' }
 } finally {

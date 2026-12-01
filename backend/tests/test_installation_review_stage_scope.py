@@ -36,7 +36,7 @@ $stages = @($ast.FindAll({param($n)
 if ($stages.Count -ne 2) { throw 'Expected both real review stages' }
 $windows = Join-Path $Root 'deploy/infra/windows'
 $envPath = Join-Path $Root '.env.local'
-$settings = @{DEPO_SERVICE_RUNTIME_MODE=$Mode}
+$settings = @{EIF_SERVICE_RUNTIME_MODE=$Mode}
 $StageOntologyUpdates = $false
 $script:calls = @()
 function Import-DepoEnvironment { param($Root, $EnvFile) }

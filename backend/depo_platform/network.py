@@ -19,13 +19,13 @@ TIMEOUT_RANGES = {
     'GRAPH_PUBLICATION_WRITE_TIMEOUT_SECONDS': (1, 3600),
     'GRAPH_PUBLICATION_ACTIVATION_TIMEOUT_SECONDS': (1, 3600),
     'MERGE_VALIDATION_TIMEOUT_SECONDS': (1, 900),
-    'DEPO_READINESS_TIMEOUT_SECONDS': (1, 30),
+    'EIF_READINESS_TIMEOUT_SECONDS': (1, 30),
     'ONTOLOGY_PUBLICATION_JOB_TIMEOUT_SECONDS': (1, 86400),
     'ONTOLOGY_PUBLICATION_QUEUE_TIMEOUT_SECONDS': (1, 86400),
     'BRIDGE_SOURCE_TIMEOUT_SECONDS': (1, 900),
-    'DEPO_REQUEST_TIMEOUT_SECONDS': (1, 86400),
-    'DEPO_CONTROL_REQUEST_TIMEOUT_SECONDS': (1, 60),
-    'DEPO_PIPELINE_JOB_TIMEOUT_SECONDS': (1, 86400),
+    'EIF_REQUEST_TIMEOUT_SECONDS': (1, 86400),
+    'EIF_CONTROL_REQUEST_TIMEOUT_SECONDS': (1, 60),
+    'EIF_PIPELINE_JOB_TIMEOUT_SECONDS': (1, 86400),
     'QIF_TASK_TIMEOUT_SECONDS': (1, 86400),
     'DATA_PRODUCT_OUTBOX_BATCH_TIMEOUT_SECONDS': (1, 300),
 }
@@ -49,8 +49,8 @@ def validate_timeout_settings():
 def gateway_subscription_headers(endpoint: str) -> dict[str, str]:
     """Attach APIM credentials only to the explicitly configured gateway root."""
     from urllib.parse import urlsplit, unquote
-    base = os.getenv('DEPO_API_GATEWAY_URL', '').rstrip('/')
-    key = os.getenv('DEPO_APIM_SUBSCRIPTION_KEY', '').strip()
+    base = os.getenv('EIF_API_GATEWAY_URL', '').rstrip('/')
+    key = os.getenv('EIF_APIM_SUBSCRIPTION_KEY', '').strip()
     if not base or not key:
         return {}
     try:

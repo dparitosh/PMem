@@ -33,7 +33,7 @@ function Invoke-DepoNativeCommand {
  New-Item -ItemType Directory -Path (Join-Path $stage 'assets') -Force | Out-Null
  Set-Content -LiteralPath (Join-Path $stage 'index.html') -Value 'new-index'
  Set-Content -LiteralPath (Join-Path $stage 'assets/new.js') -Value 'new-asset'
- if ($env:DEPO_BUILD_FAIL -eq '1') { $global:LASTEXITCODE=1 } else { $global:LASTEXITCODE=0 }
+ if ($env:EIF_BUILD_FAIL -eq '1') { $global:LASTEXITCODE=1 } else { $global:LASTEXITCODE=0 }
 }
 ''')
     for relative, content in [('frontend/dist/index.html','old-index'),
@@ -42,7 +42,7 @@ function Invoke-DepoNativeCommand {
         path = tmp_path / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content)
-    env = {**os.environ, 'DEPO_BUILD_FAIL': '1' if fail else '0'}
+    env = {**os.environ, 'EIF_BUILD_FAIL': '1' if fail else '0'}
     result = subprocess.run([shell, '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
                              '-File', str(script)], cwd=tmp_path, env=env,
                             capture_output=True, text=True, timeout=30)

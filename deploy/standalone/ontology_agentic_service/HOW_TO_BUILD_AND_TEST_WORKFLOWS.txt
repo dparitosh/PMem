@@ -151,8 +151,8 @@ OpenAPI import is catalog inspection only; it does not execute document-provided
 create tools. External API calls remain explicit, self-contained, same-named tool files.
 
 Adapter security is optional during local development:
-  DEPO_IIF_ADAPTER_SECURITY_ENABLED=false
-  DEPO_IIF_ADAPTER_TOKEN=
+  EIF_IIF_ADAPTER_SECURITY_ENABLED=false
+  EIF_IIF_ADAPTER_TOKEN=
 
 When enabled, the caller must send Authorization: Bearer <token>. The existing EIF frontend does
 not currently attach this token, so keep security disabled locally or add frontend token handling

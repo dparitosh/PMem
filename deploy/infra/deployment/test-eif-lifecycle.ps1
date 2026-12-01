@@ -72,11 +72,11 @@ if ((Test-Path -LiteralPath (Join-Path $root 'fail-at')) -and (Get-Content -Lite
     }
     . (Join-Path $PSScriptRoot '../windows/runtime-config.ps1')
     foreach ($case in @(@{value='';expected=20},@{value='3';expected=20},@{value='30';expected=155},@{value='2.5';expected=18})) {
-      if ((Get-DepoReadinessProbeTimeoutSeconds @{'DEPO_READINESS_TIMEOUT_SECONDS'=$case.value}) -ne $case.expected) { throw 'Incorrect readiness request budget.' }
+      if ((Get-DepoReadinessProbeTimeoutSeconds @{'EIF_READINESS_TIMEOUT_SECONDS'=$case.value}) -ne $case.expected) { throw 'Incorrect readiness request budget.' }
     }
     foreach ($invalid in @('NaN','Infinity','bad','0','31')) {
       $caught = $false
-      try { Get-DepoReadinessProbeTimeoutSeconds @{'DEPO_READINESS_TIMEOUT_SECONDS'=$invalid} | Out-Null } catch { $caught = $true }
+      try { Get-DepoReadinessProbeTimeoutSeconds @{'EIF_READINESS_TIMEOUT_SECONDS'=$invalid} | Out-Null } catch { $caught = $true }
       if (-not $caught) { throw 'Invalid readiness budget accepted.' }
     }
     Write-Host 'PASS: lifecycle automatic sequence, root-relative environment, option forwarding, and fail-fast child exit handling.'

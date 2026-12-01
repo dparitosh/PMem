@@ -11,8 +11,8 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 . (Join-Path $root 'deploy\infra\windows\runtime-config.ps1')
 $databaseSettings = Read-DepoEnvironment -Root $root -EnvFile $EnvFile
-if (-not $databaseSettings['DEPO_DATABASE_URL'] -and -not $databaseSettings['DATABASE_URL']) {
-  throw 'The selected environment file must configure DEPO_DATABASE_URL (or DATABASE_URL); inherited shell connection settings are not used for this diagnostic.'
+if (-not $databaseSettings['EIF_DATABASE_URL'] -and -not $databaseSettings['DATABASE_URL']) {
+  throw 'The selected environment file must configure EIF_DATABASE_URL (or DATABASE_URL); inherited shell connection settings are not used for this diagnostic.'
 }
 Import-DepoEnvironment -Root $root -EnvFile $EnvFile
 $python = Join-Path $root 'backend\.dt_venv\Scripts\python.exe'

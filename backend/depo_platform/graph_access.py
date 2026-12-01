@@ -24,7 +24,7 @@ def _store():
 
 
 def _configured():
-    return bool(os.getenv('DEPO_DATABASE_URL') or os.getenv('DATABASE_URL'))
+    return bool(os.getenv('EIF_DATABASE_URL') or os.getenv('DATABASE_URL'))
 
 
 @contextmanager

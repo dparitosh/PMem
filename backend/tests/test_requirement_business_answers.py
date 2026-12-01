@@ -14,7 +14,7 @@ def test_customer_question_routes_to_instance_associations():
 
 
 def test_requirement_answer_uses_scoped_paths_and_business_table(monkeypatch):
-    monkeypatch.delenv('DEPO_DATABASE_URL', raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL', raising=False)
     monkeypatch.delenv('DATABASE_URL', raising=False)
     publisher = Mock(_session_rows=Mock(return_value=[{'subject':'Motor', 'subject_id':'part-1',
         'requirement':'Motor speed requirement', 'requirement_id':'req-1', 'detail':'Rated speed 1500 rpm',
@@ -32,7 +32,7 @@ def test_requirement_answer_uses_scoped_paths_and_business_table(monkeypatch):
 
 
 def test_no_paths_does_not_substitute_schema_definitions(monkeypatch):
-    monkeypatch.delenv('DEPO_DATABASE_URL', raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL', raising=False)
     monkeypatch.delenv('DATABASE_URL', raising=False)
     result = retrieve(Mock(_session_rows=Mock(return_value=[])), query=QUESTION)
     assert 'could not verify' in render([result])
@@ -40,7 +40,7 @@ def test_no_paths_does_not_substitute_schema_definitions(monkeypatch):
 
 
 def test_vocabulary_label_is_used_instead_of_relationship_code(monkeypatch):
-    monkeypatch.delenv('DEPO_DATABASE_URL', raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL', raising=False)
     monkeypatch.delenv('DATABASE_URL', raising=False)
     rows = [{'subject':'Motor', 'requirement':'Speed requirement', 'detail':'<Description>Rated <Value>1500 rpm</Value></Description>',
              'path':[{'type':'HAS_REQUIREMENT','predicate':'https://example.test/hasRequirement'}]}]

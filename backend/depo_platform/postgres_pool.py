@@ -74,7 +74,7 @@ class _DeadlineCursor:
         from .execution_guard import ensure_execution_allowed
         ensure_execution_allowed()
         operation = current_operation()
-        requested = float(os.getenv('DEPO_REGISTRY_STATEMENT_TIMEOUT_SECONDS', '30'))
+        requested = float(os.getenv('EIF_REGISTRY_STATEMENT_TIMEOUT_SECONDS', '30'))
         seconds = operation.timeout(requested) if operation else requested
         if seconds < .001:
             raise TimeoutError('PostgreSQL operation deadline exceeded')
@@ -146,9 +146,9 @@ def connection(dsn, **options):
     from .execution_guard import has_execution_guard, is_execution_check
     operation = current_operation()
     role = 'lease-validation' if is_execution_check() else _role.get()
-    setting = {'graph-projection':'DEPO_POSTGRES_GRAPH_POOL_SIZE', 'lease-validation':'DEPO_POSTGRES_LEASE_POOL_SIZE'}.get(role, 'DEPO_POSTGRES_POOL_SIZE')
+    setting = {'graph-projection':'EIF_POSTGRES_GRAPH_POOL_SIZE', 'lease-validation':'EIF_POSTGRES_LEASE_POOL_SIZE'}.get(role, 'EIF_POSTGRES_POOL_SIZE')
     capacity = int(os.getenv(setting, '8' if role == 'registry' else '4'))
-    if not 1 <= capacity <= 32: raise ValueError('DEPO_POSTGRES_POOL_SIZE must be 1-32 per service process')
+    if not 1 <= capacity <= 32: raise ValueError('EIF_POSTGRES_POOL_SIZE must be 1-32 per service process')
     key = (dsn, tuple(sorted(options.items())), capacity, role)
     with _guard:
         pool = _groups.setdefault(key, _Pool(capacity))

@@ -174,10 +174,10 @@ class SparkJobRunner:
         return str(artifact["artifact_id"])
 
     def _enabled(self) -> bool:
-        return os.getenv("DEPO_SPARK_ENABLED", "false").strip().lower() == "true"
+        return os.getenv("EIF_SPARK_ENABLED", "false").strip().lower() == "true"
 
     def _neo4j_enabled(self) -> bool:
-        return os.getenv("DEPO_SPARK_NEO4J_ENABLED", "false").strip().lower() == "true"
+        return os.getenv("EIF_SPARK_NEO4J_ENABLED", "false").strip().lower() == "true"
 
     def _postgres_enabled(self) -> bool:
         return postgres_jdbc.enabled()
@@ -194,7 +194,7 @@ class SparkJobRunner:
 
     def _neo4j_connector_configuration(self, spark_home: Path) -> dict[str, str]:
         """Return the official connector configuration without exposing secrets."""
-        package = os.getenv("DEPO_SPARK_NEO4J_PACKAGE", "").strip()
+        package = os.getenv("EIF_SPARK_NEO4J_PACKAGE", "").strip()
         uri = os.getenv("NEO4J_URI", "").strip()
         # Keep Spark aligned with the shared Neo4j configuration contract:
         # customer Aura exports commonly use USERNAME/PASSWORD while the
@@ -207,10 +207,10 @@ class SparkJobRunner:
         if not spark_version.startswith(("4.0.", "4.1.")):
             raise SparkUnavailable(
                 f"Neo4j Spark connector 6.x supports Spark 4.0–4.1; configured Spark {spark_version} is unsupported. "
-                "Install a supported Spark runtime before enabling DEPO_SPARK_NEO4J_ENABLED."
+                "Install a supported Spark runtime before enabling EIF_SPARK_NEO4J_ENABLED."
             )
         if not package:
-            raise SparkUnavailable("DEPO_SPARK_NEO4J_PACKAGE must name a Neo4j Spark connector compatible with the installed Spark runtime")
+            raise SparkUnavailable("EIF_SPARK_NEO4J_PACKAGE must name a Neo4j Spark connector compatible with the installed Spark runtime")
         if auth_mode not in {"token", "none"}:
             raise SparkUnavailable("NEO4J_AUTH_MODE must be token or none")
         if not uri or (auth_mode == "token" and (not username or not password)):
@@ -228,8 +228,8 @@ class SparkJobRunner:
 
     def _runtime_paths(self) -> tuple[Path, Path]:
         runtime_root = Path(__file__).resolve().parents[2] / "runtime"
-        spark_home = Path(os.getenv("DEPO_SPARK_HOME") or runtime_root / "spark")
-        java_home = Path(os.getenv("DEPO_JAVA_HOME") or runtime_root / "java")
+        spark_home = Path(os.getenv("EIF_SPARK_HOME") or runtime_root / "spark")
+        java_home = Path(os.getenv("EIF_JAVA_HOME") or runtime_root / "java")
         return spark_home, java_home
 
     def health(self) -> dict[str, Any]:
@@ -251,24 +251,24 @@ class SparkJobRunner:
             "spark_initialized": self._spark is not None,
             "spark_application_id": self._application_id,
             "spark_started_at": self._started_at,
-            "spark_master": os.getenv("DEPO_SPARK_MASTER", "local[2]"),
+            "spark_master": os.getenv("EIF_SPARK_MASTER", "local[2]"),
             "spark_home_present": spark_home.is_dir(),
             "java_home_present": java_home.is_dir(),
             "neo4j_connector_enabled": self._neo4j_enabled(),
-            "neo4j_connector_package_configured": bool(os.getenv("DEPO_SPARK_NEO4J_PACKAGE", "").strip()),
+            "neo4j_connector_package_configured": bool(os.getenv("EIF_SPARK_NEO4J_PACKAGE", "").strip()),
             "neo4j_connection_configured": bool(
                 os.getenv("NEO4J_URI", "").strip()
                 and (os.getenv("NEO4J_USER") or os.getenv("NEO4J_USERNAME") or "").strip()
                 and (os.getenv("NEO4J_PASS") or os.getenv("NEO4J_PASSWORD") or "").strip()
             ),
             "postgres_jdbc_enabled": self._postgres_enabled(),
-            "postgres_jdbc_driver_configured": bool(os.getenv("DEPO_SPARK_POSTGRES_DRIVER_JAR", "").strip()),
+            "postgres_jdbc_driver_configured": bool(os.getenv("EIF_SPARK_POSTGRES_DRIVER_JAR", "").strip()),
             "runs_retained": len(self._runs),
         }
 
     def _spark_session(self) -> Any:
         if not self._enabled():
-            raise SparkUnavailable("Spark data jobs are disabled; set DEPO_SPARK_ENABLED=true in the service environment")
+            raise SparkUnavailable("Spark data jobs are disabled; set EIF_SPARK_ENABLED=true in the service environment")
         if self._spark is not None:
             return self._configure_group(self._spark)
         spark_home, java_home = self._runtime_paths()
@@ -288,12 +288,12 @@ class SparkJobRunner:
             from pyspark.sql import SparkSession
         except ImportError as exc:
             raise SparkUnavailable("PySpark could not be loaded from the configured Spark runtime") from exc
-        warehouse = os.getenv("DEPO_SPARK_OUTPUT_ROOT")
+        warehouse = os.getenv("EIF_SPARK_OUTPUT_ROOT")
         if not warehouse or not Path(warehouse).is_absolute():
-            raise SparkUnavailable("DEPO_SPARK_OUTPUT_ROOT must be an explicit absolute output path")
+            raise SparkUnavailable("EIF_SPARK_OUTPUT_ROOT must be an explicit absolute output path")
         builder = (
             SparkSession.builder.appName("depo-data-pipeline-service")
-            .master(os.getenv("DEPO_SPARK_MASTER", "local[2]"))
+            .master(os.getenv("EIF_SPARK_MASTER", "local[2]"))
             .config("spark.sql.warehouse.dir", warehouse)
             .config("spark.jars.ivy", str(Path(warehouse) / ".ivy2"))
             .config("spark.ui.enabled", "false")
@@ -308,7 +308,7 @@ class SparkJobRunner:
                 raise SparkUnavailable(str(exc)) from exc
             builder = builder.config("spark.jars", jdbc["driver_jar"])
         self._spark = builder.getOrCreate()
-        self._spark.sparkContext.setLogLevel(os.getenv("DEPO_SPARK_LOG_LEVEL", "WARN"))
+        self._spark.sparkContext.setLogLevel(os.getenv("EIF_SPARK_LOG_LEVEL", "WARN"))
         self._application_id = str(self._spark.sparkContext.applicationId)
         self._started_at = self._now()
         return self._configure_group(self._spark)

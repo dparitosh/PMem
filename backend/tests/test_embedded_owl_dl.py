@@ -135,7 +135,7 @@ def test_retained_results_are_bound_to_changed_artifact_bytes():
 
 def test_reasoner_agent_budget_exceeds_bounded_process_deadline(monkeypatch):
     from backend.agentic_service.tool_timeouts import tool_timeout_seconds
-    monkeypatch.setenv('DEPO_REASONER_TIMEOUT_SECONDS','60')
+    monkeypatch.setenv('EIF_REASONER_TIMEOUT_SECONDS','60')
     assert tool_timeout_seconds({'id':'ontology.consistency.check'}, {}) >= 90
 
 

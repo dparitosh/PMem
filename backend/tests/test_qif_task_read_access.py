@@ -8,9 +8,9 @@ from backend.qif import router as routes
 
 @pytest.fixture
 def client(monkeypatch,tmp_path):
-    monkeypatch.setenv('AUTH_MODE','token');monkeypatch.setenv('DEPO_CREDENTIAL_STORE','environment')
+    monkeypatch.setenv('AUTH_MODE','token');monkeypatch.setenv('EIF_CREDENTIAL_STORE','environment')
     monkeypatch.setenv('GRAPH_READ_TOKEN','read-fixture');monkeypatch.setenv('GRAPH_READ_TOKEN_ACTOR','fixture-reader')
-    monkeypatch.delenv('GRAPH_READ_TOKEN_EXPIRES_AT',raising=False);monkeypatch.delenv('DEPO_TOKEN_EXPIRES_AT',raising=False)
+    monkeypatch.delenv('GRAPH_READ_TOKEN_EXPIRES_AT',raising=False);monkeypatch.delenv('EIF_TOKEN_EXPIRES_AT',raising=False)
     (tmp_path/'audit.ttl').write_text('fixture artifact',encoding='utf-8')
     def missing(_):raise HTTPException(404,'fixture task not found')
     service=SimpleNamespace(list=Mock(return_value=[]),get=Mock(side_effect=missing),preview=Mock(return_value={'task_id':'a'*32,'status':'awaiting_approval'}),_task_dir=Mock(return_value=tmp_path))

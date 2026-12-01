@@ -17,7 +17,7 @@ class UpgradeInventoryUnavailable(RuntimeError):
 
 def inventory_endpoint():
     from backend.depo_platform.service_urls import service_url
-    host = os.getenv('DEPO_SERVICE_HOST', '').strip() or '127.0.0.1'
+    host = os.getenv('EIF_SERVICE_HOST', '').strip() or '127.0.0.1'
     if host == '0.0.0.0': host = '127.0.0.1'
     if host == '::': host = '[::1]'
     if ':' in host and not host.startswith('['): host = '[' + host + ']'
@@ -45,7 +45,7 @@ def inventory_page(client, endpoint, headers, offset):
         if attempt < 2:
             time.sleep(min(attempt+1, max(0,deadline-time.monotonic())))
     raise UpgradeInventoryUnavailable(
-        f'Ontology inventory could not be reached at {endpoint}. Verify ONTOLOGY_SERVICE_URL matches DEPO_SERVICE_HOST and the running ontology listener (normally port 8011). '
+        f'Ontology inventory could not be reached at {endpoint}. Verify ONTOLOGY_SERVICE_URL matches EIF_SERVICE_HOST and the running ontology listener (normally port 8011). '
         'Inspect logs/windows-services/ontology.err.log and ontology.out.log, then rerun the same repository-root update/install command. Existing publications and the previous review plan are retained.')
 
 def digest(content):
@@ -284,7 +284,7 @@ def review_ceim_mappings(root, *, store=None, limit=5000):
 def detect_deployment(root=None):
     import psycopg
     from backend.depo_platform.postgres_schema import configured_schema, connect_timeout_seconds
-    url = os.getenv('DEPO_DATABASE_URL') or os.getenv('DATABASE_URL')
+    url = os.getenv('EIF_DATABASE_URL') or os.getenv('DATABASE_URL')
     if not url: raise ValueError('Database configuration is required for deployment detection')
     schema = configured_schema()
     relation = '"' + schema.replace('"','""') + '".eif_schema_migrations'

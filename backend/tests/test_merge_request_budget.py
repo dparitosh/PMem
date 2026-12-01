@@ -21,18 +21,18 @@ class MergeRequestBudgetTests(unittest.TestCase):
                 preview, ordinary = await asyncio.gather(client.post('/api/v1/ontologies/merges/preview'), client.get('/ordinary'))
             self.assertEqual(preview.status_code, 200)
             self.assertEqual(ordinary.status_code, 504)
-        with patch.dict(os.environ, {'DEPO_REQUEST_TIMEOUT_SECONDS':'1', 'MERGE_VALIDATION_TIMEOUT_SECONDS':'2'}):
+        with patch.dict(os.environ, {'EIF_REQUEST_TIMEOUT_SECONDS':'1', 'MERGE_VALIDATION_TIMEOUT_SECONDS':'2'}):
             asyncio.run(scenario())
 
     def test_preview_receives_configured_worker_budget_plus_transport_allowance(self):
-        with patch.dict(os.environ, {'MERGE_VALIDATION_TIMEOUT_SECONDS':'900', 'DEPO_REQUEST_TIMEOUT_SECONDS':'90'}):
+        with patch.dict(os.environ, {'MERGE_VALIDATION_TIMEOUT_SECONDS':'900', 'EIF_REQUEST_TIMEOUT_SECONDS':'90'}):
             self.assertEqual(request_budget('/api/v1/ontologies/merges/preview'), 930)
             self.assertEqual(request_budget('/api/v1/ontologies/merges/preview/'), 930)
             self.assertEqual(request_budget('/api/v1/ontologies/example'), 90)
             self.assertEqual(request_budget('/api/v1/ontologies/merges/preview-invalid'), 90)
 
     def test_apply_covers_validation_and_publication_but_status_reads_stay_short(self):
-        with patch.dict(os.environ, {'MERGE_VALIDATION_TIMEOUT_SECONDS':'180', 'DEPO_REQUEST_TIMEOUT_SECONDS':'90'}), \
+        with patch.dict(os.environ, {'MERGE_VALIDATION_TIMEOUT_SECONDS':'180', 'EIF_REQUEST_TIMEOUT_SECONDS':'90'}), \
              patch('backend.depo_platform.network.ontology_publication_timeout_seconds', return_value=400):
             self.assertEqual(request_budget('/api/v1/ontologies/merges/id/apply'), 610)
             self.assertEqual(request_budget('/api/v1/ontologies/merges/id/apply-automatic'), 610)

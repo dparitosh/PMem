@@ -34,7 +34,7 @@ raise SystemExit(main())
 '''
     monkeypatch.setattr(rest_sources,'_worker_command',lambda:[sys.executable,'-c',code])
     monkeypatch.setattr(rest_sources,'FETCH_TIMEOUT_SECONDS',12)
-    monkeypatch.setenv('DEPO_REST_ALLOWED_HOSTS','api.example.com')
+    monkeypatch.setenv('EIF_REST_ALLOWED_HOSTS','api.example.com')
     started=time.monotonic()
     try:
         with pytest.raises(ValueError,match='absolute time limit'):
@@ -54,8 +54,8 @@ def test_deadline_includes_blocked_dns_or_startup(monkeypatch):
 
 
 def test_real_worker_returns_safe_policy_error(monkeypatch):
-    monkeypatch.setenv('DEPO_REST_ALLOWED_HOSTS','')
-    with pytest.raises(ValueError,match='DEPO_REST_ALLOWED_HOSTS'):
+    monkeypatch.setenv('EIF_REST_ALLOWED_HOSTS','')
+    with pytest.raises(ValueError,match='EIF_REST_ALLOWED_HOSTS'):
         rest_sources.fetch({'endpoint':'https://not-allowed.example/records'})
 
 

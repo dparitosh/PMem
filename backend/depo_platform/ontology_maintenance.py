@@ -16,7 +16,7 @@ class OntologyMaintenanceBusy(ValueError):
 
 @contextmanager
 def ontology_operation(*, cleanup=False):
-    if os.getenv('DEPO_DATABASE_URL') or os.getenv('DATABASE_URL'):
+    if os.getenv('EIF_DATABASE_URL') or os.getenv('DATABASE_URL'):
         from backend.mesh_store import PostgresRegistry
         # Shared writers may call other services holding the same shared lock.
         # Cleanup requires exclusive access and fails immediately if any writer is active.

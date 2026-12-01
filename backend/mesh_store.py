@@ -17,9 +17,9 @@ class PostgresRegistry:
 
     @property
     def database_url(self) -> str:
-        value = os.getenv("DEPO_DATABASE_URL") or os.getenv("DATABASE_URL")
+        value = os.getenv("EIF_DATABASE_URL") or os.getenv("DATABASE_URL")
         if not value:
-            raise RuntimeError("DEPO_DATABASE_URL (or DATABASE_URL) must configure PostgreSQL persistence")
+            raise RuntimeError("EIF_DATABASE_URL (or DATABASE_URL) must configure PostgreSQL persistence")
         return value
 
     @contextmanager

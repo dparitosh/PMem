@@ -5,9 +5,9 @@ import socket
 
 def network_check():
     from psycopg.conninfo import conninfo_to_dict
-    url = os.getenv('DEPO_DATABASE_URL') or os.getenv('DATABASE_URL')
+    url = os.getenv('EIF_DATABASE_URL') or os.getenv('DATABASE_URL')
     if not url:
-        raise RuntimeError('DEPO_DATABASE_URL is required')
+        raise RuntimeError('EIF_DATABASE_URL is required')
     values = conninfo_to_dict(url)
     hosts = (values.get('hostaddr') or values.get('host') or '').split(',')
     ports = (values.get('port') or '5432').split(',')

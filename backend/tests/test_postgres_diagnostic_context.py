@@ -40,10 +40,10 @@ class DiagnosticTests(TestCase):
         node=next(n for n in source.body if isinstance(n,ast.FunctionDef) and n.name=='_connection_context')
         scope={'os':os};exec(compile(ast.Module(body=[node],type_ignores=[]),'database_setup.py','exec'),scope)
         parser=SimpleNamespace(conninfo_to_dict=lambda _: {'host':'database','user':'app','password':'secret','sslkey':'private-key','options':'secret-option'})
-        with patch.dict(os.environ,{'DEPO_DATABASE_URL':'configured'},clear=True),patch.dict(sys.modules,{'psycopg.conninfo':parser}):
+        with patch.dict(os.environ,{'EIF_DATABASE_URL':'configured'},clear=True),patch.dict(sys.modules,{'psycopg.conninfo':parser}):
             self.assertEqual(scope['_connection_context'](),{'host':'database','user':'app'})
         parser.conninfo_to_dict=lambda _: (_ for _ in ()).throw(ValueError('secret DSN'))
-        with patch.dict(os.environ,{'DEPO_DATABASE_URL':'configured'},clear=True),patch.dict(sys.modules,{'psycopg.conninfo':parser}):
+        with patch.dict(os.environ,{'EIF_DATABASE_URL':'configured'},clear=True),patch.dict(sys.modules,{'psycopg.conninfo':parser}):
             self.assertEqual(scope['_connection_context'](),{})
 
 if __name__=='__main__':main()

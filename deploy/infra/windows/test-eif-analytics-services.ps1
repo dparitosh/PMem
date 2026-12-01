@@ -15,12 +15,12 @@ $values = Read-DepoEnvironment -Root $root -EnvFile $EnvFile
 if (-not $values['GRAPH_READ_TOKEN']) { throw 'GRAPH_READ_TOKEN is required in the selected environment file.' }
 $headers = @{ Authorization = "Bearer $($values['GRAPH_READ_TOKEN'])" }
 if ($Gateway) {
-  if ($values['DEPO_ROUTING_MODE'] -ne 'gateway') { throw '-Gateway requires DEPO_ROUTING_MODE=gateway.' }
+  if ($values['EIF_ROUTING_MODE'] -ne 'gateway') { throw '-Gateway requires EIF_ROUTING_MODE=gateway.' }
   $routing = Resolve-DepoRouting $values
   $bases = @{ products=$routing['VITE_DATA_PRODUCT_SERVICE_URL']; catalog=$routing['VITE_CATALOG_SERVICE_URL']; pipeline=$routing['VITE_DATA_PIPELINE_SERVICE_URL'] }
-  if ($values['DEPO_APIM_SUBSCRIPTION_KEY']) { $headers['Ocp-Apim-Subscription-Key'] = $values['DEPO_APIM_SUBSCRIPTION_KEY'] }
+  if ($values['EIF_APIM_SUBSCRIPTION_KEY']) { $headers['Ocp-Apim-Subscription-Key'] = $values['EIF_APIM_SUBSCRIPTION_KEY'] }
 } else {
-  $bindHost = if ($values['DEPO_SERVICE_HOST']) { $values['DEPO_SERVICE_HOST'] } else { '127.0.0.1' }
+  $bindHost = if ($values['EIF_SERVICE_HOST']) { $values['EIF_SERVICE_HOST'] } else { '127.0.0.1' }
   $probeHost = Get-DepoProbeHost $bindHost
   $bases = @{ products="http://${probeHost}:8017/api/v1"; catalog="http://${probeHost}:8016/api/v1"; pipeline="http://${probeHost}:8019/api/v1" }
 }

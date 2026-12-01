@@ -15,6 +15,7 @@ import threading
 
 
 def main():
+    from . import settings_compat  # noqa: F401  (former DEPO_* setting names)
     module, *arguments = sys.argv[1:]
     from .service_log_stream import RotatingServiceStream
     root=Path(__file__).resolve().parents[2]

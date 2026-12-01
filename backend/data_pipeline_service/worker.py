@@ -25,8 +25,8 @@ def log_run_event(event, record, error=None):
 
 def run() -> None:
     worker_id = run_records.worker_identity()
-    lease_seconds = int(bounded_timeout_seconds('DEPO_PIPELINE_LEASE_SECONDS', default=300, minimum=30))
-    poll_seconds = int(bounded_timeout_seconds('DEPO_PIPELINE_POLL_SECONDS', default=5, maximum=60))
+    lease_seconds = int(bounded_timeout_seconds('EIF_PIPELINE_LEASE_SECONDS', default=300, minimum=30))
+    poll_seconds = int(bounded_timeout_seconds('EIF_PIPELINE_POLL_SECONDS', default=5, maximum=60))
     stop = threading.Event()
     for event in (signal.SIGINT, signal.SIGTERM):
         try:
@@ -57,7 +57,7 @@ def run() -> None:
         lease_lost = threading.Event()
         lease_record = [record]
         def renew_lease() -> None:
-            stale_seconds = int(bounded_timeout_seconds('DEPO_PIPELINE_WORKER_STALE_SECONDS', default=60, minimum=30))
+            stale_seconds = int(bounded_timeout_seconds('EIF_PIPELINE_WORKER_STALE_SECONDS', default=60, minimum=30))
             while not heartbeat_stop.wait(min(max(1, lease_seconds // 3), stale_seconds / 3)):
                 try:
                     lease_record[0] = run_records.heartbeat(lease_record[0], worker_id=worker_id, lease_seconds=lease_seconds)

@@ -20,9 +20,9 @@ def test_definition_rejects_unsafe_or_ambiguous_models():
     with pytest.raises(ValueError):models.validate_definition({**base,'kpis':[{'name':'Mass','role':'part','property':'urn:mass','unit':'kg','unit_property':'urn:unit','aggregation':'sum','conversions':[{'from_unit':'g','scale':'NaN','offset':'0'}]}]})
 
 
-@pytest.mark.skipif(not os.getenv('DEPO_TEST_DATABASE_URL'),reason='Requires isolated depo_acceptance_test')
+@pytest.mark.skipif(not os.getenv('EIF_TEST_DATABASE_URL'),reason='Requires isolated depo_acceptance_test')
 def test_approved_mart_materializes_all_grains_and_rolls_back_invalid_units():
-    dsn=os.environ['DEPO_TEST_DATABASE_URL'];schema='mart_acceptance_'+uuid.uuid4().hex[:12]
+    dsn=os.environ['EIF_TEST_DATABASE_URL'];schema='mart_acceptance_'+uuid.uuid4().hex[:12]
     with psycopg.connect(dsn,autocommit=True) as control,tempfile.TemporaryDirectory() as temporary:
         assert control.info.dbname=='depo_acceptance_test'
         control.execute(sql.SQL('CREATE SCHEMA {}').format(sql.Identifier(schema)))

@@ -5,13 +5,13 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 . (Join-Path $root 'deploy/infra/windows/runtime-config.ps1')
 $values = Read-DepoEnvironment $root $EnvFile
-if ($values['DEPO_ROUTING_MODE'] -ne 'gateway') { throw 'Gateway diagnostic requires DEPO_ROUTING_MODE=gateway.' }
+if ($values['EIF_ROUTING_MODE'] -ne 'gateway') { throw 'Gateway diagnostic requires EIF_ROUTING_MODE=gateway.' }
 $routing = Resolve-DepoRouting $values
 $manifest = Get-Content -LiteralPath (Join-Path $root 'deploy/infra/deployment/services.json') -Raw | ConvertFrom-Json
 $origin = @($values['ALLOWED_ORIGINS'].Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })[0]
 if (-not $origin) { throw 'Configure ALLOWED_ORIGINS before the gateway diagnostic.' }
 $headers = @{ Origin = $origin }
-if ($values['DEPO_APIM_SUBSCRIPTION_KEY']) { $headers['Ocp-Apim-Subscription-Key'] = $values['DEPO_APIM_SUBSCRIPTION_KEY'] }
+if ($values['EIF_APIM_SUBSCRIPTION_KEY']) { $headers['Ocp-Apim-Subscription-Key'] = $values['EIF_APIM_SUBSCRIPTION_KEY'] }
 if ($AccessToken) {
   $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($AccessToken)
   try { $headers.Authorization = 'Bearer ' + [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer) }
@@ -33,14 +33,14 @@ try {
         if ($contract.openapi -ne '3.0.3' -or -not $contract.paths) { throw "Gateway $($service.id) did not return the expected service OpenAPI contract." }
       }
     }
-    $requestedHeaders = if ($values['DEPO_APIM_SUBSCRIPTION_KEY']) { 'authorization,ocp-apim-subscription-key' } else { 'authorization' }
+    $requestedHeaders = if ($values['EIF_APIM_SUBSCRIPTION_KEY']) { 'authorization,ocp-apim-subscription-key' } else { 'authorization' }
     $preflight = @{ Origin=$origin; 'Access-Control-Request-Method'='GET'; 'Access-Control-Request-Headers'=$requestedHeaders }
     try { $cors = Invoke-WebRequest -Uri "$base/healthz" -Method Options -Headers $preflight -UseBasicParsing -MaximumRedirection 0 -TimeoutSec 15 }
     catch { throw "Gateway browser preflight failed for $($service.id); OPTIONS must not require bearer/subscription credentials." }
     if ([string]$cors.Headers['Access-Control-Allow-Origin'] -ne $origin -or ([string]$cors.Headers['Access-Control-Allow-Headers']).ToLowerInvariant() -notmatch 'authorization') {
       throw "Gateway CORS policy does not authorize the configured browser origin and Authorization header for $($service.id)."
     }
-    if ($values['DEPO_APIM_SUBSCRIPTION_KEY'] -and ([string]$cors.Headers['Access-Control-Allow-Headers']).ToLowerInvariant() -notmatch 'ocp-apim-subscription-key') { throw "Gateway $($service.id) does not allow the subscription header in browser preflight." }
+    if ($values['EIF_APIM_SUBSCRIPTION_KEY'] -and ([string]$cors.Headers['Access-Control-Allow-Headers']).ToLowerInvariant() -notmatch 'ocp-apim-subscription-key') { throw "Gateway $($service.id) does not allow the subscription header in browser preflight." }
     Write-Host "PASS: gateway $($service.id) health/readiness/OpenAPI and browser preflight."
   }
   try {

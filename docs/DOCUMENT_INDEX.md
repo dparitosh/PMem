@@ -15,7 +15,7 @@ Start with [current audit status](audits/README.md), [installation](../INSTALLAT
 | [backend/Services/PLMXML_METADATA_FILTERING_NOTES.md](../backend/Services/PLMXML_METADATA_FILTERING_NOTES.md) | PLMXML Metadata Filtering Notes | Component / operator / developer reference |
 | [backend/legacy/README.md](../backend/legacy/README.md) | Legacy monolith retirement boundary | Component / operator / developer reference |
 | [config/README.md](../config/README.md) | Environment configuration | Component / operator / developer reference |
-| [deliverables/DEPO_Environment_Configuration_Reference.md](../deliverables/DEPO_Environment_Configuration_Reference.md) | EIF Environment Configuration Reference | Human-readable deliverable |
+| [deliverables/EIF_Environment_Configuration_Reference.md](../deliverables/EIF_Environment_Configuration_Reference.md) | EIF Environment Configuration Reference | Human-readable deliverable |
 | [docs/ACCELERATED_DELIVERY_TRACKER.md](ACCELERATED_DELIVERY_TRACKER.md) | EIF Focused Delivery Tracker | Component / operator / developer reference |
 | [docs/AGENTIC_SERVICE_SETUP.md](AGENTIC_SERVICE_SETUP.md) | Agentic service installation and API-key integration | Component / operator / developer reference |
 | [docs/AGENT_MEMORY_AUGMENTATION.md](AGENT_MEMORY_AUGMENTATION.md) | Agent Memory Augmentation | Component / operator / developer reference |

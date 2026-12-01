@@ -350,25 +350,25 @@
       "reason": "Unreferenced one-off Neo4j probe superseded by deploy/infra/windows/test-eif-neo4j.ps1"
     },
     {
-      "path": "deliverables/DEPO_Functional_Architecture_and_Deployment_2026-10-06.pptx",
+      "path": "deliverables/EIF_Functional_Architecture_and_Deployment_2026-10-06.pptx",
       "sha256": "9f26df9f06fcd1300c73d8ac0eef6790bb0e6a6af0da057aaff49a219abccaf0",
       "bytes": 105480,
       "reason": "Draft presentation superseded by the 31-slide analytics release; differences reviewed"
     },
     {
-      "path": "deliverables/DEPO_Functional_Architecture_and_Deployment_2026-10-06_final.pptx",
+      "path": "deliverables/EIF_Functional_Architecture_and_Deployment_2026-10-06_final.pptx",
       "sha256": "b56f5761d503b362689650ec160fb4ca5667b4ce82831f2dc8b3bb201515022a",
       "bytes": 105434,
       "reason": "Draft presentation superseded by the 31-slide analytics release; differences reviewed"
     },
     {
-      "path": "deliverables/DEPO_Functional_Architecture_and_Deployment_2026-10-06_interactions.pptx",
+      "path": "deliverables/EIF_Functional_Architecture_and_Deployment_2026-10-06_interactions.pptx",
       "sha256": "df1f1e65e64633982d73c0127a6a415f65dc338926b263a4435807d3af832545",
       "bytes": 118539,
       "reason": "Draft presentation superseded by the 31-slide analytics release; differences reviewed"
     },
     {
-      "path": "deliverables/DEPO_Functional_Architecture_and_Deployment_2026-10-06_interactions_final.pptx",
+      "path": "deliverables/EIF_Functional_Architecture_and_Deployment_2026-10-06_interactions_final.pptx",
       "sha256": "9919c44879c0fc5f3874222d2aa4edc68592fbedc0c697cdfcb6faa71bcf5500",
       "bytes": 118466,
       "reason": "Draft presentation superseded by the 31-slide analytics release; differences reviewed"

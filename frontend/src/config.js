@@ -12,7 +12,7 @@ const viteEnv = import.meta.env || {};
 const processEnv = typeof process !== 'undefined' && process.env ? process.env : {};
 const rootRouting = typeof __DEPO_ROOT_ROUTING__ !== 'undefined' ? __DEPO_ROOT_ROUTING__ : {};
 const setting = (name) => {
-  const runtime = typeof window !== 'undefined' ? window.DEPO_RUNTIME_CONFIG : null;
+  const runtime = typeof window !== 'undefined' ? window.EIF_RUNTIME_CONFIG : null;
   if (runtime && Object.prototype.hasOwnProperty.call(runtime, `VITE_${name}`)) {
     return runtime[`VITE_${name}`];
   }

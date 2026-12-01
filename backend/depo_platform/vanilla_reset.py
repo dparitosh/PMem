@@ -24,7 +24,7 @@ DATA_FOLDERS = ('artifacts', 'products', 'ontology_service', 'domain_models', 'b
 
 
 def assert_isolated(root):
-    if os.getenv('DEPO_VANILLA_MAINTENANCE') != 'true':
+    if os.getenv('EIF_VANILLA_MAINTENANCE') != 'true':
         raise ValueError('Enter isolated reset maintenance using deploy/infra/windows/open-vanilla-maintenance.ps1 first. Normal services must be stopped.')
     import psutil
     root = Path(root).resolve()
@@ -101,7 +101,7 @@ def storage_paths(root):
                 'ONTOLOGY_STORAGE_DIR': root / 'ontology_uploads',
                 'DATA_PRODUCT_STORAGE': artifact_root / 'products' if configured_artifacts else root / 'data/products',
                 'QIF_TASK_ROOT': root / 'uploads/qif_workflows'}
-    if os.getenv('QIF_TASK_STORAGE', 'local').lower() != 'local' or os.getenv('DEPO_SPARK_OUTPUT_ROOT'):
+    if os.getenv('QIF_TASK_STORAGE', 'local').lower() != 'local' or os.getenv('EIF_SPARK_OUTPUT_ROOT'):
         raise ValueError('Shared QIF or Spark output storage requires an operator-reviewed reset plan; no data was deleted.')
     for key, expected in defaults.items():
         configured = Path(os.environ[key]) if os.getenv(key) else expected

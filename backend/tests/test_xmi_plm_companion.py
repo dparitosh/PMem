@@ -41,7 +41,7 @@ def test_unknown_pmi_ownership_is_a_useful_answer_not_schema_metadata():
 
 
 def test_source_trace_is_not_presented_as_pmi_ownership(monkeypatch):
-    monkeypatch.delenv('DEPO_DATABASE_URL',raising=False);monkeypatch.delenv('DATABASE_URL',raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL',raising=False);monkeypatch.delenv('DATABASE_URL',raising=False)
     publisher=Mock(_session_rows=Mock(return_value=[{'part':'Motor','part_id':'p','pmi':'Tolerance','pmi_id':'a',
         'relationship_id':'r','relationship':'TRACE_TO','predicate':None,'source':'selected'}]))
     result=retrieve(publisher,query='Which parts have PMI?',ontology_id='selected')
@@ -127,7 +127,7 @@ def test_non_object_retained_properties_do_not_break_business_names():
 
 
 def test_explicit_predicate_takes_precedence_over_storage_label(monkeypatch):
-    monkeypatch.delenv('DEPO_DATABASE_URL',raising=False);monkeypatch.delenv('DATABASE_URL',raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL',raising=False);monkeypatch.delenv('DATABASE_URL',raising=False)
     publisher=Mock(_session_rows=Mock(return_value=[{'part':'Housing','pmi':'Diameter',
         'relationship':'TRACE_TO','predicate':'https://depo.example.org/ceim/0.1/hasCharacteristic'}]))
     result=retrieve(publisher,query='Which parts have PMI?')

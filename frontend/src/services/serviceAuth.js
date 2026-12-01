@@ -309,7 +309,7 @@ export function requireServiceReadAccess(request) {
   const apiKey = request.headers?.get?.('X-API-Key') || request.headers?.['X-API-Key'];
   if (authorization || apiKey) return;
   const error = new Error('Service read access is not connected or has expired. Open Admin → Connect registered services. PostgreSQL keys do not need to be re-entered individually.');
-  error.code = 'DEPO_READ_ACCESS_REQUIRED';
+  error.code = 'EIF_READ_ACCESS_REQUIRED';
   error.config = request;
   throw error;
 }

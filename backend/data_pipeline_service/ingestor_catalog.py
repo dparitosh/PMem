@@ -37,7 +37,7 @@ def capabilities():
             'installation': 'semantica==0.6.7 in shared/ontology locks; bounded child uses the semantic runtime' if wired else 'Optional adapter and dependency review required; library presence alone does not enable acquisition',
         })
     return {'contract': 'ingestor-capabilities-v1', 'semantica_version': installed,
-            'acquisition_runtime': 'ontology' if os.getenv('DEPO_SERVICE_RUNTIME_MODE', '').strip().lower() == 'isolated' else 'shared',
+            'acquisition_runtime': 'ontology' if os.getenv('EIF_SERVICE_RUNTIME_MODE', '').strip().lower() == 'isolated' else 'shared',
             'runtime_probe': 'not_run', 'ingestors': rows}
 
 
@@ -57,7 +57,7 @@ def check_acquisition_runtime():
     result = subprocess.run(_worker_command() + ['--check'], capture_output=True,
                             text=True, timeout=20, cwd=str(Path(__file__).resolve().parents[2]),
                             creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
-    lines = [line[12:] for line in result.stdout.splitlines() if line.startswith('DEPO_RESULT:')]
+    lines = [line[len('EIF_RESULT:'):] for line in result.stdout.splitlines() if line.startswith('EIF_RESULT:')]
     if result.returncode or not lines or json.loads(lines[-1]).get('status') != 'ok':
         raise RuntimeError('Configured REST acquisition runtime failed its adapter import check')
     return {'status': 'ok', 'adapter': 'RESTIngestor', 'execution': 'bounded-child'}

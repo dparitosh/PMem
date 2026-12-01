@@ -33,7 +33,7 @@ implicitly load root `.env.local`. For a supported connection check, use
 
 ## Legacy compatibility
 
-Managed Windows launches mark the injected environment with `DEPO_ENV_INJECTED=true`.
+Managed Windows launches mark the injected environment with `EIF_ENV_INJECTED=true`.
 `core/db_config.py` skips legacy file discovery for those launches and for
 production profiles. Missing settings fail validation instead of being filled
 from an old `.env` file. Unmanaged, nonproduction compatibility callers retain
@@ -48,4 +48,4 @@ non-secret target summary, and requires destructive confirmation.
 
 ## Current environment configuration reference
 
-For current `.env.local` ownership, copy-and-paste update commands, central credential synchronization and Ollama REST settings, use the [environment configuration reference](../deliverables/DEPO_Environment_Configuration_Reference.md#applying-environment-configuration-in-sequence). Use the selected root server file consistently; never copy its secrets into public frontend variables. The [installation guide](../INSTALLATION.md) defines the complete deployment sequence.
+For current `.env.local` ownership, copy-and-paste update commands, central credential synchronization and Ollama REST settings, use the [environment configuration reference](../deliverables/EIF_Environment_Configuration_Reference.md#applying-environment-configuration-in-sequence). Use the selected root server file consistently; never copy its secrets into public frontend variables. The [installation guide](../INSTALLATION.md) defines the complete deployment sequence.

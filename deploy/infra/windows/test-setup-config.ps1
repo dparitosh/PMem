@@ -26,7 +26,7 @@ $global:capturedSetupSynchronization=[bool]$ReplaceExistingCredentials
   @{Policy='Synchronize';Auth='token';Store='env';Expected=$false},
   @{Policy='Synchronize';Auth='entra';Store='postgres';Expected=$false}
  )) {
-  $CredentialPolicy=$case.Policy; $setupConfiguration=@{AUTH_MODE=$case.Auth;DEPO_CREDENTIAL_STORE=$case.Store}
+  $CredentialPolicy=$case.Policy; $setupConfiguration=@{AUTH_MODE=$case.Auth;EIF_CREDENTIAL_STORE=$case.Store}
   . ([scriptblock]::Create($policyAssignment.Extent.Text))
   . ([scriptblock]::Create($installerCall.Extent.Text))
   if($global:capturedSetupSynchronization -ne $case.Expected){throw 'Guided credential policy was not forwarded correctly'}

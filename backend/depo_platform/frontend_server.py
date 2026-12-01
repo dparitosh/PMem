@@ -38,26 +38,26 @@ def local_url(value):
 
 
 def configuration(values, bind):
-    mode = values.get('DEPO_BROWSER_AUTH_MODE', 'manual').strip().lower()
+    mode = values.get('EIF_BROWSER_AUTH_MODE', 'manual').strip().lower()
     if mode not in {'manual', 'local'}:
-        raise ValueError('DEPO_BROWSER_AUTH_MODE must be manual or local')
-    writes = values.get('DEPO_LOCAL_BROWSER_WRITES', 'false').strip().lower()
+        raise ValueError('EIF_BROWSER_AUTH_MODE must be manual or local')
+    writes = values.get('EIF_LOCAL_BROWSER_WRITES', 'false').strip().lower()
     if writes not in {'true', 'false'}:
-        raise ValueError('DEPO_LOCAL_BROWSER_WRITES must be true or false')
+        raise ValueError('EIF_LOCAL_BROWSER_WRITES must be true or false')
     result = {'mode': mode, 'writes': writes == 'true'}
     if mode == 'local':
         try:
             loopback = ipaddress.ip_address(bind).is_loopback
         except ValueError:
             loopback = False
-        if not loopback or values.get('DEPO_ROUTING_MODE', '').lower() not in {'', 'local'}:
+        if not loopback or values.get('EIF_ROUTING_MODE', '').lower() not in {'', 'local'}:
             raise ValueError('Local browser access requires a literal loopback bind and local service routing')
         if any(values.get(key) for key in ('VITE_API_GATEWAY_URL', 'REACT_APP_API_GATEWAY_URL', 'API_GATEWAY_URL')):
             raise ValueError('Local browser access cannot be used with an API gateway')
         key = values.get('ADMIN_API_KEY', '').strip()
         if not key:
             raise ValueError('Local browser access requires a server-side ADMIN_API_KEY')
-        result.update(key=key, authority=local_url(values.get('DEPO_LOCAL_SESSION_AUTHORITY_URL', 'http://127.0.0.1:8011')))
+        result.update(key=key, authority=local_url(values.get('EIF_LOCAL_SESSION_AUTHORITY_URL', 'http://127.0.0.1:8011')))
     return result
 
 

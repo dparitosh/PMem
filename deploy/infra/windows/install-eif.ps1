@@ -27,7 +27,7 @@ if ($LASTEXITCODE -ne 0 -or "$pythonBits".Trim() -ne '64') { throw 'The customer
 . (Join-Path $PSScriptRoot 'runtime-config.ps1')
 if (-not $SkipFrontend) {
   $nodeSettings=Read-DepoEnvironment -Root $root -EnvFile $EnvFile
-  $nodeRuntime=Get-DepoNodeRuntime -Root $root -NodeJsDir $nodeSettings['DEPO_NODEJS_DIR']
+  $nodeRuntime=Get-DepoNodeRuntime -Root $root -NodeJsDir $nodeSettings['EIF_NODEJS_DIR']
   $env:Path=$nodeRuntime.Directory+';'+$env:Path
   $nodeVersion=$nodeRuntime.Version
   $npmVersion = Invoke-DepoNativeCommand -Executable $nodeRuntime.Npm -NativeArguments @('--version')
@@ -56,7 +56,7 @@ if ($CheckPrerequisites) {
 # Import the selected deployment configuration before any service imports.
 # Python's legacy .env lookup does not load root .env.local automatically.
 Import-DepoEnvironment -Root $root -EnvFile $EnvFile
-$isolatedServices = $env:DEPO_SERVICE_RUNTIME_MODE -eq 'isolated'
+$isolatedServices = $env:EIF_SERVICE_RUNTIME_MODE -eq 'isolated'
 if ($isolatedServices -and $Development) { throw 'Isolated service deployment uses reviewed production locks; omit -Development.' }
 if ($isolatedServices) { $productionLock = Join-Path $root 'backend/dependency-profiles/platform-tools.txt' }
 if (-not (Test-Path $venvPython)) {

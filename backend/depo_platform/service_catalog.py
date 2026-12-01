@@ -11,20 +11,20 @@ NAMES = {'schema-sets': 'QIF', 'ontology': 'ONTOLOGY', 'agentic': 'AGENTIC', 'gr
 def service_origin(service):
     name = NAMES[service['id']]
     key = 'DATA_CATALOG_URL' if name == 'CATALOG' else name + '_SERVICE_URL'
-    mode = os.getenv('DEPO_ROUTING_MODE', '').strip().lower()
+    mode = os.getenv('EIF_ROUTING_MODE', '').strip().lower()
     if mode == 'gateway':
-        base = os.getenv('DEPO_API_GATEWAY_URL', '').rstrip('/')
-        suffix = os.getenv('DEPO_GATEWAY_' + name + '_PATH') or service['apim_path']
+        base = os.getenv('EIF_API_GATEWAY_URL', '').rstrip('/')
+        suffix = os.getenv('EIF_GATEWAY_' + name + '_PATH') or service['apim_path']
         if not base or not re.fullmatch(r'[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*', suffix) or suffix.endswith('api/v1'):
             raise ValueError('Invalid service gateway configuration')
-        endpoint, source = base + '/' + suffix, 'DEPO_API_GATEWAY_URL; DEPO_GATEWAY_' + name + '_PATH'
+        endpoint, source = base + '/' + suffix, 'EIF_API_GATEWAY_URL; EIF_GATEWAY_' + name + '_PATH'
     elif mode == 'local':
-        host = os.getenv('DEPO_LOCAL_SERVICE_HOST') or os.getenv('DEPO_SERVICE_HOST') or '127.0.0.1'
+        host = os.getenv('EIF_LOCAL_SERVICE_HOST') or os.getenv('EIF_SERVICE_HOST') or '127.0.0.1'
         if not re.fullmatch(r'[A-Za-z0-9.-]+', host) or host in {'0.0.0.0', '*'}:
-            raise ValueError('Configure a reachable DEPO_LOCAL_SERVICE_HOST')
-        endpoint, source = f'http://{host}:{service["port"]}', 'DEPO_LOCAL_SERVICE_HOST; deploy/infra/deployment/services.json'
+            raise ValueError('Configure a reachable EIF_LOCAL_SERVICE_HOST')
+        endpoint, source = f'http://{host}:{service["port"]}', 'EIF_LOCAL_SERVICE_HOST; deploy/infra/deployment/services.json'
     elif mode:
-        raise ValueError('Invalid DEPO_ROUTING_MODE')
+        raise ValueError('Invalid EIF_ROUTING_MODE')
     else:
         endpoint, source = os.getenv(key, '').rstrip('/'), key
         if not endpoint:

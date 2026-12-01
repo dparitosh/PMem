@@ -46,7 +46,7 @@ def _bool_env(name: str, default: bool = False) -> bool:
 
 
 def _runtime_root() -> Path:
-    configured = os.getenv("DEPO_IIF_RUNTIME_ROOT", "").strip()
+    configured = os.getenv("EIF_IIF_RUNTIME_ROOT", "").strip()
     if configured:
         return Path(configured).expanduser().resolve()
     try:
@@ -62,12 +62,12 @@ def _agent_dir() -> Path:
 
 
 def _workflow_dir() -> Path:
-    configured = os.getenv("DEPO_IIF_WORKFLOW_DIR", "").strip()
+    configured = os.getenv("EIF_IIF_WORKFLOW_DIR", "").strip()
     return Path(configured).expanduser().resolve() if configured else _runtime_root() / "storage"
 
 
 def _upload_dir() -> Path:
-    configured = os.getenv("DEPO_IIF_UPLOAD_DIR", "").strip()
+    configured = os.getenv("EIF_IIF_UPLOAD_DIR", "").strip()
     return Path(configured).expanduser().resolve() if configured else _runtime_root() / "Uploaded_files" / "ontology"
 
 
@@ -214,9 +214,9 @@ async def _workflow_execute(query: str, plan: list[dict[str, Any]]) -> Any:
 
 
 async def _authorize(authorization: str | None = Header(default=None)) -> None:
-    if not _bool_env("DEPO_IIF_ADAPTER_SECURITY_ENABLED"):
+    if not _bool_env("EIF_IIF_ADAPTER_SECURITY_ENABLED"):
         return
-    expected = os.getenv("DEPO_IIF_ADAPTER_TOKEN", "")
+    expected = os.getenv("EIF_IIF_ADAPTER_TOKEN", "")
     if not expected:
         raise HTTPException(status_code=503, detail="Adapter security is enabled but no token is configured")
     supplied = authorization or ""
@@ -312,11 +312,11 @@ def create_depo_compat_router() -> APIRouter:
             await file.close()
             raise HTTPException(status_code=400, detail=f"Unsupported ontology extension: {suffix}")
         try:
-            maximum = int(os.getenv("DEPO_IIF_MAX_UPLOAD_BYTES", str(50 * 1024 * 1024)))
+            maximum = int(os.getenv("EIF_IIF_MAX_UPLOAD_BYTES", str(50 * 1024 * 1024)))
         except ValueError as exc:
-            raise HTTPException(status_code=500, detail="DEPO_IIF_MAX_UPLOAD_BYTES must be an integer") from exc
+            raise HTTPException(status_code=500, detail="EIF_IIF_MAX_UPLOAD_BYTES must be an integer") from exc
         if maximum <= 0:
-            raise HTTPException(status_code=500, detail="DEPO_IIF_MAX_UPLOAD_BYTES must be positive")
+            raise HTTPException(status_code=500, detail="EIF_IIF_MAX_UPLOAD_BYTES must be positive")
         destination_dir = _upload_dir()
         destination_dir.mkdir(parents=True, exist_ok=True)
         destination = destination_dir / f"{uuid4().hex}_{original}"

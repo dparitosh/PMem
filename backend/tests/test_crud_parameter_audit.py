@@ -18,5 +18,5 @@ class CrudParameterAudit(unittest.TestCase):
     def test_start_demo_flag_is_validated(self):
         script=Path('deploy/infra/deployment/invoke-eif-lifecycle.ps1').read_text(encoding='utf-8')
         start=script.split('"Start" {',1)[1].split('"InitializeDatabase"',1)[0]
-        for field in ['if ($LocalInsecureDemo)', 'AUTH_MODE', 'DEPO_ALLOW_INSECURE_LOCAL_AUTH', 'DEPO_SERVICE_HOST']:
+        for field in ['if ($LocalInsecureDemo)', 'AUTH_MODE', 'EIF_ALLOW_INSECURE_LOCAL_AUTH', 'EIF_SERVICE_HOST']:
             self.assertIn(field,start)

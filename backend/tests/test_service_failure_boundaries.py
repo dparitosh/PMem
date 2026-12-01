@@ -70,5 +70,5 @@ class ServiceFailureTests(unittest.TestCase):
         for fn in (select_schema, initialise_schema):
             cursor = Mock()
             cursor.fetchone.return_value = (True,)
-            with patch.dict(os.environ, {'DEPO_DATABASE_SCHEMA': 'semantic'}, clear=True): fn(cursor)
+            with patch.dict(os.environ, {'EIF_DATABASE_SCHEMA': 'semantic'}, clear=True): fn(cursor)
             self.assertEqual(cursor.execute.call_args.args[0], 'SET search_path TO "semantic"')

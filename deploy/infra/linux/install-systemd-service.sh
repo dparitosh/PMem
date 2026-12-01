@@ -8,8 +8,8 @@ SERVICE_USER="${2:-depo}"
 getent passwd "$SERVICE_USER" >/dev/null || { echo "Service account does not exist: $SERVICE_USER" >&2; exit 1; }
 SERVICE_GROUP="$(id -gn "$SERVICE_USER")"
 depo_load_env "$ENV_FILE"
-for path in "$ROOT/logs" "${ARTIFACT_STORAGE:-}" "${DEPO_SPARK_OUTPUT_ROOT:-}"; do
-  [[ -n "$path" && "$path" = /* ]] || { echo 'ROOT, ARTIFACT_STORAGE and DEPO_SPARK_OUTPUT_ROOT must be absolute paths.' >&2; exit 1; }
+for path in "$ROOT/logs" "${ARTIFACT_STORAGE:-}" "${EIF_SPARK_OUTPUT_ROOT:-}"; do
+  [[ -n "$path" && "$path" = /* ]] || { echo 'ROOT, ARTIFACT_STORAGE and EIF_SPARK_OUTPUT_ROOT must be absolute paths.' >&2; exit 1; }
   install -d -o "$SERVICE_USER" -g "$SERVICE_GROUP" -m 0750 "$path"
 done
 unit=/etc/systemd/system/depo.service
@@ -18,7 +18,7 @@ sed \
   -e "s|__DEPO_GROUP__|$SERVICE_GROUP|g" \
   -e "s|__DEPO_ROOT__|$ROOT|g" \
   -e "s|__ARTIFACT_STORAGE__|$ARTIFACT_STORAGE|g" \
-  -e "s|__SPARK_OUTPUT_ROOT__|$DEPO_SPARK_OUTPUT_ROOT|g" \
+  -e "s|__SPARK_OUTPUT_ROOT__|$EIF_SPARK_OUTPUT_ROOT|g" \
   "$ROOT/infra/linux/systemd/depo.service.template" > "$unit"
 chmod 0644 "$unit"
 systemd-analyze verify "$unit"

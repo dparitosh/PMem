@@ -7,9 +7,9 @@ import psycopg
 from psycopg import sql
 from backend.mesh_store import PostgresRegistry
 
-@pytest.mark.skipif(not os.getenv('DEPO_TEST_DATABASE_URL'),reason='Requires isolated depo_acceptance_test')
+@pytest.mark.skipif(not os.getenv('EIF_TEST_DATABASE_URL'),reason='Requires isolated depo_acceptance_test')
 def test_event_receipt_bundle_rolls_back_all_rows_and_retries():
- dsn=os.environ['DEPO_TEST_DATABASE_URL'];schema='depo_event_test_'+uuid.uuid4().hex[:12]
+ dsn=os.environ['EIF_TEST_DATABASE_URL'];schema='depo_event_test_'+uuid.uuid4().hex[:12]
  with psycopg.connect(dsn,autocommit=True,connect_timeout=5) as control:
   assert control.info.dbname=='depo_acceptance_test','Never run this fixture against an application database'
   control.execute(sql.SQL('CREATE SCHEMA {}').format(sql.Identifier(schema)))
@@ -37,9 +37,9 @@ def test_event_receipt_bundle_rolls_back_all_rows_and_retries():
   finally:control.execute(sql.SQL('DROP SCHEMA {} CASCADE').format(sql.Identifier(schema)))
 
 
-@pytest.mark.skipif(not os.getenv('DEPO_TEST_DATABASE_URL'),reason='Requires isolated depo_acceptance_test')
+@pytest.mark.skipif(not os.getenv('EIF_TEST_DATABASE_URL'),reason='Requires isolated depo_acceptance_test')
 def test_new_workflow_revision_and_receipt_are_atomic():
- dsn=os.environ['DEPO_TEST_DATABASE_URL'];schema='depo_revision_test_'+uuid.uuid4().hex[:12]
+ dsn=os.environ['EIF_TEST_DATABASE_URL'];schema='depo_revision_test_'+uuid.uuid4().hex[:12]
  with psycopg.connect(dsn,autocommit=True,connect_timeout=5) as control:
   assert control.info.dbname=='depo_acceptance_test','Never run this fixture against an application database'
   control.execute(sql.SQL('CREATE SCHEMA {}').format(sql.Identifier(schema)))

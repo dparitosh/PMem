@@ -1,8 +1,8 @@
 # Production deployment boundaries
 
 EIF runs directly as process-managed services; Docker Compose is not part of
-the deployment model. Configure each service with `DEPO_DATABASE_URL` and
-`DEPO_DATABASE_SCHEMA=semantic` for the
+the deployment model. Configure each service with `EIF_DATABASE_URL` and
+`EIF_DATABASE_SCHEMA=semantic` for the
 shared PostgreSQL database and run it through the organization’s process or
 application-service manager.
 

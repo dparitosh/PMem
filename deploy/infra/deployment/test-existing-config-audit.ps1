@@ -29,7 +29,7 @@ try {
     if ($updatedServer.ContainsKey($canonical)) { throw "Missing-setting update shadowed an existing Neo4j alias: $canonical" }
   }
   if ($updatedBrowser['VITE_AGENTIC_SERVICE_URL'] -ne 'http://fixture:8012') { throw 'Missing-setting update replaced the existing browser service URL.' }
-  if (-not $updatedServer.ContainsKey('DEPO_DATABASE_URL') -or -not $updatedBrowser.ContainsKey('VITE_API_GATEWAY_URL')) { throw 'Missing template fields were not appended.' }
+  if (-not $updatedServer.ContainsKey('EIF_DATABASE_URL') -or -not $updatedBrowser.ContainsKey('VITE_API_GATEWAY_URL')) { throw 'Missing template fields were not appended.' }
   $serverHash = (Get-FileHash -LiteralPath $server).Hash
   $browserHash = (Get-FileHash -LiteralPath $browser).Hash
   & (Join-Path $fixture 'deploy/configure-eif.ps1') -UpdateMissing

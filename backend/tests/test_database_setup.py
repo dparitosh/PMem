@@ -12,7 +12,7 @@ from backend.tests.test_schema_audit_fixes import catalog_fixture
 def connection(rows=None, history=None, constraints=None, indexes=None):
     conn = MagicMock()
     cursor = conn.cursor.return_value.__enter__.return_value
-    structures, singles = catalog_fixture(__import__('os').getenv('DEPO_DATABASE_SCHEMA','eif'))
+    structures, singles = catalog_fixture(__import__('os').getenv('EIF_DATABASE_SCHEMA','eif'))
     cursor.fetchone.side_effect = [(True, True, 'eif_registry', 'namespace', "(value ->> 'source'::text)", 'key'), *singles]
     cursor.fetchall.side_effect = [
         rows if rows is not None else [(t, c, d) for t, cols in setup.EXPECTED_COLUMNS.items() for c, d in cols.items()],
@@ -25,7 +25,7 @@ def connection(rows=None, history=None, constraints=None, indexes=None):
 
 
 def test_schema_contract(monkeypatch):
-    monkeypatch.setenv('DEPO_DATABASE_SCHEMA', 'customer')
+    monkeypatch.setenv('EIF_DATABASE_SCHEMA', 'customer')
     result = setup.verify_schema(connection())
     assert result['schema'] == 'customer'
     assert result['columns_checked'] == sum(len(columns) for columns in setup.EXPECTED_COLUMNS.values())
@@ -67,7 +67,7 @@ def test_check_only_never_migrates(monkeypatch, check_only):
     driver = MagicMock()
     driver.connect.return_value.__enter__.return_value = conn
     monkeypatch.setitem(sys.modules, 'psycopg', driver)
-    monkeypatch.setenv('DEPO_DATABASE_URL', 'postgresql://fixture')
+    monkeypatch.setenv('EIF_DATABASE_URL', 'postgresql://fixture')
     initialize, migrate = MagicMock(), MagicMock()
     monkeypatch.setattr(setup, 'initialise_schema', initialize)
     select = MagicMock()
@@ -92,7 +92,7 @@ def test_connection_only_does_not_touch_schema(monkeypatch):
     driver = MagicMock()
     driver.connect.return_value.__enter__.return_value = conn
     monkeypatch.setitem(sys.modules, 'psycopg', driver)
-    monkeypatch.setenv('DEPO_DATABASE_URL', 'postgresql://fixture')
+    monkeypatch.setenv('EIF_DATABASE_URL', 'postgresql://fixture')
     initialize, migrate = MagicMock(), MagicMock()
     monkeypatch.setattr(setup, 'initialise_schema', initialize)
     monkeypatch.setattr(setup, 'apply_migrations', migrate)
@@ -126,7 +126,7 @@ def test_failure_action_classifies_hba_error_without_connection_details():
 
 
 def test_migration_privileges_rejected_with_schema_name(monkeypatch):
-    monkeypatch.setenv('DEPO_DATABASE_SCHEMA', 'semantic')
+    monkeypatch.setenv('EIF_DATABASE_SCHEMA', 'semantic')
     conn = MagicMock()
     cursor = conn.cursor.return_value.__enter__.return_value
     cursor.fetchone.return_value = (True, False)
@@ -135,7 +135,7 @@ def test_migration_privileges_rejected_with_schema_name(monkeypatch):
 
 
 def test_invalid_schema_rejected(monkeypatch):
-    monkeypatch.setenv('DEPO_DATABASE_SCHEMA', 'unsafe"schema')
+    monkeypatch.setenv('EIF_DATABASE_SCHEMA', 'unsafe"schema')
     with pytest.raises(RuntimeError, match='valid PostgreSQL identifier'):
         setup.verify_schema(connection())
 
@@ -157,19 +157,19 @@ def test_newer_database_is_rejected_before_running_migration_ddl(monkeypatch):
 
 @pytest.mark.parametrize(('configured', 'expected'), [('1', 1), ('60', 60), ('10', 10)])
 def test_postgres_connect_timeout_is_bounded(monkeypatch, configured, expected):
-    monkeypatch.setenv('DEPO_POSTGRES_CONNECT_TIMEOUT_SECONDS', configured)
+    monkeypatch.setenv('EIF_POSTGRES_CONNECT_TIMEOUT_SECONDS', configured)
     assert postgres_schema.connect_timeout_seconds() == expected
 
 
 @pytest.mark.parametrize('configured', ['0', '61', 'not-a-number'])
 def test_invalid_postgres_connect_timeout_rejected(monkeypatch, configured):
-    monkeypatch.setenv('DEPO_POSTGRES_CONNECT_TIMEOUT_SECONDS', configured)
-    with pytest.raises(RuntimeError, match='DEPO_POSTGRES_CONNECT_TIMEOUT_SECONDS'):
+    monkeypatch.setenv('EIF_POSTGRES_CONNECT_TIMEOUT_SECONDS', configured)
+    with pytest.raises(RuntimeError, match='EIF_POSTGRES_CONNECT_TIMEOUT_SECONDS'):
         postgres_schema.connect_timeout_seconds()
 
 
 def test_runtime_schema_selection_rejects_missing_schema(monkeypatch):
-    monkeypatch.setenv('DEPO_DATABASE_SCHEMA', 'semantic')
+    monkeypatch.setenv('EIF_DATABASE_SCHEMA', 'semantic')
     cursor = MagicMock()
     cursor.fetchone.return_value = (False,)
 
@@ -178,7 +178,7 @@ def test_runtime_schema_selection_rejects_missing_schema(monkeypatch):
 
 
 def test_migration_requires_dba_provisioned_schema(monkeypatch):
-    monkeypatch.setenv('DEPO_DATABASE_SCHEMA', 'semantic')
+    monkeypatch.setenv('EIF_DATABASE_SCHEMA', 'semantic')
     cursor = MagicMock()
     cursor.fetchone.return_value = (False,)
     with pytest.raises(RuntimeError, match='Create it as the database administrator'):
@@ -188,7 +188,7 @@ def test_migration_requires_dba_provisioned_schema(monkeypatch):
 
 @pytest.mark.parametrize('blocked', [[], [('eif_registry',)]])
 def test_migration_checks_existing_relation_ownership(monkeypatch, blocked):
-    monkeypatch.setenv('DEPO_DATABASE_SCHEMA', 'customer')
+    monkeypatch.setenv('EIF_DATABASE_SCHEMA', 'customer')
     conn = MagicMock()
     cursor = conn.cursor.return_value.__enter__.return_value
     cursor.fetchone.return_value = (True, True, True)
@@ -207,7 +207,7 @@ def test_migration_checks_existing_relation_ownership(monkeypatch, blocked):
 
 @pytest.mark.parametrize('unreadable', [[], [('eif_ontology_analytics',)]])
 def test_existing_view_requires_select_not_ownership(monkeypatch, unreadable):
-    monkeypatch.setenv('DEPO_DATABASE_SCHEMA', 'customer')
+    monkeypatch.setenv('EIF_DATABASE_SCHEMA', 'customer')
     conn = MagicMock()
     cursor = conn.cursor.return_value.__enter__.return_value
     cursor.fetchone.return_value = (True, True, True)
@@ -232,7 +232,7 @@ def test_privilege_failure_guidance_includes_ownership():
 
 
 def test_migration_selects_existing_schema_without_database_create(monkeypatch):
-    monkeypatch.setenv('DEPO_DATABASE_SCHEMA', 'semantic')
+    monkeypatch.setenv('EIF_DATABASE_SCHEMA', 'semantic')
     cursor = MagicMock()
     cursor.fetchone.return_value = (True,)
     assert postgres_schema.initialise_schema(cursor) == 'semantic'

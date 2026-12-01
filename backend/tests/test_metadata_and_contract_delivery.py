@@ -16,8 +16,8 @@ from backend.depo_platform import metadata_service
 class MetadataDeliveryTests(unittest.TestCase):
     def test_storage_mode_is_explicit_and_invalid_modes_fail(self):
         with patch.dict(os.environ,{},clear=True): self.assertFalse(metadata_service.enabled())
-        with patch.dict(os.environ,{'DEPO_METADATA_STORAGE':'postgres'}): self.assertTrue(metadata_service.enabled())
-        with patch.dict(os.environ,{'DEPO_METADATA_STORAGE':'invalid'}), self.assertRaises(RuntimeError): metadata_service.enabled()
+        with patch.dict(os.environ,{'EIF_METADATA_STORAGE':'postgres'}): self.assertTrue(metadata_service.enabled())
+        with patch.dict(os.environ,{'EIF_METADATA_STORAGE':'invalid'}), self.assertRaises(RuntimeError): metadata_service.enabled()
 
     def test_stale_metadata_edit_cannot_overwrite_new_revision(self):
         repository=SimpleNamespace(get=lambda _: {'asset_id':'part','name':'Current','revision':2},save=Mock())

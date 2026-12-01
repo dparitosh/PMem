@@ -71,7 +71,7 @@ def test_registration_persists_inventory_in_authoritative_registry(tmp_path, mon
     from types import SimpleNamespace
     from backend.ontology_service import catalog as module
     from backend.mesh_store import InMemoryRegistry
-    monkeypatch.setenv('DEPO_DATABASE_URL', 'postgresql://unused/test')
+    monkeypatch.setenv('EIF_DATABASE_URL', 'postgresql://unused/test')
     monkeypatch.setattr(module, 'artifact_store', SimpleNamespace(ingest=lambda *a, **k: {'artifact_id': 'test-artifact'}))
     registry = InMemoryRegistry()
     catalog = module.OntologyCatalog(root=tmp_path, registry=registry)
@@ -156,7 +156,7 @@ def test_backfill_preserves_approval_and_is_idempotent(tmp_path, monkeypatch):
     from contextlib import nullcontext
     from backend.ontology_service import catalog as module
     from backend.mesh_store import InMemoryRegistry
-    monkeypatch.setenv('DEPO_DATABASE_URL', 'postgresql://unused/test')
+    monkeypatch.setenv('EIF_DATABASE_URL', 'postgresql://unused/test')
     registry = InMemoryRegistry()
     registry.advisory_lock = lambda _: nullcontext(True)
     catalog = module.OntologyCatalog(root=tmp_path, registry=registry)

@@ -90,7 +90,7 @@ EXPECTED_CONSTRAINTS.update({'eif_api_credentials_actor_nonempty', 'eif_api_cred
 
 def _connection_context() -> dict[str, str]:
     """Expose only explicit non-secret connection fields, never the DSN."""
-    url = os.getenv('DEPO_DATABASE_URL') or os.getenv('DATABASE_URL')
+    url = os.getenv('EIF_DATABASE_URL') or os.getenv('DATABASE_URL')
     if not url:
         return {}
     try:
@@ -107,9 +107,9 @@ def _failure_action(exc: Exception) -> dict:
     origin = exc.__cause__ if isinstance(exc, MigrationExecutionError) and exc.__cause__ is not None else exc
     sqlstate = getattr(origin, 'sqlstate', None)
     actions = {
-        '28P01': 'PostgreSQL rejected the user/password. Correct DEPO_DATABASE_URL and test the same credentials in pgAdmin.',
+        '28P01': 'PostgreSQL rejected the user/password. Correct EIF_DATABASE_URL and test the same credentials in pgAdmin.',
         '28000': 'PostgreSQL rejected this login. Check the role, database access, and pg_hba.conf rule for the application VM.',
-        '3D000': 'The configured PostgreSQL database does not exist. Create it on the database VM or correct DEPO_DATABASE_URL.',
+        '3D000': 'The configured PostgreSQL database does not exist. Create it on the database VM or correct EIF_DATABASE_URL.',
         '42501': 'The migration role lacks privileges. Check CONNECT, schema USAGE/CREATE, and ownership of existing EIF tables/views (or inherited membership in their owning role). Schema grants alone do not authorize ALTER TABLE. Have the DBA reconcile ownership; do not recreate the database.',
         '23514': 'Existing data violates a new schema constraint. Correct the reported rows before rerunning the migration.',
         '23503': 'Existing data violates a foreign-key constraint. Correct the referenced records before rerunning the migration.',
@@ -134,7 +134,7 @@ def _failure_action(exc: Exception) -> dict:
     elif not sqlstate and ('timeout' in diagnostic or 'timed out' in diagnostic or 'connection refused' in diagnostic):
         action = 'PostgreSQL connection did not complete in time or was refused. Run deploy/infra/postgres/test-postgres-connectivity.ps1 -EnvFile .env.local -NetworkCheck to distinguish TCP reachability from PostgreSQL login/TLS negotiation; check the database server logs if TCP succeeds.'
     elif not sqlstate and ('certificate verify failed' in diagnostic or 'root certificate' in diagnostic):
-        action = 'PostgreSQL TLS certificate validation failed. Check sslmode, the trusted CA and the hostname in DEPO_DATABASE_URL.'
+        action = 'PostgreSQL TLS certificate validation failed. Check sslmode, the trusted CA and the hostname in EIF_DATABASE_URL.'
     else:
         action = actions.get(sqlstate, 'Check PostgreSQL connectivity, schema privileges, migration history and existing object compatibility.')
     result = {'status': 'failed', 'error_type': type(exc).__name__, 'action': action}
@@ -289,17 +289,17 @@ def verify_upgrade_history(connection):
         if version not in known or name != known[version][0]:
             raise RuntimeError('PostgreSQL migration history does not match this release')
         if checksum is None:
-            if os.getenv('DEPO_ACCEPT_LEGACY_MIGRATION_CHECKSUMS', 'false').lower() != 'true':
-                raise RuntimeError('Legacy migration checksums require explicit DEPO_ACCEPT_LEGACY_MIGRATION_CHECKSUMS=true after DBA review')
+            if os.getenv('EIF_ACCEPT_LEGACY_MIGRATION_CHECKSUMS', 'false').lower() != 'true':
+                raise RuntimeError('Legacy migration checksums require explicit EIF_ACCEPT_LEGACY_MIGRATION_CHECKSUMS=true after DBA review')
         elif checksum != known[version][1]:
             raise RuntimeError('PostgreSQL migration checksum differs from this release')
 
 
 def setup_database(*, check_only=False, connection_only=False, upgrade_preflight=False):
     import psycopg
-    url = os.getenv('DEPO_DATABASE_URL') or os.getenv('DATABASE_URL')
+    url = os.getenv('EIF_DATABASE_URL') or os.getenv('DATABASE_URL')
     if not url:
-        raise RuntimeError('DEPO_DATABASE_URL is required')
+        raise RuntimeError('EIF_DATABASE_URL is required')
     with psycopg.connect(url, connect_timeout=connect_timeout_seconds(), autocommit=True, application_name='depo-database-setup', options=statement_options(migration=not check_only)) as connection:
         if connection_only:
             with connection.cursor() as cursor:

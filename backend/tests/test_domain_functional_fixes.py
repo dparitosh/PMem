@@ -23,7 +23,7 @@ class DomainFixes(unittest.TestCase):
     def test_identity_is_scoped_idempotent_and_relationships_remapped(self):
         entities=[{'id':'qif:1','provenance':{}},{'id':'qif:2','provenance':{}}]
         edges=[{'source_id':'qif:1','target_id':'qif:2','provenance':{}}]
-        with patch.dict(os.environ,{'DEPO_TENANT_ID':'tenant','DEPO_PROJECT_ID':'project'},clear=True):
+        with patch.dict(os.environ,{'EIF_TENANT_ID':'tenant','EIF_PROJECT_ID':'project'},clear=True):
             a, links=scope_batch(entities,edges,source_system='system-a')
             b, _=scope_batch(entities,edges,source_system='system-b')
             self.assertNotEqual(a[0]['id'],b[0]['id'])

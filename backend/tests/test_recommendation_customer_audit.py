@@ -44,7 +44,7 @@ class Graph:
 
 @pytest.fixture(autouse=True)
 def isolated(monkeypatch):
-    monkeypatch.delenv('DEPO_DATABASE_URL', raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL', raising=False)
     monkeypatch.delenv('DATABASE_URL', raising=False)
 
 

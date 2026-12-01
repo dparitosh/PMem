@@ -20,8 +20,8 @@ class ServiceUrls(unittest.TestCase):
                     service_url('CEIM_SERVICE_URL', '')
 
     def test_no_fallback_for_any_production_alias_or_gateway(self):
-        for key in ('DEPO_ENV', 'ENVIRONMENT', 'APP_ENV', 'DEPLOYMENT_ENV', 'DEPO_ROUTING_MODE'):
-            with patch.dict(os.environ, {key: 'gateway' if key == 'DEPO_ROUTING_MODE' else 'production'}, clear=True):
+        for key in ('EIF_ENV', 'ENVIRONMENT', 'APP_ENV', 'DEPLOYMENT_ENV', 'EIF_ROUTING_MODE'):
+            with patch.dict(os.environ, {key: 'gateway' if key == 'EIF_ROUTING_MODE' else 'production'}, clear=True):
                 with self.assertRaises(RuntimeError):
                     service_url('CEIM_SERVICE_URL', 'http://127.0.0.1:8018')
 

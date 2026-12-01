@@ -5,7 +5,7 @@ The authoritative DDL is the versioned SQL in
 discovers files named `NNN_lowercase_name.sql`; do not copy table creation into
 service code or edit a released file. Versions 1-10 are
 applied in ascending order inside a transaction protected by an advisory lock.
-The schema name is `DEPO_DATABASE_SCHEMA` (default `eif`).
+The schema name is `EIF_DATABASE_SCHEMA` (default `eif`).
 
 | Relation | Columns and PostgreSQL types | Constraints/defaults |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ If the schema does not exist, the administrator should first run
 sanitized `sqlstate` and a corrective `action` when authentication, networking,
 privileges, existing data, or untracked objects prevent an upgrade.
 
-On the application VM, confirm the actual `DEPO_DATABASE_URL` can log in
+On the application VM, confirm the actual `EIF_DATABASE_URL` can log in
 before running DDL. This check works even when the schema is still empty:
 
 ```powershell
@@ -106,7 +106,7 @@ requires the agreed backup recovery procedure; there is no automatic down migrat
 
 ## Current environment configuration reference
 
-For current `.env.local` ownership, copy-and-paste update commands, central credential synchronization and Ollama REST settings, use the [environment configuration reference](../../../deliverables/DEPO_Environment_Configuration_Reference.md#applying-environment-configuration-in-sequence). Use the selected root server file consistently; never copy its secrets into public frontend variables. The [installation guide](../../../INSTALLATION.md) defines the complete deployment sequence.
+For current `.env.local` ownership, copy-and-paste update commands, central credential synchronization and Ollama REST settings, use the [environment configuration reference](../../../deliverables/EIF_Environment_Configuration_Reference.md#applying-environment-configuration-in-sequence). Use the selected root server file consistently; never copy its secrets into public frontend variables. The [installation guide](../../../INSTALLATION.md) defines the complete deployment sequence.
 
 Migration 011 adds the source identity lookup index used by ontology registration
 retries. The schema verifier checks its table, column order, expression and valid/
@@ -131,7 +131,7 @@ The preview is read-only.
 .\deploy\infra\postgres\reset-eif-schema.ps1 -Schema eif -Execute -ConfirmTarget 'database-name/eif'
 ```
 
-Use the exact target printed by the preview and point DEPO_DATABASE_SCHEMA to
+Use the exact target printed by the preview and point EIF_DATABASE_SCHEMA to
 the recreated schema before startup. Legacy data in a differently named schema
 remains in that schema. This reset targets one dedicated PostgreSQL schema.
 External analytics projections, Neo4j, and file artifact stores have separate

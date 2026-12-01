@@ -25,19 +25,19 @@ if (-not (Test-Path -LiteralPath $index -PathType Leaf)) {
 . (Join-Path $PSScriptRoot 'deployment-process-guards.ps1')
 Assert-DepoWindowsManagementAccess
 $values = Read-DepoEnvironment -Root $root -EnvFile $EnvFile
-$nodeRuntime = Get-DepoNodeRuntime -Root $root -NodeJsDir $values['DEPO_NODEJS_DIR']
+$nodeRuntime = Get-DepoNodeRuntime -Root $root -NodeJsDir $values['EIF_NODEJS_DIR']
 Write-Host "Frontend prerequisite verified: Node.js $($nodeRuntime.Version)"
 if (-not $BindHost) {
-  $BindHost = if ($values['DEPO_FRONTEND_HOST']) { $values['DEPO_FRONTEND_HOST'] } elseif ($values['DEPO_SERVICE_HOST']) { $values['DEPO_SERVICE_HOST'] } else { '127.0.0.1' }
+  $BindHost = if ($values['EIF_FRONTEND_HOST']) { $values['EIF_FRONTEND_HOST'] } elseif ($values['EIF_SERVICE_HOST']) { $values['EIF_SERVICE_HOST'] } else { '127.0.0.1' }
 }
-if (-not $PSBoundParameters.ContainsKey('Port') -and $values['DEPO_FRONTEND_PORT']) { $Port = [int]$values['DEPO_FRONTEND_PORT'] }
-if ($Port -lt 1 -or $Port -gt 65535) { throw 'DEPO_FRONTEND_PORT must be between 1 and 65535.' }
+if (-not $PSBoundParameters.ContainsKey('Port') -and $values['EIF_FRONTEND_PORT']) { $Port = [int]$values['EIF_FRONTEND_PORT'] }
+if ($Port -lt 1 -or $Port -gt 65535) { throw 'EIF_FRONTEND_PORT must be between 1 and 65535.' }
 if ($BindHost -notmatch '^[A-Za-z0-9.:-]+$') { throw 'Invalid frontend bind address.' }
 $probeHost = Get-DepoProbeHost $BindHost
 $frontendModule = 'backend.depo_platform.frontend_server'
 $envPath = if ([IO.Path]::IsPathRooted($EnvFile)) { $EnvFile } else { Join-Path $root $EnvFile }
-$authMode = if ($values['DEPO_BROWSER_AUTH_MODE']) { $values['DEPO_BROWSER_AUTH_MODE'] } else { 'manual' }
-if ($authMode -notin @('manual','local')) { throw 'DEPO_BROWSER_AUTH_MODE must be manual or local.' }
+$authMode = if ($values['EIF_BROWSER_AUTH_MODE']) { $values['EIF_BROWSER_AUTH_MODE'] } else { 'manual' }
+if ($authMode -notin @('manual','local')) { throw 'EIF_BROWSER_AUTH_MODE must be manual or local.' }
 if ($authMode -eq 'local' -and $BindHost -notin @('127.0.0.1','::1')) { throw 'Local browser authentication requires a loopback frontend bind.' }
 
 
@@ -46,7 +46,7 @@ $browserRouting = @{}
 foreach ($key in $routing.Keys) {
   if ($key.StartsWith('VITE_')) { $browserRouting[$key] = $routing[$key] }
 }
-if ($values['DEPO_ROUTING_MODE'] -and (Get-Content -LiteralPath $index -Raw) -notmatch 'depo-runtime-config.js') {
+if ($values['EIF_ROUTING_MODE'] -and (Get-Content -LiteralPath $index -Raw) -notmatch 'depo-runtime-config.js') {
   throw 'This frontend predates runtime routing. Rebuild using deploy/infra/windows/build-eif-frontend.ps1 with the same -EnvFile.'
 }
 $indexFile = Get-Item -LiteralPath $index
@@ -79,7 +79,7 @@ foreach ($inputFile in $buildInputs) {
   }
 }
 function Test-DepoLocalBrowserAccess {
-  if ($values['DEPO_BROWSER_AUTH_MODE'] -ne 'local') { return }
+  if ($values['EIF_BROWSER_AUTH_MODE'] -ne 'local') { return }
   Push-Location -LiteralPath $root
   try { $check = & $python -m backend.depo_platform.frontend_server $Port --bind $probeHost --directory $dist --env-file $envPath --verify-local-access; $checkExit = $LASTEXITCODE }
   finally { Pop-Location }
@@ -92,7 +92,7 @@ if (-not $bundleMatch.Success) { throw "Could not identify the production bundle
 $bundleRelativePath = $bundleMatch.Groups[1].Value.TrimStart('/').Replace('/', [IO.Path]::DirectorySeparatorChar)
 $bundlePath = Join-Path $dist $bundleRelativePath
 if (-not (Test-Path -LiteralPath $bundlePath -PathType Leaf)) { throw "Frontend bundle referenced by index.html is missing: $bundlePath" }
-if ($values['DEPO_ROUTING_MODE'] -and (Get-Content -LiteralPath $bundlePath -Raw) -notmatch 'DEPO_RUNTIME_CONFIG') {
+if ($values['EIF_ROUTING_MODE'] -and (Get-Content -LiteralPath $bundlePath -Raw) -notmatch 'EIF_RUNTIME_CONFIG') {
   throw 'The frontend HTML includes runtime routing but the compiled application does not. Rebuild from the updated frontend source before serving it.'
 }
 New-Item -ItemType Directory -Path $stateDir -Force | Out-Null

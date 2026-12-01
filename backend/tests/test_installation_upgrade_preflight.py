@@ -50,10 +50,10 @@ class UpgradePreflightTests(unittest.TestCase):
 
     def test_legacy_history_requires_explicit_consent(self):
         row = (1, pg.MIGRATIONS[0][1], None)
-        with patch.dict(os.environ, {'DEPO_ACCEPT_LEGACY_MIGRATION_CHECKSUMS': 'false'}):
+        with patch.dict(os.environ, {'EIF_ACCEPT_LEGACY_MIGRATION_CHECKSUMS': 'false'}):
             with self.assertRaises(RuntimeError):
                 pg.verify_upgrade_history(self.history([row], False)[0])
-        with patch.dict(os.environ, {'DEPO_ACCEPT_LEGACY_MIGRATION_CHECKSUMS': 'true'}):
+        with patch.dict(os.environ, {'EIF_ACCEPT_LEGACY_MIGRATION_CHECKSUMS': 'true'}):
             pg.verify_upgrade_history(self.history([row], False)[0])
 
     def test_neo4j_missing_new_objects_allowed_but_conflicts_rejected(self):
@@ -78,15 +78,15 @@ class UpgradePreflightTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location('browser_routing', ROOT / 'deploy/infra/linux/browser-routing.py')
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        values = {'DEPO_ROUTING_MODE': 'gateway', 'DEPO_API_GATEWAY_URL': 'https://example.test/depo', 'ADMIN_API_KEY': 'private'}
+        values = {'EIF_ROUTING_MODE': 'gateway', 'EIF_API_GATEWAY_URL': 'https://example.test/depo', 'ADMIN_API_KEY': 'private'}
         result = module.browser_routing(values)
         self.assertEqual(result['VITE_ONTOLOGY_SERVICE_URL'], 'https://example.test/depo/ontology')
         self.assertNotIn('private', str(result))
-        result = module.browser_routing({'DEPO_ROUTING_MODE': 'local', 'AUTH_MODE': 'token', 'DEPO_LOCAL_SERVICE_HOST': '10.0.2.16'})
+        result = module.browser_routing({'EIF_ROUTING_MODE': 'local', 'AUTH_MODE': 'token', 'EIF_LOCAL_SERVICE_HOST': '10.0.2.16'})
         self.assertEqual(result['VITE_API_GATEWAY_URL'], '')
         self.assertEqual(result['VITE_AGENTIC_SERVICE_URL'], 'http://10.0.2.16:8012')
         with self.assertRaises(ValueError):
-            module.browser_routing({**values, 'DEPO_GATEWAY_GRAPH_PATH': '../graph'})
+            module.browser_routing({**values, 'EIF_GATEWAY_GRAPH_PATH': '../graph'})
 
 
     def test_linux_environment_comments_quotes_and_redaction(self):

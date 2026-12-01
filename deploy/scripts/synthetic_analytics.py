@@ -190,9 +190,9 @@ def main():
     if args.env_file:
         from dotenv import load_dotenv
         load_dotenv(args.env_file, override=False)
-    dsn = os.getenv('DEPO_TEST_DATABASE_URL') or os.getenv('DEPO_DATABASE_URL') or os.getenv('DATABASE_URL')
+    dsn = os.getenv('EIF_TEST_DATABASE_URL') or os.getenv('EIF_DATABASE_URL') or os.getenv('DATABASE_URL')
     if not dsn:
-        parser.error('Set DEPO_TEST_DATABASE_URL, DEPO_DATABASE_URL or DATABASE_URL; do not pass credentials on the command line')
+        parser.error('Set EIF_TEST_DATABASE_URL, EIF_DATABASE_URL or DATABASE_URL; do not pass credentials on the command line')
     definitions = json.loads(args.kpis.read_text(encoding='utf-8')) if args.kpis else []
     if not isinstance(definitions, list) or len(definitions) > 20:
         parser.error('KPI file must be a list with at most 20 definitions')

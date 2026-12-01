@@ -7,7 +7,7 @@ $rootPath = if ([IO.Path]::IsPathRooted($RootEnvFile)) { $RootEnvFile } else { J
 $unifiedRouting = $false
 if (Test-Path -LiteralPath $rootPath -PathType Leaf) {
   $rootValues = Read-DepoEnvironment $root $rootPath
-  if ($rootValues['DEPO_ROUTING_MODE']) {
+  if ($rootValues['EIF_ROUTING_MODE']) {
     Resolve-DepoRouting $rootValues | Out-Null
     $unifiedRouting = $true
   }

@@ -41,7 +41,7 @@ class WorkflowArtifactService:
 
     @classmethod
     def _registry(cls):
-        if not (os.getenv('DEPO_DATABASE_URL') or os.getenv('DATABASE_URL')): return None
+        if not (os.getenv('EIF_DATABASE_URL') or os.getenv('DATABASE_URL')): return None
         from backend.mesh_store import PostgresRegistry
         return PostgresRegistry('workflow_artifact_manifests_v1')
 

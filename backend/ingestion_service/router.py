@@ -510,7 +510,7 @@ async def ingest_data(
 ) -> dict:
     # Retain this legacy direct-Cypher shape only for controlled migration.
     # New clients must use governed-import and the canonical publication path.
-    if os.getenv("DEPO_ALLOW_DIRECT_TABULAR_WRITES", "false").lower() != "true":
+    if os.getenv("EIF_ALLOW_DIRECT_TABULAR_WRITES", "false").lower() != "true":
         raise HTTPException(status_code=409, detail="Direct tabular writes are disabled; submit the source through governed-import")
     from backend.depo_platform.authorization import service_write_identity
     service_write_identity(request, token_env="INGESTION_WRITE_TOKEN", default_actor="ingestion-service")

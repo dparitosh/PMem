@@ -67,12 +67,12 @@ foreach ($entry in $entries) {
 if ($StopPostgres) {
   . (Join-Path $PSScriptRoot 'runtime-config.ps1')
   Import-DepoEnvironment -Root $root -EnvFile $EnvFile
-  if ($env:DEPO_POSTGRES_MODE -eq 'service') {
-    if (-not $env:DEPO_POSTGRES_SERVICE_NAME) { throw 'Specify DEPO_POSTGRES_SERVICE_NAME before stopping PostgreSQL.' }
-    Stop-Service -Name $env:DEPO_POSTGRES_SERVICE_NAME -ErrorAction Stop
-  } elseif ($env:DEPO_POSTGRES_MODE -eq 'portable') {
-    if (-not $PostgresBinDir) { $PostgresBinDir = $env:DEPO_POSTGRES_BIN_DIR }
-    if (-not $PostgresDataDir) { $PostgresDataDir = $env:DEPO_POSTGRES_DATA_DIR }
+  if ($env:EIF_POSTGRES_MODE -eq 'service') {
+    if (-not $env:EIF_POSTGRES_SERVICE_NAME) { throw 'Specify EIF_POSTGRES_SERVICE_NAME before stopping PostgreSQL.' }
+    Stop-Service -Name $env:EIF_POSTGRES_SERVICE_NAME -ErrorAction Stop
+  } elseif ($env:EIF_POSTGRES_MODE -eq 'portable') {
+    if (-not $PostgresBinDir) { $PostgresBinDir = $env:EIF_POSTGRES_BIN_DIR }
+    if (-not $PostgresDataDir) { $PostgresDataDir = $env:EIF_POSTGRES_DATA_DIR }
     if (-not $PostgresBinDir -or -not $PostgresDataDir) { throw 'Explicit PostgreSQL binary/data paths are required.' }
     & (Join-Path $PostgresBinDir 'pg_ctl.exe') stop -D $PostgresDataDir -m fast -w -t 60
     if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL stop failed.' }

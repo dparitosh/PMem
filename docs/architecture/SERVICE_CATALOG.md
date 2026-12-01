@@ -21,7 +21,7 @@ OData advertises capabilities, not a complete OData entity implementation.
 The deployment also runs two portless workers: `backend.data_product_service.worker`
 for the durable catalog outbox and `backend.data_pipeline_service.worker` for
 PostgreSQL-leased data jobs. Spark/JVM work runs only in the latter when
-`DEPO_PIPELINE_EXECUTION_MODE=worker`.
+`EIF_PIPELINE_EXECUTION_MODE=worker`.
 The React/Vite frontend is in `frontend`, with service routing in
 `frontend/src/config.js`. It normally listens on 3000 during development.
 

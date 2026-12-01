@@ -13,7 +13,7 @@ from fastapi import HTTPException, Request
 
 def require_active_token(token_env: str) -> None:
     """Optional server-controlled expiration, shared or per credential."""
-    expiry = os.getenv(token_env + '_EXPIRES_AT') or os.getenv('DEPO_TOKEN_EXPIRES_AT', '')
+    expiry = os.getenv(token_env + '_EXPIRES_AT') or os.getenv('EIF_TOKEN_EXPIRES_AT', '')
     if not expiry:
         return
     try:
@@ -28,7 +28,7 @@ def require_active_token(token_env: str) -> None:
 
 def token_actor(token_env: str, fallback: str) -> str:
     actor = os.getenv(token_env + '_ACTOR', '').strip()
-    if not actor and os.getenv('DEPO_REQUIRE_TOKEN_ACTOR', '').lower() == 'true':
+    if not actor and os.getenv('EIF_REQUIRE_TOKEN_ACTOR', '').lower() == 'true':
         raise HTTPException(503, 'Server-assigned API key actor is not configured')
     return actor or fallback
 
@@ -48,7 +48,7 @@ def _require_trusted_gateway(request: Request) -> None:
     spoofing, so production must explicitly allow-list the gateway addresses.
     """
     configured = {
-        item.strip() for item in os.getenv("DEPO_TRUSTED_GATEWAY_IPS", "").split(",")
+        item.strip() for item in os.getenv("EIF_TRUSTED_GATEWAY_IPS", "").split(",")
         if item.strip()
     }
     client_host = request.client.host if request.client else ""
@@ -68,7 +68,7 @@ def service_write_identity(request: Request, *, token_env: str, default_actor: s
     mode = os.getenv("AUTH_MODE", "token").lower()
     if mode == "disabled":
         client_host = request.client.host if request.client else ""
-        if os.getenv("DEPO_ALLOW_INSECURE_LOCAL_AUTH", "").lower() != "true" or client_host not in {"127.0.0.1", "::1"}:
+        if os.getenv("EIF_ALLOW_INSECURE_LOCAL_AUTH", "").lower() != "true" or client_host not in {"127.0.0.1", "::1"}:
             raise HTTPException(403, "Disabled authentication is allowed only for an explicitly enabled loopback-only process")
         return default_actor
     if mode == "entra":
@@ -90,7 +90,7 @@ def approval_identity(request: Request, payload: dict[str, Any], *, token_env: s
     mode = os.getenv("AUTH_MODE", "token").lower()
     if mode == "disabled":
         client_host = request.client.host if request.client else ""
-        if os.getenv("DEPO_ALLOW_INSECURE_LOCAL_AUTH", "").lower() != "true" or client_host not in {"127.0.0.1", "::1"}:
+        if os.getenv("EIF_ALLOW_INSECURE_LOCAL_AUTH", "").lower() != "true" or client_host not in {"127.0.0.1", "::1"}:
             raise HTTPException(403, "Disabled authentication is allowed only for an explicitly enabled loopback-only process")
         return str(payload.get("approved_by") or "local-development")
     if mode != "entra":
@@ -138,7 +138,7 @@ def graph_read_identity(request: Request) -> str:
         return token_actor('GRAPH_READ_TOKEN', 'service-token-reader')
     if mode == "disabled":
         client_host = request.client.host if request.client else ""
-        if os.getenv("DEPO_ALLOW_INSECURE_LOCAL_AUTH", "").lower() != "true" or client_host not in {"127.0.0.1", "::1"}:
+        if os.getenv("EIF_ALLOW_INSECURE_LOCAL_AUTH", "").lower() != "true" or client_host not in {"127.0.0.1", "::1"}:
             raise HTTPException(403, "Disabled authentication is allowed only for an explicitly enabled loopback-only process")
         return "local-development"
     if mode != "entra":

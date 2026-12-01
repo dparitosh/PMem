@@ -11,7 +11,7 @@ class ManifestConcurrencyTests(unittest.TestCase):
     def test_multiple_processes_preserve_every_artifact_record(self):
         script = "from pathlib import Path; import sys; from backend.Services.workflow_artifact_service import WorkflowArtifactService as S; S.ARTIFACT_ROOT=Path(sys.argv[1]); S.write_bytes('shared-task','reports',sys.argv[2],sys.argv[2].encode(),'report')"
         environment = dict(os.environ)
-        environment.pop('DEPO_DATABASE_URL',None)
+        environment.pop('EIF_DATABASE_URL',None)
         environment.pop('DATABASE_URL',None)
         with tempfile.TemporaryDirectory() as directory:
             children=[subprocess.Popen([sys.executable,'-B','-c',script,directory,f'report-{index}.txt'],env=environment,stdout=subprocess.PIPE,stderr=subprocess.PIPE) for index in range(6)]

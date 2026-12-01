@@ -20,7 +20,7 @@ async def read_snapshot(config=None):
     headers = {'Accept': 'application/json'}
     if cfg.token:
         headers['Authorization'] = 'Bearer ' + cfg.token
-    max_bytes = min(int(os.getenv('SYSML_V2_MAX_SNAPSHOT_BYTES', str(64 * 1024 * 1024))), int(os.getenv('DEPO_MAX_INGEST_BYTES', str(500 * 1024 * 1024))))
+    max_bytes = min(int(os.getenv('SYSML_V2_MAX_SNAPSHOT_BYTES', str(64 * 1024 * 1024))), int(os.getenv('EIF_MAX_INGEST_BYTES', str(500 * 1024 * 1024))))
     if max_bytes < 1:
         raise ValueError('SysML snapshot byte limit must be positive')
     total_bytes = 0

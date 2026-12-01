@@ -9,7 +9,7 @@ from mbse_plugin.registration import register
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.setenv('MBSE_PLUGIN_TOKEN', 'test')
-    monkeypatch.setenv('DEPO_INGESTION_TOKEN', 'execution-test-key')
+    monkeypatch.setenv('EIF_INGESTION_TOKEN', 'execution-test-key')
     return TestClient(module.app)
 
 
@@ -23,7 +23,7 @@ def test_invalid_graph(client, body):
 
 @pytest.mark.parametrize('status', [200, 403, 422])
 def test_import_preview_and_errors(client, monkeypatch, status):
-    monkeypatch.setenv('DEPO_INGESTION_URL', 'http://ingestion/api/v1')
+    monkeypatch.setenv('EIF_INGESTION_URL', 'http://ingestion/api/v1')
     original = httpx.AsyncClient
     def handler(request):
         assert request.url.path == '/api/v1/governed-import'
@@ -37,7 +37,7 @@ def test_import_preview_and_errors(client, monkeypatch, status):
 
 
 def test_import_without_run_id_is_rejected(client, monkeypatch):
-    monkeypatch.setenv('DEPO_INGESTION_URL', 'http://ingestion/api/v1')
+    monkeypatch.setenv('EIF_INGESTION_URL', 'http://ingestion/api/v1')
     original = httpx.AsyncClient
     monkeypatch.setattr(module.httpx, 'AsyncClient', lambda **kw: original(
         transport=httpx.MockTransport(lambda request: httpx.Response(200, json={'status': 'completed'})), **kw))
@@ -48,7 +48,7 @@ def test_import_without_run_id_is_rejected(client, monkeypatch):
 
 @pytest.mark.parametrize('authorized', [True, False])
 def test_upstream_check_does_not_execute_jobs(client, monkeypatch, authorized):
-    monkeypatch.setenv('DEPO_INGESTION_URL', 'http://ingestion/api/v1')
+    monkeypatch.setenv('EIF_INGESTION_URL', 'http://ingestion/api/v1')
     original = httpx.AsyncClient
     def handler(request):
         assert request.method == 'GET'

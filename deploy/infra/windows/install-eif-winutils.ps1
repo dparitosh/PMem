@@ -55,7 +55,7 @@ Unblock-File -LiteralPath $targetHadoopDll
 if ($LASTEXITCODE -ne 0) { throw "winutils.exe could not execute successfully from $targetWinutils" }
 
 Write-Host 'Windows Hadoop helper installation passed.' -ForegroundColor Green
-Write-Host "DEPO_HADOOP_HOME=$destinationRoot"
+Write-Host "EIF_HADOOP_HOME=$destinationRoot"
 Write-Host "HADOOP_HOME=$destinationRoot"
 Write-Host "PATH entry=$destinationBin"
 Write-Host "winutils SHA-256=$((Get-FileHash -LiteralPath $targetWinutils -Algorithm SHA256).Hash)"

@@ -30,13 +30,13 @@ def admin_guard():
     ('127.0.0.1', '', {}, False),
     ('127.0.0.1', 'true', {}, False),
     ('::1', 'true', {}, False),
-    ('127.0.0.1', 'true', {'DEPO_ENV': 'production', 'APP_ENV': 'development'}, False),
+    ('127.0.0.1', 'true', {'EIF_ENV': 'production', 'APP_ENV': 'development'}, False),
     ('127.0.0.1', 'true', {'APP_ENV': 'development', 'DEPLOYMENT_ENV': 'staging'}, False),
 ])
 def test_keyless_admin_is_rejected_including_loopback(host, opt_in, environment, allowed):
     request = Request({'type': 'http', 'headers': [], 'client': (host, 1234)})
-    with patch.dict(os.environ, {'DEPO_CREDENTIAL_STORE': 'environment',
-                               'DEPO_ALLOW_INSECURE_LOCAL_AUTH': opt_in, **environment}, clear=True):
+    with patch.dict(os.environ, {'EIF_CREDENTIAL_STORE': 'environment',
+                               'EIF_ALLOW_INSECURE_LOCAL_AUTH': opt_in, **environment}, clear=True):
         if allowed:
             asyncio.run(admin_guard()(request))
         else:
@@ -46,7 +46,7 @@ def test_keyless_admin_is_rejected_including_loopback(host, opt_in, environment,
 
 
 def test_valid_admin_key_still_requires_a_match(monkeypatch):
-    monkeypatch.setenv('DEPO_CREDENTIAL_STORE', 'environment')
+    monkeypatch.setenv('EIF_CREDENTIAL_STORE', 'environment')
     monkeypatch.setenv('ADMIN_API_KEY', 'correct-admin-key')
     guard = admin_guard()
     for supplied, allowed in [('correct-admin-key', True), ('wrong', False)]:

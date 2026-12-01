@@ -22,7 +22,7 @@ class WorkflowChangeTestStore(InMemoryRegistry):
 @pytest.fixture(autouse=True)
 def isolated_artifact_store(monkeypatch, tmp_path):
     # Synchronous handler-contract tests opt in; production defaults to workers.
-    monkeypatch.setenv("DEPO_PIPELINE_EXECUTION_MODE", "inline")
+    monkeypatch.setenv("EIF_PIPELINE_EXECUTION_MODE", "inline")
     monkeypatch.setenv("ARTIFACT_STORAGE", str(tmp_path / "artifacts"))
     monkeypatch.setattr("backend.data_pipeline_service.definition_changes.store", WorkflowChangeTestStore())
     monkeypatch.setattr("backend.depo_platform.approval_matrix.configuration", InMemoryRegistry())
@@ -60,7 +60,7 @@ def approve_definition(client, job_id, version):
 
 def test_missing_execution_mode_defaults_to_worker(monkeypatch):
     from backend.data_pipeline_service.router import _worker_execution_enabled
-    monkeypatch.delenv("DEPO_PIPELINE_EXECUTION_MODE", raising=False)
+    monkeypatch.delenv("EIF_PIPELINE_EXECUTION_MODE", raising=False)
     assert _worker_execution_enabled() is True
 
 
@@ -185,7 +185,7 @@ def test_schema_analytics_rejects_non_schema_artifacts(monkeypatch):
 
 def test_neo4j_connector_rejects_an_unsupported_spark_runtime(tmp_path, monkeypatch):
     (tmp_path / "RELEASE").write_text("Spark 4.2.0 built for Hadoop", encoding="utf-8")
-    monkeypatch.setenv("DEPO_SPARK_NEO4J_PACKAGE", "org.neo4j.connectors:spark:6.0.0-s_2.13")
+    monkeypatch.setenv("EIF_SPARK_NEO4J_PACKAGE", "org.neo4j.connectors:spark:6.0.0-s_2.13")
     monkeypatch.setenv("NEO4J_URI", "neo4j://localhost:7687")
     monkeypatch.setenv("NEO4J_USER", "test")
     monkeypatch.setenv("NEO4J_PASS", "test")
@@ -196,7 +196,7 @@ def test_neo4j_connector_rejects_an_unsupported_spark_runtime(tmp_path, monkeypa
 
 def test_neo4j_spark_connector_accepts_aura_style_credential_names(tmp_path, monkeypatch):
     (tmp_path / "RELEASE").write_text("Spark 4.1.2 built for Hadoop", encoding="utf-8")
-    monkeypatch.setenv("DEPO_SPARK_NEO4J_PACKAGE", "org.neo4j.connectors:spark:6.0.0-s_2.13")
+    monkeypatch.setenv("EIF_SPARK_NEO4J_PACKAGE", "org.neo4j.connectors:spark:6.0.0-s_2.13")
     monkeypatch.setenv("NEO4J_URI", "neo4j+s://graph.example")
     monkeypatch.setenv("NEO4J_USERNAME", "aura-user")
     monkeypatch.setenv("NEO4J_PASSWORD", "aura-password")
@@ -211,7 +211,7 @@ def test_neo4j_spark_connector_accepts_aura_style_credential_names(tmp_path, mon
 
 def test_neo4j_spark_connector_supports_explicit_no_auth_mode(tmp_path, monkeypatch):
     (tmp_path / "RELEASE").write_text("Spark 4.1.2 built for Hadoop", encoding="utf-8")
-    monkeypatch.setenv("DEPO_SPARK_NEO4J_PACKAGE", "org.neo4j.connectors:spark:6.0.0-s_2.13")
+    monkeypatch.setenv("EIF_SPARK_NEO4J_PACKAGE", "org.neo4j.connectors:spark:6.0.0-s_2.13")
     monkeypatch.setenv("NEO4J_URI", "neo4j://localhost:7687")
     monkeypatch.setenv("NEO4J_AUTH_MODE", "none")
     monkeypatch.delenv("NEO4J_USER", raising=False)
@@ -651,7 +651,7 @@ def test_completed_run_records_partition_and_gated_checkpoint_evidence(monkeypat
 def test_worker_mode_queues_without_executing_spark_in_http_request(monkeypatch):
     from backend.data_pipeline_service import job_definitions, run_records
 
-    monkeypatch.setenv("DEPO_PIPELINE_EXECUTION_MODE", "worker")
+    monkeypatch.setenv("EIF_PIPELINE_EXECUTION_MODE", "worker")
     monkeypatch.setattr(job_definitions, "store", InMemoryRegistry())
     monkeypatch.setattr(run_records, "store", InMemoryRegistry())
     monkeypatch.setattr("backend.data_pipeline_service.router.approval_identity", lambda *args, **kwargs: "operator")
@@ -821,7 +821,7 @@ def test_job_definition_write_requires_key_and_ignores_spoofed_owner(monkeypatch
     monkeypatch.setenv("DATA_JOB_APPROVAL_TOKEN", "definition-test-key")
     monkeypatch.setenv("DATA_JOB_APPROVAL_TOKEN_ACTOR", "verified-author")
     monkeypatch.delenv("DATA_JOB_APPROVAL_TOKEN_EXPIRES_AT", raising=False)
-    monkeypatch.delenv("DEPO_TOKEN_EXPIRES_AT", raising=False)
+    monkeypatch.delenv("EIF_TOKEN_EXPIRES_AT", raising=False)
     monkeypatch.setattr("backend.data_pipeline_service.job_definitions.store", InMemoryRegistry())
     client = TestClient(app)
     payload = {"job_id":"authenticated-quality", "name":"Quality", "version":"1.0.0", "owner":"spoofed", "job_type":"data-quality-assessment", "quality_profile":"data-quality-core-v1"}
@@ -857,7 +857,7 @@ def test_inline_run_is_not_reclaimed_by_in_memory_worker(monkeypatch):
 
 
 def test_governed_submission_reuses_run_and_rejects_changed_input(monkeypatch):
-    monkeypatch.setenv("DEPO_PIPELINE_EXECUTION_MODE", "worker")
+    monkeypatch.setenv("EIF_PIPELINE_EXECUTION_MODE", "worker")
     monkeypatch.setattr("backend.data_pipeline_service.run_records.store", InMemoryRegistry())
     definition = {
         "job_id": "semantic-test", "version": "1.0.0", "job_type": "validate-semantic-batch",

@@ -23,7 +23,7 @@ def request_budget(path):
     from .network import (graph_dispatch_timeout_seconds, ontology_publication_timeout_seconds,
                           engineering_workflow_timeout_seconds, agent_run_timeout_seconds)
     if path.startswith(('/auth/', '/healthz', '/readyz', '/qos/')):
-        return bounded_timeout_seconds('DEPO_CONTROL_REQUEST_TIMEOUT_SECONDS', default=15, maximum=60)
+        return bounded_timeout_seconds('EIF_CONTROL_REQUEST_TIMEOUT_SECONDS', default=15, maximum=60)
     if '/graph/ontologies/publish' in path or '/publications/graph' in path:
         return graph_dispatch_timeout_seconds() + 30
     if '/engineering-workflows' in path:
@@ -45,20 +45,20 @@ def request_budget(path):
     # Pipeline execution must be classified before the generic '/runs' agent
     # match, because '/pipeline/jobs/runs/{id}/replay' also contains '/runs'.
     if '/pipeline/' in path and path.endswith(('/run', '/replay', '/transform')):
-        return bounded_timeout_seconds('DEPO_PIPELINE_JOB_TIMEOUT_SECONDS', default=900, maximum=86400) + 30
+        return bounded_timeout_seconds('EIF_PIPELINE_JOB_TIMEOUT_SECONDS', default=900, maximum=86400) + 30
     # Ontology-agent orchestration and governed semantic workflows run bounded
     # but multi-minute agent work; the SPA's own timeouts already assume this.
     if any(part in path for part in ('/workflow-runs', '/runs', '/chat', '/suggest', '/ontology-agents/', '/workflows/execute')):
         return agent_run_timeout_seconds() + 30
-    return bounded_timeout_seconds('DEPO_REQUEST_TIMEOUT_SECONDS', default=90, maximum=86400)
+    return bounded_timeout_seconds('EIF_REQUEST_TIMEOUT_SECONDS', default=90, maximum=86400)
 
 
 class QoSState:
     buckets = (.1, .5, 1, 5, 15, 30, 60, 180, 900, float('inf'))
 
     def __init__(self):
-        self.capacities = {'work': positive_capacity('DEPO_MAX_INFLIGHT_REQUESTS', 64),
-                           'control': positive_capacity('DEPO_MAX_INFLIGHT_CONTROL_REQUESTS', 16)}
+        self.capacities = {'work': positive_capacity('EIF_MAX_INFLIGHT_REQUESTS', 64),
+                           'control': positive_capacity('EIF_MAX_INFLIGHT_CONTROL_REQUESTS', 16)}
         self.active = Counter()
         self.rejected = Counter()
         self.routes = {}

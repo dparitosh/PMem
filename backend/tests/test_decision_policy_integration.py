@@ -94,7 +94,7 @@ def test_manual_merge_rechecks_shared_policy_after_local_checks(monkeypatch):
 def test_recommendation_rank_uses_evidence_not_alphabetical_position(monkeypatch):
     from backend.tests.test_recommendation_customer_audit import Graph, record
     from backend.graph_service.recommendation_engine import RecommendationEngine
-    monkeypatch.delenv('DEPO_DATABASE_URL', raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL', raising=False)
     monkeypatch.delenv('DATABASE_URL', raising=False)
     rows = [record('root','Wheel',material='Steel',diameter='1 in'),
             record('two','A very different wheel'), record('three','Replacement',material='Steel',diameter='25.4 mm')]

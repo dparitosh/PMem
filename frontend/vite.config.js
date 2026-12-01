@@ -25,8 +25,8 @@ export default defineConfig(({ mode }) => {
   const clientEnv = Object.fromEntries(
     Object.entries({ ...loaded, ...process.env }).filter(([key]) => isPublicClientSetting(key)),
   );
-  const rootRouting = process.env.DEPO_BROWSER_ROUTING_OVERRIDE_JSON ? JSON.parse(process.env.DEPO_BROWSER_ROUTING_OVERRIDE_JSON) : {};
-  if (process.env.DEPO_BROWSER_ROUTING_OVERRIDE_JSON) {
+  const rootRouting = process.env.EIF_BROWSER_ROUTING_OVERRIDE_JSON ? JSON.parse(process.env.EIF_BROWSER_ROUTING_OVERRIDE_JSON) : {};
+  if (process.env.EIF_BROWSER_ROUTING_OVERRIDE_JSON) {
     const routing = rootRouting;
     if (!routing || typeof routing !== 'object' || Array.isArray(routing)) throw new Error('Invalid root browser routing override.');
     for (const [key, value] of Object.entries(routing)) {
@@ -50,7 +50,7 @@ export default defineConfig(({ mode }) => {
   return {
     // In tests, read no deployment .env files into import.meta.env (this folder is never created).
     ...(mode === 'test' ? { envDir: '.no-test-env' } : {}),
-    plugins: [react(), buildReceiptPlugin(process.cwd()), ...(process.env.DEPO_BUNDLE_AUDIT==='1'?[bundleAuditPlugin()]:[])],
+    plugins: [react(), buildReceiptPlugin(process.cwd()), ...(process.env.EIF_BUNDLE_AUDIT==='1'?[bundleAuditPlugin()]:[])],
     define: {
       '__DEPO_ROOT_ROUTING__': JSON.stringify(rootRouting),
       'process.env': JSON.stringify(clientEnv),

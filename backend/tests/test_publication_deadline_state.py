@@ -56,7 +56,7 @@ class DeadlineTests(unittest.TestCase):
 
     def test_graph_lock_activity_is_visible_and_released_after_failure(self):
         from backend.depo_platform.graph_publication_lock import publication_lock
-        with patch.dict('os.environ',{'DEPO_DATABASE_URL':'','DATABASE_URL':''}):
+        with patch.dict('os.environ',{'EIF_DATABASE_URL':'','DATABASE_URL':''}):
             with self.assertRaises(RuntimeError):
                 with publication_lock('demo') as acquired:
                     self.assertTrue(acquired)

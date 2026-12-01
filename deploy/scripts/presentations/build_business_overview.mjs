@@ -1,19 +1,19 @@
 /** Business domain/function deck, replacing the former technical presentation.
- * Uses the bundled Artifact Tool. Requires DEPO_ARTIFACT_MODULE,
- * DEPO_PRESENTATION_SKILL_DIR, DEPO_PRESENTATION_PYTHON and RUNTIME_NODE_MODULES.
+ * Uses the bundled Artifact Tool. Requires EIF_ARTIFACT_MODULE,
+ * EIF_PRESENTATION_SKILL_DIR, EIF_PRESENTATION_PYTHON and RUNTIME_NODE_MODULES.
  * Run from the repository root after recording the presentation edit operation.
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
-const {PresentationFile,FileBlob}=await import(pathToFileURL(process.env.DEPO_ARTIFACT_MODULE).href);
-const skill=process.env.DEPO_PRESENTATION_SKILL_DIR;
+const {PresentationFile,FileBlob}=await import(pathToFileURL(process.env.EIF_ARTIFACT_MODULE).href);
+const skill=process.env.EIF_PRESENTATION_SKILL_DIR;
 const {finalizePresentation}=await import(pathToFileURL(path.join(skill,'container_tools/artifact_tool_utils.mjs')).href);
-const root=process.cwd(), build=path.join(root,'.release-test-tmp/presentation',process.env.DEPO_PRESENTATION_BUILD_ID || `business-${Date.now()}`);
+const root=process.cwd(), build=path.join(root,'.release-test-tmp/presentation',process.env.EIF_PRESENTATION_BUILD_ID || `business-${Date.now()}`);
 const finalDir=path.join(build,'validated');
 await fs.mkdir(finalDir,{recursive:true});
-const main=path.join(root,'deliverables/DEPO_Functional_Architecture_and_Deployment.pptx');
-const business=path.join(root,'deliverables/DEPO_Business_Domain_and_Functional_Overview.pptx');
+const main=path.join(root,'deliverables/EIF_Functional_Architecture_and_Deployment.pptx');
+const business=path.join(root,'deliverables/EIF_Business_Domain_and_Functional_Overview.pptx');
 await fs.copyFile(main,path.join(build,'source-before-update.pptx'));
 const p=await PresentationFile.importPptx(await FileBlob.load(main));
 p.slides.keep([0]);
@@ -223,10 +223,10 @@ await fs.writeFile(path.join(build,'outline.json'),JSON.stringify(outline,null,2
 async function finalize(deck,label,count,owners){
  const candidate=path.join(build,`${label}-candidate.pptx`),finalPath=path.join(finalDir,`${label}.pptx`);
  await (await PresentationFile.exportPptx(deck)).save(candidate);
- await finalizePresentation({workspaceDir:root,candidatePath:candidate,finalPath,pythonExecutable:process.env.DEPO_PRESENTATION_PYTHON,integrityValidatorPath:path.join(skill,'container_tools/inspect_presentation_package_integrity.py'),layoutValidatorPath:path.join(skill,'container_tools/inspect_presentation_layout_geometry.py'),layoutArgs:['--expected-slide-size-emu','12192000,6858000','--validate-bullet-geometry','--validate-heading-fit',...owners.flatMap(n=>['--require-native-table-slide',String(n)])],requiredNativeTableOwnerSlides:owners,explicitTotalSlideCount:count,fontPolicy:{basis:'design',families:[FONT]},verifyArtifactToolImport:true,receiptPath:path.join(build,`${label}.validation.json`)});
+ await finalizePresentation({workspaceDir:root,candidatePath:candidate,finalPath,pythonExecutable:process.env.EIF_PRESENTATION_PYTHON,integrityValidatorPath:path.join(skill,'container_tools/inspect_presentation_package_integrity.py'),layoutValidatorPath:path.join(skill,'container_tools/inspect_presentation_layout_geometry.py'),layoutArgs:['--expected-slide-size-emu','12192000,6858000','--validate-bullet-geometry','--validate-heading-fit',...owners.flatMap(n=>['--require-native-table-slide',String(n)])],requiredNativeTableOwnerSlides:owners,explicitTotalSlideCount:count,fontPolicy:{basis:'design',families:[FONT]},verifyArtifactToolImport:true,receiptPath:path.join(build,`${label}.validation.json`)});
  return finalPath;
 }
-const businessPath=await finalize(p,'DEPO_Business_Domain_and_Functional_Overview',BUSINESS_COUNT,tableOwners);
+const businessPath=await finalize(p,'EIF_Business_Domain_and_Functional_Overview',BUSINESS_COUNT,tableOwners);
 const final=await PresentationFile.importPptx(await FileBlob.load(businessPath));
 for(let i=0;i<final.slides.items.length;i++){
  const blob=await final.export({slide:final.slides.items[i],format:'png',scale:1});

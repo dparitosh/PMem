@@ -11,14 +11,14 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'process-control.ps1') -Destinat
 Set-Content -LiteralPath (Join-Path $fixture 'backend/.dt_venv/Scripts/python.exe') -Value 'fixture only'
 Set-Content -LiteralPath (Join-Path $fixture '.env.local') -Value 'retained customer configuration'
 Set-Content -LiteralPath (Join-Path $fixture 'deploy/infra/deployment/services.json') -Value '{"services":[{"id":"ontology"}],"workers":[]}'
-Set-Content -LiteralPath (Join-Path $fixture 'deploy/infra/windows/runtime-config.ps1') -Value 'function Read-DepoEnvironment { @{ DEPO_SERVICE_RUNTIME_MODE = "shared" } }'
+Set-Content -LiteralPath (Join-Path $fixture 'deploy/infra/windows/runtime-config.ps1') -Value 'function Read-DepoEnvironment { @{ EIF_SERVICE_RUNTIME_MODE = "shared" } }'
 $stages = @('deploy/infra/windows/remove-retired-release-files.ps1','deploy/infra/deployment/test-installation-package.ps1','deploy/infra/deployment/test-eif-deployment.ps1',
   'deploy/infra/deployment/test-eif-frontend-config.ps1','deploy/infra/windows/install-eif.ps1',
   'deploy/infra/windows/initialize-eif-schema.ps1','deploy/infra/windows/test-eif-neo4j.ps1',
   'deploy/infra/windows/update-eif-runtime-timeouts.ps1','deploy/infra/windows/stop-eif-frontend.ps1',
   'deploy/infra/windows/stop-eif-services.ps1','deploy/install-eif.ps1','deploy/infra/windows/start-eif-frontend.ps1')
 foreach ($stage in $stages) {
-  $stub = '$stageName=if((Split-Path -Leaf $PSScriptRoot) -eq ''deploy''){"root-install-eif.ps1"}else{$MyInvocation.MyCommand.Name}; Add-Content -LiteralPath $env:DEPO_UPGRADE_TEST_TRACE -Value $stageName; $global:LASTEXITCODE = 0; if ($env:DEPO_UPGRADE_TEST_FAIL -eq $stageName) { $global:LASTEXITCODE = 17 }'
+  $stub = '$stageName=if((Split-Path -Leaf $PSScriptRoot) -eq ''deploy''){"root-install-eif.ps1"}else{$MyInvocation.MyCommand.Name}; Add-Content -LiteralPath $env:EIF_UPGRADE_TEST_TRACE -Value $stageName; $global:LASTEXITCODE = 0; if ($env:EIF_UPGRADE_TEST_FAIL -eq $stageName) { $global:LASTEXITCODE = 17 }'
   Set-Content -LiteralPath (Join-Path $fixture $stage) -Value $stub
 }
 # Isolate configuration and Node preflight from real runtimes.
@@ -26,9 +26,9 @@ Add-Content -LiteralPath (Join-Path $fixture 'deploy/infra/windows/runtime-confi
 $pythonFixture = Join-Path $fixture 'backend/.dt_venv/Scripts/python.exe'
 Set-Item -LiteralPath "Function:$pythonFixture" -Value { $global:LASTEXITCODE=0 }
 $trace = Join-Path $fixture 'trace.txt'
-$previousTrace = $env:DEPO_UPGRADE_TEST_TRACE
-$previousFail = $env:DEPO_UPGRADE_TEST_FAIL
-$env:DEPO_UPGRADE_TEST_TRACE = $trace
+$previousTrace = $env:EIF_UPGRADE_TEST_TRACE
+$previousFail = $env:EIF_UPGRADE_TEST_FAIL
+$env:EIF_UPGRADE_TEST_TRACE = $trace
 try {
   $updater = Join-Path $fixture 'deploy/infra/windows/update-eif-windows.ps1'
   & $updater -PreflightOnly
@@ -40,18 +40,18 @@ try {
   if ($steps -contains 'update-eif-runtime-timeouts.ps1') { throw 'Upgrade changed timeout settings without an explicit request.' }
   if ($steps[-1] -ne 'root-install-eif.ps1') { throw 'Upgrade did not delegate completion to the root installer.' }
   Set-Content -LiteralPath $trace -Value ''
-  $env:DEPO_UPGRADE_TEST_FAIL = 'root-install-eif.ps1'
+  $env:EIF_UPGRADE_TEST_FAIL = 'root-install-eif.ps1'
   $failed = $false
   try { & $updater } catch { $failed = $true }
   if (-not $failed) { throw 'Nonzero child exit was ignored.' }
   if (@(Get-Content -LiteralPath $trace) -contains 'start-eif-frontend.ps1') { throw 'Frontend started after failed migration/install.' }
-  $env:DEPO_UPGRADE_TEST_FAIL = ''
+  $env:EIF_UPGRADE_TEST_FAIL = ''
   Set-Content -LiteralPath $trace -Value ''
   & $updater -LlmTimeoutSeconds 300
   if (@(Get-Content -LiteralPath $trace) -notcontains 'update-eif-runtime-timeouts.ps1') { throw 'Explicit timeout update was ignored.' }
   # Select a runtime absent from this shared-only fixture. This must fail
   # before either service or frontend shutdown, not after migrations.
-  Add-Content -LiteralPath (Join-Path $fixture 'deploy/infra/windows/runtime-config.ps1') -Value 'function Read-DepoEnvironment { @{ DEPO_SERVICE_RUNTIME_MODE = "isolated" } }'
+  Add-Content -LiteralPath (Join-Path $fixture 'deploy/infra/windows/runtime-config.ps1') -Value 'function Read-DepoEnvironment { @{ EIF_SERVICE_RUNTIME_MODE = "isolated" } }'
   Set-Content -LiteralPath $trace -Value ''
   $failed = $false
   try { & $updater } catch { $failed = $true }
@@ -60,6 +60,6 @@ try {
   Write-Host 'PASS: read-only preflight, preserved configuration, explicit timeout updates, missing-runtime rejection, ordered upgrade and fail-fast native exit handling.'
 } finally {
   Remove-Item -LiteralPath "Function:$pythonFixture" -ErrorAction SilentlyContinue
-  $env:DEPO_UPGRADE_TEST_TRACE = $previousTrace
-  $env:DEPO_UPGRADE_TEST_FAIL = $previousFail
+  $env:EIF_UPGRADE_TEST_TRACE = $previousTrace
+  $env:EIF_UPGRADE_TEST_FAIL = $previousFail
 }

@@ -4,16 +4,16 @@ $fixtureRoot = Join-Path $root ('.release-test-tmp/blockers-' + [guid]::NewGuid(
 New-Item -ItemType Directory -Path $fixtureRoot -Force | Out-Null
 try {
   $fixture = Join-Path $fixtureRoot 'env'
-  Set-Content -LiteralPath $fixture -Value @('DEPO_POSTGRES_MODE=external')
-  $previousSpark = $env:DEPO_SPARK_ENABLED
-  $env:DEPO_SPARK_ENABLED = 'fixture-preserved'
+  Set-Content -LiteralPath $fixture -Value @('EIF_POSTGRES_MODE=external')
+  $previousSpark = $env:EIF_SPARK_ENABLED
+  $env:EIF_SPARK_ENABLED = 'fixture-preserved'
   & (Join-Path $root 'deploy/infra/windows/start-eif-postgres.ps1') -EnvFile $fixture
-  if ($env:DEPO_SPARK_ENABLED -ne 'fixture-preserved') { throw 'Postgres helper modified unrelated runtime settings.' }
-  $env:DEPO_SPARK_ENABLED = $previousSpark
+  if ($env:EIF_SPARK_ENABLED -ne 'fixture-preserved') { throw 'Postgres helper modified unrelated runtime settings.' }
+  $env:EIF_SPARK_ENABLED = $previousSpark
   $started = $false
   function Get-Service { param($Name, $ErrorAction) return [pscustomobject]@{ Name=$Name; Status='Running' } }
   function Start-Service { param($Name) throw 'Running service should not be started again.' }
-  Set-Content -LiteralPath $fixture -Value @('DEPO_POSTGRES_MODE=service','DEPO_POSTGRES_SERVICE_NAME=fixture-postgres')
+  Set-Content -LiteralPath $fixture -Value @('EIF_POSTGRES_MODE=service','EIF_POSTGRES_SERVICE_NAME=fixture-postgres')
   & (Join-Path $root 'deploy/infra/windows/start-eif-postgres.ps1') -EnvFile $fixture
   $parseTokens=$null; $parseErrors=$null
   $tree=[Management.Automation.Language.Parser]::ParseFile((Join-Path $root 'deploy/certify-eif-release.ps1'),[ref]$parseTokens,[ref]$parseErrors)

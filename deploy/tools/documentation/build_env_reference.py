@@ -47,13 +47,13 @@ for key in keys:
     p=doc.add_paragraph();p.add_run('Implementation: ').bold=True;p.add_run(source)
 doc.add_heading('First installation checklist',1)
 checks=[
-('PostgreSQL','Configure DEPO_DATABASE_URL and DEPO_DATABASE_SCHEMA. Use the intended application database and a least-privilege role. Validate migrations before starting the services. A database URL can contain a password; redact the entire value in shared documents.'),
-('Credential authority','Configure DEPO_CREDENTIAL_STORE=postgres and AUTH_MODE=token for registered-key mode. Register ADMIN_API_KEY, GRAPH_READ_TOKEN and the approval or execution profiles used by your workflows. Keep read, admin and write credentials distinct. Credential synchronization is a deliberate rotation operation.'),
+('PostgreSQL','Configure EIF_DATABASE_URL and EIF_DATABASE_SCHEMA. Use the intended application database and a least-privilege role. Validate migrations before starting the services. A database URL can contain a password; redact the entire value in shared documents.'),
+('Credential authority','Configure EIF_CREDENTIAL_STORE=postgres and AUTH_MODE=token for registered-key mode. Register ADMIN_API_KEY, GRAPH_READ_TOKEN and the approval or execution profiles used by your workflows. Keep read, admin and write credentials distinct. Credential synchronization is a deliberate rotation operation.'),
 ('CORS origins','ALLOWED_ORIGINS is a comma-separated list of exact HTTP or HTTPS frontend origins. Example http://localhost:3000. Paths, trailing slashes and wildcards are rejected at startup. This validation caused the schema-sets startup crash discussed during installation.'),
-('Frontend port','DEPO_FRONTEND_PORT must be a valid integer port. Example 3000. A value such as 3000rr fails before the frontend launches. Keep frontend origin configuration aligned with the actual port.'),
+('Frontend port','EIF_FRONTEND_PORT must be a valid integer port. Example 3000. A value such as 3000rr fails before the frontend launches. Keep frontend origin configuration aligned with the actual port.'),
 ('Service routing','Choose local or gateway routing deliberately. Configure reachable service endpoints and binding addresses. Ports 8010 through 8019 host the ten services in the current deployment manifest. A remote browser cannot use the VM loopback address to reach services.'),
 ('Artifact storage','ARTIFACT_STORAGE and product or Spark storage paths must be durable and accessible to the service account and relevant workers. Retained artifacts are referenced by identity; do not substitute arbitrary filesystem paths.'),
-('Worker execution','Use DEPO_PIPELINE_EXECUTION_MODE=worker for durable jobs. DEPO_PIPELINE_LEASE_SECONDS defaults to 300; DEPO_PIPELINE_POLL_SECONDS to 5; DEPO_PIPELINE_WORKER_STALE_SECONDS to 60. Spark-dependent jobs additionally need their configured Spark and Java runtimes.'),
+('Worker execution','Use EIF_PIPELINE_EXECUTION_MODE=worker for durable jobs. EIF_PIPELINE_LEASE_SECONDS defaults to 300; EIF_PIPELINE_POLL_SECONDS to 5; EIF_PIPELINE_WORKER_STALE_SECONDS to 60. Spark-dependent jobs additionally need their configured Spark and Java runtimes.'),
 ('Agent deadlines','AGENTIC_RUN_TIMEOUT_SECONDS defaults to 300 and AGENTIC_TOOL_TIMEOUT_SECONDS to 30. Pause and recovery do not extend the original deadline. Heartbeats distinguish waiting or paused execution from inactivity. Cancellation acts at tool boundaries.'),
 ('Session timing','AGENT_SESSION_IDLE_SECONDS defaults to 1800 and AGENT_SESSION_MAX_SECONDS to 86400. These companion session settings are separate from the fifteen-minute delegated browser credential session.'),
 ('Ollama request timing','LLM_REQUEST_TIMEOUT_SECONDS accepts 1 through 120 seconds and defaults to 30. The Ollama daemon and selected models must be ready and reachable from the application VM.'),
@@ -66,7 +66,7 @@ for text in ['Run schema validation and credential validation before service sta
 doc.add_heading('Source references',1)
 for source in ['.env.local setting names only','config/deployment.env.example','deploy/infra/windows/start-eif-services.ps1','deploy/infra/windows/runtime-config.ps1','backend/core/db_config.py','backend/core/llm.py','backend/core/ollama_auth.py','backend/agentic_service/local_llm.py','backend/agentic_service/ontology_orchestrator.py','backend/agentic_service/companion.py','backend/depo_platform/service_runtime.py','backend/depo_platform/browser_credentials.py']:
     doc.add_paragraph(source)
-output=root/'deliverables/DEPO_Environment_Configuration_Reference.docx';doc.save(output)
+output=root/'deliverables/EIF_Environment_Configuration_Reference.docx';doc.save(output)
 # Check coverage and ensure none of the actual secret values entered the document.
 import zipfile
 with zipfile.ZipFile(output) as z:xml=z.read('word/document.xml').decode()

@@ -167,10 +167,10 @@ Start-Service -Name 'postgresql-x64-16'
 ```
 
 Record that exact service name. You will set
-`DEPO_POSTGRES_MODE=service` and `DEPO_POSTGRES_SERVICE_NAME=<that-name>` in
+`EIF_POSTGRES_MODE=service` and `EIF_POSTGRES_SERVICE_NAME=<that-name>` in
 the root `.env.local` in section 2.1, which allows the lifecycle launcher to
 start and check the local database. For a managed or remote PostgreSQL server,
-keep `DEPO_POSTGRES_MODE=external` and leave the service name blank.
+keep `EIF_POSTGRES_MODE=external` and leave the service name blank.
 
 Create a database, a least-privilege application login, and its schema with the
 single reviewed provisioning script. It prompts securely for the application
@@ -190,7 +190,7 @@ if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL database provisioning failed.' }
 ```
 
 In the root `.env.local` created in section 2, set
-`DEPO_DATABASE_URL=postgresql://depo_app:URL_ENCODED_PASSWORD@127.0.0.1:5432/depo?sslmode=disable`
+`EIF_DATABASE_URL=postgresql://depo_app:URL_ENCODED_PASSWORD@127.0.0.1:5432/depo?sslmode=disable`
 for this local setup. For a managed or customer database, ask the DBA to create
 the equivalent login, database and schema; use `sslmode=verify-full` and the
 customer CA certificate. If the customer has explicitly approved a private,
@@ -224,13 +224,13 @@ The resulting entries must be exactly one line each (replace the placeholders
 with DBA-approved values):
 
 ```text
-DEPO_POSTGRES_MODE=external
-DEPO_POSTGRES_SERVICE_NAME=
-DEPO_POSTGRES_BIN_DIR=
-DEPO_POSTGRES_DATA_DIR=
-DEPO_DATABASE_SCHEMA=semantic
-DEPO_POSTGRES_CONNECT_TIMEOUT_SECONDS=10
-DEPO_DATABASE_URL=postgresql://depo_app:URL_ENCODED_PASSWORD@postgres-db.internal.example:5432/depo?sslmode=disable
+EIF_POSTGRES_MODE=external
+EIF_POSTGRES_SERVICE_NAME=
+EIF_POSTGRES_BIN_DIR=
+EIF_POSTGRES_DATA_DIR=
+EIF_DATABASE_SCHEMA=semantic
+EIF_POSTGRES_CONNECT_TIMEOUT_SECONDS=10
+EIF_DATABASE_URL=postgresql://depo_app:URL_ENCODED_PASSWORD@postgres-db.internal.example:5432/depo?sslmode=disable
 ```
 
 Use `sslmode=verify-full` and the DBA-provided CA certificate when TLS is
@@ -303,7 +303,7 @@ Start-Process "$env:WINDIR\System32\odbcad32.exe"
 
 On 64-bit Windows, `System32\odbcad32.exe` is the 64-bit ODBC Administrator.
 In **System DSN**, select **Add**, choose **PostgreSQL Unicode(x64)**, and set
-the data source name to `DEPO_PG_REMOTE`. Enter the DBA-provided host, port,
+the data source name to `EIF_PG_REMOTE`. Enter the DBA-provided host, port,
 database `depo`, and user `depo_app`; set SSL mode to `verify-full` and select
 the customer root CA if TLS is required. For an approved private non-TLS setup,
 set SSL mode to `disable`. Use a System DSN for a Windows service. Do not
@@ -312,14 +312,14 @@ export the DSN with a plaintext password.
 Test the System DSN without putting the password in command history:
 
 ```powershell
-.\deploy\infra\postgres\test-postgres-odbc.ps1 -Dsn DEPO_PG_REMOTE -User depo_app
+.\deploy\infra\postgres\test-postgres-odbc.ps1 -Dsn EIF_PG_REMOTE -User depo_app
 ```
 
 The script checks for a 64-bit driver and System DSN, prompts for the password,
 and safely escapes connection string characters such as semicolons. It reports
 the connected database and user. It does not require EIF tables to exist.
 
-The EIF backend uses `DEPO_DATABASE_URL` through `psycopg`; ODBC is optional
+The EIF backend uses `EIF_DATABASE_URL` through `psycopg`; ODBC is optional
 for external Windows tools. If no driver appears, check that the 64-bit driver
 was installed. A timeout indicates DNS, firewall, or port `5432` access; an SSL
 error indicates a CA or hostname mismatch; an authentication error requires
@@ -410,7 +410,7 @@ with the staging constraint before publishing.
 > durable PostgreSQL run and returns a queued status; it does not own the JVM.
 > PostgreSQL leases, worker heartbeats, bounded retries and expired-lease
 > recovery prevent an API restart from losing submitted work. Set
-> `DEPO_PIPELINE_EXECUTION_MODE=worker` for customer installations. The
+> `EIF_PIPELINE_EXECUTION_MODE=worker` for customer installations. The
 > `inline` mode is retained only for isolated developer compatibility.
 
 Install Spark only when the Data Pipeline service will execute Spark jobs. The
@@ -782,7 +782,7 @@ installer succeeds.
 
 Use this path when the EIF application and local Spark runtime run on a
 supported 64-bit Linux VM. Linux does **not** use `winutils.exe`, `hadoop.dll`,
-or `DEPO_HADOOP_HOME`. The supported release baseline is CPython 3.12, JDK 21,
+or `EIF_HADOOP_HOME`. The supported release baseline is CPython 3.12, JDK 21,
 Node.js 24 or newer, and `spark-4.1.2-bin-hadoop3.tgz`.
 
 #### Copy-and-paste example: Ubuntu application VM
@@ -1018,16 +1018,16 @@ The generated file uses these Linux-specific values by default:
 
 ```dotenv
 ARTIFACT_STORAGE=/var/lib/depo/artifacts
-DEPO_POSTGRES_MODE=external
-DEPO_SPARK_ENABLED=true
-DEPO_SPARK_HOME=/opt/depo/runtime/spark-4.1.2-bin-hadoop3
-DEPO_JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
-DEPO_SPARK_MASTER=local[2]
-DEPO_SPARK_OUTPUT_ROOT=/var/lib/depo/spark-output
-DEPO_PIPELINE_EXECUTION_MODE=worker
-DEPO_PIPELINE_SCHEDULER_ENABLED=false
-DEPO_SPARK_NEO4J_ENABLED=false
-DEPO_SPARK_POSTGRES_ENABLED=false
+EIF_POSTGRES_MODE=external
+EIF_SPARK_ENABLED=true
+EIF_SPARK_HOME=/opt/depo/runtime/spark-4.1.2-bin-hadoop3
+EIF_JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+EIF_SPARK_MASTER=local[2]
+EIF_SPARK_OUTPUT_ROOT=/var/lib/depo/spark-output
+EIF_PIPELINE_EXECUTION_MODE=worker
+EIF_PIPELINE_SCHEDULER_ENABLED=false
+EIF_SPARK_NEO4J_ENABLED=false
+EIF_SPARK_POSTGRES_ENABLED=false
 ```
 
 On RHEL, determine the exact JDK directory rather than copying the Ubuntu path:
@@ -1036,13 +1036,13 @@ On RHEL, determine the exact JDK directory rather than copying the Ubuntu path:
 dirname "$(dirname "$(readlink -f "$(command -v java)")")"
 ```
 
-Use that output as `DEPO_JAVA_HOME`. Do not set `DEPO_HADOOP_HOME` on Linux.
+Use that output as `EIF_JAVA_HOME`. Do not set `EIF_HADOOP_HOME` on Linux.
 
 To enable the official Neo4j Spark connector after the base smoke test passes:
 
 ```dotenv
-DEPO_SPARK_NEO4J_ENABLED=true
-DEPO_SPARK_NEO4J_PACKAGE=org.neo4j.connectors:spark:6.0.0-s_2.13
+EIF_SPARK_NEO4J_ENABLED=true
+EIF_SPARK_NEO4J_PACKAGE=org.neo4j.connectors:spark:6.0.0-s_2.13
 ```
 
 The normal `NEO4J_URI`, `NEO4J_DATABASE`, `NEO4J_AUTH_MODE`, `NEO4J_USER`, and
@@ -1055,11 +1055,11 @@ To enable Spark JDBC reads from the external PostgreSQL VM, place the approved
 PostgreSQL JDBC JAR on the application VM and configure:
 
 ```dotenv
-DEPO_SPARK_POSTGRES_ENABLED=true
-DEPO_SPARK_POSTGRES_DRIVER_JAR=/opt/depo/drivers/postgresql-42.7.13.jar
+EIF_SPARK_POSTGRES_ENABLED=true
+EIF_SPARK_POSTGRES_DRIVER_JAR=/opt/depo/drivers/postgresql-42.7.13.jar
 ```
 
-The connector reuses `DEPO_DATABASE_URL`. The JDBC test is read-only and does
+The connector reuses `EIF_DATABASE_URL`. The JDBC test is read-only and does
 not create or alter the PostgreSQL schema.
 
 #### Linux Step E — install EIF and build the frontend
@@ -1289,8 +1289,8 @@ not approved. PostgreSQL stores session metadata and execution traces; companion
 conversation memory requires the Neo4j memory option.
 
 ```env
-DEPO_TENANT_ID=customer-acme
-DEPO_PROJECT_ID=program-alpha
+EIF_TENANT_ID=customer-acme
+EIF_PROJECT_ID=program-alpha
 AGENT_MEMORY_ENABLED=true
 AGENT_MEMORY_SCOPE=customer-acme:program-alpha
 AGENT_MEMORY_QUERY_TIMEOUT=5
@@ -1368,12 +1368,12 @@ Invoke-RestMethod http://127.0.0.1:8012/api/v1/observability/summary `
 Invoke-WebRequest http://127.0.0.1:8012/api/v1/metrics | Select-Object -ExpandProperty Content
 ```
 
-1. Set `DEPO_DATABASE_URL` to the PostgreSQL connection URL and
-   `DEPO_DATABASE_SCHEMA=semantic` (or the customer-approved schema). For the
+1. Set `EIF_DATABASE_URL` to the PostgreSQL connection URL and
+   `EIF_DATABASE_SCHEMA=semantic` (or the customer-approved schema). For the
    local Windows service installed in section 1.1, also set
-   `DEPO_POSTGRES_MODE=service` and `DEPO_POSTGRES_SERVICE_NAME` to the exact
+   `EIF_POSTGRES_MODE=service` and `EIF_POSTGRES_SERVICE_NAME` to the exact
    Windows service `Name`. For a managed or remote database, retain
-   `DEPO_POSTGRES_MODE=external` and leave `DEPO_POSTGRES_SERVICE_NAME` empty.
+   `EIF_POSTGRES_MODE=external` and leave `EIF_POSTGRES_SERVICE_NAME` empty.
 2. Set `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASS` and `NEO4J_DATABASE`. Aura
    exports named `NEO4J_URL`, `NEO4J_USERNAME` and `NEO4J_PASSWORD` are also
    accepted by Windows installation, diagnostics and service startup. They are
@@ -1406,12 +1406,12 @@ Invoke-WebRequest http://127.0.0.1:8012/api/v1/metrics | Select-Object -ExpandPr
    not correct a missing configuration setting.
 
    Upload limits are integer byte counts in the server file. For a 500-MiB
-   ingestion limit, use exactly `DEPO_MAX_INGEST_BYTES=524288000`; for a 64-MiB
+   ingestion limit, use exactly `EIF_MAX_INGEST_BYTES=524288000`; for a 64-MiB
    SysML snapshot limit, use `SYSML_V2_MAX_SNAPSHOT_BYTES=67108864`. Do not append
    `MB`, `MiB`, `cls` or a PowerShell command. Invalid limits are rejected with
    the selected file path and line number before dependency installation,
    credential import or service launch. If ingestion exited with
-   `DEPO_MAX_INGEST_BYTES must be an integer`, correct that line before retrying
+   `EIF_MAX_INGEST_BYTES must be an integer`, correct that line before retrying
    the same installation/start command; a larger readiness timeout cannot
    repair an import exception.
 
@@ -1458,7 +1458,7 @@ Invoke-WebRequest http://127.0.0.1:8012/api/v1/metrics | Select-Object -ExpandPr
    `DATA_JOB_EXECUTION_TOKEN`, `INGESTION_WRITE_TOKEN`, and
    `AGENTIC_APPROVAL_TOKEN`. The API gateway supplies the appropriate token to
    backend requests; never put these server secrets in `frontend/.env.local`.
-5. Leave all `DEPO_SPARK_*` values out until step 2.3 unless Spark is part of
+5. Leave all `EIF_SPARK_*` values out until step 2.3 unless Spark is part of
    this installation.
 
 Ontology agents are deterministic by default. Keep
@@ -1515,16 +1515,16 @@ The first block belongs in the **root** `E:\App\PMem\.env.local`:
 
 ```dotenv
 ALLOWED_ORIGINS=http://127.0.0.1:3000,http://localhost:3000
-DEPO_SERVICE_HOST=127.0.0.1
-DEPO_PIPELINE_EXECUTION_MODE=worker
-DEPO_SPARK_ENABLED=false
-DEPO_SPARK_NEO4J_ENABLED=false
-DEPO_SPARK_POSTGRES_ENABLED=false
-DEPO_PIPELINE_SCHEDULER_ENABLED=false
+EIF_SERVICE_HOST=127.0.0.1
+EIF_PIPELINE_EXECUTION_MODE=worker
+EIF_SPARK_ENABLED=false
+EIF_SPARK_NEO4J_ENABLED=false
+EIF_SPARK_POSTGRES_ENABLED=false
+EIF_PIPELINE_SCHEDULER_ENABLED=false
 ```
 
 The durable `data-pipeline-worker` is required in `worker` mode even when
-`DEPO_SPARK_ENABLED=false`; it claims approved jobs from PostgreSQL and can run
+`EIF_SPARK_ENABLED=false`; it claims approved jobs from PostgreSQL and can run
 non-Spark handlers. Spark, its connectors, and its scheduler remain disabled.
 The second block belongs in `E:\App\PMem\frontend\.env.local`:
 
@@ -1553,8 +1553,8 @@ build time.
 For Spark, merge only the required values from `config/spark.env.example` into
 the existing **root** `.env.local`. Do not create `spark.env.local`.
 Add these values after the database and Neo4j settings:
-`DEPO_SPARK_HOME`, `DEPO_JAVA_HOME`, `DEPO_HADOOP_HOME`,
-`DEPO_SPARK_OUTPUT_ROOT` and `DEPO_SPARK_MASTER`.
+`EIF_SPARK_HOME`, `EIF_JAVA_HOME`, `EIF_HADOOP_HOME`,
+`EIF_SPARK_OUTPUT_ROOT` and `EIF_SPARK_MASTER`.
 
 This release uses an in-process `SparkSession` on the Windows application VM.
 Apache Spark Connect was assessed but is not enabled because it requires a
@@ -1570,18 +1570,18 @@ Spark key in place, so it is safe to run again after changing a path:
 
 ```powershell
 $sparkSettings = @{
-  DEPO_SPARK_HOME = 'C:\EIF\runtime\spark-4.1.2-bin-hadoop3'
-  DEPO_JAVA_HOME = 'C:\Program Files\Java\jdk-21'
-  DEPO_HADOOP_HOME = 'C:\EIF\runtime\hadoop'
-  DEPO_SPARK_OUTPUT_ROOT = 'C:\EIF\data\spark-output'
-  DEPO_SPARK_MASTER = 'local[2]'
-  DEPO_SPARK_ENABLED = 'false'
-  DEPO_SPARK_NEO4J_ENABLED = 'false'
-  DEPO_SPARK_POSTGRES_ENABLED = 'false'
-  DEPO_PIPELINE_SCHEDULER_ENABLED = 'false'
-  DEPO_PIPELINE_EXECUTION_MODE = 'worker'
-  DEPO_PIPELINE_LEASE_SECONDS = '300'
-  DEPO_PIPELINE_POLL_SECONDS = '5'
+  EIF_SPARK_HOME = 'C:\EIF\runtime\spark-4.1.2-bin-hadoop3'
+  EIF_JAVA_HOME = 'C:\Program Files\Java\jdk-21'
+  EIF_HADOOP_HOME = 'C:\EIF\runtime\hadoop'
+  EIF_SPARK_OUTPUT_ROOT = 'C:\EIF\data\spark-output'
+  EIF_SPARK_MASTER = 'local[2]'
+  EIF_SPARK_ENABLED = 'false'
+  EIF_SPARK_NEO4J_ENABLED = 'false'
+  EIF_SPARK_POSTGRES_ENABLED = 'false'
+  EIF_PIPELINE_SCHEDULER_ENABLED = 'false'
+  EIF_PIPELINE_EXECUTION_MODE = 'worker'
+  EIF_PIPELINE_LEASE_SECONDS = '300'
+  EIF_PIPELINE_POLL_SECONDS = '5'
 }
 $lines = Get-Content .\.env.local
 foreach ($entry in $sparkSettings.GetEnumerator()) {
@@ -1602,12 +1602,12 @@ non-secret runtime paths. This command does not print passwords or API keys:
 . .\deploy\infra\windows\runtime-config.ps1
 Import-DepoEnvironment -Root (Get-Location).Path -EnvFile .env.local
 [pscustomobject]@{
-  DEPO_SPARK_HOME = $env:DEPO_SPARK_HOME
-  DEPO_JAVA_HOME = $env:DEPO_JAVA_HOME
-  DEPO_HADOOP_HOME = $env:DEPO_HADOOP_HOME
-  DEPO_SPARK_OUTPUT_ROOT = $env:DEPO_SPARK_OUTPUT_ROOT
-  DEPO_SPARK_MASTER = $env:DEPO_SPARK_MASTER
-  DEPO_PIPELINE_EXECUTION_MODE = $env:DEPO_PIPELINE_EXECUTION_MODE
+  EIF_SPARK_HOME = $env:EIF_SPARK_HOME
+  EIF_JAVA_HOME = $env:EIF_JAVA_HOME
+  EIF_HADOOP_HOME = $env:EIF_HADOOP_HOME
+  EIF_SPARK_OUTPUT_ROOT = $env:EIF_SPARK_OUTPUT_ROOT
+  EIF_SPARK_MASTER = $env:EIF_SPARK_MASTER
+  EIF_PIPELINE_EXECUTION_MODE = $env:EIF_PIPELINE_EXECUTION_MODE
 } | Format-List
 ```
 
@@ -1637,8 +1637,8 @@ with the checksum approved by the customer's software-supply process. Then add
 these two unique lines to the root `.env.local`:
 
 ```dotenv
-DEPO_SPARK_POSTGRES_ENABLED=true
-DEPO_SPARK_POSTGRES_DRIVER_JAR=C:\EIF\drivers\postgresql-42.7.13.jar
+EIF_SPARK_POSTGRES_ENABLED=true
+EIF_SPARK_POSTGRES_DRIVER_JAR=C:\EIF\drivers\postgresql-42.7.13.jar
 ```
 
 The same root file must already contain the remote PostgreSQL URL, including
@@ -1646,7 +1646,7 @@ the application role. Keep special characters percent-encoded. For the
 customer's non-TLS database configuration, the shape is:
 
 ```dotenv
-DEPO_DATABASE_URL=postgresql://depo_app:<percent-encoded-password>@<database-vm-ip>:5432/depo?sslmode=disable
+EIF_DATABASE_URL=postgresql://depo_app:<percent-encoded-password>@<database-vm-ip>:5432/depo?sslmode=disable
 ```
 
 Run the dedicated read-only JDBC test before installation:
@@ -1705,7 +1705,7 @@ failure:
 2. Creates `backend/.dt_venv`, installs backend dependencies, runs `npm ci`,
    and builds `frontend/dist`.
 3. Validates root `.env.local` and the ten-service deployment configuration.
-4. Tests PostgreSQL login through the configured `DEPO_DATABASE_URL`, then
+4. Tests PostgreSQL login through the configured `EIF_DATABASE_URL`, then
    applies and verifies migrations.
 5. Applies the idempotent Neo4j publication constraints, waits for their
    backing indexes, and verifies TLS, authentication and database access.
@@ -1861,8 +1861,8 @@ tables. On the application VM, confirm the runtime uses the remote mode:
 ```powershell
 . .\deploy\infra\windows\runtime-config.ps1
 Import-DepoEnvironment -Root (Get-Location).Path -EnvFile .env.local
-if ($env:DEPO_POSTGRES_MODE -ne 'external') { throw 'Expected external PostgreSQL mode' }
-$env:DEPO_POSTGRES_MODE
+if ($env:EIF_POSTGRES_MODE -ne 'external') { throw 'Expected external PostgreSQL mode' }
+$env:EIF_POSTGRES_MODE
 ```
 
 Do not run `Start-Service` for PostgreSQL on the application VM.
@@ -2074,7 +2074,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-eif.ps1 -Act
 ```
 
 `-SkipPostgres` means “do not operate a local PostgreSQL process”; database
-connectivity and schema validation still run against `DEPO_DATABASE_URL`.
+connectivity and schema validation still run against `EIF_DATABASE_URL`.
 
 The supported commands read the authoritative service inventory internally.
 Only infrastructure utilities explicitly named in this guide should be run
@@ -2096,7 +2096,7 @@ Do not manually stop services before running preflight. On failure, read the ret
 
 #### Connect the browser after importing credentials
 
-For `AUTH_MODE=token` and `DEPO_CREDENTIAL_STORE=postgres`, the PowerShell credential import registers server-side digests. It cannot inject plaintext keys into a browser. Use the new central session connection instead of entering each service key:
+For `AUTH_MODE=token` and `EIF_CREDENTIAL_STORE=postgres`, the PowerShell credential import registers server-side digests. It cannot inject plaintext keys into a browser. Use the new central session connection instead of entering each service key:
 
 1. Run `deploy/infra/windows/apply-eif-service-credentials.ps1 -EnvFile .env.local` and confirm `status: ok`. Start backend and frontend services using the steps below.
 2. Open the app, navigate to **Admin → Service credentials → Connect registered service credentials**.
@@ -2145,7 +2145,7 @@ New releases must add numbered migrations rather than edit applied files. A fail
 migration or final verification rolls back the update transaction and prevents the
 installer from launching services.
 
-With `DEPO_CREDENTIAL_STORE=postgres`, migration also inserts missing credential profiles from the selected environment. Existing rotated or revoked profiles are preserved. Reinstallation does not reset database-managed keys or make expired/revoked keys valid. Schema updates do not automatically create analytics tables from imported XSD plans.
+With `EIF_CREDENTIAL_STORE=postgres`, migration also inserts missing credential profiles from the selected environment. Existing rotated or revoked profiles are preserved. Reinstallation does not reset database-managed keys or make expired/revoked keys valid. Schema updates do not automatically create analytics tables from imported XSD plans.
 
 ### 4.8 Schema-only redeployment
 
@@ -2197,9 +2197,9 @@ and an agreed recovery plan. A preflight failure leaves running services alone.
 
 ### Optional Windows dependency isolation by microservice
 
-The default `DEPO_SERVICE_RUNTIME_MODE=shared` preserves the existing common
+The default `EIF_SERVICE_RUNTIME_MODE=shared` preserves the existing common
 `backend/.dt_venv` installation. To install separate CPython 3.12 Windows x64
-environments, set `DEPO_SERVICE_RUNTIME_MODE=isolated` in the selected root
+environments, set `EIF_SERVICE_RUNTIME_MODE=isolated` in the selected root
 environment file, stop the existing services, then run the full installer with
 dependency installation enabled. Do not use `-SkipDependencyInstall` for the
 first switch. The installer retains `backend/.dt_venv` for platform tools and
@@ -2267,7 +2267,7 @@ installation stages. Bootstrap loopback-only disabled-auth deployments retain
 their explicit configuration checks during final release validation.
 
 Linux installation compiles browser routing from the selected root environment
-using `DEPO_ROUTING_MODE`, `DEPO_API_GATEWAY_URL` and the per-service gateway paths.
+using `EIF_ROUTING_MODE`, `EIF_API_GATEWAY_URL` and the per-service gateway paths.
 Only public routing values are passed to Vite. Quoted environment values are
 literal; unquoted inline comments must be preceded by whitespace. Malformed
 environment diagnostics do not print the offending value.
@@ -2279,18 +2279,18 @@ environment diagnostics do not print the offending value.
 1. Configure root `.env.local` (replace the customer hostname):
 
 ```dotenv
-DEPO_ROUTING_MODE=gateway
-DEPO_API_GATEWAY_URL=https://customer-apim.azure-api.net/depo
+EIF_ROUTING_MODE=gateway
+EIF_API_GATEWAY_URL=https://customer-apim.azure-api.net/depo
 AUTH_MODE=token
-DEPO_SERVICE_HOST=10.0.2.16
+EIF_SERVICE_HOST=10.0.2.16
 ALLOWED_ORIGINS=http://10.0.2.16:3000
 OSLC_BASE_URL=https://customer-apim.azure-api.net/depo/oslc
-DEPO_APIM_SUBSCRIPTION_KEY=
+EIF_APIM_SUBSCRIPTION_KEY=
 ```
 
-Retain all server read/approval keys. If APIM requires a subscription key, set `DEPO_APIM_SUBSCRIPTION_KEY` to the actual server subscription credential. For browser calls, enter a browser-authorized subscription key in **API access → APIM subscription key (optional)**; it remains in memory and is cleared with the read key. The subscription key is separate from `GRAPH_READ_TOKEN`, not its replacement. Never embed either key into a bundle or URL. In Entra mode use `AUTH_MODE=entra`, HTTPS, trusted gateway addresses and a gateway-validated JWT; the gateway diagnostic requires a valid JWT supplied as a SecureString.
+Retain all server read/approval keys. If APIM requires a subscription key, set `EIF_APIM_SUBSCRIPTION_KEY` to the actual server subscription credential. For browser calls, enter a browser-authorized subscription key in **API access → APIM subscription key (optional)**; it remains in memory and is cleared with the read key. The subscription key is separate from `GRAPH_READ_TOKEN`, not its replacement. Never embed either key into a bundle or URL. In Entra mode use `AUTH_MODE=entra`, HTTPS, trusted gateway addresses and a gateway-validated JWT; the gateway diagnostic requires a valid JWT supplied as a SecureString.
 
-2. In Azure Portal, open API Management → APIs. Create/import the ten service APIs using the port/suffix table below. With the example root `/depo`, API URL suffixes are `depo/qif`, `depo/ontology`, `depo/agentic`, `depo/graph`, `depo/ingestion`, `depo/oslc`, `depo/catalog`, `depo/data-products`, `depo/ceim`, `depo/data-pipeline`. Each Web service URL is its backend root, for example graph `http://10.0.2.16:8013` (not `/api/v1`). Import that service's `/openapi.json`. APIM must also expose `/healthz`, `/readyz` and `/openapi.json` explicitly: the health routes are omitted from the imported OpenAPI. Preserve `/api/v1/...` when forwarding functional operations. If actual API suffixes differ, set the corresponding root override, such as `DEPO_GATEWAY_GRAPH_PATH=engineering/graph`; use relative segments without a leading slash or `/api/v1`.
+2. In Azure Portal, open API Management → APIs. Create/import the ten service APIs using the port/suffix table below. With the example root `/depo`, API URL suffixes are `depo/qif`, `depo/ontology`, `depo/agentic`, `depo/graph`, `depo/ingestion`, `depo/oslc`, `depo/catalog`, `depo/data-products`, `depo/ceim`, `depo/data-pipeline`. Each Web service URL is its backend root, for example graph `http://10.0.2.16:8013` (not `/api/v1`). Import that service's `/openapi.json`. APIM must also expose `/healthz`, `/readyz` and `/openapi.json` explicitly: the health routes are omitted from the imported OpenAPI. Preserve `/api/v1/...` when forwarding functional operations. If actual API suffixes differ, set the corresponding root override, such as `EIF_GATEWAY_GRAPH_PATH=engineering/graph`; use relative segments without a leading slash or `/api/v1`.
 
 3. Ensure APIM can reach `10.0.2.16:8010` through `8019` through customer routing/VNet/VPN or a self-hosted gateway. A cloud gateway cannot reach a private VM merely because a URL is configured. Keep authentication enabled, preserve Authorization, and preserve `X-DEPO-Service-Token` for internal catalog calls. In token mode do not apply JWT validation to EIF's opaque API keys. Entra mode requires a separate JWT validation/identity forwarding policy; these policies are customer-controlled.
 
@@ -2319,7 +2319,7 @@ try {
 } finally { Remove-Variable depoGatewayJwt -ErrorAction SilentlyContinue }
 ```
 
-Open the frontend, refresh with Ctrl+F5, and check `window.DEPO_RUNTIME_CONFIG` in Developer Tools. All ten service URLs must reference your configured gateway, not `127.0.0.1`. An old compiled bundle is now rejected by the launcher even if its HTML has the runtime script tag. The installer writes runtime routes into the built output so customer web servers receive the same routes. Rebuilding directly with npm replaces the public configuration stub; rerun the frontend launcher or `Write-DepoBrowserRouting` before publishing the rebuilt output.
+Open the frontend, refresh with Ctrl+F5, and check `window.EIF_RUNTIME_CONFIG` in Developer Tools. All ten service URLs must reference your configured gateway, not `127.0.0.1`. An old compiled bundle is now rejected by the launcher even if its HTML has the runtime script tag. The installer writes runtime routes into the built output so customer web servers receive the same routes. Rebuilding directly with npm replaces the public configuration stub; rerun the frontend launcher or `Write-DepoBrowserRouting` before publishing the rebuilt output.
 
 ## Using services and tokens: application VM example
 
@@ -2330,10 +2330,10 @@ This example uses application VM `10.0.2.16`, frontend port `3000`, and an indep
 Edit existing entries rather than adding duplicate keys:
 
 ```dotenv
-DEPO_ROUTING_MODE=local
+EIF_ROUTING_MODE=local
 AUTH_MODE=token
-DEPO_SERVICE_HOST=10.0.2.16
-DEPO_LOCAL_SERVICE_HOST=10.0.2.16
+EIF_SERVICE_HOST=10.0.2.16
+EIF_LOCAL_SERVICE_HOST=10.0.2.16
 ALLOWED_ORIGINS=http://10.0.2.16:3000,http://127.0.0.1:3000,http://localhost:3000
 OSLC_BASE_URL=http://10.0.2.16:8015
 ```
@@ -2433,13 +2433,13 @@ With central sessions, original service keys remain server-side. Connect once in
 Optional root settings:
 
 ```dotenv
-DEPO_TOKEN_EXPIRES_AT=2026-12-31T23:59:59Z
+EIF_TOKEN_EXPIRES_AT=2026-12-31T23:59:59Z
 GRAPH_READ_TOKEN_ACTOR=customer-reader
 AGENTIC_APPROVAL_TOKEN_ACTOR=customer-approver
-DEPO_REQUIRE_TOKEN_ACTOR=false
+EIF_REQUIRE_TOKEN_ACTOR=false
 ```
 
-Replace the deadline with your actual UTC expiry. A `<KEY>_EXPIRES_AT` setting overrides the shared deadline. Expired keys return 401; malformed deadlines return 503. Configure `<KEY>_ACTOR` for each read/approval key before enabling `DEPO_REQUIRE_TOKEN_ACTOR=true`. These are key identities; distinct human identities require distinct credentials or gateway authentication.
+Replace the deadline with your actual UTC expiry. A `<KEY>_EXPIRES_AT` setting overrides the shared deadline. Expired keys return 401; malformed deadlines return 503. Configure `<KEY>_ACTOR` for each read/approval key before enabling `EIF_REQUIRE_TOKEN_ACTOR=true`. These are key identities; distinct human identities require distinct credentials or gateway authentication.
 
 Rotate one existing key without displaying its value:
 
@@ -2455,20 +2455,20 @@ HTTP remains supported. It cannot encrypt bearer keys in transit; use HTTPS for 
 Set these entries in the repository-root `.env.local` to bypass Azure API Management:
 
 ```dotenv
-DEPO_ROUTING_MODE=local
-DEPO_LOCAL_SERVICE_HOST=127.0.0.1
+EIF_ROUTING_MODE=local
+EIF_LOCAL_SERVICE_HOST=127.0.0.1
 AUTH_MODE=token
 ALLOWED_ORIGINS=http://127.0.0.1:3000,http://localhost:3000
 OSLC_BASE_URL=http://127.0.0.1:8015
 ```
 
-Use the application VM's reachable IP or hostname instead of `127.0.0.1` when browsers run on other computers. Set `DEPO_SERVICE_HOST` to a listening interface reachable by those browsers and include their exact frontend origin in `ALLOWED_ORIGINS`.
+Use the application VM's reachable IP or hostname instead of `127.0.0.1` when browsers run on other computers. Set `EIF_SERVICE_HOST` to a listening interface reachable by those browsers and include their exact frontend origin in `ALLOWED_ORIGINS`.
 
 For gateway routing, replace the routing entries with:
 
 ```dotenv
-DEPO_ROUTING_MODE=gateway
-DEPO_API_GATEWAY_URL=https://customer.example/depo
+EIF_ROUTING_MODE=gateway
+EIF_API_GATEWAY_URL=https://customer.example/depo
 ```
 
 Replace the example with the actual gateway API root. It must route `/qif`, `/ontology`, `/agentic`, `/graph`, `/ingestion`, `/oslc`, `/catalog`, `/data-products`, `/ceim` and `/data-pipeline`, preserving the subsequent `/api/v1` paths. HTTP gateway URLs are supported. Set `OSLC_BASE_URL` separately to the public OSLC service URL. API keys, PostgreSQL, Neo4j and the LLM provider retain their independent settings.
@@ -2514,7 +2514,7 @@ Registration requires `ONTOLOGY_APPROVAL_TOKEN` in `Authorization: Bearer ...`, 
 
 `/healthz` confirms that a service process is running. `/readyz` also checks its configured dependencies. In production, missing database configuration reports `503`; Neo4j readiness checks the database selected by `NEO4J_DATABASE`, not only the server connection.
 
-Pipeline publication uses `CEIM_PUBLISH_APPROVAL_TOKEN`; publication recovery reads use `GRAPH_READ_TOKEN`. Keep both in the root `.env.local`. In gateway mode, backend calls also use the root `DEPO_APIM_SUBSCRIPTION_KEY`, scoped to `DEPO_API_GATEWAY_URL`. Do not copy server credentials into frontend environment files.
+Pipeline publication uses `CEIM_PUBLISH_APPROVAL_TOKEN`; publication recovery reads use `GRAPH_READ_TOKEN`. Keep both in the root `.env.local`. In gateway mode, backend calls also use the root `EIF_APIM_SUBSCRIPTION_KEY`, scoped to `EIF_API_GATEWAY_URL`. Do not copy server credentials into frontend environment files.
 
 After editing backend configuration, restart backend services with the installation's stop/start sequence. Once services are running, execute the full diagnostic from the repository root:
 
@@ -2537,12 +2537,12 @@ Expected result: every enabled service responds and the diagnostic completes wit
 For new scoped publications, root `.env.local` must contain completed tenant/project values and the scope mode:
 
 ```dotenv
-DEPO_TENANT_ID=customer-a
-DEPO_PROJECT_ID=engineering-prod
-DEPO_CEIM_IDENTITY_MODE=scoped
+EIF_TENANT_ID=customer-a
+EIF_PROJECT_ID=engineering-prod
+EIF_CEIM_IDENTITY_MODE=scoped
 ```
 
-Scoped IDs include the tenant/project/source-system boundary. Existing graph IDs are not rewritten. To preserve an existing single-source legacy integration temporarily, explicitly set `DEPO_CEIM_IDENTITY_MODE=legacy`; agree a data migration before switching its historical graph to scoped IDs. Do not use legacy mode to combine unrelated systems whose local identifiers overlap. Rebuild the frontend after updating these UI files and restart backend services after changing configuration.
+Scoped IDs include the tenant/project/source-system boundary. Existing graph IDs are not rewritten. To preserve an existing single-source legacy integration temporarily, explicitly set `EIF_CEIM_IDENTITY_MODE=legacy`; agree a data migration before switching its historical graph to scoped IDs. Do not use legacy mode to combine unrelated systems whose local identifiers overlap. Rebuild the frontend after updating these UI files and restart backend services after changing configuration.
 
 Generic XML profiles retain existing leaf text fields, preserve qualified element/attribute names and mixed text/tails under `_xml`, and expose repeated leaf attributes under `<field>_attributes`. For `<Value unit="mm">3.2</Value>`, map `Value` to the value and `Value_attributes.0.unit` to the unit. The extraction helper supports numeric list indexes in dotted paths.
 
@@ -2657,7 +2657,7 @@ SYSML_V2_MAX_SNAPSHOT_BYTES=67108864
 
 The repository token is server-side and distinct from EIF's
 DATA_JOB_EXECUTION_TOKEN. Snapshot download uses the smaller of the configured
-SysML snapshot limit and DEPO_MAX_INGEST_BYTES and stops while streaming if the
+SysML snapshot limit and EIF_MAX_INGEST_BYTES and stops while streaming if the
 aggregate limit is exceeded. It also limits page size, element count and page
 count and rejects pagination outside the configured commit.
 
@@ -2709,7 +2709,7 @@ Configure these optional limits in the root `.env.local` before starting service
 
 ```dotenv
 AGENTIC_MAX_RESPONSE_BYTES=8388608
-DEPO_REGISTRY_STATEMENT_TIMEOUT_SECONDS=30
+EIF_REGISTRY_STATEMENT_TIMEOUT_SECONDS=30
 ```
 
 The first value bounds each decoded downstream tool response to 8 MiB, including chunked responses. Narrow requests that exceed it. The second value bounds PostgreSQL registry statements to 30 seconds (allowed 1–300); lock waits are capped at 10 seconds or the configured statement limit, whichever is smaller. Existing PostgreSQL connection timeout configuration also applies. Restart backend services after changing either value.
@@ -2796,9 +2796,9 @@ Schema updates now verify the final structure **before committing** migrations a
 Fresh installations record SQL checksums automatically. For an existing installation created before checksum tracking, first review the SQL files in `deploy/infra/postgres/migrations` against your deployed release and take a database backup using your DBA process. Adopt historical checksums explicitly in root `.env.local`:
 
 ```dotenv
-DEPO_ACCEPT_LEGACY_MIGRATION_CHECKSUMS=true
-DEPO_MIGRATION_STATEMENT_TIMEOUT_SECONDS=300
-DEPO_REGISTRY_STATEMENT_TIMEOUT_SECONDS=30
+EIF_ACCEPT_LEGACY_MIGRATION_CHECKSUMS=true
+EIF_MIGRATION_STATEMENT_TIMEOUT_SECONDS=300
+EIF_REGISTRY_STATEMENT_TIMEOUT_SECONDS=30
 ```
 
 From the repository root, run:
@@ -2809,7 +2809,7 @@ Set-Location E:\App\PMem
 .\deploy\infra\postgres\test-postgres-schema.ps1 -EnvFile .env.local
 ```
 
-After successful adoption, change `DEPO_ACCEPT_LEGACY_MIGRATION_CHECKSUMS=false`. Retain the two timeout values as appropriate. Migration statements allow 1–3600 seconds with lock waits capped at 60 seconds; registry and compatibility runtime statements allow 1–300 seconds with lock waits capped at 10 seconds. Connection timeout remains independently configured.
+After successful adoption, change `EIF_ACCEPT_LEGACY_MIGRATION_CHECKSUMS=false`. Retain the two timeout values as appropriate. Migration statements allow 1–3600 seconds with lock waits capped at 60 seconds; registry and compatibility runtime statements allow 1–300 seconds with lock waits capped at 10 seconds. Connection timeout remains independently configured.
 
 Verification checks the released relations, columns, constraints, index definitions, required nullability/defaults, chat message sequence, analytics view and all numbered migrations with checksums. Use the current JSON verifier output for exact counts and migration versions. A drift failure does not grant permission to delete or recreate a customer table. Restore the matching immutable release SQL for checksum differences; use a reviewed corrective migration for schema/data changes. Read-only verification never adopts missing checksums.
 
@@ -2853,7 +2853,7 @@ Graph access diagnostics now distinguish these cases:
 - HTTP 503, `GRAPH_READ_TOKEN is not configured`: the running graph process did not load a usable read key. Check the root environment file supplied to the launcher and restart backend services.
 - HTTP 403, `Authorization header is missing`: inspect the request headers and gateway Authorization forwarding. OpenAPI import alone does not apply the read key.
 - HTTP 403, `key does not match`: use the read key loaded by the running graph service. Changing a file does not update an already running process.
-- HTTP 401, `API key has expired`: check `GRAPH_READ_TOKEN_EXPIRES_AT` and the shared `DEPO_TOKEN_EXPIRES_AT` policy with the deployment administrator.
+- HTTP 401, `API key has expired`: check `GRAPH_READ_TOKEN_EXPIRES_AT` and the shared `EIF_TOKEN_EXPIRES_AT` policy with the deployment administrator.
 - HTTP 404 on `/api/v1/graph/access`: deploy the matching backend version; the browser and backend releases are out of sync.
 
 The access check explicitly sends the entered read key and does not depend on the imported contract's credential metadata. No key values are returned by this endpoint. An ingestion OpenAPI timeout is a separate connectivity/response failure; inspect the configured ingestion `/openapi.json` URL and the ingestion service logs rather than changing the graph key.
@@ -2874,7 +2874,7 @@ Rebuild once after upgrading to the build-receipt release. `npm run build` now e
 
 Do not hand-edit the receipt. Run the documented frontend build after changing build inputs. Root `.env.local` runtime routing changes still use the runtime-routing launcher and are not frontend build inputs. Inherited build-only environment changes also require a rebuild; they cannot be verified from filesystem hashes.
 
-Conflicting `VITE_*` and matching `REACT_APP_*` settings now stop the build. Use the current `VITE_*` setting or identical compatibility values. The managed Windows environment importer sets `DEPO_ENV_INJECTED=true`; production and managed Neo4j consumers skip legacy `.env` discovery. Configure every required value in the selected root deployment file or process-manager environment instead of relying on old defaults.
+Conflicting `VITE_*` and matching `REACT_APP_*` settings now stop the build. Use the current `VITE_*` setting or identical compatibility values. The managed Windows environment importer sets `EIF_ENV_INJECTED=true`; production and managed Neo4j consumers skip legacy `.env` discovery. Configure every required value in the selected root deployment file or process-manager environment instead of relying on old defaults.
 
 
 ### Integration release fixes: definition authoring, startup and acceptance
@@ -2885,7 +2885,7 @@ Creating a data-job definition (`POST /api/v1/pipeline/jobs/definitions`) now re
 
 Every service exposes `/auth/access` for read-key validation without shared-store queries. Token-mode startup and deployment validation require the current `GRAPH_READ_TOKEN` to pass that check on all ten services. An old running process using a different key must be stopped and restarted; a missing `/auth/access` means backend modules must be upgraded together. This detects stale read keys, not every possible configuration change. Restart services after other configuration changes too.
 
-Certification now requires structured JSON acceptance evidence for this deployment and commit. Add a unique nonsecret value, for example `DEPO_DEPLOYMENT_ID=customer-depo-vm01`, to the selected root environment. Each of the four evidence JSON files must contain:
+Certification now requires structured JSON acceptance evidence for this deployment and commit. Add a unique nonsecret value, for example `EIF_DEPLOYMENT_ID=customer-depo-vm01`, to the selected root environment. Each of the four evidence JSON files must contain:
 
 ```json
 {
@@ -2950,7 +2950,7 @@ Set-Location E:\App\PMem
 .\deploy\infra\postgres\test-postgres-connectivity.ps1 -EnvFile .\.env.local
 ```
 
-The selected file must contain `DEPO_DATABASE_URL` or its legacy alias `DATABASE_URL`. A stale shell alias cannot override the other alias configured in this file. Failure JSON reports password-free `connection` fields. An HBA rejection also reports PostgreSQL's validated `rejected_client_address` and, for simple database/role names, an `hba_rule_example`. The connection host is the database VM; the rejected client address is the application VM as seen by PostgreSQL, including any NAT. These addresses need not match.
+The selected file must contain `EIF_DATABASE_URL` or its legacy alias `DATABASE_URL`. A stale shell alias cannot override the other alias configured in this file. Failure JSON reports password-free `connection` fields. An HBA rejection also reports PostgreSQL's validated `rejected_client_address` and, for simple database/role names, an `hba_rule_example`. The connection host is the database VM; the rejected client address is the application VM as seen by PostgreSQL, including any NAT. These addresses need not match.
 
 On the database VM, use pgAdmin's administrator Query Tool:
 
@@ -2975,12 +2975,12 @@ The error query should return zero rows. Retest connectivity before running `.\d
 Add these public frontend listener settings to the root `.env.local`, substituting your application VM address:
 
 ```dotenv
-DEPO_SERVICE_HOST=10.0.2.16
-DEPO_FRONTEND_HOST=10.0.2.16
-DEPO_FRONTEND_PORT=3000
+EIF_SERVICE_HOST=10.0.2.16
+EIF_FRONTEND_HOST=10.0.2.16
+EIF_FRONTEND_PORT=3000
 ```
 
-`DEPO_FRONTEND_HOST` defaults to `DEPO_SERVICE_HOST`, then loopback when neither is supplied. Explicit `-BindHost` and `-Port` arguments take precedence. Wildcard addresses are listener settings; open the VM's actual address in the browser.
+`EIF_FRONTEND_HOST` defaults to `EIF_SERVICE_HOST`, then loopback when neither is supplied. Explicit `-BindHost` and `-Port` arguments take precedence. Wildcard addresses are listener settings; open the VM's actual address in the browser.
 
 ```powershell
 Set-Location E:\App\PMem
@@ -2988,7 +2988,7 @@ Set-Location E:\App\PMem
 .\deploy\infra\windows\start-eif-frontend.ps1 -EnvFile .\.env.local
 ```
 
-Backend command-line Spark switches are applied after schema initialization reloads configuration. Non-Spark approved jobs can be scheduled with `DEPO_SPARK_ENABLED=false` and `DEPO_PIPELINE_SCHEDULER_ENABLED=true`; Spark-dependent handlers still require Spark. Readiness and CORS errors are reported before testing API keys.
+Backend command-line Spark switches are applied after schema initialization reloads configuration. Non-Spark approved jobs can be scheduled with `EIF_SPARK_ENABLED=false` and `EIF_PIPELINE_SCHEDULER_ENABLED=true`; Spark-dependent handlers still require Spark. Readiness and CORS errors are reported before testing API keys.
 
 Frontend content hashes in the build receipt determine whether a rebuild is needed; copying unchanged files with newer timestamps does not require one. Launchers check that the selected port/binding belongs to their verified process tree before accepting reuse. Startup rollback and frontend stop terminate verified descendants before parents, retaining tracking when cleanup fails. PID reuse or an unidentified port owner requires inspection; these scripts do not terminate unrelated processes.
 
@@ -2997,17 +2997,17 @@ Frontend content hashes in the build receipt determine whether a rebuild is need
 .\deploy\infra\windows\stop-eif-services.ps1
 ```
 
-If a tracked backend listener has a different bind address, stop it before changing `DEPO_SERVICE_HOST` or `-BindHost`. A frontend process that has already lost its launcher cannot safely be identified by its port alone; inspect the reported owner rather than killing arbitrary Python processes.
+If a tracked backend listener has a different bind address, stop it before changing `EIF_SERVICE_HOST` or `-BindHost`. A frontend process that has already lost its launcher cannot safely be identified by its port alone; inspect the reported owner rather than killing arbitrary Python processes.
 
 
 ### Central browser credential setup in Admin
 
 Open the frontend, select **API access** in the header, and use **Admin → Service credentials**. Enter the administrator-issued `GRAPH_READ_TOKEN`, select **Test and apply**, and require **Validated and applied** before opening graph pages. Repeat for `INGESTION_WRITE_TOKEN` before staging or submitting governed source changes. Use Change Control to review, authorize and run their COs. `DATA_JOB_EXECUTION_TOKEN` remains the Data Flow execution credential for eligible jobs. Each test checks authorization without uploading data or executing a job. Enter the APIM subscription key only for gateway routing. A rejection means the running service does not accept the supplied key; check the root environment file selected at backend startup and restart after changing server keys.
 
-The Import page uses these shared credentials and no longer has separate upload/execution key fields. A full browser reload clears manually entered keys. Delegated central sessions survive same-tab refresh until expiry. OpenAPI contract import discovers operations and additional profiles but does not validate those additional credentials. With DEPO_CREDENTIAL_STORE=postgres, use the explicit database registration and rotation controls described below; Test and apply alone changes only browser credentials. For restored failed uploads, remove the row and attach the original file again before starting.
+The Import page uses these shared credentials and no longer has separate upload/execution key fields. A full browser reload clears manually entered keys. Delegated central sessions survive same-tab refresh until expiry. OpenAPI contract import discovers operations and additional profiles but does not validate those additional credentials. With EIF_CREDENTIAL_STORE=postgres, use the explicit database registration and rotation controls described below; Test and apply alone changes only browser credentials. For restored failed uploads, remove the row and attach the original file again before starting.
 
 
-All 17 application credential profiles, including `ADMIN_API_KEY`, approval, publication, vocabulary, federation, retention and speed-path keys, are entered and tested in **Admin → Service credentials**. Workflow pages consume the shared profile at the time of the action; users still enter approver names and confirm writes on those pages. A successful key test validates credentials on the selected service only; it does not approve a write or guarantee downstream dependencies. Backend `NEO4J_PASS`, database passwords, `DT_AGENT_GATEWAY_TOKEN`, `OSLC_REMOTE_TOKEN` and other outbound secrets remain server-side in the root configuration. Database registration stores salted key digests only when DEPO_CREDENTIAL_STORE=postgres; browser key values remain in tab memory.
+All 17 application credential profiles, including `ADMIN_API_KEY`, approval, publication, vocabulary, federation, retention and speed-path keys, are entered and tested in **Admin → Service credentials**. Workflow pages consume the shared profile at the time of the action; users still enter approver names and confirm writes on those pages. A successful key test validates credentials on the selected service only; it does not approve a write or guarantee downstream dependencies. Backend `NEO4J_PASS`, database passwords, `DT_AGENT_GATEWAY_TOKEN`, `OSLC_REMOTE_TOKEN` and other outbound secrets remain server-side in the root configuration. Database registration stores salted key digests only when EIF_CREDENTIAL_STORE=postgres; browser key values remain in tab memory.
 
 
 ### Catalog, products and agent workflow checks
@@ -3062,7 +3062,7 @@ The merge registry uses the existing PostgreSQL registry table; these changes re
 To enable central authentication on the application VM, set this entry in `E:\App\PMem\.env.local`:
 
 ```dotenv
-DEPO_CREDENTIAL_STORE=postgres
+EIF_CREDENTIAL_STORE=postgres
 ```
 
 Keep existing application keys in the root file for the first bootstrap. Each must be a random value of at least 32 characters. Supply `ADMIN_API_KEY` and `GRAPH_READ_TOKEN`. Database passwords and outbound integration secrets remain server-side. Use the same store mode and PostgreSQL database/schema for all services. This setting is opt-in for existing deployments; the customer template enables it.
@@ -3087,7 +3087,7 @@ For Azure APIM, import the updated OpenAPI contracts and preserve the service-re
 
 ### Apply service keys from the root environment file automatically
 
-After migration 008 and setting `DEPO_CREDENTIAL_STORE=postgres`, run this on the application VM. No manual database-key entry is required:
+After migration 008 and setting `EIF_CREDENTIAL_STORE=postgres`, run this on the application VM. No manual database-key entry is required:
 
 ```powershell
 Set-Location E:\App\PMem
@@ -3448,7 +3448,7 @@ Set-Location E:\App\PMem
 
 It reports settings absent from the server or frontend environment file and rejects conflicting populated VITE_/REACT_APP_ aliases. It preserves both files, hides values and does not generate or synchronize keys. Review missing settings against config/deployment.env.example and frontend/.env.example. The ordinary generator does not upgrade existing files; do not use -Force to update customer settings.
 
-Server setting changes require backend restart. Browser build settings require rebuilding the frontend. Runtime routing changes require restarting the frontend launcher. Central application-key replacements require deliberate synchronization and browser reconnection. Database migration remains an installation/startup schema step; this audit does not run it. Gateway verification uses DEPO_ROUTING_MODE=gateway. New frontend configurations leave the Agentic URL empty for centrally resolved routing and use a one-minute default request timeout. If an older generated file contains LLM_REQUEST_TIMEOUT_SECONDS twice, retain one entry with the intended value before retrying the audit.
+Server setting changes require backend restart. Browser build settings require rebuilding the frontend. Runtime routing changes require restarting the frontend launcher. Central application-key replacements require deliberate synchronization and browser reconnection. Database migration remains an installation/startup schema step; this audit does not run it. Gateway verification uses EIF_ROUTING_MODE=gateway. New frontend configurations leave the Agentic URL empty for centrally resolved routing and use a one-minute default request timeout. If an older generated file contains LLM_REQUEST_TIMEOUT_SECONDS twice, retain one entry with the intended value before retrying the audit.
 
 ### Analytics evidence: deployment checkpoints and publication
 
@@ -3640,9 +3640,9 @@ Add these optional settings to the repository-root `.env.local`, then restart ba
 
 ```dotenv
 # Access expires after at most 15 minutes without renewal.
-DEPO_BROWSER_SESSION_IDLE_SECONDS=900
+EIF_BROWSER_SESSION_IDLE_SECONDS=900
 # Active users can renew until this fixed sign-in deadline (8 hours).
-DEPO_BROWSER_SESSION_MAX_SECONDS=28800
+EIF_BROWSER_SESSION_MAX_SECONDS=28800
 AGENTIC_MAX_PROMPT_BYTES=262144
 # A conversation becomes idle after 30 minutes; its owner can resume it.
 AGENT_SESSION_IDLE_SECONDS=1800
@@ -3675,18 +3675,18 @@ Workers stop before APIs. Newly launched processes receive a local stop request 
 Optional settings in the repository-root `.env.local` (restart services after changing them):
 
 ```dotenv
-DEPO_AGENT_MAINTENANCE_SECONDS=300
-DEPO_AGENT_SHUTDOWN_SECONDS=30
-DEPO_SCHEDULER_POLL_SECONDS=10
-DEPO_SCHEDULER_SHUTDOWN_SECONDS=30
-DEPO_READINESS_TIMEOUT_SECONDS=3
+EIF_AGENT_MAINTENANCE_SECONDS=300
+EIF_AGENT_SHUTDOWN_SECONDS=30
+EIF_SCHEDULER_POLL_SECONDS=10
+EIF_SCHEDULER_SHUTDOWN_SECONDS=30
+EIF_READINESS_TIMEOUT_SECONDS=3
 GRAPHVIS_CACHE_TTL_SECONDS=60
 CHAT_CONTEXT_MESSAGE_LIMIT=5
 ```
 
 The scheduler retains tracking if it cannot finish within its shutdown timeout and does not stop Spark beneath an active scheduler. Maintenance failures are isolated by cleanup operation. Browser delegation renewal preserves Companion ownership for the same server-assigned actor; different actors remain isolated. Legacy chat context defaults to five messages and can be increased up to `CHAT_SESSION_MESSAGE_LIMIT`.
 
-For long-running jobs, set `$env:DEPO_SHUTDOWN_GRACE_SECONDS = '120'` in the PowerShell session before running the stop script (accepted range: 5–600 seconds). Set a value longer than the application drain time. Do not share actors between users who require separate conversation histories.
+For long-running jobs, set `$env:EIF_SHUTDOWN_GRACE_SECONDS = '120'` in the PowerShell session before running the stop script (accepted range: 5–600 seconds). Set a value longer than the application drain time. Do not share actors between users who require separate conversation histories.
 
 See [Agent architecture and use of the 26 roles](../../docs/AGENT_TOOL_MAPPING.md) for the runtime role/tool mapping, workflow handoffs, mutation recovery and deployment boundaries. Approved mutating `/runs` requests use retained workflows; `wait_for_completion=false` returns a queued workflow ID in worker mode. Sync REST and LangChain Ollama calls use the shared per-process admission and circuit policy. These controls do not constitute live APIM capability verification.
 
@@ -3889,7 +3889,7 @@ In Admin → API access, enter the current administrator key and select **Enable
 
 Use the configured Neo4j database and a role permitted to create schema. Cleanup targets that database; do not execute a destructive reset merely to test connectivity. An error from schema creation or PostgreSQL reconciliation must be corrected before treating the operation as complete.
 
-For current `.env.local` ownership, copy-and-paste update commands, central credential synchronization and Ollama REST settings, use the [environment configuration reference](../../deliverables/DEPO_Environment_Configuration_Reference.md#applying-environment-configuration-in-sequence). Use the selected root server file consistently; never copy its secrets into public frontend variables.
+For current `.env.local` ownership, copy-and-paste update commands, central credential synchronization and Ollama REST settings, use the [environment configuration reference](../../deliverables/EIF_Environment_Configuration_Reference.md#applying-environment-configuration-in-sequence). Use the selected root server file consistently; never copy its secrets into public frontend variables.
 
 QIF XSD conversion expands local model groups and attribute groups before OWL
 translation. Attribute-group cycles and unresolved references fail explicitly;
@@ -4277,7 +4277,7 @@ Engineering conversion and merge semantic validation use separate processes with
 deadlines. Optional root environment settings are
 `ENGINEERING_CONVERSION_TIMEOUT_SECONDS=180` (maximum 900),
 `MERGE_VALIDATION_TIMEOUT_SECONDS=180` (maximum 900), and
-`DEPO_POSTGRES_POOL_SIZE=8` (range 1–32, per service process).
+`EIF_POSTGRES_POOL_SIZE=8` (range 1–32, per service process).
 Conversion also respects the enclosing engineering workflow budget. Increase
 conversion budgets for measured conversion delays; Ollama uses its separate
 generation settings. Restart backend services after changing these values.
@@ -4351,15 +4351,15 @@ database endpoint, then runs the normal login check if TCP succeeds. TCP success
 alone does not verify PostgreSQL authentication or TLS. Correct listener/firewall
 or routing issues on the database and application VMs; for reachable TCP with a
 login timeout, inspect PostgreSQL logs and the matching SSL settings. The bounded
-connection timeout remains `DEPO_POSTGRES_CONNECT_TIMEOUT_SECONDS` (1–60 seconds).
+connection timeout remains `EIF_POSTGRES_CONNECT_TIMEOUT_SECONDS` (1–60 seconds).
 
 
 Metadata governance uses authenticated audit actors. Existing installations retain
-`DEPO_METADATA_STORAGE=neo4j`. To adopt PostgreSQL governance, freeze metadata writes
+`EIF_METADATA_STORAGE=neo4j`. To adopt PostgreSQL governance, freeze metadata writes
 and call administrator-authenticated `POST /api/v1/metadata-registry/migrations/postgres`
 with `{"asset_ids":["existing-asset-id"]}` in batches of at most 100 IDs. Verify all
 required assets and their retained legacy history before setting
-`DEPO_METADATA_STORAGE=postgres` and restarting ontology services. Adoption does not
+`EIF_METADATA_STORAGE=postgres` and restarting ontology services. Adoption does not
 change storage mode or delete existing data. Earlier completed assets remain retained
 if a later asset conflicts. Do not switch back while projection events are pending.
 
@@ -4446,7 +4446,7 @@ them. Verify the previous executor has stopped when requested before reconciling
 
 ### Metadata delivery recovery and database deadlines
 
-With `DEPO_METADATA_STORAGE=postgres`, the ontology service projects retained metadata
+With `EIF_METADATA_STORAGE=postgres`, the ontology service projects retained metadata
 revision events into Neo4j. Each event has its own PostgreSQL acknowledgement transaction.
 A failed event remains pending and its outbox scheduling timestamp is deferred by 30 seconds;
 other events can proceed. Audit event creation timestamps remain unchanged. Inspect ontology
@@ -4532,8 +4532,8 @@ that check to prepare another task. No XML write is automatically retried.
 ### API authorization and diagnostics
 
 With environment-based credential storage, admin routes require `ADMIN_API_KEY`.
-Keyless development access requires both `DEPO_ALLOW_INSECURE_LOCAL_AUTH=true`
-and a loopback client address. Any production or staging marker in `DEPO_ENV`,
+Keyless development access requires both `EIF_ALLOW_INSECURE_LOCAL_AUTH=true`
+and a loopback client address. Any production or staging marker in `EIF_ENV`,
 `APP_ENV`, `ENVIRONMENT` or `DEPLOYMENT_ENV` disables that bypass. PostgreSQL
 credential storage continues to require a verified registered key or authorized
 maintenance session.
@@ -4583,7 +4583,7 @@ installer. It preserves credential profiles, does not rotate keys, and skips
 baseline seeding on upgrade. Timeout changes require an explicit
 `-LlmTimeoutSeconds` argument. Use `-SkipFrontend` only when frontend build and
 hosting are managed separately. Add `-EnableOcr` with `-InstallDependencies` if
-this deployment requires OCR. Changing `DEPO_SERVICE_RUNTIME_MODE` to `isolated`
+this deployment requires OCR. Changing `EIF_SERVICE_RUNTIME_MODE` to `isolated`
 requires `-InstallDependencies` to create the thirteen selected runtimes;
 omitting the setting retains the existing shared runtime.
 
@@ -4625,7 +4625,7 @@ A client timeout or disconnect cannot undo an already dispatched commit. The cal
 
 ### Worker admission, cancellation and graph read isolation
 
-Pipeline runs retain an absolute deadline from submission (default 900 seconds, configured by DEPO_PIPELINE_JOB_TIMEOUT_SECONDS). Queue waits and automatic retries consume that same budget. Heartbeats cannot extend it. Spark actions use an attempt-specific job group; the deadline or loss of the lease cancels that group and fences later PostgreSQL writes. Native Python work stops at execution checkpoints; cancelling a request does not undo a completed external commit.
+Pipeline runs retain an absolute deadline from submission (default 900 seconds, configured by EIF_PIPELINE_JOB_TIMEOUT_SECONDS). Queue waits and automatic retries consume that same budget. Heartbeats cannot extend it. Spark actions use an attempt-specific job group; the deadline or loss of the lease cancels that group and fences later PostgreSQL writes. Native Python work stops at execution checkpoints; cancelling a request does not undo a completed external commit.
 
 The schema-set worker accepts at most QIF_MAX_PENDING_TASKS queued/running tasks (default 16). Additional requests receive HTTP 503 with Retry-After; retained manifests remain discoverable. Preparation deadlines start at intake, and approved publication has a separate execution budget. Service restart preserves those deadlines. Shutdown stops admission, cancels unstarted futures and prevents further stages in active work. Pure XSD inspection, validation and generation run through the same registered agent tools in a child process; timeout, cancellation or shutdown terminates and reaps that process. An already dispatched graph commit must be verified by its receipt.
 
@@ -4800,7 +4800,7 @@ The authoritative inventory is `deploy/infra/deployment/services.json`. Keep its
 | `ceim` | 8018 | Canonical engineering normalization and approved publication |
 | `data-pipeline` | 8019 | Data jobs, schedules and speed-path reconciliation |
 
-1. From the repository root, select the existing `.env.local`. Set `DEPO_SERVICE_RUNTIME_MODE=shared` for the shared Python environment or `isolated` for service-specific environments. Use the existing root `deploy/Setup-EIF.cmd` installer for dependency installation; changing source does not justify deleting environments or databases. Reviewed locks are under `backend/dependency-profiles/`; do not install arbitrary newer package versions in customer environments.
+1. From the repository root, select the existing `.env.local`. Set `EIF_SERVICE_RUNTIME_MODE=shared` for the shared Python environment or `isolated` for service-specific environments. Use the existing root `deploy/Setup-EIF.cmd` installer for dependency installation; changing source does not justify deleting environments or databases. Reviewed locks are under `backend/dependency-profiles/`; do not install arbitrary newer package versions in customer environments.
 2. In a permitted PowerShell session start using `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-eif.ps1 -Action Start -EnvFile .\.env.local`. This is process-scoped policy handling; a machine signing policy may still require an administrator-approved release. The launcher also manages `data-product-outbox`, `data-pipeline-worker`, and `agentic-workflow-worker`; these workers do not expose HTTP listener ports.
 3. For each configured service base, check `/healthz`, `/readyz`, `/openapi.json`, and `/odata/$metadata`. For example use `http://127.0.0.1:8011/readyz` for Ontology readiness. `/healthz` proves the listener is alive; `/readyz` tests configured dependencies and returns 503 when unavailable. Development readiness can omit unconfigured stores; production requires the declared dependency configuration. Neither endpoint proves a business dataset has been loaded or a workflow succeeded.
 4. The Graph and Agentic policy adapters call `ONTOLOGY_SERVICE_URL` using the existing `ONTOLOGY_APPROVAL_TOKEN`. Keep that credential consistent with the selected central credential store. The native policy engine remains owned by Ontology. A peer/authentication/storage failure holds affected writes; do not disable authentication to make a failing call pass. Gateways require explicit service URLs and their configured subscription header. Private peer clients do not inherit operating-system HTTP proxies or follow redirects.
@@ -4969,7 +4969,7 @@ Set-Location -LiteralPath 'E:\App\PMem'
 Import-DepoEnvironment -Root (Get-Location).Path -EnvFile .\.env.local
 . .\deploy\infra\windows\service-runtimes.ps1
 $values = Read-DepoEnvironment -Root (Get-Location).Path -EnvFile .\.env.local
-$reviewPython = Get-DepoServicePython -Root (Get-Location).Path -ServiceId 'ingestion' -Mode $values.DEPO_SERVICE_RUNTIME_MODE
+$reviewPython = Get-DepoServicePython -Root (Get-Location).Path -ServiceId 'ingestion' -Mode $values.EIF_SERVICE_RUNTIME_MODE
 & $reviewPython -m backend.depo_platform.ontology_upgrade --root (Get-Location).Path --ceim-review
 ```
 
@@ -4977,17 +4977,17 @@ If a review step fails after services start, inspect the reported audit log and 
 
 ### Public access through APIM or a reverse proxy
 
-Configure this before exposing a workstation installation to remote browsers. A public frontend URL does not automatically provide API routes. `DEPO_ROUTING_MODE=local` sends browser requests directly to the configured service host; a private address such as `10.0.2.16` will time out for clients without network access to it.
+Configure this before exposing a workstation installation to remote browsers. A public frontend URL does not automatically provide API routes. `EIF_ROUTING_MODE=local` sends browser requests directly to the configured service host; a private address such as `10.0.2.16` will time out for clients without network access to it.
 
 1. Identify the **API gateway base URL**, including its configured base path. Obtain this from the APIM/reverse-proxy administrator; the developer portal or frontend URL can be different.
 2. Back up root `.env.local`, then edit these existing settings in place (do not append conflicting duplicates):
 
    ```dotenv
-   DEPO_ROUTING_MODE=gateway
-   DEPO_API_GATEWAY_URL=https://api.example.com/depo
+   EIF_ROUTING_MODE=gateway
+   EIF_API_GATEWAY_URL=https://api.example.com/depo
    ```
 
-   Keep `DEPO_SERVICE_HOST` as the backend listening address appropriate for the server. `DEPO_LOCAL_SERVICE_HOST` is not used for gateway browser routing. Keep existing authentication and credentials; routing changes do not replace authentication. Never put subscription keys or service keys in `VITE_*` settings.
+   Keep `EIF_SERVICE_HOST` as the backend listening address appropriate for the server. `EIF_LOCAL_SERVICE_HOST` is not used for gateway browser routing. Keep existing authentication and credentials; routing changes do not replace authentication. Never put subscription keys or service keys in `VITE_*` settings.
 3. Configure every public service prefix below. The gateway must remove the service prefix and its own base path while retaining the remaining request path, query, method and body. For example, `/depo/ontology/api/v1/ontologies` forwards to `http://10.0.2.16:8011/api/v1/ontologies`.
 
    | Default public suffix after gateway base | Private service port |
@@ -5003,7 +5003,7 @@ Configure this before exposing a workstation installation to remote browsers. A 
    | `/ceim` | 8018 |
    | `/data-pipeline` | 8019 |
 
-   The private host is deployment-specific. Gateway-to-backend connectivity must work, and streaming chat routes must support streaming responses. If APIM uses different suffixes, set the corresponding `DEPO_GATEWAY_<SERVICE>_PATH` overrides documented in the operator reference. Do not expose private backend ports to browsers as a workaround.
+   The private host is deployment-specific. Gateway-to-backend connectivity must work, and streaming chat routes must support streaming responses. If APIM uses different suffixes, set the corresponding `EIF_GATEWAY_<SERVICE>_PATH` overrides documented in the operator reference. Do not expose private backend ports to browsers as a workaround.
 4. Include the exact frontend origin, including scheme and port, in root `ALLOWED_ORIGINS` and in the gateway CORS policy when cross-origin access is used. Allow the authentication headers required by your configured policy. Use HTTPS for customer access; an HTTPS frontend cannot call HTTP APIs.
 5. From the release root, validate routes and restart the application:
 
@@ -5015,7 +5015,7 @@ Configure this before exposing a workstation installation to remote browsers. A 
    The diagnostic checks gateway health/readiness, API contracts and CORS. Entra deployments must supply a valid `-AccessToken` as a SecureString; see the operator reference. The frontend launcher regenerates `frontend/dist/depo-runtime-config.js` from root routing settings. Older releases without runtime routing support require a matching source update and frontend rebuild first.
 6. Hard-refresh the browser, reconnect using the configured authentication flow, and inspect DevTools → Network. Ontology and ingestion requests must target the public gateway prefixes, never `10.0.2.16:8011` or other private service ports. Verify ontology selection, import status and chat through the public URL. A server-side diagnostic alone does not establish remote browser connectivity.
 
-**Example for `http://azdtlabs.southindia.cloudapp.azure.com:2200/`:** use that address as `DEPO_API_GATEWAY_URL` only if the listener on port 2200 actually proxies all service prefixes above. Serving PMem HTML on that port is insufficient; the PMem frontend launcher does not automatically create these gateway routes. If APIM is hosted elsewhere or under a base path, use that API gateway address instead. The actual proxy configuration for this host must be verified by its operator.
+**Example for `http://azdtlabs.southindia.cloudapp.azure.com:2200/`:** use that address as `EIF_API_GATEWAY_URL` only if the listener on port 2200 actually proxies all service prefixes above. Serving PMem HTML on that port is insufficient; the PMem frontend launcher does not automatically create these gateway routes. If APIM is hosted elsewhere or under a base path, use that API gateway address instead. The actual proxy configuration for this host must be verified by its operator.
 
 #### Worked example: Azure VM public access on port 2200
 
@@ -5024,9 +5024,9 @@ This example assumes a reverse proxy on `azdtlabs.southindia.cloudapp.azure.com:
 **Step 1 — Edit the deployed root `.env.local`.** For an installation at `E:\App\PMem`, open `E:\App\PMem\.env.local` and update the existing routing entries:
 
 ```dotenv
-DEPO_ROUTING_MODE=gateway
-DEPO_API_GATEWAY_URL=http://azdtlabs.southindia.cloudapp.azure.com:2200
-DEPO_SERVICE_HOST=10.0.2.16
+EIF_ROUTING_MODE=gateway
+EIF_API_GATEWAY_URL=http://azdtlabs.southindia.cloudapp.azure.com:2200
+EIF_SERVICE_HOST=10.0.2.16
 ALLOWED_ORIGINS=http://azdtlabs.southindia.cloudapp.azure.com:2200,http://127.0.0.1:3000,http://localhost:3000
 ```
 
@@ -5185,7 +5185,7 @@ Existing workflows, credentials and records must be preserved during upgrade.
 
 For isolated acceptance testing, an administrator can run
 `deploy/infra/postgres/create-eif-test-database.sql` with `-v depo_role=depo_app`.
-Set `DEPO_TEST_DATABASE_URL` privately to `depo_acceptance_test`, then run
+Set `EIF_TEST_DATABASE_URL` privately to `depo_acceptance_test`, then run
 `python -m pytest backend/tests/test_xml_analytics_postgres.py -q`.
 The test creates uniquely named schemas and rolls back its test objects.
 Do not put the connection string or password in logs, Git, or screenshots.
@@ -5197,7 +5197,7 @@ packages exclude nine OCR-only dependencies. `-EnableOcr` adds the complete
 `backend/requirements-ocr-lock.txt` overlay. All existing versions and hashes are
 preserved. Do not install the development profile on a customer runtime.
 
-`DEPO_SERVICE_RUNTIME_MODE=shared` reuses `backend/.dt_venv` across service
+`EIF_SERVICE_RUNTIME_MODE=shared` reuses `backend/.dt_venv` across service
 processes. `isolated` keeps independent per-service environments and their
 reviewed locks in `backend/dependency-profiles/`. Isolation can increase total
 disk usage because several services need the same semantic dependencies. Do not
@@ -5259,8 +5259,8 @@ are excluded from customer releases. Use the supported Import and Data Flow
 workflows for customer data loading and publication.
 
 Admin → Data sources can register HTTP(S) sources and submit acquisition through
-the existing pipeline worker. Set `DEPO_REST_ALLOWED_HOSTS` and dedicated
-`DEPO_REST_SECRET_*` references in the selected server environment, then restart.
+the existing pipeline worker. Set `EIF_REST_ALLOWED_HOSTS` and dedicated
+`EIF_REST_SECRET_*` references in the selected server environment, then restart.
 Registration and run manifests use existing PostgreSQL registry tables; no new
 schema migration is required. For exact setup, key-header examples, user steps
 and current limits, see [REST source setup](../REST-SOURCES.md).
@@ -5369,7 +5369,7 @@ Open **Admin → Data sources**. The **Data source capabilities** list describes
 
 The separate **Registered REST APIs** inventory loads on entry. Each registration is a durable PostgreSQL registry record in namespace `rest_sources`, keyed by its source ID. Ten APIs are ten independent records, displayed together within the default 50-record page. Search matches names, source IDs and endpoints on the loaded page; paging is available for larger inventories.
 
-1. In **Admin > Data sources**, choose **Add source** or **Import OpenAPI JSON**. For OpenAPI 3.0/3.1, select a supported GET operation, review its populated name/endpoint and save with **Register source**. The internal source ID is generated; optional overrides and records path remain under **Additional settings**. PostgreSQL retains the source and selected operation; the original JSON document is retained as an immutable artifact reference. Registration alone does not fetch data or grant endpoint access. A source whose host is not yet in `DEPO_REST_ALLOWED_HOSTS` is listed as **Host setup needed**; preview and worker acquisition remain blocked until the operator configures it.
+1. In **Admin > Data sources**, choose **Add source** or **Import OpenAPI JSON**. For OpenAPI 3.0/3.1, select a supported GET operation, review its populated name/endpoint and save with **Register source**. The internal source ID is generated; optional overrides and records path remain under **Additional settings**. PostgreSQL retains the source and selected operation; the original JSON document is retained as an immutable artifact reference. Registration alone does not fetch data or grant endpoint access. A source whose host is not yet in `EIF_REST_ALLOWED_HOSTS` is listed as **Host setup needed**; preview and worker acquisition remain blocked until the operator configures it.
 2. Select the authentication header and, when required, enter the dedicated server-secret reference. Do not paste an outbound API key into the source form. Deployment administrators configure the actual secret and allowed host on the server.
 3. Choose **Register source**. The saved API appears in the inventory and is selected for the next step. Register the other endpoints using distinct source IDs.
 4. Use the inventory's **Select API** action, then **Test connection and preview**. A registered reference alone does not prove the connection is healthy.
@@ -5686,7 +5686,7 @@ The application builds its industrial digital-thread ontologies from a small, fi
 | STEP AP239, ISO/TS 10303-4439 ed. 2 domain model (optional) | Product life cycle support | `Domain_model.xsd`, `Domain_model.exp`, optional `Domain_model.xmi` | Customer SMRL v12 |
 | QIF 3.0, ANSI/DMSC QIF 3.0-2018 (required) | Quality and inspection | 7 `QIFApplications` and 16 `QIFLibrary` schemas | Bundled in `docs/xsd` |
 
-ISO SMRL content is licensed to the customer and is not shipped in the release. Set `SMRL_SOURCE_DIR` in `.env.local` to the SMRL root (the folder that contains `data/`). Setup's **Industry-standard schemas** stage copies only the listed files into the release, verifies them and records their SHA-256 digests in `data/standard-schemas.lock.json`. Set `QIF_SOURCE_DIR` only to replace the bundled QIF schemas. By default an incomplete required standard is reported as a warning; set `DEPO_REQUIRE_STANDARD_SCHEMAS=true` to stop installation instead.
+ISO SMRL content is licensed to the customer and is not shipped in the release. Set `SMRL_SOURCE_DIR` in `.env.local` to the SMRL root (the folder that contains `data/`). Setup's **Industry-standard schemas** stage copies only the listed files into the release, verifies them and records their SHA-256 digests in `data/standard-schemas.lock.json`. Set `QIF_SOURCE_DIR` only to replace the bundled QIF schemas. By default an incomplete required standard is reported as a warning; set `EIF_REQUIRE_STANDARD_SCHEMAS=true` to stop installation instead.
 
 ```powershell
 python deploy/infra/deployment/load-standard-schemas.py --list

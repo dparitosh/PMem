@@ -50,7 +50,7 @@ Invoke-DepoUpgradeStep 'Agentic configuration before shutdown' {
   Import-DepoEnvironment -Root $root -EnvFile $envPath
   if (-not $env:NEO4J_USER -and $env:NEO4J_USERNAME) { $env:NEO4J_USER = $env:NEO4J_USERNAME }
   if (-not $env:NEO4J_PASS -and $env:NEO4J_PASSWORD) { $env:NEO4J_PASS = $env:NEO4J_PASSWORD }
-  $bindHost = if ($env:DEPO_SERVICE_HOST) { $env:DEPO_SERVICE_HOST } else { '127.0.0.1' }
+  $bindHost = if ($env:EIF_SERVICE_HOST) { $env:EIF_SERVICE_HOST } else { '127.0.0.1' }
   $probeHost = Get-DepoProbeHost $bindHost
   $peerPorts = @{ AGENTIC_SERVICE_URL=8012; ONTOLOGY_SERVICE_URL=8011; GRAPH_SERVICE_URL=8013; INGESTION_SERVICE_URL=8014; OSLC_SERVICE_URL=8015; QIF_SERVICE_URL=8010; DATA_CATALOG_URL=8016; DATA_PRODUCT_SERVICE_URL=8017; CEIM_SERVICE_URL=8018; DATA_PIPELINE_SERVICE_URL=8019 }
   foreach ($entry in $peerPorts.GetEnumerator()) {
@@ -67,7 +67,7 @@ Invoke-DepoUpgradeStep 'Agentic configuration before shutdown' {
 # Detect changed locked frontend dependencies before stopping a working release.
 if (-not $SkipFrontend -and -not $InstallDependencies) {
   Invoke-DepoUpgradeStep 'Frontend dependency compatibility' {
-    $nodeRuntime = Get-DepoNodeRuntime -Root $root -NodeJsDir $settings.DEPO_NODEJS_DIR
+    $nodeRuntime = Get-DepoNodeRuntime -Root $root -NodeJsDir $settings.EIF_NODEJS_DIR
     $report = & $nodeRuntime.Node (Join-Path $root 'frontend/checkDependencies.mjs')
     if ($LASTEXITCODE -ne 0) { throw 'Frontend dependency inspection failed. Services were not stopped.' }
     $compatibility = ($report -join "`n") | ConvertFrom-Json
@@ -81,7 +81,7 @@ if ($EnableOcr -and -not $InstallDependencies) { throw '-EnableOcr requires -Ins
 if (-not $InstallDependencies) {
   $manifest = Get-Content -LiteralPath (Join-Path $root 'deploy/infra/deployment/services.json') -Raw | ConvertFrom-Json
   foreach ($entry in (@($manifest.services) + @($manifest.workers))) {
-    $runtime = Get-DepoServicePython -Root $root -ServiceId $entry.id -Mode $settings.DEPO_SERVICE_RUNTIME_MODE
+    $runtime = Get-DepoServicePython -Root $root -ServiceId $entry.id -Mode $settings.EIF_SERVICE_RUNTIME_MODE
     if (-not (Test-Path -LiteralPath $runtime -PathType Leaf)) { throw "Missing runtime for '$($entry.id)'. Rerun with -InstallDependencies. Services were not stopped." }
   }
 }

@@ -96,7 +96,7 @@ function Stop-DepoProcessTree([int]$ProcessId, [string]$ExpectedPython, [string]
     $requestPath = Join-Path $repository "logs\windows-services\stop-$ProcessId.request"
     $graceSeconds = 60
     $configuredGrace = 0
-    if ([int]::TryParse($env:DEPO_SHUTDOWN_GRACE_SECONDS, [ref]$configuredGrace)) {
+    if ([int]::TryParse($env:EIF_SHUTDOWN_GRACE_SECONDS, [ref]$configuredGrace)) {
       $graceSeconds = [Math]::Max(5, [Math]::Min(600, $configuredGrace))
     }
     Set-Content -LiteralPath $requestPath -Value 'stop' -NoNewline

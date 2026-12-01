@@ -258,7 +258,7 @@ def adopt_metadata_postgres(payload: MetadataMigrationBody, actor: str = Depends
         except MetadataConflict as exc:
             raise HTTPException(409,'Metadata adoption raced with another writer; verify before retrying') from exc
         results.append({'asset_id':identity,'status':'adopted'})
-    return {'assets':results,'count':len(results),'storage_changed':False,'next_action':'Freeze legacy writes, verify all required assets, then set DEPO_METADATA_STORAGE=postgres and restart ontology services'}
+    return {'assets':results,'count':len(results),'storage_changed':False,'next_action':'Freeze legacy writes, verify all required assets, then set EIF_METADATA_STORAGE=postgres and restart ontology services'}
 
 
 @router.get("/assets")

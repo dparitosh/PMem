@@ -167,7 +167,7 @@ def test_learning_routes_reject_unauthorized_writes(monkeypatch):
     from fastapi.testclient import TestClient
     from backend.agentic_service import learning_router as routes
     monkeypatch.setenv('AUTH_MODE','token');monkeypatch.setenv('AGENTIC_APPROVAL_TOKEN','private-fixture')
-    monkeypatch.delenv('DEPO_DATABASE_URL',raising=False);monkeypatch.delenv('DATABASE_URL',raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL',raising=False);monkeypatch.delenv('DATABASE_URL',raising=False)
     app=FastAPI();app.include_router(routes.router)
     with TestClient(app) as client:
         response=client.post('/api/v1/learning/outcomes',json={'publication_id':'p','candidate_id':'c','result':'confirmed','note':'Reviewed','approved_by':'user'})

@@ -17,12 +17,12 @@ def _request(host: str = "10.0.0.5") -> Request:
 
 def test_entra_identity_requires_trusted_gateway(monkeypatch):
     monkeypatch.setenv("AUTH_MODE", "entra")
-    monkeypatch.delenv("DEPO_TRUSTED_GATEWAY_IPS", raising=False)
+    monkeypatch.delenv("EIF_TRUSTED_GATEWAY_IPS", raising=False)
     with pytest.raises(HTTPException, match="trust is not configured"):
         approval_identity(_request(), {}, token_env="UNUSED")
 
 
 def test_entra_identity_allows_configured_gateway(monkeypatch):
     monkeypatch.setenv("AUTH_MODE", "entra")
-    monkeypatch.setenv("DEPO_TRUSTED_GATEWAY_IPS", "10.0.0.5")
+    monkeypatch.setenv("EIF_TRUSTED_GATEWAY_IPS", "10.0.0.5")
     assert approval_identity(_request(), {}, token_env="UNUSED") == "steward@example.test"

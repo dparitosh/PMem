@@ -52,7 +52,7 @@ Edit customer.json:
 
 - `ontology_api`: ontology service or gateway base ending in `/api/v1/ontologies`.
 - `oslc_api`: lifecycle service or gateway base ending in `/api/v1/change-control`.
-- Use HTTPS off loopback. Preserve the customer's gateway routing prefix when applicable. Standard API bearer authentication must be accepted by those routes; for Azure API Management, optionally add `"subscription_key_env": "DEPO_APIM_SUBSCRIPTION_KEY"` to the config and set that environment variable through the approved secret store. No subscription credential is included here.
+- Use HTTPS off loopback. Preserve the customer's gateway routing prefix when applicable. Standard API bearer authentication must be accepted by those routes; for Azure API Management, optionally add `"subscription_key_env": "EIF_APIM_SUBSCRIPTION_KEY"` to the config and set that environment variable through the approved secret store. No subscription credential is included here.
 - `prefix`, `name`, `family_id`, `case_key`, `namespace`, `version`: use a dedicated evaluation identity. The namespace must be an absolute IRI ending in `/`. It identifies data; it is not a service endpoint.
 - `output`: use a separate output folder for each customer, environment and registered artifact version. Paths resolve relative to customer.json.
 - For a private customer CA, optionally set `ca_bundle` to its approved PEM trust bundle (relative to the config or absolute). TLS verification remains enabled.

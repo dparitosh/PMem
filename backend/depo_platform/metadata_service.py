@@ -5,8 +5,8 @@ from fastapi import HTTPException
 
 
 def enabled():
-    mode=os.getenv('DEPO_METADATA_STORAGE','neo4j').strip().lower()
-    if mode not in {'neo4j','postgres'}: raise RuntimeError('DEPO_METADATA_STORAGE must be neo4j or postgres')
+    mode=os.getenv('EIF_METADATA_STORAGE','neo4j').strip().lower()
+    if mode not in {'neo4j','postgres'}: raise RuntimeError('EIF_METADATA_STORAGE must be neo4j or postgres')
     return mode=='postgres'
 
 

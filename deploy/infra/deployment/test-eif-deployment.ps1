@@ -39,7 +39,7 @@ if (-not (Test-Path $path)) { throw "Missing environment file: $path" }
 Write-Host "Validating deployment environment file: $path"
 $values = Read-DepoEnvironment -Root $root -EnvFile $EnvFile
 $manifest = Set-DepoLocalServicePorts $manifest $values
-if ($values.DEPO_SERVICE_RUNTIME_MODE -eq 'isolated') {
+if ($values.EIF_SERVICE_RUNTIME_MODE -eq 'isolated') {
   foreach ($entry in (@($manifest.services) + @($manifest.workers))) {
     if (-not (Test-Path -LiteralPath (Join-Path $root ("backend/dependency-profiles/{0}.txt" -f $entry.id)) -PathType Leaf)) {
       throw "Missing reviewed dependency profile for '$($entry.id)'. Restore the complete release."
@@ -49,28 +49,28 @@ if ($values.DEPO_SERVICE_RUNTIME_MODE -eq 'isolated') {
 $resolvedRouting = Resolve-DepoRouting $values
 foreach ($key in $resolvedRouting.Keys) { $values[$key] = $resolvedRouting[$key] }
 Assert-DepoNeo4jConfiguration -Values $values -Production:($Profile -eq 'Production')
-if ($values.DEPO_POSTGRES_MODE -notin @('external','service','portable')) { throw 'Set DEPO_POSTGRES_MODE to external, service or portable.' }
-if ($values.DEPO_POSTGRES_MODE -eq 'service' -and -not $values.DEPO_POSTGRES_SERVICE_NAME) { throw 'Service mode requires DEPO_POSTGRES_SERVICE_NAME.' }
-if ($values.DEPO_POSTGRES_MODE -eq 'portable' -and (-not $values.DEPO_POSTGRES_BIN_DIR -or -not $values.DEPO_POSTGRES_DATA_DIR)) { throw 'Portable mode requires PostgreSQL binary and initialized data paths.' }
-$sparkFlags = @('DEPO_SPARK_ENABLED','DEPO_SPARK_NEO4J_ENABLED','DEPO_SPARK_POSTGRES_ENABLED','DEPO_PIPELINE_SCHEDULER_ENABLED')
+if ($values.EIF_POSTGRES_MODE -notin @('external','service','portable')) { throw 'Set EIF_POSTGRES_MODE to external, service or portable.' }
+if ($values.EIF_POSTGRES_MODE -eq 'service' -and -not $values.EIF_POSTGRES_SERVICE_NAME) { throw 'Service mode requires EIF_POSTGRES_SERVICE_NAME.' }
+if ($values.EIF_POSTGRES_MODE -eq 'portable' -and (-not $values.EIF_POSTGRES_BIN_DIR -or -not $values.EIF_POSTGRES_DATA_DIR)) { throw 'Portable mode requires PostgreSQL binary and initialized data paths.' }
+$sparkFlags = @('EIF_SPARK_ENABLED','EIF_SPARK_NEO4J_ENABLED','EIF_SPARK_POSTGRES_ENABLED','EIF_PIPELINE_SCHEDULER_ENABLED')
 foreach ($name in $sparkFlags) {
   if ($values[$name] -and $values[$name] -notin @('true','false')) { throw "Invalid boolean setting: $name" }
 }
-$sparkEnabled = $values.DEPO_SPARK_ENABLED -eq 'true'
-$neo4jSparkEnabled = $values.DEPO_SPARK_NEO4J_ENABLED -eq 'true'
-$postgresSparkEnabled = $values.DEPO_SPARK_POSTGRES_ENABLED -eq 'true'
-$schedulerEnabled = $values.DEPO_PIPELINE_SCHEDULER_ENABLED -eq 'true'
+$sparkEnabled = $values.EIF_SPARK_ENABLED -eq 'true'
+$neo4jSparkEnabled = $values.EIF_SPARK_NEO4J_ENABLED -eq 'true'
+$postgresSparkEnabled = $values.EIF_SPARK_POSTGRES_ENABLED -eq 'true'
+$schedulerEnabled = $values.EIF_PIPELINE_SCHEDULER_ENABLED -eq 'true'
 if (($neo4jSparkEnabled -or $postgresSparkEnabled) -and -not $sparkEnabled) {
-  throw 'Spark connectors require DEPO_SPARK_ENABLED=true.'
+  throw 'Spark connectors require EIF_SPARK_ENABLED=true.'
 }
 if ($sparkEnabled) {
-  Assert-DepoSparkRuntime $values.DEPO_SPARK_HOME $values.DEPO_JAVA_HOME $values.DEPO_HADOOP_HOME $values.DEPO_SPARK_OUTPUT_ROOT
+  Assert-DepoSparkRuntime $values.EIF_SPARK_HOME $values.EIF_JAVA_HOME $values.EIF_HADOOP_HOME $values.EIF_SPARK_OUTPUT_ROOT
   if ($postgresSparkEnabled) { Assert-DepoSparkPostgresConfiguration -Values $values }
-  if ($neo4jSparkEnabled -and (-not $values.DEPO_SPARK_NEO4J_PACKAGE -or $values.DEPO_SPARK_NEO4J_PACKAGE -match '<.*>')) {
-    throw 'DEPO_SPARK_NEO4J_PACKAGE is required when the Spark Neo4j connector is enabled.'
+  if ($neo4jSparkEnabled -and (-not $values.EIF_SPARK_NEO4J_PACKAGE -or $values.EIF_SPARK_NEO4J_PACKAGE -match '<.*>')) {
+    throw 'EIF_SPARK_NEO4J_PACKAGE is required when the Spark Neo4j connector is enabled.'
   }
 }
-$required = @("DEPO_DATABASE_URL", "DEPO_DATABASE_SCHEMA", "AUTH_MODE", "NEO4J_URI", "NEO4J_DATABASE", "ALLOWED_ORIGINS")
+$required = @("EIF_DATABASE_URL", "EIF_DATABASE_SCHEMA", "AUTH_MODE", "NEO4J_URI", "NEO4J_DATABASE", "ALLOWED_ORIGINS")
 $neo4jAuthMode = if ($values.NEO4J_AUTH_MODE) { $values.NEO4J_AUTH_MODE } else { 'token' }
 if ($neo4jAuthMode -ne 'none') { $required += @('NEO4J_USER', 'NEO4J_PASS') }
 foreach ($name in $required) { if (-not $values[$name] -or $values[$name] -match '<.*>') { throw "Missing customer value for $name in $path" } }
@@ -86,27 +86,27 @@ foreach ($origin in $allowedOrigins) {
 }
 Assert-DepoOslcConfiguration -Values $values -Required:($Profile -eq 'Production')
 if ($Profile -eq "Production") {
-  if ($values.DEPO_DATABASE_URL -match '^postgres(?:ql)?://postgres(?::|@)') {
+  if ($values.EIF_DATABASE_URL -match '^postgres(?:ql)?://postgres(?::|@)') {
     throw 'Production cannot use the PostgreSQL postgres administrator. Configure the application role described in INSTALLATION.md section 1.1 before installation.'
   }
   if ($values.AUTH_MODE -notin @('token', 'entra')) { throw 'Production requires API-key authentication (AUTH_MODE=token) or a configured gateway identity profile.' }
   # Exact HTTP and HTTPS browser origins are supported in every profile.
   # The customer's network and reverse proxy determine frontend transport.
-  if ($values.AUTH_MODE -eq 'entra' -and (-not $values.DEPO_TRUSTED_GATEWAY_IPS -or $values.DEPO_TRUSTED_GATEWAY_IPS -match '<.*>')) { throw "Gateway identity mode requires DEPO_TRUSTED_GATEWAY_IPS." }
-  if ($values.DEPO_PIPELINE_EXECUTION_MODE -ne 'worker') { throw 'Production requires DEPO_PIPELINE_EXECUTION_MODE=worker so Spark jobs do not execute inside HTTP requests.' }
+  if ($values.AUTH_MODE -eq 'entra' -and (-not $values.EIF_TRUSTED_GATEWAY_IPS -or $values.EIF_TRUSTED_GATEWAY_IPS -match '<.*>')) { throw "Gateway identity mode requires EIF_TRUSTED_GATEWAY_IPS." }
+  if ($values.EIF_PIPELINE_EXECUTION_MODE -ne 'worker') { throw 'Production requires EIF_PIPELINE_EXECUTION_MODE=worker so Spark jobs do not execute inside HTTP requests.' }
   if (-not $values.ARTIFACT_STORAGE -or -not [System.IO.Path]::IsPathRooted($values.ARTIFACT_STORAGE)) { throw 'Production requires an absolute ARTIFACT_STORAGE path accessible to the API and pipeline worker.' }
 }
 if ($Profile -eq "Bootstrap" -and $values.AUTH_MODE -notin @("token", "entra", "disabled")) { throw "Bootstrap requires AUTH_MODE=token, AUTH_MODE=entra or an explicit loopback-only disabled-auth demo." }
 if ($values.AUTH_MODE -eq "disabled") {
-  $hostName = if ($values.DEPO_SERVICE_HOST) { $values.DEPO_SERVICE_HOST } else { "127.0.0.1" }
-  if ($Profile -ne "Bootstrap" -or $values.DEPO_ALLOW_INSECURE_LOCAL_AUTH -ne "true" -or $hostName -notin @("127.0.0.1", "localhost", "::1")) {
-    throw "AUTH_MODE=disabled requires Bootstrap, DEPO_ALLOW_INSECURE_LOCAL_AUTH=true and a loopback-only DEPO_SERVICE_HOST."
+  $hostName = if ($values.EIF_SERVICE_HOST) { $values.EIF_SERVICE_HOST } else { "127.0.0.1" }
+  if ($Profile -ne "Bootstrap" -or $values.EIF_ALLOW_INSECURE_LOCAL_AUTH -ne "true" -or $hostName -notin @("127.0.0.1", "localhost", "::1")) {
+    throw "AUTH_MODE=disabled requires Bootstrap, EIF_ALLOW_INSECURE_LOCAL_AUTH=true and a loopback-only EIF_SERVICE_HOST."
   }
 }
 if ($values.AUTH_MODE -eq "token") {
   if (-not $values.ONTOLOGY_APPROVAL_TOKEN -or $values.ONTOLOGY_APPROVAL_TOKEN -match '<.*>') { throw 'Missing generated bootstrap token: ONTOLOGY_APPROVAL_TOKEN' }
   $tokenKeys = @("DATA_PRODUCT_APPROVAL_TOKEN", "AGENTIC_APPROVAL_TOKEN", "ARTIFACT_RETENTION_APPROVAL_TOKEN", "DATA_JOB_EXECUTION_TOKEN", "DATA_JOB_APPROVAL_TOKEN", "CEIM_PUBLISH_APPROVAL_TOKEN", "CEIM_RESOLUTION_APPROVAL_TOKEN", "SPEED_PATH_APPROVAL_TOKEN", "SPEED_EVENT_TOKEN", "SPARQL_FEDERATION_APPROVAL_TOKEN", "VOCABULARY_APPROVAL_TOKEN", "GRAPH_READ_TOKEN", "GRAPH_PUBLICATION_TOKEN", "INGESTION_WRITE_TOKEN", "CATALOG_SERVICE_TOKEN")
-  if ($values.DEPO_CREDENTIAL_STORE -eq 'postgres') { $tokenKeys += 'ADMIN_API_KEY' }
+  if ($values.EIF_CREDENTIAL_STORE -eq 'postgres') { $tokenKeys += 'ADMIN_API_KEY' }
   foreach ($name in ($tokenKeys + 'ONTOLOGY_APPROVAL_TOKEN')) {
     if (-not $values[$name] -or $values[$name] -match '<.*>') { throw "Missing API key: $name" }
     if ($Profile -eq 'Production' -and $values[$name].Length -lt 32) { throw "Production API key must be at least 32 characters: $name" }
@@ -115,7 +115,7 @@ if ($values.AUTH_MODE -eq "token") {
 
 if (-not $SkipEndpointChecks) {
   $readinessTimeout = Get-DepoReadinessProbeTimeoutSeconds $values
-  $hostName = if ($values.DEPO_SERVICE_HOST) { $values.DEPO_SERVICE_HOST } else { "127.0.0.1" }
+  $hostName = if ($values.EIF_SERVICE_HOST) { $values.EIF_SERVICE_HOST } else { "127.0.0.1" }
   if ($hostName -in @('0.0.0.0','::')) { $hostName = '127.0.0.1' }
   if ($hostName.Contains(':') -and -not $hostName.StartsWith('[')) { $hostName = '[' + $hostName + ']' }
   foreach ($service in $manifest.services) {
@@ -157,7 +157,7 @@ if (-not $SkipEndpointChecks) {
         if ($access.status -ne 'authorized') { throw 'Access was not authorized.' }
       } catch { throw "$($service.id) rejected the configured read key. Restart services after key changes and verify matching release versions." }
     }
-    if ($service.id -eq 'data-pipeline' -and $values.DEPO_PIPELINE_EXECUTION_MODE -eq 'worker') {
+    if ($service.id -eq 'data-pipeline' -and $values.EIF_PIPELINE_EXECUTION_MODE -eq 'worker') {
       try {
         $execution = Invoke-RestMethod -Uri "http://${hostName}:$($service.port)/api/v1/pipeline/execution-ready" -TimeoutSec 10
         if ($execution.status -ne 'ready') { throw 'No current worker heartbeat.' }

@@ -94,7 +94,7 @@ if ($GatewayUrl -and $GatewayUrl -notmatch '^https://') { throw 'GatewayUrl must
 if ($GatewayUrl -and $AuthMode -eq 'disabled') { throw 'Gateway routing requires authenticated access; disabled authentication is local-demo only.' }
 if ($GatewayUrl) {
   . (Join-Path $root 'deploy/infra/windows/runtime-config.ps1')
-  Resolve-DepoRouting @{AUTH_MODE=$AuthMode;DEPO_ROUTING_MODE='gateway';DEPO_API_GATEWAY_URL=$GatewayUrl} | Out-Null
+  Resolve-DepoRouting @{AUTH_MODE=$AuthMode;EIF_ROUTING_MODE='gateway';EIF_API_GATEWAY_URL=$GatewayUrl} | Out-Null
 }
 
 $parameters = @{ OutputPath = '.env.local'; AuthMode = $AuthMode }
@@ -107,8 +107,8 @@ if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) { throw "Server configuration genera
 if ($GatewayUrl) {
   $serverLines=[IO.File]::ReadAllLines($server)
   for($i=0;$i -lt $serverLines.Length;$i++) {
-    if($serverLines[$i] -match '^DEPO_ROUTING_MODE='){$serverLines[$i]='DEPO_ROUTING_MODE=gateway'}
-    if($serverLines[$i] -match '^DEPO_API_GATEWAY_URL='){$serverLines[$i]='DEPO_API_GATEWAY_URL='+$GatewayUrl.TrimEnd('/')}
+    if($serverLines[$i] -match '^EIF_ROUTING_MODE='){$serverLines[$i]='EIF_ROUTING_MODE=gateway'}
+    if($serverLines[$i] -match '^EIF_API_GATEWAY_URL='){$serverLines[$i]='EIF_API_GATEWAY_URL='+$GatewayUrl.TrimEnd('/')}
   }
   [IO.File]::WriteAllLines($server,$serverLines)
 }

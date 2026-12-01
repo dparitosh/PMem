@@ -80,9 +80,14 @@ if (-not (Test-Path -LiteralPath $envPath -PathType Leaf)) {
 }
 . (Join-Path $windows 'runtime-config.ps1')
 Write-Host "Deployment environment file: $envPath"
+# Rename former DEPO_* setting names to EIF_* (values unchanged; one-time backup kept).
+$migrationPython = Join-Path $root 'backend/.dt_venv/Scripts/python.exe'
+if (-not (Test-Path -LiteralPath $migrationPython -PathType Leaf)) { $migrationPython = $Python }
+& $migrationPython (Join-Path $root 'deploy/infra/deployment/migrate-eif-settings.py') --env-file $envPath | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'Setting-name migration failed; the environment file was not changed.' }
 $settings = Read-DepoEnvironment -Root $root -EnvFile $envPath
-if ($ReplaceExistingCredentials -and ($settings['AUTH_MODE'] -ne 'token' -or $settings['DEPO_CREDENTIAL_STORE'] -ne 'postgres')) {
-  throw '-ReplaceExistingCredentials requires AUTH_MODE=token and DEPO_CREDENTIAL_STORE=postgres.'
+if ($ReplaceExistingCredentials -and ($settings['AUTH_MODE'] -ne 'token' -or $settings['EIF_CREDENTIAL_STORE'] -ne 'postgres')) {
+  throw '-ReplaceExistingCredentials requires AUTH_MODE=token and EIF_CREDENTIAL_STORE=postgres.'
 }
 . (Join-Path $windows 'deployment-process-guards.ps1')
 Invoke-DepoStage 'Stopped backend verification (before installation or migrations)' {
@@ -109,22 +114,22 @@ try {
 } finally {
   if (Test-Path -LiteralPath $artifactProbe) { Remove-Item -LiteralPath $artifactProbe -Force }
 }
-$configuredSpark = $settings['DEPO_SPARK_ENABLED'] -eq 'true'
-$configuredConnector = $settings['DEPO_SPARK_NEO4J_ENABLED'] -eq 'true'
-$configuredPostgresConnector = $settings['DEPO_SPARK_POSTGRES_ENABLED'] -eq 'true'
-$configuredScheduler = $settings['DEPO_PIPELINE_SCHEDULER_ENABLED'] -eq 'true'
+$configuredSpark = $settings['EIF_SPARK_ENABLED'] -eq 'true'
+$configuredConnector = $settings['EIF_SPARK_NEO4J_ENABLED'] -eq 'true'
+$configuredPostgresConnector = $settings['EIF_SPARK_POSTGRES_ENABLED'] -eq 'true'
+$configuredScheduler = $settings['EIF_PIPELINE_SCHEDULER_ENABLED'] -eq 'true'
 $effectiveSpark = [bool]($EnableSpark -or $configuredSpark)
 $effectiveConnector = [bool]($EnableNeo4jSparkConnector -or $configuredConnector)
 $effectivePostgresConnector = [bool]($EnablePostgresSparkConnector -or $configuredPostgresConnector)
 $effectiveScheduler = [bool]($EnablePipelineScheduler -or $configuredScheduler)
 if (($effectiveConnector -or $effectivePostgresConnector) -and -not $effectiveSpark) {
-  throw 'Spark connectors require Spark enabled through -EnableSpark or DEPO_SPARK_ENABLED=true in .env.local.'
+  throw 'Spark connectors require Spark enabled through -EnableSpark or EIF_SPARK_ENABLED=true in .env.local.'
 }
 if ($effectiveSpark) {
-  Assert-DepoSparkRuntime $settings.DEPO_SPARK_HOME $settings.DEPO_JAVA_HOME $settings.DEPO_HADOOP_HOME $settings.DEPO_SPARK_OUTPUT_ROOT
+  Assert-DepoSparkRuntime $settings.EIF_SPARK_HOME $settings.EIF_JAVA_HOME $settings.EIF_HADOOP_HOME $settings.EIF_SPARK_OUTPUT_ROOT
   if ($effectivePostgresConnector) { Assert-DepoSparkPostgresConfiguration -Values $settings }
-  if ($effectiveConnector -and (-not $settings.DEPO_SPARK_NEO4J_PACKAGE -or $settings.DEPO_SPARK_NEO4J_PACKAGE -match '<.*>')) {
-    throw 'DEPO_SPARK_NEO4J_PACKAGE is required for the selected Neo4j connector.'
+  if ($effectiveConnector -and (-not $settings.EIF_SPARK_NEO4J_PACKAGE -or $settings.EIF_SPARK_NEO4J_PACKAGE -match '<.*>')) {
+    throw 'EIF_SPARK_NEO4J_PACKAGE is required for the selected Neo4j connector.'
   }
 }
 
@@ -153,7 +158,7 @@ Invoke-DepoStage 'Deployment configuration validation' {
 # (from SMRL_SOURCE_DIR / QIF_SOURCE_DIR) and records their digests in data/standard-schemas.lock.json.
 Invoke-DepoStage 'Industry-standard schemas (AP242, AP239, QIF)' {
   $schemaArguments = @((Join-Path $root 'deploy/infra/deployment/load-standard-schemas.py'), '--env-file', $envPath)
-  if ([string]$settings.DEPO_REQUIRE_STANDARD_SCHEMAS -eq 'true') { $schemaArguments += '--strict' }
+  if ([string]$settings.EIF_REQUIRE_STANDARD_SCHEMAS -eq 'true') { $schemaArguments += '--strict' }
   $schemaPython = Join-Path $root 'backend/.dt_venv/Scripts/python.exe'
   if (-not (Test-Path -LiteralPath $schemaPython -PathType Leaf)) { $schemaPython = $Python }
   $schemaOutput = Invoke-DepoNativeCommand -Executable $schemaPython -NativeArguments $schemaArguments
@@ -169,7 +174,7 @@ if ($SkipDependencyInstall) {
     . (Join-Path $windows 'service-runtimes.ps1')
     $manifest = Get-Content -LiteralPath (Join-Path $root 'deploy/infra/deployment/services.json') -Raw | ConvertFrom-Json
     foreach ($entry in (@($manifest.services) + @($manifest.workers))) {
-      $runtime = Get-DepoServicePython -Root $root -ServiceId $entry.id -Mode $settings.DEPO_SERVICE_RUNTIME_MODE
+      $runtime = Get-DepoServicePython -Root $root -ServiceId $entry.id -Mode $settings.EIF_SERVICE_RUNTIME_MODE
       if (-not (Test-Path -LiteralPath $runtime -PathType Leaf)) { throw "Missing runtime for '$($entry.id)'. Omit -SkipDependencyInstall to install this release's dependencies. No migrations were applied." }
     }
   }
@@ -200,12 +205,12 @@ Invoke-DepoStage 'Object identity metadata upgrade (no approval or publication)'
   Push-Location -LiteralPath $root
   try {
     . (Join-Path $windows 'service-runtimes.ps1')
-    $identityPython = Get-DepoServicePython -Root $root -ServiceId 'data-pipeline' -Mode $settings.DEPO_SERVICE_RUNTIME_MODE
+    $identityPython = Get-DepoServicePython -Root $root -ServiceId 'data-pipeline' -Mode $settings.EIF_SERVICE_RUNTIME_MODE
     Invoke-DepoNativeCommand -Executable $identityPython -NativeArguments @('-m','backend.scripts.backfill_change_labels','--env-file',$envPath,'--apply')
     if ($LASTEXITCODE -ne 0) { throw 'Object identity upgrade failed; services were not started. Resolve the reported cause and rerun setup.' }
   } finally { Pop-Location }
 }
-if ($settings['AUTH_MODE'] -eq 'token' -and $settings['DEPO_CREDENTIAL_STORE'] -eq 'postgres') {
+if ($settings['AUTH_MODE'] -eq 'token' -and $settings['EIF_CREDENTIAL_STORE'] -eq 'postgres') {
   $credentialStage = if ($ReplaceExistingCredentials) { 'Central credential synchronization from selected environment (before service launch)' } else { 'Central credential validation (before service launch)' }
   Invoke-DepoStage $credentialStage {
     & (Join-Path $windows 'apply-eif-service-credentials.ps1') -EnvFile $envPath -ReplaceExisting:$ReplaceExistingCredentials
@@ -243,10 +248,10 @@ Invoke-DepoStage 'Service startup and endpoint validation' {
   if ($SkipBaselineProvisioning) { $startParameters.SkipBaselineProvisioning = $true }
   & (Join-Path $root 'deploy\infra\deployment\invoke-eif-lifecycle.ps1') @startParameters
 }
-if ($settings['AUTH_MODE'] -eq 'token' -and $settings['DEPO_CREDENTIAL_STORE'] -eq 'postgres') {
+if ($settings['AUTH_MODE'] -eq 'token' -and $settings['EIF_CREDENTIAL_STORE'] -eq 'postgres') {
   Invoke-DepoStage 'Central browser-session authentication verification' {
     & (Join-Path $windows 'test-eif-browser-session.ps1') -EnvFile $envPath
-    if ($settings['DEPO_ROUTING_MODE'] -eq 'gateway') {
+    if ($settings['EIF_ROUTING_MODE'] -eq 'gateway') {
       & (Join-Path $windows 'test-eif-browser-session.ps1') -EnvFile $envPath -Gateway
     }
   }
@@ -259,9 +264,9 @@ if (-not $SkipReleasePreflight) {
   }
 }
 
-if ($settings['AUTH_MODE'] -eq 'token' -and $settings['DEPO_CREDENTIAL_STORE'] -eq 'postgres') {
+if ($settings['AUTH_MODE'] -eq 'token' -and $settings['EIF_CREDENTIAL_STORE'] -eq 'postgres') {
   Write-Host 'Next: verify central browser authentication with deploy/infra/windows/test-eif-browser-session.ps1 using the same -EnvFile.'
-  if ($settings['DEPO_BROWSER_AUTH_MODE'] -eq 'local') { Write-Host 'The local frontend connects registered credentials automatically; no API-key copy/paste is required.' }
+  if ($settings['EIF_BROWSER_AUTH_MODE'] -eq 'local') { Write-Host 'The local frontend connects registered credentials automatically; no API-key copy/paste is required.' }
   else { Write-Host 'Use Admin to connect the configured browser identity for manual or gateway access.' }
 }
 if (-not $SkipFrontend) {
@@ -281,7 +286,7 @@ if ($script:depoDetectedMode -eq 'existing') {
       $arguments=@('-m','backend.depo_platform.ontology_upgrade','--root',$root)
       if($StageOntologyUpdates){$arguments+='--stage'}
       . (Join-Path $windows 'service-runtimes.ps1')
-      $upgradePython=Get-DepoServicePython -Root $root -ServiceId 'ingestion' -Mode $settings.DEPO_SERVICE_RUNTIME_MODE
+      $upgradePython=Get-DepoServicePython -Root $root -ServiceId 'ingestion' -Mode $settings.EIF_SERVICE_RUNTIME_MODE
       Invoke-DepoNativeCommand -Executable $upgradePython -NativeArguments $arguments
       if($LASTEXITCODE -ne 0){throw 'Ontology upgrade review failed. Existing publications are retained; rerun setup to resume.'}
       Write-Host 'Review logs/installation/ontology-upgrade-v2/plan.json. Corrected drafts require lifecycle approval and publication through Ontology Junction. Existing publications are retained until that review.'
@@ -293,7 +298,7 @@ Invoke-DepoStage 'AP242 PMI mapping upgrade review (no graph publication)' {
   try {
     # Each stage runs in its own scope; helpers loaded by an earlier stage are unavailable here.
     . (Join-Path $windows 'service-runtimes.ps1')
-    $reviewPython = Get-DepoServicePython -Root $root -ServiceId 'ingestion' -Mode $settings.DEPO_SERVICE_RUNTIME_MODE
+    $reviewPython = Get-DepoServicePython -Root $root -ServiceId 'ingestion' -Mode $settings.EIF_SERVICE_RUNTIME_MODE
     Invoke-DepoNativeCommand -Executable $reviewPython -NativeArguments @('-m','backend.depo_platform.ontology_upgrade','--root',$root,'--ceim-review')
   } finally { Pop-Location }
 }

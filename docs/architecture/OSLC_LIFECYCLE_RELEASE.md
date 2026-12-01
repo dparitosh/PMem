@@ -10,7 +10,7 @@ Configure `OSLC_LIFECYCLE_READ_GRANTS` as an identity-to-grants JSON object:
 `{"token-reader":["job-runs:example-run"]}`. Collection access requires a
 kind-wide grant such as `job-runs:*`. No grants means access denied. Bootstrap
 token readers share `token-reader`; use gateway identities for distinct users.
-Entra deployments also require `DEPO_TRUSTED_GATEWAY_IPS` and gateway-enforced
+Entra deployments also require `EIF_TRUSTED_GATEWAY_IPS` and gateway-enforced
 identity validation. Keep grants deployment-owned, not agent-controlled.
 
 Verified locally with focused OSLC and gateway tests. Still pending: lifecycle
@@ -55,7 +55,7 @@ Migration 018 adds reporting feeds, resource/property/relationship tables and ac
 
 Reports → Reporting data creates an exact-ontology-version selection draft. Approve the selection and its `trs-reporting-sync` job through existing credentials and workflow approval. The existing pipeline worker initializes a hidden generation, then atomically promotes it and consumes tracked changes. Rows and checkpoints commit together. Expired Base snapshots restart staging while the last complete generation remains readable.
 
-Automatic refresh uses the existing supervised pipeline scheduler and an approved job schedule. `DEPO_PIPELINE_SCHEDULER_ENABLED` must already be enabled intentionally; this release does not enable unrelated schedules. PostgreSQL TRS Base snapshots default to 3600 seconds, configurable through `OSLC_TRS_SNAPSHOT_TTL_SECONDS` (60–86400). File-mode snapshots retain their existing behavior.
+Automatic refresh uses the existing supervised pipeline scheduler and an approved job schedule. `EIF_PIPELINE_SCHEDULER_ENABLED` must already be enabled intentionally; this release does not enable unrelated schedules. PostgreSQL TRS Base snapshots default to 3600 seconds, configurable through `OSLC_TRS_SNAPSHOT_TTL_SECONDS` (60–86400). File-mode snapshots retain their existing behavior.
 
 Reports read PostgreSQL without traversing the source graph. Freshness covers the selected tracked feed; event coverage across all source writers remains partial. Resource/type/link counts are observed metrics, not customer-approved KPI formulas. `trs-reporting-export` freezes a repeatable-read snapshot for the existing product review flow; it does not approve or publish a product. External COTS TRS provider interoperability still requires separate acceptance testing.
 

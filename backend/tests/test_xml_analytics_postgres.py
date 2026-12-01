@@ -8,7 +8,7 @@ from unittest.mock import patch
 from backend.data_pipeline_service.xml_analytics import materialize_xml
 
 
-@unittest.skipUnless(os.getenv('DEPO_TEST_DATABASE_URL'), 'Set DEPO_TEST_DATABASE_URL to an isolated PostgreSQL test database')
+@unittest.skipUnless(os.getenv('EIF_TEST_DATABASE_URL'), 'Set EIF_TEST_DATABASE_URL to an isolated PostgreSQL test database')
 class XMLAnalyticsPostgres(unittest.TestCase):
     def test_load_retry_and_failed_write_are_transactional(self):
         import psycopg
@@ -25,7 +25,7 @@ class XMLAnalyticsPostgres(unittest.TestCase):
         class RollbackTest(Exception):
             pass
 
-        with psycopg.connect(os.environ['DEPO_TEST_DATABASE_URL'], autocommit=True, connect_timeout=10) as db:
+        with psycopg.connect(os.environ['EIF_TEST_DATABASE_URL'], autocommit=True, connect_timeout=10) as db:
             try:
                 with db.transaction():
                     db.execute(sql.SQL('CREATE SCHEMA {}').format(sql.Identifier(control)))
@@ -65,7 +65,7 @@ class XMLAnalyticsPostgres(unittest.TestCase):
                 pass
             self.assertFalse(db.execute('SELECT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname IN (%s,%s))', (control, prepared['schema'])).fetchone()[0])
 
-@unittest.skipUnless(os.getenv('DEPO_TEST_DATABASE_URL'), 'Requires isolated PostgreSQL test database')
+@unittest.skipUnless(os.getenv('EIF_TEST_DATABASE_URL'), 'Requires isolated PostgreSQL test database')
 class AnalyticsDiscoveryPostgres(unittest.TestCase):
     def test_materialization_inventory_preview_and_migration(self):
         import psycopg
@@ -75,7 +75,7 @@ class AnalyticsDiscoveryPostgres(unittest.TestCase):
         from backend.tests.test_xml_analytics_materialization import XMLAnalyticsMaterialization
         from backend.Services.xsd_analytics_plan import build_analytics_schema_plan
         from backend.data_pipeline_service import analytics_catalog
-        dsn=os.environ['DEPO_TEST_DATABASE_URL']
+        dsn=os.environ['EIF_TEST_DATABASE_URL']
         suffix=uuid.uuid4().hex[:12]
         control='depo_audit_control_'+suffix
         prepared=XMLAnalyticsMaterialization().prepare(b'<Root xmlns="urn:test" id="7"><tag>A</tag><tag>B</tag></Root>')

@@ -10,7 +10,7 @@ _locks = {}
 
 @contextmanager
 def publication_lock(ontology_id):
-    if os.getenv('DEPO_DATABASE_URL') or os.getenv('DATABASE_URL'):
+    if os.getenv('EIF_DATABASE_URL') or os.getenv('DATABASE_URL'):
         from backend.mesh_store import PostgresRegistry
         with PostgresRegistry('graph_publication_activity').advisory_lock(str(ontology_id)) as acquired:
             yield acquired

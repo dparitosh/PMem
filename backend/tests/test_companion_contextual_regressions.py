@@ -25,7 +25,7 @@ def test_requirement_subject_handles_common_question_forms():
 
 def test_requirement_limit_applies_after_alternative_paths_are_grouped(monkeypatch):
     from backend.graph_service.plm_answers import retrieve
-    monkeypatch.delenv('DEPO_DATABASE_URL', raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL', raising=False)
     monkeypatch.delenv('DATABASE_URL', raising=False)
     publisher = Mock(_session_rows=Mock(return_value=[]))
     retrieve(publisher, query='Show requirements associated with Housing.')
@@ -37,7 +37,7 @@ def test_requirement_limit_applies_after_alternative_paths_are_grouped(monkeypat
 
 def test_named_pmi_question_binds_the_requested_business_subject(monkeypatch):
     from backend.graph_service.plm_answers import retrieve
-    monkeypatch.delenv('DEPO_DATABASE_URL', raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL', raising=False)
     monkeypatch.delenv('DATABASE_URL', raising=False)
     publisher = Mock(_session_rows=Mock(return_value=[]))
     retrieve(publisher, query='Which parts have PMI for Housing?')
@@ -108,7 +108,7 @@ def test_history_cannot_cross_selected_business_objects():
 
 def test_selected_node_identity_reaches_typed_business_query(monkeypatch):
     from backend.graph_service.plm_answers import retrieve
-    monkeypatch.delenv('DEPO_DATABASE_URL',raising=False);monkeypatch.delenv('DATABASE_URL',raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL',raising=False);monkeypatch.delenv('DATABASE_URL',raising=False)
     publisher=Mock(_session_rows=Mock(return_value=[]))
     retrieve(publisher,query='Which parts have PMI?',node_id='selected')
     assert publisher._session_rows.call_args.kwargs['node_id']=='selected'
@@ -135,7 +135,7 @@ def test_followup_reuses_business_subject_without_appending_old_question():
 
 def test_selected_object_pronoun_does_not_become_a_literal_name_filter(monkeypatch):
     from backend.graph_service.plm_answers import retrieve
-    monkeypatch.delenv('DEPO_DATABASE_URL',raising=False);monkeypatch.delenv('DATABASE_URL',raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL',raising=False);monkeypatch.delenv('DATABASE_URL',raising=False)
     publisher=Mock(_session_rows=Mock(return_value=[]))
     retrieve(publisher,query='Does it have PMI?',node_id='housing-id')
     assert publisher._session_rows.call_args.kwargs['node_id']=='housing-id'

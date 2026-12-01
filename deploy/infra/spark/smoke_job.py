@@ -7,7 +7,7 @@ from pyspark.sql import SparkSession
 
 
 def main() -> None:
-    warehouse = os.environ["DEPO_SPARK_OUTPUT_ROOT"]
+    warehouse = os.environ["EIF_SPARK_OUTPUT_ROOT"]
     spark = (
         SparkSession.builder.appName("depo-spark-smoke")
         .config("spark.ui.enabled", "false")

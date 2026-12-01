@@ -99,7 +99,7 @@ class OntologyCatalog:
 
     @property
     def _postgres_enabled(self) -> bool:
-        return bool(os.getenv("DEPO_DATABASE_URL") or os.getenv("DATABASE_URL"))
+        return bool(os.getenv("EIF_DATABASE_URL") or os.getenv("DATABASE_URL"))
 
     def _save_metadata(self, metadata: dict[str, Any]) -> dict[str, Any]:
         """PostgreSQL is authoritative; the local file is a recoverable artifact mirror."""

@@ -2,18 +2,18 @@
 set -Eeuo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/common.sh"
-ENV_FILE="${1:-$DEPO_ROOT/.env.local}"
+ENV_FILE="${1:-$EIF_ROOT/.env.local}"
 depo_load_env "$ENV_FILE"
-python_bin="$DEPO_ROOT/backend/.dt_venv/bin/python"
+python_bin="$EIF_ROOT/backend/.dt_venv/bin/python"
 [[ -x "$python_bin" ]] || { echo "DEPO Python runtime was not found: $python_bin" >&2; exit 1; }
-if [[ "${DEPO_SPARK_ENABLED:-false}" == 'true' ]]; then
+if [[ "${EIF_SPARK_ENABLED:-false}" == 'true' ]]; then
   depo_assert_spark_runtime
-  export SPARK_HOME="$DEPO_SPARK_HOME" JAVA_HOME="$DEPO_JAVA_HOME" PYSPARK_PYTHON="$python_bin"
+  export SPARK_HOME="$EIF_SPARK_HOME" JAVA_HOME="$EIF_JAVA_HOME" PYSPARK_PYTHON="$python_bin"
 fi
-export PYTHONPATH="$DEPO_ROOT${PYTHONPATH:+:$PYTHONPATH}"
-host="${DEPO_SERVICE_HOST:-127.0.0.1}"
+export PYTHONPATH="$EIF_ROOT${PYTHONPATH:+:$PYTHONPATH}"
+host="${EIF_SERVICE_HOST:-127.0.0.1}"
 peer_host="$host"; [[ "$host" == '0.0.0.0' || "$host" == '::' ]] && peer_host='127.0.0.1'
-state_dir="$DEPO_ROOT/logs/linux-services"
+state_dir="$EIF_ROOT/logs/linux-services"
 mkdir -p "$state_dir"
 
 # Supply private same-host service discovery defaults. An explicit environment
@@ -38,7 +38,7 @@ done
 "$python_bin" -m backend.agentic_service.configuration
 "$python_bin" -m backend.depo_platform.database_setup
 
-mapfile -t service_rows < <("$python_bin" - "$DEPO_ROOT/infra/deployment/services.json" <<'PY'
+mapfile -t service_rows < <("$python_bin" - "$EIF_ROOT/infra/deployment/services.json" <<'PY'
 import json, sys
 manifest=json.load(open(sys.argv[1], encoding='utf-8'))
 for item in manifest['services']:
@@ -86,7 +86,7 @@ for row in "${service_rows[@]}"; do
   pid=$!; echo "$pid" >"$pid_file"; started_pids+=("$pid"); started_pid_files+=("$pid_file")
 done
 depo_require_command curl
-timeout_seconds="${DEPO_SERVICE_STARTUP_TIMEOUT_SECONDS:-300}"
+timeout_seconds="${EIF_SERVICE_STARTUP_TIMEOUT_SECONDS:-300}"
 for row in "${service_rows[@]}"; do
   IFS='|' read -r name _ port <<<"$row"
   [[ -n "$port" ]] || continue

@@ -20,13 +20,13 @@ if ($settings.AUTH_MODE -ne 'disabled') {
   $readHeaders.Authorization = "Bearer $($settings.GRAPH_READ_TOKEN)"
   $writeHeaders.Authorization = "Bearer $($settings.ONTOLOGY_APPROVAL_TOKEN)"
 }
-if ($settings.DEPO_APIM_SUBSCRIPTION_KEY) {
-  $readHeaders['Ocp-Apim-Subscription-Key'] = $settings.DEPO_APIM_SUBSCRIPTION_KEY
-  $writeHeaders['Ocp-Apim-Subscription-Key'] = $settings.DEPO_APIM_SUBSCRIPTION_KEY
+if ($settings.EIF_APIM_SUBSCRIPTION_KEY) {
+  $readHeaders['Ocp-Apim-Subscription-Key'] = $settings.EIF_APIM_SUBSCRIPTION_KEY
+  $writeHeaders['Ocp-Apim-Subscription-Key'] = $settings.EIF_APIM_SUBSCRIPTION_KEY
 }
 if (-not $OntologyBaseUrl -and $settings.ONTOLOGY_SERVICE_URL) { $OntologyBaseUrl = $settings.ONTOLOGY_SERVICE_URL.TrimEnd('/') + '/metadata-registry' }
 if (-not $OntologyBaseUrl) {
-  $hostName = if ($settings.DEPO_SERVICE_HOST) { $settings.DEPO_SERVICE_HOST } else { "127.0.0.1" }
+  $hostName = if ($settings.EIF_SERVICE_HOST) { $settings.EIF_SERVICE_HOST } else { "127.0.0.1" }
   if ($hostName -in @('0.0.0.0','::')) { $hostName = '127.0.0.1' }
   if ($hostName.Contains(':') -and -not $hostName.StartsWith('[')) { $hostName = '[' + $hostName + ']' }
   $OntologyBaseUrl = "http://${hostName}:8011/api/v1/metadata-registry"

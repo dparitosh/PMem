@@ -48,7 +48,7 @@ def workflow_credentials(steps):
 def transport_snapshot():
     names = ('AUTH_MODE','AGENTIC_SERVICE_URL','GRAPH_SERVICE_URL','ONTOLOGY_SERVICE_URL',
              'INGESTION_SERVICE_URL','OSLC_SERVICE_URL','QIF_SERVICE_URL','DATA_CATALOG_URL',
-             'DATA_PRODUCT_SERVICE_URL','CEIM_SERVICE_URL','DATA_PIPELINE_SERVICE_URL','DEPO_API_GATEWAY_URL')
+             'DATA_PRODUCT_SERVICE_URL','CEIM_SERVICE_URL','DATA_PIPELINE_SERVICE_URL','EIF_API_GATEWAY_URL')
     return fingerprint({name:os.getenv(name,'').strip() for name in names})
 
 

@@ -62,7 +62,7 @@ if ($Phase -in @('Runtime','All')) {
   }
   . (Join-Path $root 'deploy/infra/windows/runtime-config.ps1')
   $gatewaySettings = Read-DepoEnvironment $root $envPath
-  if ($gatewaySettings['DEPO_ROUTING_MODE'] -eq 'gateway' -and $gatewaySettings['AUTH_MODE'] -eq 'token') {
+  if ($gatewaySettings['EIF_ROUTING_MODE'] -eq 'gateway' -and $gatewaySettings['AUTH_MODE'] -eq 'token') {
     Invoke-Diagnostic 'API gateway service routes' {
       & (Join-Path $root 'deploy/infra/deployment/test-eif-gateway.ps1') -EnvFile $envPath
     }

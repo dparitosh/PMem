@@ -88,7 +88,7 @@ def test_partial_failure_receipt_never_claims_success(fixture, monkeypatch, fail
 
 
 def test_ordinary_runtime_cannot_reset(fixture, monkeypatch):
-    monkeypatch.delenv('DEPO_VANILLA_MAINTENANCE', raising=False)
+    monkeypatch.delenv('EIF_VANILLA_MAINTENANCE', raising=False)
     db, root = fixture
     graph = Mock()
     with pytest.raises(ValueError, match='isolated reset maintenance'):
@@ -153,7 +153,7 @@ def test_legal_hold_blocks_before_graph_deletion(fixture):
 
 
 def test_maintenance_rejects_workflow_writes_and_read_side_effects(monkeypatch):
-    monkeypatch.setenv('DEPO_VANILLA_MAINTENANCE', 'true')
+    monkeypatch.setenv('EIF_VANILLA_MAINTENANCE', 'true')
     from backend.depo_platform.service_runtime import create_service_app
     from fastapi.testclient import TestClient
     app = create_service_app(title='test', version='1', dependencies=())
@@ -177,7 +177,7 @@ def test_existing_application_worker_blocks_isolated_reset(fixture, monkeypatch)
     import psutil
     from types import SimpleNamespace
     db, root = fixture
-    monkeypatch.setenv('DEPO_VANILLA_MAINTENANCE', 'true')
+    monkeypatch.setenv('EIF_VANILLA_MAINTENANCE', 'true')
     process = SimpleNamespace(pid=999999, info={'name': 'python.exe'},
                               exe=lambda: str(root / 'backend/.dt_venv/Scripts/python.exe'),
                               cmdline=lambda: ['python', '-m', 'backend.agentic_service.worker'],
@@ -192,7 +192,7 @@ def test_windows_maintenance_launcher_identity(fixture, monkeypatch, same_parent
     import psutil
     from types import SimpleNamespace
     _, root = fixture
-    monkeypatch.setenv('DEPO_VANILLA_MAINTENANCE', 'true')
+    monkeypatch.setenv('EIF_VANILLA_MAINTENANCE', 'true')
     command = ['python.exe', '-m', 'uvicorn', 'backend.ontology_service.app:app', '--port', '8011']
     monkeypatch.setattr(resetter.os, 'getppid', lambda: 1234)
     process = SimpleNamespace(pid=1234 if same_parent else 5678, info={'name': 'python.exe'},

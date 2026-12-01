@@ -17,7 +17,7 @@ def apply_values(values, replace=False):
         key = values.get(profile, '').strip()
         if not key:
             continue
-        expiry = values.get(profile + '_EXPIRES_AT') or values.get('DEPO_TOKEN_EXPIRES_AT')
+        expiry = values.get(profile + '_EXPIRES_AT') or values.get('EIF_TOKEN_EXPIRES_AT')
         try:
             expiry = datetime.fromisoformat(expiry.replace('Z', '+00:00')) if expiry else None
         except ValueError:
@@ -75,7 +75,7 @@ def main():
         return 0
     try:
         if not uses_postgres():
-            raise ImportValidationError('Set DEPO_CREDENTIAL_STORE=postgres in the selected root environment file')
+            raise ImportValidationError('Set EIF_CREDENTIAL_STORE=postgres in the selected root environment file')
         # utf-8-sig accepts the byte-order mark that Windows PowerShell adds to piped input.
         values = json.loads(sys.stdin.buffer.read().decode('utf-8-sig'))
         results = apply_values(values, args.replace_existing)

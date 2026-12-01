@@ -31,12 +31,12 @@ $content = [regex]::Replace($content, '(?m)^(?<key>[A-Z0-9_]*TOKEN)=<[^>\r\n]+>\
   "$($match.Groups['key'].Value)=$(New-DeploymentSecret)"
 })
 if ($AuthMode -eq "disabled") {
-  $content = $content -replace '(?m)^DEPO_ALLOW_INSECURE_LOCAL_AUTH=.*$', 'DEPO_ALLOW_INSECURE_LOCAL_AUTH=true'
-  $content = $content -replace '(?m)^DEPO_SERVICE_HOST=.*$', 'DEPO_SERVICE_HOST=127.0.0.1'
+  $content = $content -replace '(?m)^EIF_ALLOW_INSECURE_LOCAL_AUTH=.*$', 'EIF_ALLOW_INSECURE_LOCAL_AUTH=true'
+  $content = $content -replace '(?m)^EIF_SERVICE_HOST=.*$', 'EIF_SERVICE_HOST=127.0.0.1'
   # Browser origins remain customer-managed in the generated environment.
 }
 if ($AuthMode -ne 'token') {
-  $content = $content -replace '(?m)^DEPO_ROUTING_MODE=.*$', 'DEPO_ROUTING_MODE='
+  $content = $content -replace '(?m)^EIF_ROUTING_MODE=.*$', 'EIF_ROUTING_MODE='
 }
 Set-Content -LiteralPath $target -Value $content -NoNewline
 if ([IO.Path]::GetFileName($target) -eq '.env.local') {

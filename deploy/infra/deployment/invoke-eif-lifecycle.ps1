@@ -35,8 +35,8 @@ switch ($Action) {
       if ($Profile -ne 'Bootstrap') { throw '-LocalInsecureDemo requires Bootstrap.' }
       . (Join-Path $root 'deploy/infra/windows/runtime-config.ps1')
       $demoValues = Read-DepoEnvironment -Root $root -EnvFile $EnvFile
-      if ($demoValues.AUTH_MODE -ne 'disabled' -or $demoValues.DEPO_ALLOW_INSECURE_LOCAL_AUTH -ne 'true' -or $demoValues.DEPO_SERVICE_HOST -notin @('127.0.0.1','localhost','::1')) {
-        throw '-LocalInsecureDemo requires AUTH_MODE=disabled, DEPO_ALLOW_INSECURE_LOCAL_AUTH=true and a loopback service host in the selected file.'
+      if ($demoValues.AUTH_MODE -ne 'disabled' -or $demoValues.EIF_ALLOW_INSECURE_LOCAL_AUTH -ne 'true' -or $demoValues.EIF_SERVICE_HOST -notin @('127.0.0.1','localhost','::1')) {
+        throw '-LocalInsecureDemo requires AUTH_MODE=disabled, EIF_ALLOW_INSECURE_LOCAL_AUTH=true and a loopback service host in the selected file.'
       }
     }
     Invoke-DepoLifecycleStep 'Configuration preflight' (Join-Path $PSScriptRoot 'test-eif-deployment.ps1') @{EnvFile=$EnvFile; Profile=$Profile; SkipEndpointChecks=$true}

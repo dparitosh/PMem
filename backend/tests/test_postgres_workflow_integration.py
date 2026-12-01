@@ -1,6 +1,6 @@
 """Opt-in live localhost PostgreSQL tests in a disposable uniquely named test table.
 
-Set DEPO_RUN_ISOLATED_POSTGRES_TESTS=1 to run. External workflow tools are
+Set EIF_RUN_ISOLATED_POSTGRES_TESTS=1 to run. External workflow tools are
 mocked; application registry SQL and workflow state persistence are real.
 """
 from concurrent.futures import ThreadPoolExecutor
@@ -23,7 +23,7 @@ from backend.tests.test_orchestration_recovery_api import recovery_api
 
 @pytest.fixture(scope='module')
 def isolated_postgres():
-    if os.getenv('DEPO_RUN_ISOLATED_POSTGRES_TESTS') != '1':
+    if os.getenv('EIF_RUN_ISOLATED_POSTGRES_TESTS') != '1':
         pytest.skip('Live localhost PostgreSQL integration requires explicit opt-in')
     import psycopg
     from psycopg import sql
@@ -34,12 +34,12 @@ def isolated_postgres():
     for name in ('.env','.env.local'):
         if (root/name).is_file():settings.update(dotenv_values(root/name))
     settings.update(os.environ)
-    dsn=settings.get('DEPO_DATABASE_URL') or settings.get('DATABASE_URL')
+    dsn=settings.get('EIF_DATABASE_URL') or settings.get('DATABASE_URL')
     if not dsn:pytest.fail('No configured PostgreSQL connection; credentials are never printed')
     if conninfo_to_dict(dsn).get('host','localhost') not in {'localhost','127.0.0.1','::1'}:
         pytest.fail('This integration suite only permits localhost PostgreSQL')
     from backend.depo_platform.postgres_schema import configured_schema
-    schema=settings.get('DEPO_DATABASE_SCHEMA','semantic')
+    schema=settings.get('EIF_DATABASE_SCHEMA','semantic')
     if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]{0,62}',schema):pytest.fail('Invalid configured schema')
     table='timing_audit_'+uuid4().hex
     assert re.fullmatch(r'timing_audit_[0-9a-f]{32}',table)
@@ -73,9 +73,9 @@ def isolated_postgres():
               updated_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(namespace,key),
               CONSTRAINT test_related_failure CHECK(namespace <> 'reject_related'))""").format(qualified))
             created=True
-        changes.setenv('DEPO_DATABASE_URL',dsn)
-        changes.setenv('DEPO_DATABASE_SCHEMA',schema)
-        changes.setenv('DEPO_REGISTRY_STATEMENT_TIMEOUT_SECONDS','1')
+        changes.setenv('EIF_DATABASE_URL',dsn)
+        changes.setenv('EIF_DATABASE_SCHEMA',schema)
+        changes.setenv('EIF_REGISTRY_STATEMENT_TIMEOUT_SECONDS','1')
         changes.setattr(PostgresRegistry,'_connect',private_connect)
         yield {'dsn':dsn,'schema':schema,'table':table}
     finally:

@@ -62,11 +62,11 @@ class SchemaAudit(unittest.TestCase):
         for legacy in (False,True):
             conn=MagicMock();cursor=conn.cursor.return_value.__enter__.return_value
             cursor.fetchall.return_value=[(v,n,None if legacy else 'wrong') for v,n,_ in MIGRATIONS]
-            with patch.dict(os.environ,{'DEPO_ACCEPT_LEGACY_MIGRATION_CHECKSUMS':'false'}):
+            with patch.dict(os.environ,{'EIF_ACCEPT_LEGACY_MIGRATION_CHECKSUMS':'false'}):
                 with self.assertRaises(RuntimeError): apply_migrations(conn)
         conn=MagicMock();cursor=conn.cursor.return_value.__enter__.return_value
         cursor.fetchall.return_value=[(v,n,None) for v,n,_ in MIGRATIONS]
-        with patch.dict(os.environ,{'DEPO_ACCEPT_LEGACY_MIGRATION_CHECKSUMS':'true'}): apply_migrations(conn)
+        with patch.dict(os.environ,{'EIF_ACCEPT_LEGACY_MIGRATION_CHECKSUMS':'true'}): apply_migrations(conn)
         self.assertEqual(sum('UPDATE eif_schema_migrations SET checksum' in c.args[0] for c in cursor.execute.call_args_list),len(MIGRATIONS))
     def test_verification_failure_rolls_back_migration_transaction(self):
         class Connection:
@@ -84,7 +84,7 @@ class SchemaAudit(unittest.TestCase):
         def verify(value):
             self.assertTrue(value.active)
             raise RuntimeError('bad columns')
-        with patch.dict(sys.modules,{'psycopg':MagicMock(connect=lambda *a,**kw:conn)}), patch.dict(os.environ,{'DEPO_DATABASE_URL':'postgresql://fixture'}), patch.object(setup,'initialise_schema'), patch.object(setup,'verify_migration_privileges'), patch.object(setup,'apply_migrations',side_effect=lambda c:c.versions.append(7)), patch.object(setup,'verify_schema',side_effect=verify):
+        with patch.dict(sys.modules,{'psycopg':MagicMock(connect=lambda *a,**kw:conn)}), patch.dict(os.environ,{'EIF_DATABASE_URL':'postgresql://fixture'}), patch.object(setup,'initialise_schema'), patch.object(setup,'verify_migration_privileges'), patch.object(setup,'apply_migrations',side_effect=lambda c:c.versions.append(7)), patch.object(setup,'verify_schema',side_effect=verify):
             with self.assertRaises(RuntimeError): setup.setup_database()
         self.assertEqual(conn.versions,[])
     def test_registry_rejects_array_before_database_access(self):

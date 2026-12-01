@@ -4,8 +4,8 @@ Applies pending EIF PostgreSQL migrations and verifies the resulting schema.
 
 .DESCRIPTION
 This schema-only command does not install dependencies, build the frontend,
-start services, contact Neo4j, or run Spark. It uses DEPO_DATABASE_URL and
-DEPO_DATABASE_SCHEMA from the selected environment file. Migrations are
+start services, contact Neo4j, or run Spark. It uses EIF_DATABASE_URL and
+EIF_DATABASE_SCHEMA from the selected environment file. Migrations are
 transactional, serialized by a PostgreSQL advisory lock, and recorded in the
 configured schema's eif_schema_migrations table.
 #>

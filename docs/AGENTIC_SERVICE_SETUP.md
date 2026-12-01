@@ -13,7 +13,7 @@ agentic application and generates its OpenAPI document as a smoke check. Use
 `-Development` to include the test dependencies. Root `.env.local` holds server
 settings; frontend environment files must contain public URLs only.
 
-Required for agentic operations: PostgreSQL (`DEPO_DATABASE_URL` and schema),
+Required for agentic operations: PostgreSQL (`EIF_DATABASE_URL` and schema),
 Neo4j connection settings, and the peer URLs injected by the Windows launcher.
 The launcher includes `AGENTIC_SERVICE_URL=http://127.0.0.1:8012/api/v1` for
 self-dispatched tools. Override each service URL for a distributed deployment.
@@ -60,4 +60,4 @@ complete `backend/.dt_venv` installation or PostgreSQL provisioning performed.
 
 ## Current environment configuration reference
 
-For current `.env.local` ownership, copy-and-paste update commands, central credential synchronization and Ollama REST settings, use the [environment configuration reference](../deliverables/DEPO_Environment_Configuration_Reference.md#applying-environment-configuration-in-sequence). Use the selected root server file consistently; never copy its secrets into public frontend variables. The [installation guide](../INSTALLATION.md) defines the complete deployment sequence.
+For current `.env.local` ownership, copy-and-paste update commands, central credential synchronization and Ollama REST settings, use the [environment configuration reference](../deliverables/EIF_Environment_Configuration_Reference.md#applying-environment-configuration-in-sequence). Use the selected root server file consistently; never copy its secrets into public frontend variables. The [installation guide](../INSTALLATION.md) defines the complete deployment sequence.

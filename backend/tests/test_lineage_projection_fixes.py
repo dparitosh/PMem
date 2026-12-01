@@ -59,7 +59,7 @@ def test_lineage_identity_status_and_package_mismatch_fail_closed(response):
 
 
 def test_referenced_artifact_retention_refuses_deletion(tmp_path,monkeypatch):
-    monkeypatch.delenv('DEPO_DATABASE_URL',raising=False);monkeypatch.delenv('DATABASE_URL',raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL',raising=False);monkeypatch.delenv('DATABASE_URL',raising=False)
     artifacts=ArtifactStore(tmp_path)
     item=artifacts.ingest_bytes(b'fixture',filename='part.ttl',provenance={'run_id':'retained-run'})
     retention=ArtifactRetentionRegistry.__new__(ArtifactRetentionRegistry)

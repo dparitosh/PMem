@@ -33,7 +33,7 @@ def execution_deadline(record):
     if started.tzinfo is None:
         raise ValueError('Pipeline start time must include timezone')
     return record.get('deadline_at') or (started + timedelta(seconds=bounded_timeout_seconds(
-        'DEPO_PIPELINE_JOB_TIMEOUT_SECONDS', default=900, maximum=86400))).isoformat()
+        'EIF_PIPELINE_JOB_TIMEOUT_SECONDS', default=900, maximum=86400))).isoformat()
 
 
 def _digest(value: Any) -> str:
@@ -211,7 +211,7 @@ def requeue(record: dict[str, Any], *, message: str, backoff_seconds: int) -> di
 
 
 def worker_identity() -> str:
-    return os.getenv("DEPO_PIPELINE_WORKER_ID", "").strip() or f"{socket.gethostname()}:{os.getpid()}"
+    return os.getenv("EIF_PIPELINE_WORKER_ID", "").strip() or f"{socket.gethostname()}:{os.getpid()}"
 
 
 def load_run_payload(record: dict[str, Any]) -> dict[str, Any]:

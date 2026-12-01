@@ -8,8 +8,8 @@ from backend.data_pipeline_service import postgres_jdbc
 def _configure(monkeypatch, tmp_path: Path, dsn: str) -> Path:
     jar = tmp_path / "postgresql-42.7.13.jar"
     jar.write_bytes(b"test")
-    monkeypatch.setenv("DEPO_DATABASE_URL", dsn)
-    monkeypatch.setenv("DEPO_SPARK_POSTGRES_DRIVER_JAR", str(jar.resolve()))
+    monkeypatch.setenv("EIF_DATABASE_URL", dsn)
+    monkeypatch.setenv("EIF_SPARK_POSTGRES_DRIVER_JAR", str(jar.resolve()))
     return jar
 
 

@@ -5,7 +5,7 @@ $ErrorActionPreference='Stop'
 $testRoot=Join-Path ([IO.Path]::GetTempPath()) ('depo-bridge-runner-'+[guid]::NewGuid().ToString('N'))
 [IO.Directory]::CreateDirectory($testRoot) | Out-Null
 $envFile=Join-Path $testRoot 'test.env'
-@('AUTH_MODE=token','DEPO_CREDENTIAL_STORE=postgres','ADMIN_API_KEY=fixture-only','DEPO_SERVICE_HOST=127.0.0.1') | Set-Content $envFile
+@('AUTH_MODE=token','EIF_CREDENTIAL_STORE=postgres','ADMIN_API_KEY=fixture-only','EIF_SERVICE_HOST=127.0.0.1') | Set-Content $envFile
 $global:bridgeFixtureDisconnects=0
 $global:bridgeFixturePosts=0
 $global:bridgeFixtureFailure=''

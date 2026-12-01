@@ -8,8 +8,8 @@ from backend.data_pipeline_service import connector_sources as sources,connector
 
 @pytest.fixture
 def profile(monkeypatch,tmp_path):
- p={'parts-profile':{'name':'LOCAL TEST parts','kind':'Parquet','resources':{'parts':'parts.parquet'},'connection_ref':'DEPO_CONNECTOR_SECRET_LOCAL'}}
- monkeypatch.setenv('DEPO_CONNECTOR_PROFILES',json.dumps(p));monkeypatch.setenv('DEPO_CONNECTOR_SECRET_LOCAL',json.dumps({'root':str(tmp_path)}));monkeypatch.setattr(sources,'store',InMemoryRegistry())
+ p={'parts-profile':{'name':'LOCAL TEST parts','kind':'Parquet','resources':{'parts':'parts.parquet'},'connection_ref':'EIF_CONNECTOR_SECRET_LOCAL'}}
+ monkeypatch.setenv('EIF_CONNECTOR_PROFILES',json.dumps(p));monkeypatch.setenv('EIF_CONNECTOR_SECRET_LOCAL',json.dumps({'root':str(tmp_path)}));monkeypatch.setattr(sources,'store',InMemoryRegistry())
  return p
 
 def test_registration_is_immutable_secret_free_and_reconciles_the_same_intent(profile):
@@ -21,7 +21,7 @@ def test_registration_is_immutable_secret_free_and_reconciles_the_same_intent(pr
 
 def test_profile_changes_require_a_new_reviewed_registration(profile,monkeypatch):
  record=sources.register({'source_id':'local-parts','name':'Parts','profile_id':'parts-profile','resource':'parts'},'tester')
- profile['parts-profile']['resources']['parts']='other.parquet';monkeypatch.setenv('DEPO_CONNECTOR_PROFILES',json.dumps(profile))
+ profile['parts-profile']['resources']['parts']='other.parquet';monkeypatch.setenv('EIF_CONNECTOR_PROFILES',json.dumps(profile))
  with pytest.raises(ValueError,match='profile changed'):sources.resolved(record)
 
 def test_public_profile_never_discloses_connection_or_locations(profile):
@@ -48,7 +48,7 @@ def test_each_reviewed_adapter_dispatches_only_its_bounded_read(kind,monkeypatch
   def ingest_kafka(self,*a,**kw):
    calls.append(('stream',a,kw));return SimpleNamespace(consumer=SimpleNamespace(poll=lambda **kw:{'topic':[SimpleNamespace(value={'part':'A'})]},close=lambda:None))
  monkeypatch.setattr(adapters,'load_ingestor',lambda name:Fake)
- monkeypatch.setenv('DEPO_REST_ALLOWED_HOSTS','api.example.com')
+ monkeypatch.setenv('EIF_REST_ALLOWED_HOSTS','api.example.com')
  resource='https://api.example.com/data' if kind in {'Web','Feed','PublicAPI','Repo'} else 'Parts'
  settings={}
  if kind in {'Parquet','Arrow'}:resource='parts.data';settings={'root':str(tmp_path)}
@@ -97,7 +97,7 @@ def test_limits_path_escape_and_secret_fields_are_enforced(tmp_path):
 def test_real_acquisition_child_preserves_only_bounded_records(profile,tmp_path,monkeypatch):
  import pyarrow as pa
  import pyarrow.parquet as pq
- monkeypatch.setenv('DEPO_SERVICE_RUNTIME_MODE','shared')
+ monkeypatch.setenv('EIF_SERVICE_RUNTIME_MODE','shared')
  pq.write_table(pa.table({'part':['LOCAL-A','LOCAL-B']}),tmp_path/'parts.parquet')
  record=sources.register({'source_id':'local-child','name':'LOCAL TEST child','profile_id':'parts-profile','resource':'parts'},'tester')
  result=sources.acquire(record)
@@ -109,7 +109,7 @@ def test_http_registration_requires_approval_and_never_returns_connection_settin
  from fastapi import FastAPI
  from fastapi.testclient import TestClient
  from backend.data_pipeline_service.connector_router import router
- monkeypatch.setenv('AUTH_MODE','token');monkeypatch.setenv('DEPO_CREDENTIAL_STORE','environment')
+ monkeypatch.setenv('AUTH_MODE','token');monkeypatch.setenv('EIF_CREDENTIAL_STORE','environment')
  monkeypatch.setenv('GRAPH_READ_TOKEN','read-fixture');monkeypatch.setenv('DATA_JOB_APPROVAL_TOKEN','approve-fixture')
  app=FastAPI();app.include_router(router)
  with TestClient(app) as client:

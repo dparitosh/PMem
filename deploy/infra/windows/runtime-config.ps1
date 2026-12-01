@@ -1,11 +1,11 @@
 # Shared configuration reader. Never prints values or changes machine environment.
 function Get-DepoReadinessProbeTimeoutSeconds([hashtable]$Values) {
   $seconds = 3.0
-  $raw = [string]$Values['DEPO_READINESS_TIMEOUT_SECONDS']
+  $raw = [string]$Values['EIF_READINESS_TIMEOUT_SECONDS']
   if (-not [string]::IsNullOrWhiteSpace($raw)) {
     if (-not [double]::TryParse($raw, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$seconds) -or
         [double]::IsNaN($seconds) -or [double]::IsInfinity($seconds) -or $seconds -lt 1 -or $seconds -gt 30) {
-      throw 'DEPO_READINESS_TIMEOUT_SECONDS must be between 1 and 30 seconds.'
+      throw 'EIF_READINESS_TIMEOUT_SECONDS must be between 1 and 30 seconds.'
     }
   }
   # PostgreSQL connect/query and Neo4j connectivity/acquisition/query, plus margin.
@@ -13,7 +13,7 @@ function Get-DepoReadinessProbeTimeoutSeconds([hashtable]$Values) {
 }
 
 function Assert-DepoIngestionConfiguration([hashtable]$Values, [string]$EnvPath = '', [hashtable]$LineNumbers = @{}) {
-  foreach ($name in @('DEPO_MAX_INGEST_BYTES','SYSML_V2_MAX_SNAPSHOT_BYTES')) {
+  foreach ($name in @('EIF_MAX_INGEST_BYTES','SYSML_V2_MAX_SNAPSHOT_BYTES')) {
     if (-not $Values.ContainsKey($name)) { continue } # Python supplies the documented defaults.
     $raw = ([string]$Values[$name]).Trim()
     $limit = [long]0
@@ -61,26 +61,34 @@ function Read-DepoEnvironment([string]$Root, [string]$EnvFile) {
     $seen[$key] = $value
     $firstLines[$key] = $lineNumber
   }
+  # Settings were renamed from DEPO_* to EIF_*. Accept old names until migrate-eif-settings.py rewrites the file.
+  $legacy = @($seen.Keys | Where-Object { $_ -like 'DEPO_*' })
+  foreach ($old in $legacy) {
+    $new = 'EIF_' + $old.Substring(5)
+    if (-not $seen.ContainsKey($new)) { $seen[$new] = $seen[$old]; $firstLines[$new] = $firstLines[$old] }
+    $seen.Remove($old); $firstLines.Remove($old)
+  }
+  if ($legacy.Count) { Write-Warning ("'$path' uses $($legacy.Count) former DEPO_* setting name(s); they are read as EIF_*. Rename them with: python deploy/infra/deployment/migrate-eif-settings.py") }
   Assert-DepoIngestionConfiguration -Values $seen -EnvPath $path -LineNumbers $firstLines
-  if ($seen['DEPO_SERVICE_RUNTIME_MODE'] -and $seen['DEPO_SERVICE_RUNTIME_MODE'] -notin @('shared','isolated')) {
-    throw 'DEPO_SERVICE_RUNTIME_MODE must be shared or isolated.'
+  if ($seen['EIF_SERVICE_RUNTIME_MODE'] -and $seen['EIF_SERVICE_RUNTIME_MODE'] -notin @('shared','isolated')) {
+    throw 'EIF_SERVICE_RUNTIME_MODE must be shared or isolated.'
   }
   return $seen
 }
 
 function Resolve-DepoRouting([hashtable]$Values) {
-  $mode = [string]$Values['DEPO_ROUTING_MODE']
+  $mode = [string]$Values['EIF_ROUTING_MODE']
   $result = @{}
   if (-not $mode) { return $result } # Preserve existing explicit deployments.
   $mode = $mode.Trim().ToLowerInvariant()
-  if ($mode -notin @('local','gateway')) { throw 'DEPO_ROUTING_MODE must be local or gateway.' }
+  if ($mode -notin @('local','gateway')) { throw 'EIF_ROUTING_MODE must be local or gateway.' }
   if ($mode -eq 'local' -and $Values['AUTH_MODE'] -ne 'token') { throw 'Local routing requires AUTH_MODE=token.' }
-  $hostName = if ($Values['DEPO_LOCAL_SERVICE_HOST']) { $Values['DEPO_LOCAL_SERVICE_HOST'] } elseif ($Values['DEPO_SERVICE_HOST'] -and $Values['DEPO_SERVICE_HOST'] -notin @('0.0.0.0','::')) { $Values['DEPO_SERVICE_HOST'] } else { '127.0.0.1' }
-  if ($mode -eq 'local' -and ($hostName -notmatch '^[A-Za-z0-9.-]+$' -or $hostName -in @('0.0.0.0','*'))) { throw 'DEPO_LOCAL_SERVICE_HOST must be a reachable IPv4 address or hostname without a port.' }
-  $base = [string]$Values['DEPO_API_GATEWAY_URL']
+  $hostName = if ($Values['EIF_LOCAL_SERVICE_HOST']) { $Values['EIF_LOCAL_SERVICE_HOST'] } elseif ($Values['EIF_SERVICE_HOST'] -and $Values['EIF_SERVICE_HOST'] -notin @('0.0.0.0','::')) { $Values['EIF_SERVICE_HOST'] } else { '127.0.0.1' }
+  if ($mode -eq 'local' -and ($hostName -notmatch '^[A-Za-z0-9.-]+$' -or $hostName -in @('0.0.0.0','*'))) { throw 'EIF_LOCAL_SERVICE_HOST must be a reachable IPv4 address or hostname without a port.' }
+  $base = [string]$Values['EIF_API_GATEWAY_URL']
   if ($mode -eq 'gateway') {
     $uri = $null
-    if (-not [Uri]::TryCreate($base, [UriKind]::Absolute, [ref]$uri) -or $uri.Scheme -notin @('http','https') -or -not $uri.Host -or $uri.UserInfo -or $uri.Query -or $uri.Fragment -or $base -match '[<>\s\\]' -or $base -notmatch '^https?://[^/]') { throw 'DEPO_API_GATEWAY_URL must be a completed HTTP or HTTPS gateway base URL without credentials, query or fragment.' }
+    if (-not [Uri]::TryCreate($base, [UriKind]::Absolute, [ref]$uri) -or $uri.Scheme -notin @('http','https') -or -not $uri.Host -or $uri.UserInfo -or $uri.Query -or $uri.Fragment -or $base -match '[<>\s\\]' -or $base -notmatch '^https?://[^/]') { throw 'EIF_API_GATEWAY_URL must be a completed HTTP or HTTPS gateway base URL without credentials, query or fragment.' }
     $base = $base.TrimEnd('/')
     if ($Values['AUTH_MODE'] -eq 'entra' -and $uri.Scheme -ne 'https') { throw 'Entra gateway routing requires HTTPS.' }
   }
@@ -89,13 +97,13 @@ function Resolve-DepoRouting([hashtable]$Values) {
   # Local routing assigns consecutive ports from this base (default 8010), so a second
   # installation on the same host can use its own range without colliding.
   $basePort = 8010
-  if ($Values['DEPO_LOCAL_SERVICE_BASE_PORT']) {
-    if (-not [int]::TryParse([string]$Values['DEPO_LOCAL_SERVICE_BASE_PORT'], [ref]$basePort) -or $basePort -lt 1024 -or $basePort -gt 65520) { throw 'DEPO_LOCAL_SERVICE_BASE_PORT must be an integer from 1024 to 65520.' }
+  if ($Values['EIF_LOCAL_SERVICE_BASE_PORT']) {
+    if (-not [int]::TryParse([string]$Values['EIF_LOCAL_SERVICE_BASE_PORT'], [ref]$basePort) -or $basePort -lt 1024 -or $basePort -gt 65520) { throw 'EIF_LOCAL_SERVICE_BASE_PORT must be an integer from 1024 to 65520.' }
   }
   $names = @('QIF','ONTOLOGY','AGENTIC','GRAPH','INGESTION','OSLC','CATALOG','DATA_PRODUCT','CEIM','DATA_PIPELINE')
   $paths = @('qif','ontology','agentic','graph','ingestion','oslc','catalog','data-products','ceim','data-pipeline')
   for ($i = 0; $i -lt $names.Count; $i++) {
-    $path = if ($Values["DEPO_GATEWAY_$($names[$i])_PATH"]) { [string]$Values["DEPO_GATEWAY_$($names[$i])_PATH"] } else { $paths[$i] }
+    $path = if ($Values["EIF_GATEWAY_$($names[$i])_PATH"]) { [string]$Values["EIF_GATEWAY_$($names[$i])_PATH"] } else { $paths[$i] }
     if ($mode -eq 'gateway' -and ($path -notmatch '^[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*$' -or $path -match '(^|/)api/v1$')) { throw "Invalid gateway path for $($names[$i]); use relative segments without /api/v1." }
     $url = if ($mode -eq 'local') { "http://${hostName}:$($basePort + $i)" } else { "$base/$path" }
     $result["VITE_$($names[$i])_SERVICE_URL"] = $url
@@ -108,9 +116,9 @@ function Resolve-DepoRouting([hashtable]$Values) {
 # Local routing assigns each service base+index (see Resolve-DepoRouting). Apply the same ports to the
 # service manifest so launchers and probes bind and check what the browser and peers are configured to call.
 function Set-DepoLocalServicePorts($Manifest, $Values) {
-  $mode = ([string]$Values['DEPO_ROUTING_MODE']).Trim().ToLowerInvariant()
-  if ($mode -ne 'local' -or -not $Values['DEPO_LOCAL_SERVICE_BASE_PORT']) { return $Manifest }
-  $basePort = [int]$Values['DEPO_LOCAL_SERVICE_BASE_PORT']
+  $mode = ([string]$Values['EIF_ROUTING_MODE']).Trim().ToLowerInvariant()
+  if ($mode -ne 'local' -or -not $Values['EIF_LOCAL_SERVICE_BASE_PORT']) { return $Manifest }
+  $basePort = [int]$Values['EIF_LOCAL_SERVICE_BASE_PORT']
   $order = @('schema-sets','ontology','agentic','graph','ingestion','oslc','catalog','data-products','ceim','data-pipeline')
   foreach ($service in $Manifest.services) {
     $index = [array]::IndexOf($order, [string]$service.id)
@@ -131,7 +139,7 @@ function Write-DepoBrowserRouting([string]$Root, [string]$EnvFile = '.env.local'
   $temporary = Join-Path $dist ('depo-routing-' + [guid]::NewGuid().ToString('N') + '.tmp')
   $backup = $temporary + '.bak'
   try {
-    [IO.File]::WriteAllText($temporary, "window.DEPO_RUNTIME_CONFIG = $json;", (New-Object Text.UTF8Encoding($false)))
+    [IO.File]::WriteAllText($temporary, "window.EIF_RUNTIME_CONFIG = $json;", (New-Object Text.UTF8Encoding($false)))
     if (Test-Path -LiteralPath $target) { [IO.File]::Replace($temporary, $target, $backup) } else { [IO.File]::Move($temporary, $target) }
   } finally {
     foreach ($leftover in @($temporary, $backup)) { if (Test-Path -LiteralPath $leftover) { Remove-Item -LiteralPath $leftover -Force } }
@@ -176,19 +184,19 @@ function Import-DepoEnvironment([string]$Root, [string]$EnvFile) {
   $neo4j = Resolve-DepoNeo4jConfiguration $values
   $routing = Resolve-DepoRouting $values
   $previousNames = @()
-  $tracked = [Environment]::GetEnvironmentVariable('DEPO_IMPORTED_ENV_KEYS', 'Process')
+  $tracked = [Environment]::GetEnvironmentVariable('EIF_IMPORTED_ENV_KEYS', 'Process')
   if ($tracked) {
     # Windows PowerShell emits a JSON array as one pipeline object. Assign it
     # directly so foreach sees its names rather than a nested array.
     try { $previousNames = ConvertFrom-Json -InputObject $tracked } catch { throw 'Invalid environment import bookkeeping. Open a fresh PowerShell session.' }
   }
-  foreach ($limitName in @('DEPO_MAX_INGEST_BYTES','SYSML_V2_MAX_SNAPSHOT_BYTES','DEPO_SERVICE_RUNTIME_MODE')) {
+  foreach ($limitName in @('EIF_MAX_INGEST_BYTES','SYSML_V2_MAX_SNAPSHOT_BYTES','EIF_SERVICE_RUNTIME_MODE')) {
     if (-not $values.ContainsKey($limitName)) { [Environment]::SetEnvironmentVariable($limitName, $null, 'Process') }
   }
   # These aliases are one setting. Clear a previously imported alias when the
   # selected file explicitly configures the other, so Python cannot prefer it.
-  if ($values.ContainsKey('DEPO_DATABASE_URL') -or $values.ContainsKey('DATABASE_URL')) {
-    foreach ($databaseKey in @('DEPO_DATABASE_URL','DATABASE_URL')) {
+  if ($values.ContainsKey('EIF_DATABASE_URL') -or $values.ContainsKey('DATABASE_URL')) {
+    foreach ($databaseKey in @('EIF_DATABASE_URL','DATABASE_URL')) {
       if (-not $values.ContainsKey($databaseKey)) { [Environment]::SetEnvironmentVariable($databaseKey, $null, 'Process') }
     }
   }
@@ -212,8 +220,8 @@ function Import-DepoEnvironment([string]$Root, [string]$EnvFile) {
     }
   }
   foreach ($key in $values.Keys) { [Environment]::SetEnvironmentVariable($key, $values[$key], 'Process') }
-  [Environment]::SetEnvironmentVariable('DEPO_IMPORTED_ENV_KEYS', (ConvertTo-Json -InputObject @($values.Keys) -Compress), 'Process')
-  [Environment]::SetEnvironmentVariable('DEPO_ENV_INJECTED', 'true', 'Process')
+  [Environment]::SetEnvironmentVariable('EIF_IMPORTED_ENV_KEYS', (ConvertTo-Json -InputObject @($values.Keys) -Compress), 'Process')
+  [Environment]::SetEnvironmentVariable('EIF_ENV_INJECTED', 'true', 'Process')
 }
 
 function Assert-DepoNeo4jConfiguration([hashtable]$Values, [switch]$Production) {
@@ -259,8 +267,8 @@ function Assert-DepoOslcConfiguration([hashtable]$Values, [switch]$Required) {
   }
 }
 
-function Assert-DepoSparkRuntime([string]$SparkHome, [string]$JavaHome, [string]$HadoopHome, [string]$OutputRoot = $env:DEPO_SPARK_OUTPUT_ROOT) {
-  foreach ($entry in @(@('DEPO_SPARK_HOME',$SparkHome), @('DEPO_JAVA_HOME',$JavaHome), @('DEPO_HADOOP_HOME',$HadoopHome))) {
+function Assert-DepoSparkRuntime([string]$SparkHome, [string]$JavaHome, [string]$HadoopHome, [string]$OutputRoot = $env:EIF_SPARK_OUTPUT_ROOT) {
+  foreach ($entry in @(@('EIF_SPARK_HOME',$SparkHome), @('EIF_JAVA_HOME',$JavaHome), @('EIF_HADOOP_HOME',$HadoopHome))) {
     if (-not $entry[1] -or -not [IO.Path]::IsPathRooted($entry[1])) { throw "$($entry[0]) must be an explicit absolute runtime path." }
   }
   foreach ($path in @((Join-Path $SparkHome 'bin/spark-submit.cmd'), (Join-Path $SparkHome 'python/lib/pyspark.zip'), (Join-Path $JavaHome 'bin/java.exe'), (Join-Path $HadoopHome 'bin/winutils.exe'), (Join-Path $HadoopHome 'bin/hadoop.dll'))) {
@@ -270,14 +278,14 @@ function Assert-DepoSparkRuntime([string]$SparkHome, [string]$JavaHome, [string]
   if (-not (Test-Path -LiteralPath (Join-Path $SparkHome 'jars/spark-core_2.13-4.1.2.jar'))) { throw 'Expected the Spark 4.1.2 / Scala 2.13 binary distribution.' }
   $javaRelease = Join-Path $JavaHome 'release'
   if (-not (Test-Path -LiteralPath $javaRelease) -or (Get-Content -LiteralPath $javaRelease -Raw) -notmatch '(?m)^JAVA_VERSION="21(?:\.|"|\+)') { throw 'The release baseline requires JDK 21.' }
-  if (-not $OutputRoot -or -not [IO.Path]::IsPathRooted($OutputRoot)) { throw 'DEPO_SPARK_OUTPUT_ROOT must be an explicit absolute data path.' }
+  if (-not $OutputRoot -or -not [IO.Path]::IsPathRooted($OutputRoot)) { throw 'EIF_SPARK_OUTPUT_ROOT must be an explicit absolute data path.' }
 }
 
 function Assert-DepoSparkPostgresConfiguration([hashtable]$Values) {
-  if (-not $Values.DEPO_DATABASE_URL -or $Values.DEPO_DATABASE_URL -match '<.*>') { throw 'DEPO_DATABASE_URL is required for Spark PostgreSQL JDBC.' }
-  $driver = $Values.DEPO_SPARK_POSTGRES_DRIVER_JAR
+  if (-not $Values.EIF_DATABASE_URL -or $Values.EIF_DATABASE_URL -match '<.*>') { throw 'EIF_DATABASE_URL is required for Spark PostgreSQL JDBC.' }
+  $driver = $Values.EIF_SPARK_POSTGRES_DRIVER_JAR
   if (-not $driver -or -not [IO.Path]::IsPathRooted($driver) -or [IO.Path]::GetExtension($driver) -ne '.jar' -or -not (Test-Path -LiteralPath $driver -PathType Leaf)) {
-    throw 'DEPO_SPARK_POSTGRES_DRIVER_JAR must be an existing absolute PostgreSQL JDBC .jar path.'
+    throw 'EIF_SPARK_POSTGRES_DRIVER_JAR must be an existing absolute PostgreSQL JDBC .jar path.'
   }
 }
 
@@ -286,14 +294,14 @@ function Resolve-DepoSparkOptions([hashtable]$Overrides) {
   $EnableNeo4jSparkConnector = [bool]$Overrides['EnableNeo4jSparkConnector']
   $EnablePipelineScheduler = [bool]$Overrides['EnablePipelineScheduler']
   $EnablePostgresSparkConnector = [bool]$Overrides['EnablePostgresSparkConnector']
-foreach ($key in @('DEPO_SPARK_ENABLED','DEPO_SPARK_NEO4J_ENABLED','DEPO_SPARK_POSTGRES_ENABLED','DEPO_PIPELINE_SCHEDULER_ENABLED')) {
+foreach ($key in @('EIF_SPARK_ENABLED','EIF_SPARK_NEO4J_ENABLED','EIF_SPARK_POSTGRES_ENABLED','EIF_PIPELINE_SCHEDULER_ENABLED')) {
   $value = [Environment]::GetEnvironmentVariable($key, 'Process')
   if ($value -and $value -notin @('true','false')) { throw "Invalid boolean setting: $key" }
 }
-if (-not $Overrides.ContainsKey('EnableSpark')) { $EnableSpark = $env:DEPO_SPARK_ENABLED -eq 'true' }
-if (-not $Overrides.ContainsKey('EnableNeo4jSparkConnector')) { $EnableNeo4jSparkConnector = $env:DEPO_SPARK_NEO4J_ENABLED -eq 'true' }
-if (-not $Overrides.ContainsKey('EnablePipelineScheduler')) { $EnablePipelineScheduler = $env:DEPO_PIPELINE_SCHEDULER_ENABLED -eq 'true' }
-if (-not $Overrides.ContainsKey('EnablePostgresSparkConnector')) { $EnablePostgresSparkConnector = $env:DEPO_SPARK_POSTGRES_ENABLED -eq 'true' }
+if (-not $Overrides.ContainsKey('EnableSpark')) { $EnableSpark = $env:EIF_SPARK_ENABLED -eq 'true' }
+if (-not $Overrides.ContainsKey('EnableNeo4jSparkConnector')) { $EnableNeo4jSparkConnector = $env:EIF_SPARK_NEO4J_ENABLED -eq 'true' }
+if (-not $Overrides.ContainsKey('EnablePipelineScheduler')) { $EnablePipelineScheduler = $env:EIF_PIPELINE_SCHEDULER_ENABLED -eq 'true' }
+if (-not $Overrides.ContainsKey('EnablePostgresSparkConnector')) { $EnablePostgresSparkConnector = $env:EIF_SPARK_POSTGRES_ENABLED -eq 'true' }
 if (($EnableNeo4jSparkConnector -or $EnablePostgresSparkConnector) -and -not $EnableSpark) { throw 'Spark connectors require Spark enabled.' }
   return @{ EnableSpark = [bool]$EnableSpark; EnableNeo4jSparkConnector = [bool]$EnableNeo4jSparkConnector; EnablePostgresSparkConnector = [bool]$EnablePostgresSparkConnector; EnablePipelineScheduler = [bool]$EnablePipelineScheduler }
 }
@@ -317,5 +325,5 @@ function Get-DepoNodeRuntime([string]$Root, [string]$NodeJsDir='') {
       return @{Directory=$folder; Node=$node; Npm=$npm; Version=([string]$version).Trim()}
     }
   }
-  throw 'Node.js 24 or newer with npm is required. Install a supported version, or set DEPO_NODEJS_DIR to its directory. Older Node.js versions are not supported.'
+  throw 'Node.js 24 or newer with npm is required. Install a supported version, or set EIF_NODEJS_DIR to its directory. Older Node.js versions are not supported.'
 }

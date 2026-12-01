@@ -65,8 +65,8 @@ class ArchitectureTests(TestCase):
         node=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='execution_readiness')
         scope={'Any':object,'os':os,'summary':lambda:{'worker_count':0}}
         exec(compile(ast.Module(body=[node],type_ignores=[]),'readiness','exec'),scope)
-        with patch.dict(os.environ,{'DEPO_PIPELINE_EXECUTION_MODE':'worker'}): self.assertEqual(scope['execution_readiness']()['status'],'not_ready')
-        with patch.dict(os.environ,{'DEPO_PIPELINE_EXECUTION_MODE':'inline'}): self.assertEqual(scope['execution_readiness']()['status'],'ready')
+        with patch.dict(os.environ,{'EIF_PIPELINE_EXECUTION_MODE':'worker'}): self.assertEqual(scope['execution_readiness']()['status'],'not_ready')
+        with patch.dict(os.environ,{'EIF_PIPELINE_EXECUTION_MODE':'inline'}): self.assertEqual(scope['execution_readiness']()['status'],'ready')
     def test_outbox_reconciliation_does_not_overwrite_concurrent_revocation(self):
         store=InMemoryRegistry(); store.put('x',{'status':'pending_catalog_registration'})
         async def register(record): store.put('x',{'status':'revoked'}); return {'status':'published'}

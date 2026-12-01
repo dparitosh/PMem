@@ -9,11 +9,11 @@ try {
   New-Item -ItemType Directory -Path $fixture -Force | Out-Null
   $path = Join-Path $fixture 'selected.env'
   $lines = @(
-    'AUTH_MODE=token', 'DEPO_POSTGRES_MODE=external',
-    'DEPO_DATABASE_URL=postgresql://depo_app:fixture@127.0.0.1/depo', 'DEPO_DATABASE_SCHEMA=semantic',
+    'AUTH_MODE=token', 'EIF_POSTGRES_MODE=external',
+    'EIF_DATABASE_URL=postgresql://depo_app:fixture@127.0.0.1/depo', 'EIF_DATABASE_SCHEMA=semantic',
     'NEO4J_URL=bolt+s://graph.example.com:7687', 'NEO4J_USERNAME=app', 'NEO4J_PASSWORD=fixture',
     'NEO4J_DATABASE=neo4j', 'ALLOWED_ORIGINS=http://127.0.0.1:3000', 'OSLC_BASE_URL=http://127.0.0.1:8015',
-    'DEPO_PIPELINE_EXECUTION_MODE=worker', "ARTIFACT_STORAGE=$fixture"
+    'EIF_PIPELINE_EXECUTION_MODE=worker', "ARTIFACT_STORAGE=$fixture"
   )
   foreach ($profile in @('ADMIN_API_KEY','DATA_PRODUCT_APPROVAL_TOKEN','AGENTIC_APPROVAL_TOKEN',
       'ARTIFACT_RETENTION_APPROVAL_TOKEN','DATA_JOB_EXECUTION_TOKEN','DATA_JOB_APPROVAL_TOKEN',
@@ -44,12 +44,12 @@ try {
     $rejected = $true
   }
   if (-not $rejected) { throw 'Preflight accepted conflicting Neo4j connection settings.' }
-  Set-Content -LiteralPath $path -Value ($lines + 'DEPO_MAX_INGEST_BYTES=524288000cls')
+  Set-Content -LiteralPath $path -Value ($lines + 'EIF_MAX_INGEST_BYTES=524288000cls')
   $rejected = $false
   try {
     & (Join-Path $PSScriptRoot 'test-eif-deployment.ps1') -EnvFile $path -Profile Production -SkipEndpointChecks
   } catch {
-    if ($_.Exception.Message -notlike '*DEPO_MAX_INGEST_BYTES must be a positive integer byte count*') { throw }
+    if ($_.Exception.Message -notlike '*EIF_MAX_INGEST_BYTES must be a positive integer byte count*') { throw }
     $rejected = $true
   }
   if (-not $rejected) { throw 'Malformed ingestion limit passed deployment preflight.' }

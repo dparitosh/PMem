@@ -12,7 +12,7 @@ def registered(monkeypatch):
     # Adapter unit tests exercise the child implementation in-process; process
     # termination is covered separately with the real subprocess boundary.
     monkeypatch.setattr(sources, '_isolated_fetch', sources._fetch_in_process)
-    monkeypatch.setenv('DEPO_REST_ALLOWED_HOSTS', 'api.example.com')
+    monkeypatch.setenv('EIF_REST_ALLOWED_HOSTS', 'api.example.com')
     monkeypatch.setattr(sources, 'store', InMemoryRegistry())
     return sources.register({'source_id':'parts-api','name':'Parts','endpoint':'https://api.example.com/parts','records_path':'data.items'}, 'tester')
 
@@ -37,8 +37,8 @@ def test_http_source_supported_without_credentials(registered, transport):
 
 @pytest.mark.parametrize('header',['Authorization','X-API-Key','api-key'])
 def test_http_credentials_supported(registered,transport,monkeypatch,header):
-    monkeypatch.setenv('DEPO_REST_SECRET_PLM','external-token')
-    source=sources.register({'source_id':'http-api','name':'HTTP','endpoint':'http://api.example.com','credential_ref':'DEPO_REST_SECRET_PLM','auth_header':header,'records_path':'data.items'},'tester')
+    monkeypatch.setenv('EIF_REST_SECRET_PLM','external-token')
+    source=sources.register({'source_id':'http-api','name':'HTTP','endpoint':'http://api.example.com','credential_ref':'EIF_REST_SECRET_PLM','auth_header':header,'records_path':'data.items'},'tester')
     sources.fetch(source)
     assert transport['calls'][0][2]['headers'][header]==('Bearer external-token' if header=='Authorization' else 'external-token')
 
@@ -102,15 +102,15 @@ def test_odata_continuation_cannot_leave_source_or_repeat_page(registered, trans
 
 
 def test_only_dedicated_credential_is_sent(registered,transport,monkeypatch):
-    monkeypatch.setenv('DEPO_REST_SECRET_PLM','external-token')
-    sources.fetch({**registered,'credential_ref':'DEPO_REST_SECRET_PLM'})
+    monkeypatch.setenv('EIF_REST_SECRET_PLM','external-token')
+    sources.fetch({**registered,'credential_ref':'EIF_REST_SECRET_PLM'})
     assert transport['calls'][0][2]['headers']['Authorization']=='Bearer external-token'
 
 
 def test_missing_credential_fails_before_network(registered,transport,monkeypatch):
-    monkeypatch.delenv('DEPO_REST_SECRET_MISSING',raising=False)
+    monkeypatch.delenv('EIF_REST_SECRET_MISSING',raising=False)
     with pytest.raises(ValueError,match='not configured'):
-        sources.fetch({**registered,'credential_ref':'DEPO_REST_SECRET_MISSING'})
+        sources.fetch({**registered,'credential_ref':'EIF_REST_SECRET_MISSING'})
     assert not transport['calls']
 
 
@@ -131,7 +131,7 @@ def test_response_bytes_are_bounded_before_json(registered,transport,monkeypatch
 
 
 def test_loopback_never_allowed_even_with_private_optin(registered,transport,monkeypatch):
-    monkeypatch.setenv('DEPO_REST_ALLOW_PRIVATE','true')
+    monkeypatch.setenv('EIF_REST_ALLOW_PRIVATE','true')
     monkeypatch.setattr(sources.socket,'getaddrinfo',lambda *a,**k:[(2,1,6,'',('127.0.0.1',443))])
     with pytest.raises(ValueError,match='network'): sources.fetch(registered)
     assert not transport['calls']
@@ -179,7 +179,7 @@ def test_routes_enforce_distinct_management_and_execution_credentials(registered
     from fastapi.testclient import TestClient
     from backend.data_pipeline_service.rest_router import router
     monkeypatch.setenv('AUTH_MODE','token')
-    monkeypatch.setenv('DEPO_CREDENTIAL_STORE','environment')
+    monkeypatch.setenv('EIF_CREDENTIAL_STORE','environment')
     monkeypatch.setenv('DATA_JOB_APPROVAL_TOKEN','management-token')
     monkeypatch.setenv('DATA_JOB_EXECUTION_TOKEN','execution-token')
     app=FastAPI();app.include_router(router)
@@ -214,17 +214,17 @@ def test_rest_acquisition_is_queued_without_fetching_in_api(registered,monkeypat
 
 def test_ten_rest_sources_are_independent_and_listed_together(monkeypatch):
     from backend.data_pipeline_service import rest_router
-    monkeypatch.setenv('DEPO_REST_ALLOWED_HOSTS', 'api.example.com')
+    monkeypatch.setenv('EIF_REST_ALLOWED_HOSTS', 'api.example.com')
     monkeypatch.setattr(sources, 'store', InMemoryRegistry())
     for index in range(10):
         sources.register({'source_id': f'business-api-{index}', 'name': f'Business API {index}',
             'endpoint': f'https://api.example.com/source-{index}',
-            'credential_ref': 'DEPO_REST_SECRET_TEST'}, 'operator')
+            'credential_ref': 'EIF_REST_SECRET_TEST'}, 'operator')
     page = rest_router.sources(limit=50, offset=0)
     assert page['total'] == 10 and page['next_offset'] is None
     assert len({row['source_id'] for row in page['sources']}) == 10
     assert all(row['created_by'] == 'operator' for row in page['sources'])
-    assert all(row['credential_ref'] == 'DEPO_REST_SECRET_TEST' for row in page['sources'])
+    assert all(row['credential_ref'] == 'EIF_REST_SECRET_TEST' for row in page['sources'])
 
 
 def test_openapi_source_retains_contract_and_selected_get_operation(registered,monkeypatch,tmp_path):
@@ -249,7 +249,7 @@ def test_openapi_registration_cannot_invent_an_operation_or_endpoint(registered,
 
 def test_source_metadata_registration_does_not_grant_outbound_access(monkeypatch):
     from backend.data_pipeline_service import rest_router
-    monkeypatch.delenv('DEPO_REST_ALLOWED_HOSTS',raising=False)
+    monkeypatch.delenv('EIF_REST_ALLOWED_HOSTS',raising=False)
     monkeypatch.setattr(sources,'store',InMemoryRegistry())
     row=sources.register({'source_id':'awaiting-setup','name':'Parts API','endpoint':'https://api.example.com/parts'},'operator')
     assert row['source_id']=='awaiting-setup'
@@ -262,8 +262,8 @@ def test_openapi_source_can_be_saved_through_authenticated_http_contract(monkeyp
     from fastapi.testclient import TestClient
     from backend.artifact_store import ArtifactStore
     from backend.data_pipeline_service.rest_router import router
-    monkeypatch.setenv('AUTH_MODE','token');monkeypatch.setenv('DEPO_CREDENTIAL_STORE','environment');monkeypatch.setenv('DATA_JOB_APPROVAL_TOKEN','management-token')
-    monkeypatch.delenv('DEPO_REST_ALLOWED_HOSTS',raising=False)
+    monkeypatch.setenv('AUTH_MODE','token');monkeypatch.setenv('EIF_CREDENTIAL_STORE','environment');monkeypatch.setenv('DATA_JOB_APPROVAL_TOKEN','management-token')
+    monkeypatch.delenv('EIF_REST_ALLOWED_HOSTS',raising=False)
     monkeypatch.setattr(sources,'store',InMemoryRegistry());monkeypatch.setattr(sources,'ArtifactStore',lambda:ArtifactStore(tmp_path/'openapi'))
     app=FastAPI();app.include_router(router)
     document={'openapi':'3.0.3','info':{'title':'Engineering'},'servers':[{'url':'https://api.example.com'}],'paths':{'/parts':{'get':{}}}}

@@ -2,7 +2,7 @@
 
 ## Start here: local or gateway?
 
-**A normal local installation does not need an API gateway URL or subscription key.** Use `DEPO_ROUTING_MODE=local` and leave `DEPO_API_GATEWAY_URL` and `DEPO_APIM_SUBSCRIPTION_KEY` empty.
+**A normal local installation does not need an API gateway URL or subscription key.** Use `EIF_ROUTING_MODE=local` and leave `EIF_API_GATEWAY_URL` and `EIF_APIM_SUBSCRIPTION_KEY` empty.
 
 For remote access through Azure API Management, complete the separate [API gateway setup](docs/installation/API_GATEWAY_SETUP.md): provision/reach APIM, register the ten services, configure a product/subscription and policies, then switch routing. The gateway base normally looks like `https://<apim-name>.azure-api.net`; it is not the frontend, developer portal or LLM URL. Obtain the subscription key from that APIM instance's active API/product subscription, not from Nexus.
 
@@ -101,7 +101,7 @@ deploy/Setup-EIF.cmd
 
 First-run connection values are validated before staged configuration is promoted. Password prompts are hidden; remote Neo4j requires verified TLS. Existing configuration files are reused. Set `SMRL_SOURCE_DIR` to your licensed ISO SMRL folder so setup loads only the AP242 ed. 5 and AP239 schema files the application needs (QIF 3.0 is bundled); list them first with `python deploy/infra/deployment/load-standard-schemas.py --list` and see [industry-standard schemas](docs/installation/OPERATOR_REFERENCE.md#industry-standard-schemas-ap242-ap239-qif).
 
-Guided setup defaults to `-CredentialPolicy Synchronize`. When `AUTH_MODE=token` and `DEPO_CREDENTIAL_STORE=postgres`, root `.env.local` supplies the desired application credentials. Missing profiles are created; changed keys or actor/expiry metadata are updated atomically; matching keys and omitted profiles are retained. Repeating setup with the same file does not rotate matching keys. Changed keys require dependent clients to reconnect.
+Guided setup defaults to `-CredentialPolicy Synchronize`. When `AUTH_MODE=token` and `EIF_CREDENTIAL_STORE=postgres`, root `.env.local` supplies the desired application credentials. Missing profiles are created; changed keys or actor/expiry metadata are updated atomically; matching keys and omitted profiles are retained. Repeating setup with the same file does not rotate matching keys. Changed keys require dependent clients to reconnect.
 
 To reject replacements instead, use this explicit validation command:
 
@@ -230,7 +230,7 @@ This preserves configuration and data. Review migration history and backups afte
 Use this sequence on the deployed server; substitute the actual release directory for `E:\App\PMem`:
 
 1. Open PowerShell and run `Set-Location 'E:\App\PMem'`. Keep the existing root `.env.local`; do not regenerate credentials to repair a network error.
-2. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\diagnose-eif.ps1 -EnvFile .\.env.local`. Inspect the first failed stage and its reported log path. Confirm the application listener address matches `DEPO_SERVICE_HOST`. Backend peer URLs and browser-facing gateway URLs have different reachability requirements.
+2. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\diagnose-eif.ps1 -EnvFile .\.env.local`. Inspect the first failed stage and its reported log path. Confirm the application listener address matches `EIF_SERVICE_HOST`. Backend peer URLs and browser-facing gateway URLs have different reachability requirements.
 3. Inspect listeners with `Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -in 8011,8014 } | Select-Object LocalAddress,LocalPort,OwningProcess`. A listener on `127.0.0.1` cannot receive connections addressed to the server's private network IP. Do not kill an unverified process or remove PID tracking files.
 4. Set `ALLOWED_ORIGINS` to every exact browser origin in root `.env.local`, for example `http://127.0.0.1:3000,http://localhost:3000,https://portal.example.com`. Scheme, host and port must match; no paths, trailing slash or `*`. CORS does not open Windows Firewall ports and does not authorize API operations.
 5. After changing backend configuration, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-eif.ps1 -Action Restart -EnvFile .\.env.local`. This uses managed process identity checks; database servers remain running. For browser URL/build changes use the documented installer/update procedure so the frontend routing is regenerated.
@@ -291,7 +291,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\diagnose-eif.ps
 
 `Package` validates files offline. `All` also requires configured dependencies and running services. Readiness does not establish that every business workflow passed.
 
-Bounded semantic-source validation can run with `DEPO_SPARK_ENABLED=false`; Spark-specific distributed jobs still require the optional Spark runtime. Canonical publications use document-specific snapshot scopes by default, so separate component files do not replace each other. Existing publication intents retain their original destination. Ontology registration/publication and linking source instances to ontology classes are separate workflows; an AP242 filename alone does not establish semantic alignment.
+Bounded semantic-source validation can run with `EIF_SPARK_ENABLED=false`; Spark-specific distributed jobs still require the optional Spark runtime. Canonical publications use document-specific snapshot scopes by default, so separate component files do not replace each other. Existing publication intents retain their original destination. Ontology registration/publication and linking source instances to ontology classes are separate workflows; an AP242 filename alone does not establish semantic alignment.
 
 Root update and diagnostic commands retain audit logs under `logs/installation/runs`, use process-scoped execution-policy handling and preserve their selected environment/Python arguments. When using a custom `-EnvFile`, early audit messages redact secrets from that file as well as the default server file. These logs are operational evidence; maintenance does not automatically erase them.
 

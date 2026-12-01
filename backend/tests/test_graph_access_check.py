@@ -17,7 +17,7 @@ class GraphAccessTest(unittest.TestCase):
     def test_authentication_distinguishes_configuration_header_and_mismatch(self):
         from fastapi import HTTPException
         from backend.depo_platform import authorization
-        env={'AUTH_MODE':'token','DEPO_CREDENTIAL_STORE':'environment'}
+        env={'AUTH_MODE':'token','EIF_CREDENTIAL_STORE':'environment'}
         with patch.dict(os.environ, {**env,'GRAPH_READ_TOKEN':' correct '}, clear=True),              patch.object(authorization,'require_active_token',lambda key: None):
             self.assertEqual(authorization.graph_read_identity(SimpleNamespace(headers={'authorization':'Bearer correct'})), 'service-token-reader')
             for headers, message in [({}, 'header is missing'), ({'authorization':'Bearer wrong'}, 'does not match')]:

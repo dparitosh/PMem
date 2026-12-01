@@ -11,7 +11,7 @@ EVENT_REVIEW_ROLES = {'accept': 'evidence_reviewer', 'reject': 'evidence_reviewe
 
 
 def scope():
-    return tuple(os.getenv(key, '').strip() for key in ('DEPO_TENANT_ID', 'DEPO_PROJECT_ID'))
+    return tuple(os.getenv(key, '').strip() for key in ('EIF_TENANT_ID', 'EIF_PROJECT_ID'))
 
 
 def directory():

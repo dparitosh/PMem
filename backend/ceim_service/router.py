@@ -257,10 +257,10 @@ async def publish_graph(payload: CeimBatchBody, request: Request) -> dict[str, A
             "representation": payload.get("representation"), "ceim_version": payload.get("ceim_version"), "resolution_case_ids": payload.get("resolution_case_ids"),
         })
         from backend.ceim.identity import scope_batch
-        production = any(os.getenv(key, '').lower() in {'prod','production'} for key in ('DEPO_ENV','ENVIRONMENT','APP_ENV','DEPLOYMENT_ENV'))
-        mode = os.getenv('DEPO_CEIM_IDENTITY_MODE', 'scoped').strip().lower()
+        production = any(os.getenv(key, '').lower() in {'prod','production'} for key in ('EIF_ENV','ENVIRONMENT','APP_ENV','DEPLOYMENT_ENV'))
+        mode = os.getenv('EIF_CEIM_IDENTITY_MODE', 'scoped').strip().lower()
         if mode not in {'scoped','legacy'}:
-            raise ValueError('DEPO_CEIM_IDENTITY_MODE must be scoped or legacy')
+            raise ValueError('EIF_CEIM_IDENTITY_MODE must be scoped or legacy')
         if mode == 'scoped':
             normalized['entities'], normalized['relationships'] = scope_batch(
                 normalized['entities'], normalized['relationships'], source_system=payload.get('source_system',''), required=production)

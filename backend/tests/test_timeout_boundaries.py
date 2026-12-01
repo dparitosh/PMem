@@ -103,8 +103,8 @@ class BudgetTests(unittest.TestCase):
             return nullcontext(SimpleNamespace(cursor=lambda: nullcontext(cursor)))
         scope = {'os': os, 'Collection': list, '__package__': 'backend.depo_platform'}
         exec(compile(ast.Module(body=[node], type_ignores=[]), '<readiness>', 'exec'), scope)
-        with patch.dict(os.environ, {'DEPO_DATABASE_URL': 'test', 'DEPO_READINESS_TIMEOUT_SECONDS': '2',
-                'DEPO_POSTGRES_CONNECT_TIMEOUT_SECONDS': '60', 'DEPO_REGISTRY_STATEMENT_TIMEOUT_SECONDS': '300'}, clear=True), \
+        with patch.dict(os.environ, {'EIF_DATABASE_URL': 'test', 'EIF_READINESS_TIMEOUT_SECONDS': '2',
+                'EIF_POSTGRES_CONNECT_TIMEOUT_SECONDS': '60', 'EIF_REGISTRY_STATEMENT_TIMEOUT_SECONDS': '300'}, clear=True), \
                 patch.dict('sys.modules', {'psycopg': SimpleNamespace(connect=connect)}):
             self.assertEqual(scope['configured_dependency_status'](('postgres',))['postgres']['status'], 'ready')
         self.assertEqual(options['connect_timeout'], 2)

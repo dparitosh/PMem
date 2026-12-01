@@ -13,7 +13,7 @@ def _request(host: str) -> Request:
 
 def test_disabled_authentication_is_limited_to_explicit_loopback(monkeypatch) -> None:
     monkeypatch.setenv("AUTH_MODE", "disabled")
-    monkeypatch.setenv("DEPO_ALLOW_INSECURE_LOCAL_AUTH", "true")
+    monkeypatch.setenv("EIF_ALLOW_INSECURE_LOCAL_AUTH", "true")
 
     assert approval_identity(_request("127.0.0.1"), {}, token_env="TOKEN") == "local-development"
 

@@ -13,8 +13,8 @@
   },
   {
     "action": "move",
-    "source": "DEPO_Component_Interaction_Architecture.pptx",
-    "destination": "deliverables/DEPO_Component_Interaction_Architecture.pptx",
+    "source": "EIF_Component_Interaction_Architecture.pptx",
+    "destination": "deliverables/EIF_Component_Interaction_Architecture.pptx",
     "sha256": "0291AC9670494F3327DE726C1F7BF60A159E77DA18C93C076D2430AF0A3FD3FC"
   },
   {

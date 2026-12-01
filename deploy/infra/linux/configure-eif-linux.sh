@@ -19,11 +19,11 @@ prompt() {
   fi
   [[ -n "${!key}" && "${!key}" != *'<'* ]] || { echo "$key cannot be empty or a placeholder." >&2; exit 1; }
 }
-DEPO_SPARK_HOME="${DEPO_SPARK_HOME:-/opt/depo/runtime/spark-4.1.2-bin-hadoop3}"
-DEPO_JAVA_HOME="${DEPO_JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")}"
+EIF_SPARK_HOME="${EIF_SPARK_HOME:-/opt/depo/runtime/spark-4.1.2-bin-hadoop3}"
+EIF_JAVA_HOME="${EIF_JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")}"
 ARTIFACT_STORAGE="${ARTIFACT_STORAGE:-/var/lib/depo/artifacts}"
-DEPO_SPARK_OUTPUT_ROOT="${DEPO_SPARK_OUTPUT_ROOT:-/var/lib/depo/spark-output}"
-prompt DEPO_DATABASE_URL 'PostgreSQL URL, for example postgresql://depo_app:password@10.20.30.40:5432/depo?sslmode=require' true
+EIF_SPARK_OUTPUT_ROOT="${EIF_SPARK_OUTPUT_ROOT:-/var/lib/depo/spark-output}"
+prompt EIF_DATABASE_URL 'PostgreSQL URL, for example postgresql://depo_app:password@10.20.30.40:5432/depo?sslmode=require' true
 prompt NEO4J_URI 'Neo4j URI, for example neo4j+s://graph.customer.example:7687'
 prompt NEO4J_DATABASE 'Neo4j database name'
 prompt ALLOWED_ORIGINS 'Comma-separated frontend origins, for example https://depo.customer.example,http://localhost:3000'
@@ -33,12 +33,12 @@ if [[ "$NEO4J_AUTH_MODE" == 'token' ]]; then
   prompt NEO4J_USER 'Neo4j username'
   prompt NEO4J_PASS 'Neo4j password' true
 fi
-for path in "$ARTIFACT_STORAGE" "$DEPO_SPARK_HOME" "$DEPO_JAVA_HOME" "$DEPO_SPARK_OUTPUT_ROOT"; do
+for path in "$ARTIFACT_STORAGE" "$EIF_SPARK_HOME" "$EIF_JAVA_HOME" "$EIF_SPARK_OUTPUT_ROOT"; do
   [[ "$path" = /* ]] || { echo "Linux paths must be absolute: $path" >&2; exit 1; }
 done
-[[ -x "$DEPO_SPARK_HOME/bin/spark-submit" ]] || { echo "Spark is not installed at $DEPO_SPARK_HOME." >&2; exit 1; }
-[[ -x "$DEPO_JAVA_HOME/bin/java" ]] || { echo "Java is not installed at $DEPO_JAVA_HOME." >&2; exit 1; }
-for path in "$ARTIFACT_STORAGE" "$DEPO_SPARK_OUTPUT_ROOT"; do
+[[ -x "$EIF_SPARK_HOME/bin/spark-submit" ]] || { echo "Spark is not installed at $EIF_SPARK_HOME." >&2; exit 1; }
+[[ -x "$EIF_JAVA_HOME/bin/java" ]] || { echo "Java is not installed at $EIF_JAVA_HOME." >&2; exit 1; }
+for path in "$ARTIFACT_STORAGE" "$EIF_SPARK_OUTPUT_ROOT"; do
   mkdir -p "$path"
   [[ -w "$path" ]] || { echo "Directory is not writable: $path" >&2; exit 1; }
 done
@@ -51,15 +51,15 @@ frontend_tmp="$(mktemp "${frontend_env}.tmp.XXXXXX")"
 cleanup() { rm -f "$env_tmp" "$frontend_tmp"; }
 trap cleanup EXIT INT TERM
 cat > "$env_tmp" <<EOF
-DEPO_DATABASE_URL=$DEPO_DATABASE_URL
-DEPO_DATABASE_SCHEMA=semantic
-DEPO_POSTGRES_MODE=external
-DEPO_POSTGRES_CONNECT_TIMEOUT_SECONDS=10
+EIF_DATABASE_URL=$EIF_DATABASE_URL
+EIF_DATABASE_SCHEMA=semantic
+EIF_POSTGRES_MODE=external
+EIF_POSTGRES_CONNECT_TIMEOUT_SECONDS=10
 ARTIFACT_STORAGE=$ARTIFACT_STORAGE
 AUTH_MODE=token
-DEPO_ALLOW_INSECURE_LOCAL_AUTH=false
+EIF_ALLOW_INSECURE_LOCAL_AUTH=false
 ALLOWED_ORIGINS=$ALLOWED_ORIGINS
-DEPO_SERVICE_HOST=127.0.0.1
+EIF_SERVICE_HOST=127.0.0.1
 GRAPH_READ_TOKEN=$(secret)
 AGENTIC_APPROVAL_TOKEN=$(secret)
 ONTOLOGY_APPROVAL_TOKEN=$(secret)
@@ -84,20 +84,20 @@ NEO4J_ENCRYPTED=${NEO4J_ENCRYPTED:-true}
 NEO4J_TLS_VERIFY=${NEO4J_TLS_VERIFY:-true}
 NEO4J_USER=${NEO4J_USER:-}
 NEO4J_PASS=${NEO4J_PASS:-}
-DEPO_SPARK_ENABLED=true
-DEPO_SPARK_HOME=$DEPO_SPARK_HOME
-DEPO_JAVA_HOME=$DEPO_JAVA_HOME
-DEPO_SPARK_MASTER=${DEPO_SPARK_MASTER:-local[2]}
-DEPO_SPARK_OUTPUT_ROOT=$DEPO_SPARK_OUTPUT_ROOT
-DEPO_SPARK_NEO4J_ENABLED=${DEPO_SPARK_NEO4J_ENABLED:-false}
-DEPO_SPARK_NEO4J_PACKAGE=${DEPO_SPARK_NEO4J_PACKAGE:-org.neo4j.connectors:spark:6.0.0-s_2.13}
-DEPO_SPARK_POSTGRES_ENABLED=${DEPO_SPARK_POSTGRES_ENABLED:-false}
-DEPO_SPARK_POSTGRES_DRIVER_JAR=${DEPO_SPARK_POSTGRES_DRIVER_JAR:-}
-DEPO_PIPELINE_EXECUTION_MODE=worker
-DEPO_PIPELINE_SCHEDULER_ENABLED=false
-DEPO_PIPELINE_LEASE_SECONDS=300
-DEPO_PIPELINE_POLL_SECONDS=5
-DEPO_PIPELINE_WORKER_STALE_SECONDS=60
+EIF_SPARK_ENABLED=true
+EIF_SPARK_HOME=$EIF_SPARK_HOME
+EIF_JAVA_HOME=$EIF_JAVA_HOME
+EIF_SPARK_MASTER=${EIF_SPARK_MASTER:-local[2]}
+EIF_SPARK_OUTPUT_ROOT=$EIF_SPARK_OUTPUT_ROOT
+EIF_SPARK_NEO4J_ENABLED=${EIF_SPARK_NEO4J_ENABLED:-false}
+EIF_SPARK_NEO4J_PACKAGE=${EIF_SPARK_NEO4J_PACKAGE:-org.neo4j.connectors:spark:6.0.0-s_2.13}
+EIF_SPARK_POSTGRES_ENABLED=${EIF_SPARK_POSTGRES_ENABLED:-false}
+EIF_SPARK_POSTGRES_DRIVER_JAR=${EIF_SPARK_POSTGRES_DRIVER_JAR:-}
+EIF_PIPELINE_EXECUTION_MODE=worker
+EIF_PIPELINE_SCHEDULER_ENABLED=false
+EIF_PIPELINE_LEASE_SECONDS=300
+EIF_PIPELINE_POLL_SECONDS=5
+EIF_PIPELINE_WORKER_STALE_SECONDS=60
 ONTOLOGY_AGENT_LLM_ENABLED=false
 DT_AGENT_ENABLED=false
 OSLC_REMOTE_ENABLED=false

@@ -1,6 +1,6 @@
 # Engineering Intelligence Fabric API gateway setup (Azure API Management)
 
-Use this procedure only when choosing `DEPO_ROUTING_MODE=gateway`. A local workstation installation needs no Azure gateway, Azure subscription or APIM subscription key. Setup and update scripts install Engineering Intelligence Fabric; they do not provision APIM, create products/subscriptions or issue gateway keys.
+Use this procedure only when choosing `EIF_ROUTING_MODE=gateway`. A local workstation installation needs no Azure gateway, Azure subscription or APIM subscription key. Setup and update scripts install Engineering Intelligence Fabric; they do not provision APIM, create products/subscriptions or issue gateway keys.
 
 ## 1. Identify the addresses and credentials
 
@@ -12,7 +12,7 @@ Use this procedure only when choosing `DEPO_ROUTING_MODE=gateway`. A local works
 | Azure subscription ID | Resource/billing subscription GUID used by Azure CLI; not an API key. |
 | APIM subscription key | Primary or secondary key of an active APIM API/product subscription; obtain in step 4. |
 | Engineering Intelligence Fabric application credentials | Existing root `.env.local` profiles and delegated browser sessions; independent of the APIM key. |
-| LLM gateway | Optional `OLLAMA_BASE_URL`, AOI or provider configuration; it is not `DEPO_API_GATEWAY_URL`. |
+| LLM gateway | Optional `OLLAMA_BASE_URL`, AOI or provider configuration; it is not `EIF_API_GATEWAY_URL`. |
 
 Do not use the developer portal URL, Azure management URL, frontend URL, `/ollama`, `/ontology` or `/api/v1` as the gateway base. The supplied import script creates service suffixes directly below the gateway host. Add `/depo` to the base only if your gateway administrator actually configured that shared prefix for every service; the default import script does not create it.
 
@@ -111,13 +111,13 @@ Edit the existing **root** `.env.local` privately:
 
 ```dotenv
 AUTH_MODE=token
-DEPO_CREDENTIAL_STORE=postgres
-DEPO_ROUTING_MODE=gateway
-DEPO_API_GATEWAY_URL=https://customer-nexus.azure-api.net
-DEPO_APIM_SUBSCRIPTION_KEY=YOUR-ACTIVE-APIM-SUBSCRIPTION-KEY
+EIF_CREDENTIAL_STORE=postgres
+EIF_ROUTING_MODE=gateway
+EIF_API_GATEWAY_URL=https://customer-nexus.azure-api.net
+EIF_APIM_SUBSCRIPTION_KEY=YOUR-ACTIVE-APIM-SUBSCRIPTION-KEY
 ```
 
-Keep existing database settings and application credentials. Keep `DEPO_SERVICE_HOST` set for the actual listener/proxy topology; changing the gateway URL does not change listener binding. Do not copy keys into `frontend/.env.local`, `VITE_*`, command history, screenshots or tickets. If custom service suffixes are used, configure the corresponding `DEPO_GATEWAY_<SERVICE>_PATH` overrides; exclude `/api/v1` from suffix overrides. See [Configuration guide](CONFIGURATION.md).
+Keep existing database settings and application credentials. Keep `EIF_SERVICE_HOST` set for the actual listener/proxy topology; changing the gateway URL does not change listener binding. Do not copy keys into `frontend/.env.local`, `VITE_*`, command history, screenshots or tickets. If custom service suffixes are used, configure the corresponding `EIF_GATEWAY_<SERVICE>_PATH` overrides; exclude `/api/v1` from suffix overrides. See [Configuration guide](CONFIGURATION.md).
 
 From the repository root, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\update-eif.ps1`. The normal update preserves configuration, applies pending schema migrations, builds and restarts. It does not update APIM. Connect the browser through Admin API access with the configured gateway subscription and application access. A server-side APIM key does not automatically provision a browser session or insert a key into browser build variables. Where browser-readable gateway keys are prohibited, use an approved same-origin backend proxy instead.
 
@@ -125,21 +125,21 @@ From the repository root, run `powershell.exe -NoProfile -ExecutionPolicy Bypass
 
 Suppose users open `http://azdtlabs.southindia.cloudapp.azure.com:2200` and PMem's private backend listens on `10.0.2.16:8010-8019`. The frontend listener alone cannot provide API access. Before sending credentials, configure an HTTPS endpoint for remote users and verify the API routes.
 
-- **Port 2200 serves only the frontend.** Set `DEPO_API_GATEWAY_URL` to the separately deployed HTTPS APIM endpoint. APIM must have private network reachability to the PMem listeners. Set the subscription key in the root configuration when APIM requires it.
+- **Port 2200 serves only the frontend.** Set `EIF_API_GATEWAY_URL` to the separately deployed HTTPS APIM endpoint. APIM must have private network reachability to the PMem listeners. Set the subscription key in the root configuration when APIM requires it.
 - **An HTTPS reverse proxy serves the frontend and the APIs.** Forward each service prefix according to the service manifest. For example, route `/ontology/api/v1/ontologies/health` to `http://10.0.2.16:8011/api/v1/ontologies/health`. Use the proxy's actual HTTPS origin as the gateway base. A proxy that does not check an APIM subscription key can leave the subscription setting blank.
 
 Example root `.env.local` for a separate APIM gateway. Replace the example hosts with the deployed HTTPS endpoints. Preserve existing database and application credentials.
 
 ```dotenv
-DEPO_ROUTING_MODE=gateway
-DEPO_SERVICE_HOST=10.0.2.16
-DEPO_BROWSER_AUTH_MODE=manual
-DEPO_API_GATEWAY_URL=https://customer-nexus.azure-api.net
-DEPO_APIM_SUBSCRIPTION_KEY=YOUR-ACTIVE-PRODUCT-SUBSCRIPTION-KEY
+EIF_ROUTING_MODE=gateway
+EIF_SERVICE_HOST=10.0.2.16
+EIF_BROWSER_AUTH_MODE=manual
+EIF_API_GATEWAY_URL=https://customer-nexus.azure-api.net
+EIF_APIM_SUBSCRIPTION_KEY=YOUR-ACTIVE-PRODUCT-SUBSCRIPTION-KEY
 ALLOWED_ORIGINS=https://nexus.customer.example
 ```
 
-PMem also derives its backend service URLs from the configured gateway base. Verify the PMem service host can resolve and reach that endpoint, including its routes and TLS chain. For a same-origin HTTPS proxy, use its origin for both `DEPO_API_GATEWAY_URL` and `ALLOWED_ORIGINS`. In `frontend/.env.local`, clear any stale gateway override such as `VITE_API_GATEWAY_URL=10.0.2.16`. Restart PMem with the root routing configuration, then open the public page and inspect the first API request in DevTools. A request still targeting `10.0.2.16:801x` indicates direct browser routing. HTML or 404 on the gateway API path calls for checking proxy routes. A 401 or 403 calls for checking gateway and application authorization separately.
+PMem also derives its backend service URLs from the configured gateway base. Verify the PMem service host can resolve and reach that endpoint, including its routes and TLS chain. For a same-origin HTTPS proxy, use its origin for both `EIF_API_GATEWAY_URL` and `ALLOWED_ORIGINS`. In `frontend/.env.local`, clear any stale gateway override such as `VITE_API_GATEWAY_URL=10.0.2.16`. Restart PMem with the root routing configuration, then open the public page and inspect the first API request in DevTools. A request still targeting `10.0.2.16:801x` indicates direct browser routing. HTML or 404 on the gateway API path calls for checking proxy routes. A 401 or 403 calls for checking gateway and application authorization separately.
 
 ## 7. Verify and maintain
 

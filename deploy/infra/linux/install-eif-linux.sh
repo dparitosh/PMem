@@ -3,7 +3,7 @@ set -Eeuo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/common.sh"
 
-ENV_FILE="$DEPO_ROOT/.env.local"
+ENV_FILE="$EIF_ROOT/.env.local"
 SKIP_FRONTEND=false
 SKIP_DEPENDENCIES=false
 while [[ $# -gt 0 ]]; do
@@ -15,14 +15,15 @@ while [[ $# -gt 0 ]]; do
     *) echo "Unknown argument: $1" >&2; exit 2 ;;
   esac
 done
-[[ "$ENV_FILE" = /* ]] || ENV_FILE="$DEPO_ROOT/$ENV_FILE"
+[[ "$ENV_FILE" = /* ]] || ENV_FILE="$EIF_ROOT/$ENV_FILE"
+python3 "$EIF_ROOT/deploy/infra/deployment/migrate-eif-settings.py" --env-file "$ENV_FILE" >/dev/null  # former DEPO_* names -> EIF_*
 depo_load_env "$ENV_FILE"
 depo_require_command python3.12
 python_version="$(python3.12 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
 [[ "$python_version" == '3.12' ]] || { echo 'CPython 3.12 is required.' >&2; exit 1; }
-venv="$DEPO_ROOT/backend/.dt_venv"
+venv="$EIF_ROOT/backend/.dt_venv"
 python_bin="$venv/bin/python"
-linux_lock="$DEPO_ROOT/backend/requirements-linux-lock.txt"
+linux_lock="$EIF_ROOT/backend/requirements-linux-lock.txt"
 if [[ "$SKIP_DEPENDENCIES" == false ]]; then
   [[ -f "$linux_lock" ]] || {
     echo 'Missing backend/requirements-linux-lock.txt. The committed Windows dependency lock cannot be installed on Linux.' >&2
@@ -41,10 +42,10 @@ if [[ "$SKIP_FRONTEND" == false ]]; then
   node_major="$(node -p 'process.versions.node.split(".")[0]')"
   (( node_major >= 24 )) || { echo 'Node.js 24 or newer is required.' >&2; exit 1; }
   browser_routing="$("$python_bin" "$SCRIPT_DIR/browser-routing.py")"
-  (cd "$DEPO_ROOT/frontend" && npm ci && DEPO_BROWSER_ROUTING_OVERRIDE_JSON="$browser_routing" npm run build)
+  (cd "$EIF_ROOT/frontend" && npm ci && EIF_BROWSER_ROUTING_OVERRIDE_JSON="$browser_routing" npm run build)
 fi
 
-(cd "$DEPO_ROOT" && "$python_bin" - <<'PY'
+(cd "$EIF_ROOT" && "$python_bin" - <<'PY'
 import importlib, json
 from pathlib import Path
 manifest=json.loads(Path('deploy/infra/deployment/services.json').read_text(encoding='utf-8'))
@@ -58,7 +59,7 @@ for item in manifest['workers']:
     print(f"PASS: {item['id']} worker import")
 PY
 )
-if [[ "${DEPO_SPARK_ENABLED:-false}" == 'true' ]]; then
+if [[ "${EIF_SPARK_ENABLED:-false}" == 'true' ]]; then
   "$SCRIPT_DIR/test-eif-spark.sh" "$ENV_FILE"
 fi
 echo 'DEPO Linux installation validation passed.'

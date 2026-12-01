@@ -21,51 +21,51 @@ for path in files:
         if path.name.endswith('.example'): examples.setdefault(k,v.split('  #')[0].strip())
 
 descriptions.update({
-'DEPO_DATABASE_URL':'PostgreSQL connection URL for the control plane, credentials and durable workflow state. Configure a customer-managed least-privilege role. Include the required TLS mode. The URL contains credentials and must remain server-side.',
-'DEPO_DATABASE_SCHEMA':'PostgreSQL schema containing EIF tables. Deployment example: semantic. Run schema validation and migrations against the selected database and schema.',
-'DEPO_POSTGRES_CONNECT_TIMEOUT_SECONDS':'Bounds each PostgreSQL connection attempt in seconds. Accepted deployment range: 1–60; example 10. A higher startup wait does not fix invalid connection settings.',
-'DEPO_POSTGRES_MODE':'Database management choice: external for customer-managed PostgreSQL, service for an explicitly named Windows service, or portable for explicitly configured initialized cluster paths.',
-'DEPO_POSTGRES_SERVICE_NAME':'Exact Windows PostgreSQL service name when service mode is selected. Do not rely on automatic selection of an unrelated local database service.',
-'DEPO_POSTGRES_BIN_DIR':'PostgreSQL executable directory for portable mode. Use an absolute path accessible to the launcher account.',
-'DEPO_POSTGRES_DATA_DIR':'Initialized PostgreSQL cluster directory for portable mode. This is database storage, not the application artifact directory.',
-'DEPO_MAX_INGEST_BYTES':'Maximum ingestion payload size in bytes. Example 524288000 is 500 MiB. Align gateway upload limits and disk capacity with this limit.',
+'EIF_DATABASE_URL':'PostgreSQL connection URL for the control plane, credentials and durable workflow state. Configure a customer-managed least-privilege role. Include the required TLS mode. The URL contains credentials and must remain server-side.',
+'EIF_DATABASE_SCHEMA':'PostgreSQL schema containing EIF tables. Deployment example: semantic. Run schema validation and migrations against the selected database and schema.',
+'EIF_POSTGRES_CONNECT_TIMEOUT_SECONDS':'Bounds each PostgreSQL connection attempt in seconds. Accepted deployment range: 1–60; example 10. A higher startup wait does not fix invalid connection settings.',
+'EIF_POSTGRES_MODE':'Database management choice: external for customer-managed PostgreSQL, service for an explicitly named Windows service, or portable for explicitly configured initialized cluster paths.',
+'EIF_POSTGRES_SERVICE_NAME':'Exact Windows PostgreSQL service name when service mode is selected. Do not rely on automatic selection of an unrelated local database service.',
+'EIF_POSTGRES_BIN_DIR':'PostgreSQL executable directory for portable mode. Use an absolute path accessible to the launcher account.',
+'EIF_POSTGRES_DATA_DIR':'Initialized PostgreSQL cluster directory for portable mode. This is database storage, not the application artifact directory.',
+'EIF_MAX_INGEST_BYTES':'Maximum ingestion payload size in bytes. Example 524288000 is 500 MiB. Align gateway upload limits and disk capacity with this limit.',
 'ARTIFACT_STORAGE':'Absolute durable artifact directory shared by services and workers on the VM. The service identity needs appropriate filesystem permissions. Avoid temporary storage.',
 'AUTH_MODE':'API authentication mode. token enables registered API-key authentication; entra uses trusted gateway identity forwarding. disabled is restricted to loopback development. Keep routing and gateway configuration consistent.',
 'API_TOKEN':'Optional legacy trusted-internal token. Do not use it as a substitute for Entra gateway identity or the distinct registered credential profiles.',
 'API_ACTOR':'Actor identity associated with the optional trusted-internal token. Example ui-user. This does not create a browser login.',
-'DEPO_CREDENTIAL_STORE':'Incoming key authority: postgres for central registered profiles, environment for legacy environment-backed validation. Reinstallation does not overwrite existing central keys.',
-'DEPO_TOKEN_EXPIRES_AT':'Optional default token expiry as a UTC ISO timestamp. A profile-specific expiry overrides this value. Blank means no explicit deadline from this setting.',
-'DEPO_REQUIRE_TOKEN_ACTOR':'true requires configured actor identities for token profiles. Use server-assigned identities; do not trust a browser-supplied actor.',
-'DEPO_ALLOW_INSECURE_LOCAL_AUTH':'Explicit local development authentication exception. Deployment example false. Do not use it to bypass gateway security in a customer deployment.',
-'DEPO_TRUSTED_GATEWAY_IPS':'Comma-separated private addresses of gateways permitted to forward identity headers in Entra mode. Trust only the actual gateway peers.',
-'DEPO_ROUTING_MODE':'local derives direct service URLs on ports 8010–8019 and requires token mode. gateway derives service URLs under DEPO_API_GATEWAY_URL. Blank preserves explicit URLs.',
-'DEPO_LOCAL_SERVICE_HOST':'Reachable hostname or IPv4 address for direct service routing, without a scheme or port. 127.0.0.1 works only when the browser runs on the service VM.',
-'DEPO_API_GATEWAY_URL':'Gateway HTTP/HTTPS root without a service suffix or /api/v1. Entra gateway routing requires HTTPS. Do not include credentials, query parameters or fragments.',
-'DEPO_APIM_SUBSCRIPTION_KEY':'Optional server-side API Management subscription secret. Do not compile it into frontend variables. It is separate from the EIF application credential profiles.',
+'EIF_CREDENTIAL_STORE':'Incoming key authority: postgres for central registered profiles, environment for legacy environment-backed validation. Reinstallation does not overwrite existing central keys.',
+'EIF_TOKEN_EXPIRES_AT':'Optional default token expiry as a UTC ISO timestamp. A profile-specific expiry overrides this value. Blank means no explicit deadline from this setting.',
+'EIF_REQUIRE_TOKEN_ACTOR':'true requires configured actor identities for token profiles. Use server-assigned identities; do not trust a browser-supplied actor.',
+'EIF_ALLOW_INSECURE_LOCAL_AUTH':'Explicit local development authentication exception. Deployment example false. Do not use it to bypass gateway security in a customer deployment.',
+'EIF_TRUSTED_GATEWAY_IPS':'Comma-separated private addresses of gateways permitted to forward identity headers in Entra mode. Trust only the actual gateway peers.',
+'EIF_ROUTING_MODE':'local derives direct service URLs on ports 8010–8019 and requires token mode. gateway derives service URLs under EIF_API_GATEWAY_URL. Blank preserves explicit URLs.',
+'EIF_LOCAL_SERVICE_HOST':'Reachable hostname or IPv4 address for direct service routing, without a scheme or port. 127.0.0.1 works only when the browser runs on the service VM.',
+'EIF_API_GATEWAY_URL':'Gateway HTTP/HTTPS root without a service suffix or /api/v1. Entra gateway routing requires HTTPS. Do not include credentials, query parameters or fragments.',
+'EIF_APIM_SUBSCRIPTION_KEY':'Optional server-side API Management subscription secret. Do not compile it into frontend variables. It is separate from the EIF application credential profiles.',
 'ALLOWED_ORIGINS':'Comma-separated exact HTTP/HTTPS browser origins. Paths, trailing slashes and wildcards are rejected at startup. Example http://localhost:3000. A malformed value can prevent schema-sets from starting.',
-'DEPO_SERVICE_HOST':'API listener bind address. A private interface or loopback is appropriate depending on gateway topology. A bind address such as 0.0.0.0 is not a browser destination.',
-'DEPO_FRONTEND_HOST':'Optional frontend bind address. Blank follows DEPO_SERVICE_HOST. Explicit launcher -BindHost overrides the file.',
-'DEPO_FRONTEND_PORT':'Frontend integer port, normally 3000. Explicit launcher -Port overrides the file. Text such as 3000rr fails integer parsing. Update allowed origins when changing the port.',
+'EIF_SERVICE_HOST':'API listener bind address. A private interface or loopback is appropriate depending on gateway topology. A bind address such as 0.0.0.0 is not a browser destination.',
+'EIF_FRONTEND_HOST':'Optional frontend bind address. Blank follows EIF_SERVICE_HOST. Explicit launcher -BindHost overrides the file.',
+'EIF_FRONTEND_PORT':'Frontend integer port, normally 3000. Explicit launcher -Port overrides the file. Text such as 3000rr fails integer parsing. Update allowed origins when changing the port.',
 'NEO4J_AUTH_MODE':'token uses the Neo4j username and password. none is limited to deliberately unauthenticated on-premises bolt:// or neo4j:// deployments with compatible non-TLS settings.',
 'NEO4J_TLS_MODE':'TLS policy for the graph connection. Production example required; deliberately non-TLS private deployments use disabled. Align policy with URI scheme, encryption and certificate verification.',
 'NEO4J_ENCRYPTED':'Boolean graph transport encryption setting. Keep it compatible with the Neo4j URI scheme and TLS policy; secure URI schemes already express transport security.',
 'NEO4J_TLS_VERIFY':'Boolean TLS certificate verification setting. Production example true. Disabling verification weakens server identity checks and must match the chosen deployment policy.',
 'GRAPH_PUBLICATION_TIMEOUT_SECONDS':'Maximum duration of a canonical graph publication request in seconds. Deployment example 180. Independent from the overall agent workflow deadline.',
-'DEPO_PIPELINE_EXECUTION_MODE':'worker executes durable approved jobs outside the HTTP API through PostgreSQL leases. inline remains a developer compatibility option.',
-'DEPO_PIPELINE_LEASE_SECONDS':'Duration of a worker job lease in seconds. Example 300. Coordinate with worker renewal and recovery so concurrent workers do not execute the same leased work.',
-'DEPO_PIPELINE_POLL_SECONDS':'Worker queue polling interval in seconds. Example 5. Shorter polling increases database activity.',
-'DEPO_PIPELINE_WORKER_STALE_SECONDS':'Worker heartbeat staleness threshold in seconds. Example 60. Used to identify workers that are no longer reporting activity.',
-'DEPO_PIPELINE_SCHEDULER_ENABLED':'Boolean switch for pipeline scheduling. Example false. A durable worker can still execute approved jobs when scheduling is disabled.',
-'DEPO_SPARK_ENABLED':'Enables optional Spark execution. false does not disable the durable worker or its non-Spark jobs.',
-'DEPO_SPARK_NEO4J_ENABLED':'Enables optional Spark Neo4j read integration. Requires the matching connector package and compatible Spark/Scala runtime.',
-'DEPO_SPARK_POSTGRES_ENABLED':'Enables optional read-side Spark JDBC access to the configured PostgreSQL database. Provision the JDBC driver separately.',
-'DEPO_SPARK_POSTGRES_DRIVER_JAR':'Absolute path to the PostgreSQL JDBC driver JAR. Verify that the Spark process can read it; this setting does not download the driver.',
-'DEPO_SPARK_NEO4J_PACKAGE':'Neo4j Spark connector coordinate. The supplied example targets connector 6.0 with Spark 4.0–4.1 and Scala 2.13. Match the installed runtime.',
-'DEPO_HADOOP_HOME':'Native Windows Hadoop helper directory required by Windows Spark. Leave unset on Linux; use an approved helper runtime.',
-'DEPO_SPARK_HOME':'Absolute directory of the provisioned Spark distribution. The example names Spark 4.1.2. This example file is not loaded automatically; merge selected settings into the deployment file.',
-'DEPO_JAVA_HOME':'Absolute JDK directory for Spark. The supplied example uses JDK 21. Ensure the service account can execute this runtime.',
-'DEPO_SPARK_MASTER':'Spark execution master. local[2] uses two local execution threads. Choose a provisioned remote master only when that topology is configured.',
-'DEPO_SPARK_OUTPUT_ROOT':'Durable Spark output directory accessible to the pipeline process and downstream readers.',
+'EIF_PIPELINE_EXECUTION_MODE':'worker executes durable approved jobs outside the HTTP API through PostgreSQL leases. inline remains a developer compatibility option.',
+'EIF_PIPELINE_LEASE_SECONDS':'Duration of a worker job lease in seconds. Example 300. Coordinate with worker renewal and recovery so concurrent workers do not execute the same leased work.',
+'EIF_PIPELINE_POLL_SECONDS':'Worker queue polling interval in seconds. Example 5. Shorter polling increases database activity.',
+'EIF_PIPELINE_WORKER_STALE_SECONDS':'Worker heartbeat staleness threshold in seconds. Example 60. Used to identify workers that are no longer reporting activity.',
+'EIF_PIPELINE_SCHEDULER_ENABLED':'Boolean switch for pipeline scheduling. Example false. A durable worker can still execute approved jobs when scheduling is disabled.',
+'EIF_SPARK_ENABLED':'Enables optional Spark execution. false does not disable the durable worker or its non-Spark jobs.',
+'EIF_SPARK_NEO4J_ENABLED':'Enables optional Spark Neo4j read integration. Requires the matching connector package and compatible Spark/Scala runtime.',
+'EIF_SPARK_POSTGRES_ENABLED':'Enables optional read-side Spark JDBC access to the configured PostgreSQL database. Provision the JDBC driver separately.',
+'EIF_SPARK_POSTGRES_DRIVER_JAR':'Absolute path to the PostgreSQL JDBC driver JAR. Verify that the Spark process can read it; this setting does not download the driver.',
+'EIF_SPARK_NEO4J_PACKAGE':'Neo4j Spark connector coordinate. The supplied example targets connector 6.0 with Spark 4.0–4.1 and Scala 2.13. Match the installed runtime.',
+'EIF_HADOOP_HOME':'Native Windows Hadoop helper directory required by Windows Spark. Leave unset on Linux; use an approved helper runtime.',
+'EIF_SPARK_HOME':'Absolute directory of the provisioned Spark distribution. The example names Spark 4.1.2. This example file is not loaded automatically; merge selected settings into the deployment file.',
+'EIF_JAVA_HOME':'Absolute JDK directory for Spark. The supplied example uses JDK 21. Ensure the service account can execute this runtime.',
+'EIF_SPARK_MASTER':'Spark execution master. local[2] uses two local execution threads. Choose a provisioned remote master only when that topology is configured.',
+'EIF_SPARK_OUTPUT_ROOT':'Durable Spark output directory accessible to the pipeline process and downstream readers.',
 'AGENTIC_TOOL_TIMEOUT_SECONDS':'Per-tool execution timeout in seconds. Deployment example 30. It is separate from the fixed workflow execution deadline.',
 'AGENTIC_RUN_TIMEOUT_SECONDS':'Overall multi-step workflow deadline in seconds. Example 300. Pause, resume and recovery do not extend the original deadline; cancellation takes effect at tool boundaries.',
 'LLM_REQUEST_TIMEOUT_SECONDS':'Ollama request timeout in seconds, accepted range 1–120, default 30. Provider reachability and installed models must be checked separately.',
@@ -83,9 +83,9 @@ descriptions.update({
 'ONTOLOGY_AGENT_ALLOWED_ROOTS':'Semicolon-separated permitted local input roots. Example data;ontology;backend/test_data;ontology_uploads. Restricts ontology-agent filesystem access.',
 'ONTOLOGY_AGENT_MAX_BYTES':'Ontology-agent input limit in bytes, example 26214400 or 25 MiB. Separate from generic agent and ontology registration limits.',
 'ONTOLOGY_MAX_UPLOAD_BYTES':'Maximum RDF/OWL registration upload size in bytes, example 26214400 or 25 MiB.',
-'DEPO_TENANT_ID':'Customer identity used for scoped semantic identities and memory isolation. Assign a stable unique value when stores are shared.',
-'DEPO_PROJECT_ID':'Project identity within a customer scope. Keep it stable for retained semantic records and shared-store isolation.',
-'DEPO_CEIM_IDENTITY_MODE':'scoped uses tenant/project/source-system identities for new CEIM publications. legacy is an explicit compatibility option; do not mix unrelated source systems.',
+'EIF_TENANT_ID':'Customer identity used for scoped semantic identities and memory isolation. Assign a stable unique value when stores are shared.',
+'EIF_PROJECT_ID':'Project identity within a customer scope. Keep it stable for retained semantic records and shared-store isolation.',
+'EIF_CEIM_IDENTITY_MODE':'scoped uses tenant/project/source-system identities for new CEIM publications. legacy is an explicit compatibility option; do not mix unrelated source systems.',
 'AGENT_MEMORY_ENABLED':'Enables optional Neo4j conversation and approved-mapping memory. Requires configured graph connectivity and a deliberate customer/project scope.',
 'AGENT_MEMORY_SCOPE':'Unique memory isolation scope, typically customer-id:project-id. Required when memory is enabled.',
 'AGENT_MEMORY_QUERY_TIMEOUT':'Neo4j memory query timeout in seconds, default 5; runtime clamps it to 1–30.',
@@ -127,12 +127,12 @@ descriptions.update({
 'NEO4J_MCP_SECURITY_ENABLED':'Enables standalone connector-side tool filtering. The example defaults false; review this before exposing connector access.',
 'NEO4J_MCP_ALLOW_WRITES':'Explicit standalone MCP write permission flag. Example false. Connector access does not imply governed publication approval.',
 'NEO4J_MCP_ALLOWED_TOOLS':'Configured allow-list of connector tools when connector filtering is enabled.',
-'DEPO_IIF_RUNTIME_ROOT':'Standalone compatibility adapter runtime directory.',
-'DEPO_IIF_WORKFLOW_DIR':'Workflow directory for the standalone existing-frontend compatibility adapter.',
-'DEPO_IIF_UPLOAD_DIR':'Upload directory for the standalone compatibility adapter; ensure the process identity has suitable permissions.',
-'DEPO_IIF_MAX_UPLOAD_BYTES':'Standalone compatibility adapter upload limit in bytes, example 52428800 or 50 MiB.',
-'DEPO_IIF_ADAPTER_SECURITY_ENABLED':'Standalone compatibility adapter security flag. Review before enabling external access; the example defaults false.',
-'DEPO_IIF_ADAPTER_TOKEN':'Server-side access token for the standalone compatibility adapter when its security is enabled.'
+'EIF_IIF_RUNTIME_ROOT':'Standalone compatibility adapter runtime directory.',
+'EIF_IIF_WORKFLOW_DIR':'Workflow directory for the standalone existing-frontend compatibility adapter.',
+'EIF_IIF_UPLOAD_DIR':'Upload directory for the standalone compatibility adapter; ensure the process identity has suitable permissions.',
+'EIF_IIF_MAX_UPLOAD_BYTES':'Standalone compatibility adapter upload limit in bytes, example 52428800 or 50 MiB.',
+'EIF_IIF_ADAPTER_SECURITY_ENABLED':'Standalone compatibility adapter security flag. Review before enabling external access; the example defaults false.',
+'EIF_IIF_ADAPTER_TOKEN':'Server-side access token for the standalone compatibility adapter when its security is enabled.'
 })
 
 profile_purposes = {
@@ -148,7 +148,7 @@ profile_purposes = {
 for k,purpose in profile_purposes.items():
     sources.setdefault(k,['backend/depo_platform/credentials.py'])
     descriptions[k]=purpose+'. Use a distinct long random secret. Central registration stores a digest, not a plaintext key. Applying profiles does not sign the browser in. Rotate deliberately and reconnect browser sessions after rotation.'
-    for suffix,description in [('_ACTOR','Server-assigned actor for '+k+'. Use a stable accountable identity; required when actor enforcement applies.'),('_EXPIRES_AT','Optional UTC ISO expiry for '+k+'. Overrides DEPO_TOKEN_EXPIRES_AT. Blank leaves the global fallback in effect.')]:
+    for suffix,description in [('_ACTOR','Server-assigned actor for '+k+'. Use a stable accountable identity; required when actor enforcement applies.'),('_EXPIRES_AT','Optional UTC ISO expiry for '+k+'. Overrides EIF_TOKEN_EXPIRES_AT. Blank leaves the global fallback in effect.')]:
         sources[k+suffix]=['backend/depo_platform/credentials.py and security configuration']
         descriptions[k+suffix]=description
         examples[k+suffix]='service-operator' if suffix=='_ACTOR' else '2027-01-01T00:00:00Z'
@@ -159,7 +159,7 @@ for i,(name,path) in enumerate(zip(names,paths)):
     for k,desc,example in [
         (server,'Server-to-server '+name.lower().replace('_',' ')+' API base including /api/v1. Routing mode can derive this setting; explicit URLs apply when unified routing is blank.',f'http://127.0.0.1:{8010+i}/api/v1'),
         ('VITE_'+name+'_SERVICE_URL','Browser-visible '+name.lower().replace('_',' ')+' service base without /api/v1. Use a host reachable from the browser. Unified routing derives the corresponding value.',f'http://127.0.0.1:{8010+i}'),
-        ('DEPO_GATEWAY_'+name+'_PATH','Optional relative gateway suffix for '+name.lower().replace('_',' ')+'. Use path segments without leading slash or /api/v1. Default suffix: '+path+'.',path)]:
+        ('EIF_GATEWAY_'+name+'_PATH','Optional relative gateway suffix for '+name.lower().replace('_',' ')+'. Use path segments without leading slash or /api/v1. Default suffix: '+path+'.',path)]:
         sources.setdefault(k,['deploy/infra/windows/runtime-config.ps1'])
         descriptions[k]=desc; examples[k]=example
 sources.setdefault('AGENT_MEMORY_NEO4J_DATABASE',['backend/Services/agent_memory_service.py'])
@@ -169,16 +169,16 @@ def group(k):
     if k.endswith(('_ACTOR','_EXPIRES_AT')) and any(k.startswith(p+'_') for p in profile_purposes): return 'Credential identity and expiry overrides'
     if k in profile_purposes: return 'Registered application credentials'
     if k.startswith(('VITE_','REACT_APP_')): return 'Frontend configuration'
-    if k.endswith('_SERVICE_URL') or k=='DATA_CATALOG_URL' or k.startswith('DEPO_GATEWAY_'): return 'Individual service routing'
-    if k.startswith(('NEO4J_MCP_','ONTOLOGY_EXTERNAL_','DEPO_IIF_')): return 'Standalone ontology connectors'
+    if k.endswith('_SERVICE_URL') or k=='DATA_CATALOG_URL' or k.startswith('EIF_GATEWAY_'): return 'Individual service routing'
+    if k.startswith(('NEO4J_MCP_','ONTOLOGY_EXTERNAL_','EIF_IIF_')): return 'Standalone ontology connectors'
     if k.startswith(('NEO4J_','AURA_')) or k=='GRAPH_PUBLICATION_TIMEOUT_SECONDS': return 'Neo4j graph configuration'
     if k.startswith(('OLLAMA_','LLM_','EMBED_','USE_')): return 'Model providers'
     if k.startswith(('DOCUMENT_',)): return 'Document OCR'
-    if k.startswith(('DEPO_SPARK_','DEPO_PIPELINE_')) or k in ('DEPO_HADOOP_HOME','DEPO_JAVA_HOME'): return 'Pipeline and Spark execution'
+    if k.startswith(('EIF_SPARK_','EIF_PIPELINE_')) or k in ('EIF_HADOOP_HOME','EIF_JAVA_HOME'): return 'Pipeline and Spark execution'
     if k.startswith(('OSLC_','DT_AGENT_')): return 'OSLC and digital twin integrations'
     if k.startswith(('AGENT','COMPANION_','ONTOLOGY_')): return 'Agents sessions and ontology processing'
-    if k in ('AUTH_MODE','API_TOKEN','API_ACTOR','DEPO_CREDENTIAL_STORE','DEPO_TOKEN_EXPIRES_AT','DEPO_REQUIRE_TOKEN_ACTOR','DEPO_ALLOW_INSECURE_LOCAL_AUTH','DEPO_TRUSTED_GATEWAY_IPS'): return 'Authentication and central credentials'
-    if k.startswith(('DEPO_ROUTING','DEPO_LOCAL_SERVICE','DEPO_API_GATEWAY','DEPO_APIM','DEPO_SERVICE','DEPO_FRONTEND')) or k=='ALLOWED_ORIGINS': return 'Network and listener configuration'
+    if k in ('AUTH_MODE','API_TOKEN','API_ACTOR','EIF_CREDENTIAL_STORE','EIF_TOKEN_EXPIRES_AT','EIF_REQUIRE_TOKEN_ACTOR','EIF_ALLOW_INSECURE_LOCAL_AUTH','EIF_TRUSTED_GATEWAY_IPS'): return 'Authentication and central credentials'
+    if k.startswith(('EIF_ROUTING','EIF_LOCAL_SERVICE','EIF_API_GATEWAY','EIF_APIM','EIF_SERVICE','EIF_FRONTEND')) or k=='ALLOWED_ORIGINS': return 'Network and listener configuration'
     return 'Database storage and deployment identity'
 
 doc=Document(); sec=doc.sections[0]
@@ -224,7 +224,7 @@ for text in [
 ]:doc.add_paragraph(text,style='List Bullet')
 doc.add_heading('Alphabetical variable index',1)
 doc.add_paragraph('\n'.join(sorted(sources)))
-out=root/'deliverables/DEPO_Environment_Configuration_Reference.docx';doc.save(out)
+out=root/'deliverables/EIF_Environment_Configuration_Reference.docx';doc.save(out)
 with zipfile.ZipFile(out) as z: xml=z.read('word/document.xml').decode()
 assert all(k in xml for k in sources)
 assert sum(p.style.name=='Heading 2' for p in doc.paragraphs)==len(sources)

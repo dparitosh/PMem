@@ -34,25 +34,25 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 . (Join-Path $PSScriptRoot 'runtime-config.ps1')
 . (Join-Path $PSScriptRoot 'process-control.ps1')
 $values = Read-DepoEnvironment -Root $root -EnvFile $EnvFile
-if ($values['AUTH_MODE'] -ne 'token' -or $values['DEPO_CREDENTIAL_STORE'] -ne 'postgres') {
-  throw 'Browser sessions require AUTH_MODE=token and DEPO_CREDENTIAL_STORE=postgres in the selected file.'
+if ($values['AUTH_MODE'] -ne 'token' -or $values['EIF_CREDENTIAL_STORE'] -ne 'postgres') {
+  throw 'Browser sessions require AUTH_MODE=token and EIF_CREDENTIAL_STORE=postgres in the selected file.'
 }
 if (-not $values['ADMIN_API_KEY']) { throw 'The selected file must contain the current ADMIN_API_KEY.' }
 $manifest = Get-Content -LiteralPath (Join-Path $root 'deploy/infra/deployment/services.json') -Raw | ConvertFrom-Json
 $manifest = Set-DepoLocalServicePorts $manifest $values
 $bases = @{}
 if ($Gateway) {
-  if ($values['DEPO_ROUTING_MODE'] -ne 'gateway') { throw 'For -Gateway configure DEPO_ROUTING_MODE=gateway and DEPO_API_GATEWAY_URL.' }
+  if ($values['EIF_ROUTING_MODE'] -ne 'gateway') { throw 'For -Gateway configure EIF_ROUTING_MODE=gateway and EIF_API_GATEWAY_URL.' }
   $routing = Resolve-DepoRouting $values
   $names = @{ 'schema-sets'='QIF'; ontology='ONTOLOGY'; agentic='AGENTIC'; graph='GRAPH'; ingestion='INGESTION'; oslc='OSLC'; catalog='CATALOG'; 'data-products'='DATA_PRODUCT'; ceim='CEIM'; 'data-pipeline'='DATA_PIPELINE' }
   foreach ($service in $manifest.services) { $bases[$service.id] = $routing["VITE_$($names[$service.id])_SERVICE_URL"] }
 } else {
-  $bindHost = if ($values['DEPO_SERVICE_HOST']) { $values['DEPO_SERVICE_HOST'] } else { '127.0.0.1' }
+  $bindHost = if ($values['EIF_SERVICE_HOST']) { $values['EIF_SERVICE_HOST'] } else { '127.0.0.1' }
   $probeHost = Get-DepoProbeHost $bindHost
   foreach ($service in $manifest.services) { $bases[$service.id] = "http://${probeHost}:$($service.port)" }
 }
 $headers = @{}
-if ($Gateway -and $values['DEPO_APIM_SUBSCRIPTION_KEY']) { $headers['Ocp-Apim-Subscription-Key'] = $values['DEPO_APIM_SUBSCRIPTION_KEY'] }
+if ($Gateway -and $values['EIF_APIM_SUBSCRIPTION_KEY']) { $headers['Ocp-Apim-Subscription-Key'] = $values['EIF_APIM_SUBSCRIPTION_KEY'] }
 $url = $bases['ontology'] + '/auth/browser-session'
 $session = $null
 $failed = $false

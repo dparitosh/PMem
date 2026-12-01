@@ -26,8 +26,8 @@ Verify vendor checksums/signatures before extracting; provision the Windows
 Hadoop helper from your approved runtime source, not an unverified executable.
 Merge needed settings from `config/spark.env.example` into `.env.local`; the example
 file is not loaded automatically. Preserve existing graph credentials and replace
-the runtime-path placeholders with approved installation paths. Set `DEPO_SPARK_HOME`, `DEPO_JAVA_HOME`,
-`DEPO_HADOOP_HOME`, `DEPO_SPARK_OUTPUT_ROOT`, and `DEPO_SPARK_MASTER` for the host.
+the runtime-path placeholders with approved installation paths. Set `EIF_SPARK_HOME`, `EIF_JAVA_HOME`,
+`EIF_HADOOP_HOME`, `EIF_SPARK_OUTPUT_ROOT`, and `EIF_SPARK_MASTER` for the host.
 
 The supported installer runs this smoke test itself. Enable it with
 `-EnableSpark` on root `deploy/install-eif.ps1`; add the connector
@@ -68,9 +68,9 @@ with Ctrl+C. Do not expose Vite's development server as the customer web server.
 Enable Spark with `-EnableSpark` on the single Windows installer after installing
 the supported Spark/Java runtime. Use `-EnablePipelineScheduler` to enable
 scheduled replay; this is separate from HTTP job execution. Configure
-`DEPO_SPARK_MASTER` for the chosen runtime; its default is `local[2]`.
+`EIF_SPARK_MASTER` for the chosen runtime; its default is `local[2]`.
 
-Customer deployments use `DEPO_PIPELINE_EXECUTION_MODE=worker`. Job submissions
+Customer deployments use `EIF_PIPELINE_EXECUTION_MODE=worker`. Job submissions
 are persisted in PostgreSQL and executed by `data-pipeline-worker`; the HTTP API
 returns a run ID and clients poll its durable status. Inline execution is retained
 only for isolated developer compatibility. The outbox worker is a separate process
@@ -129,4 +129,4 @@ compatibility or perform synchronization.
 
 ## Current environment configuration reference
 
-For current `.env.local` ownership, copy-and-paste update commands, central credential synchronization and Ollama REST settings, use the [environment configuration reference](../deliverables/DEPO_Environment_Configuration_Reference.md#applying-environment-configuration-in-sequence). Use the selected root server file consistently; never copy its secrets into public frontend variables. The [installation guide](../INSTALLATION.md) defines the complete deployment sequence.
+For current `.env.local` ownership, copy-and-paste update commands, central credential synchronization and Ollama REST settings, use the [environment configuration reference](../deliverables/EIF_Environment_Configuration_Reference.md#applying-environment-configuration-in-sequence). Use the selected root server file consistently; never copy its secrets into public frontend variables. The [installation guide](../INSTALLATION.md) defines the complete deployment sequence.

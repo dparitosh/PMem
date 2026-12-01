@@ -14,7 +14,7 @@ NAMESPACE = 'browser_credential_sessions'
 
 
 def access_seconds():
-    return bounded_timeout_seconds('DEPO_BROWSER_SESSION_IDLE_SECONDS', default=900, minimum=60, maximum=900)
+    return bounded_timeout_seconds('EIF_BROWSER_SESSION_IDLE_SECONDS', default=900, minimum=60, maximum=900)
 
 
 def identifier(token):
@@ -26,7 +26,7 @@ def create_session(admin_key, include_writes=False, include_maintenance=False):
     from .credentials import connection, verify_key
     actor = verify_key('ADMIN_API_KEY', admin_key)
     current = datetime.now(timezone.utc)
-    absolute = current + timedelta(seconds=bounded_timeout_seconds('DEPO_BROWSER_SESSION_MAX_SECONDS', default=28800, minimum=900, maximum=86400))
+    absolute = current + timedelta(seconds=bounded_timeout_seconds('EIF_BROWSER_SESSION_MAX_SECONDS', default=28800, minimum=900, maximum=86400))
     expires = min(absolute, current + timedelta(seconds=access_seconds()))
     token = PREFIX + secrets.token_urlsafe(48)
     with connection() as db, db.transaction(), db.cursor() as cursor:

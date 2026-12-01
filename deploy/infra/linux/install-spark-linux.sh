@@ -2,8 +2,8 @@
 set -Eeuo pipefail
 
 SPARK_VERSION="4.1.2"
-INSTALL_ROOT="${DEPO_LINUX_RUNTIME_ROOT:-$HOME/depo/runtime}"
-DOWNLOAD_ROOT="${DEPO_LINUX_DOWNLOAD_ROOT:-$HOME/depo/downloads}"
+INSTALL_ROOT="${EIF_LINUX_RUNTIME_ROOT:-$HOME/depo/runtime}"
+DOWNLOAD_ROOT="${EIF_LINUX_DOWNLOAD_ROOT:-$HOME/depo/downloads}"
 APACHE_BASE_URL="https://archive.apache.org/dist/spark/spark-$SPARK_VERSION"
 
 usage() {
@@ -55,9 +55,9 @@ tar -xzf "$archive" -C "$INSTALL_ROOT"
 cat <<EOF
 Spark $SPARK_VERSION installed and cryptographically verified.
 Add these exact values to the repository root .env.local:
-DEPO_SPARK_ENABLED=true
-DEPO_SPARK_HOME=$spark_home
-DEPO_JAVA_HOME=$java_home
-DEPO_SPARK_MASTER=local[2]
-DEPO_SPARK_OUTPUT_ROOT=$HOME/depo/data/spark-output
+EIF_SPARK_ENABLED=true
+EIF_SPARK_HOME=$spark_home
+EIF_JAVA_HOME=$java_home
+EIF_SPARK_MASTER=local[2]
+EIF_SPARK_OUTPUT_ROOT=$HOME/depo/data/spark-output
 EOF

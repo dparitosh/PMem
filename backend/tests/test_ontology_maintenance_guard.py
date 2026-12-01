@@ -17,19 +17,19 @@ class MaintenanceTests(unittest.TestCase):
         return patch.dict('sys.modules', {'backend.mesh_store':SimpleNamespace(PostgresRegistry=lambda name:registry)})
 
     def test_writer_shared_lock_released_after_failure(self):
-        with patch.dict(os.environ, {'DEPO_DATABASE_URL':'test'}), self.guard():
+        with patch.dict(os.environ, {'EIF_DATABASE_URL':'test'}), self.guard():
             with self.assertRaises(RuntimeError):
                 with ontology_operation(): raise RuntimeError('write failed')
         self.assertIn('pg_try_advisory_lock_shared',self.calls[0])
         self.assertIn('pg_advisory_unlock_shared',self.calls[1])
 
     def test_cleanup_uses_exclusive_lock(self):
-        with patch.dict(os.environ, {'DEPO_DATABASE_URL':'test'}), self.guard():
+        with patch.dict(os.environ, {'EIF_DATABASE_URL':'test'}), self.guard():
             with ontology_operation(cleanup=True): pass
         self.assertIn('pg_try_advisory_lock(',self.calls[0])
 
     def test_active_writer_blocks_cleanup(self):
-        with patch.dict(os.environ, {'DEPO_DATABASE_URL':'test'}), self.guard(False):
+        with patch.dict(os.environ, {'EIF_DATABASE_URL':'test'}), self.guard(False):
             with self.assertRaises(OntologyMaintenanceBusy):
                 with ontology_operation(cleanup=True): self.fail('must not enter')
         self.assertEqual(len(self.calls),1)

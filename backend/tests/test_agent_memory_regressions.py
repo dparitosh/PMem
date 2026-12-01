@@ -35,11 +35,11 @@ class MemoryRegressions(unittest.TestCase):
     def test_requested_settings_and_derived_scope_are_valid(self):
         with patch.dict(os.environ, {'AGENT_MEMORY_SCOPE':'tcs:nexus'}):
             self.assertEqual(Memory.scope(), 'tcs:nexus')
-        with patch.dict(os.environ, {'AGENT_MEMORY_SCOPE':'', 'DEPO_TENANT_ID':'tcs', 'DEPO_PROJECT_ID':'nexus'}):
+        with patch.dict(os.environ, {'AGENT_MEMORY_SCOPE':'', 'EIF_TENANT_ID':'tcs', 'EIF_PROJECT_ID':'nexus'}):
             self.assertEqual(Memory.scope(), 'tcs:nexus')
-        with patch.dict(os.environ, {'AGENT_MEMORY_SCOPE':'', 'DEPO_TENANT_ID':'tcs', 'DEPO_PROJECT_ID':'Engineering Intelligence Fabric'}):
+        with patch.dict(os.environ, {'AGENT_MEMORY_SCOPE':'', 'EIF_TENANT_ID':'tcs', 'EIF_PROJECT_ID':'Engineering Intelligence Fabric'}):
             with self.assertRaises(ValueError): Memory.scope()  # spaces are not a valid scope part
-        with patch.dict(os.environ, {'AGENT_MEMORY_SCOPE':'', 'DEPO_TENANT_ID':'a:b', 'DEPO_PROJECT_ID':'c'}):
+        with patch.dict(os.environ, {'AGENT_MEMORY_SCOPE':'', 'EIF_TENANT_ID':'a:b', 'EIF_PROJECT_ID':'c'}):
             with self.assertRaises(ValueError): Memory.scope()
 
     def test_invalid_timeout_and_boolean_do_not_silently_fall_back(self):

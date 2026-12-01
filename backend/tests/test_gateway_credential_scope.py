@@ -8,8 +8,8 @@ from backend.depo_platform.network import gateway_subscription_headers
 class GatewayScopeTests(unittest.TestCase):
     def setUp(self):
         self.environment = patch.dict(os.environ, {
-            'DEPO_API_GATEWAY_URL': 'https://Gateway.example/depo',
-            'DEPO_APIM_SUBSCRIPTION_KEY': 'fixture-only',
+            'EIF_API_GATEWAY_URL': 'https://Gateway.example/depo',
+            'EIF_APIM_SUBSCRIPTION_KEY': 'fixture-only',
         })
         self.environment.start()
         self.addCleanup(self.environment.stop)
@@ -33,5 +33,5 @@ class GatewayScopeTests(unittest.TestCase):
                 self.assertEqual(gateway_subscription_headers(target), {})
 
     def test_no_subscription(self):
-        os.environ['DEPO_APIM_SUBSCRIPTION_KEY'] = ''
+        os.environ['EIF_APIM_SUBSCRIPTION_KEY'] = ''
         self.assertEqual(gateway_subscription_headers('https://gateway.example/depo/graph'), {})

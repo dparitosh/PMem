@@ -22,7 +22,7 @@ def publication_client(tmp_path, monkeypatch):
     artifacts = ArtifactStore(tmp_path / 'artifacts')
     monkeypatch.setattr(products, 'artifact_store', artifacts)
     monkeypatch.setenv('AUTH_MODE', 'token')
-    monkeypatch.setenv('DEPO_CREDENTIAL_STORE', 'environment')
+    monkeypatch.setenv('EIF_CREDENTIAL_STORE', 'environment')
     monkeypatch.setenv('DATA_PRODUCT_APPROVAL_TOKEN', 'test-product-approval')
     monkeypatch.setenv('GRAPH_READ_TOKEN', 'test-read-key')
     async def resolve(release): return release
@@ -67,7 +67,7 @@ def test_catalog_pagination_filters_and_authorizes(monkeypatch):
     for i in range(5): store.put(f'p{i}:1.0.0', {'product_id':f'p{i}', 'domain':'engineering', 'updated_at':str(i)})
     store.put('p0:latest', {'latest_version':'1.0.0'})
     monkeypatch.setattr(catalog, 'store', store)
-    monkeypatch.setenv('AUTH_MODE','token'); monkeypatch.setenv('DEPO_CREDENTIAL_STORE','environment')
+    monkeypatch.setenv('AUTH_MODE','token'); monkeypatch.setenv('EIF_CREDENTIAL_STORE','environment')
     monkeypatch.setenv('GRAPH_READ_TOKEN','test-read-key')
     app=FastAPI(); app.include_router(catalog.router,prefix='/api/v1')
     client=TestClient(app)

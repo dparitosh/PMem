@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 
 
 def configuration():
-    base = os.getenv('DEPO_INGESTION_URL', '').strip().rstrip('/')
+    base = os.getenv('EIF_INGESTION_URL', '').strip().rstrip('/')
     try:
         parsed = urlsplit(base)
         valid = (parsed.scheme in {'http', 'https'} and parsed.hostname and
@@ -13,12 +13,12 @@ def configuration():
     except ValueError:
         valid = False
     if not valid:
-        raise ValueError('DEPO_INGESTION_URL must be an HTTP(S) API URL ending in /api/v1')
-    token = os.getenv('DEPO_INGESTION_TOKEN', '').strip()
+        raise ValueError('EIF_INGESTION_URL must be an HTTP(S) API URL ending in /api/v1')
+    token = os.getenv('EIF_INGESTION_TOKEN', '').strip()
     if not token:
-        raise ValueError('Configure DEPO_INGESTION_TOKEN using the central DATA_JOB_EXECUTION_TOKEN')
+        raise ValueError('Configure EIF_INGESTION_TOKEN using the central DATA_JOB_EXECUTION_TOKEN')
     headers = {'Authorization': 'Bearer ' + token}
-    key = os.getenv('DEPO_APIM_SUBSCRIPTION_KEY', '').strip()
+    key = os.getenv('EIF_APIM_SUBSCRIPTION_KEY', '').strip()
     if key:
         headers['Ocp-Apim-Subscription-Key'] = key
     return base, headers

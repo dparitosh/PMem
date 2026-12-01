@@ -30,9 +30,9 @@ def endpoint_url(value, *, enforce_policy=True):
         raise ValueError('Use an HTTP(S) endpoint without credentials, query string or fragment')
     if parts.port not in (None, 443 if parts.scheme == 'https' else 80):
         raise ValueError('REST sources use the standard HTTP or HTTPS port')
-    hosts = {host.strip().lower() for host in os.getenv('DEPO_REST_ALLOWED_HOSTS', '').split(',') if host.strip()}
+    hosts = {host.strip().lower() for host in os.getenv('EIF_REST_ALLOWED_HOSTS', '').split(',') if host.strip()}
     if enforce_policy and parts.hostname.lower() not in hosts:
-        raise ValueError('Endpoint host is not in server DEPO_REST_ALLOWED_HOSTS')
+        raise ValueError('Endpoint host is not in server EIF_REST_ALLOWED_HOSTS')
     return value
 
 
@@ -88,8 +88,8 @@ def register(payload, actor):
     if not record['name'] or any(len(value) > 500 for value in record.values()):
         raise ValueError('A source name is required; fields must be at most 500 characters')
     endpoint_url(record['endpoint'], enforce_policy=False)
-    if record['credential_ref'] and not re.fullmatch(r'DEPO_REST_SECRET_[A-Z0-9_]{1,64}', record['credential_ref']):
-        raise ValueError('Use a dedicated DEPO_REST_SECRET_ environment reference')
+    if record['credential_ref'] and not re.fullmatch(r'EIF_REST_SECRET_[A-Z0-9_]{1,64}', record['credential_ref']):
+        raise ValueError('Use a dedicated EIF_REST_SECRET_ environment reference')
     record['auth_header'] = payload.get('auth_header') or 'Authorization'
     if record['auth_header'] not in {'Authorization', 'X-API-Key', 'api-key'}:
         raise ValueError('Choose Authorization, X-API-Key or api-key authentication header')
@@ -115,9 +115,9 @@ def fetch(source, *, preview=False):
 
 
 def _worker_command():
-    mode = os.getenv('DEPO_SERVICE_RUNTIME_MODE', 'shared').strip().lower() or 'shared'
+    mode = os.getenv('EIF_SERVICE_RUNTIME_MODE', 'shared').strip().lower() or 'shared'
     if mode not in {'shared', 'isolated'}:
-        raise ValueError('DEPO_SERVICE_RUNTIME_MODE must be shared or isolated')
+        raise ValueError('EIF_SERVICE_RUNTIME_MODE must be shared or isolated')
     executable = sys.executable
     if mode == 'isolated':
         # Reuse the already installed semantic dependency runtime. The pipeline
@@ -149,7 +149,7 @@ def _isolated_fetch(source, *, preview=False):
     if process.returncode == 124:
         raise ValueError('REST acquisition exceeded its absolute time limit')
     try:
-        message = json.loads(next(line[12:] for line in reversed(output.splitlines()) if line.startswith('DEPO_RESULT:')))
+        message = json.loads(next(line[len('EIF_RESULT:'):] for line in reversed(output.splitlines()) if line.startswith('EIF_RESULT:')))
     except (ValueError, StopIteration):
         raise ValueError('REST acquisition worker returned no usable result') from None
     if process.returncode or 'error' in message:

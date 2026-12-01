@@ -14,7 +14,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 Write-Host 'Starting DEPO: checking backend release files (dependency runtimes are excluded)...' -ForegroundColor Cyan
-if ($env:DEPO_VANILLA_MAINTENANCE -eq 'true') { throw 'Close the isolated reset maintenance host before starting normal services. Do not persist DEPO_VANILLA_MAINTENANCE in environment files.' }
+if ($env:EIF_VANILLA_MAINTENANCE -eq 'true') { throw 'Close the isolated reset maintenance host before starting normal services. Do not persist EIF_VANILLA_MAINTENANCE in environment files.' }
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
 if (Test-Path -LiteralPath (Join-Path $root 'logs/vanilla-reset/active.json')) { throw 'A vanilla reset has an incomplete or unverified outcome. Inspect logs/vanilla-reset and reconcile it in isolated maintenance before starting application services.' }
 $resetLockPath = Join-Path $root 'logs/windows-services/vanilla-maintenance.lock'
@@ -40,7 +40,7 @@ Write-Host 'Backend release fingerprint verified. Loading deployment configurati
 . (Join-Path $PSScriptRoot 'deployment-process-guards.ps1')
 Assert-DepoWindowsManagementAccess
 Import-DepoEnvironment -Root $root -EnvFile $EnvFile
-if ($env:DEPO_VANILLA_MAINTENANCE -eq 'true') { throw 'DEPO_VANILLA_MAINTENANCE is reserved for the isolated maintenance launcher. Remove it from the environment file before normal startup.' }
+if ($env:EIF_VANILLA_MAINTENANCE -eq 'true') { throw 'EIF_VANILLA_MAINTENANCE is reserved for the isolated maintenance launcher. Remove it from the environment file before normal startup.' }
 $configuredAllowedOrigins = [string]$env:ALLOWED_ORIGINS
 $corsProbeOrigin = @($configuredAllowedOrigins.Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })[0]
 if (-not $corsProbeOrigin) { throw 'ALLOWED_ORIGINS must contain at least one browser origin.' }
@@ -50,9 +50,9 @@ if (-not $corsProbeOrigin) { throw 'ALLOWED_ORIGINS must contain at least one br
 # them in the customer configuration file.
 if (-not $env:NEO4J_USER -and $env:NEO4J_USERNAME) { $env:NEO4J_USER = $env:NEO4J_USERNAME }
 if (-not $env:NEO4J_PASS -and $env:NEO4J_PASSWORD) { $env:NEO4J_PASS = $env:NEO4J_PASSWORD }
-if (-not $PostgresBinDir) { $PostgresBinDir = $env:DEPO_POSTGRES_BIN_DIR }
-if (-not $PostgresDataDir) { $PostgresDataDir = $env:DEPO_POSTGRES_DATA_DIR }
-if (-not $BindHost) { $BindHost = if ($env:DEPO_SERVICE_HOST) { $env:DEPO_SERVICE_HOST } else { "127.0.0.1" } }
+if (-not $PostgresBinDir) { $PostgresBinDir = $env:EIF_POSTGRES_BIN_DIR }
+if (-not $PostgresDataDir) { $PostgresDataDir = $env:EIF_POSTGRES_DATA_DIR }
+if (-not $BindHost) { $BindHost = if ($env:EIF_SERVICE_HOST) { $env:EIF_SERVICE_HOST } else { "127.0.0.1" } }
 $peerHost = Get-DepoProbeHost $BindHost
 # Local peer URLs keep the control plane usable without duplicating service
 # addresses in every developer .env.local. Customer deployments override them
@@ -98,7 +98,7 @@ $services += @($manifest.workers | ForEach-Object { @{ Name=$_.id; Module=$_.mod
 if ($services.Count -ne 13) { throw "Deployment manifest must define ten HTTP services and three workers." }
 foreach ($service in $services) {
   $service.Python = Get-DepoServicePython -Root $root -ServiceId $service.Name
-  if (-not (Test-Path -LiteralPath $service.Python -PathType Leaf)) { throw "Missing runtime for '$($service.Name)'. Run the installer using the selected DEPO_SERVICE_RUNTIME_MODE." }
+  if (-not (Test-Path -LiteralPath $service.Python -PathType Leaf)) { throw "Missing runtime for '$($service.Name)'. Run the installer using the selected EIF_SERVICE_RUNTIME_MODE." }
 }
 
 if (-not $SkipPostgres) {
@@ -112,7 +112,7 @@ Write-Host 'Verifying installed PostgreSQL schema (read-only)...'
 & (Join-Path $PSScriptRoot 'initialize-eif-schema.ps1') -EnvFile $EnvFile -CheckOnly
 
 # Reconcile missing profiles and reject configuration conflicts before any API is launched.
-if ($env:AUTH_MODE -eq 'token' -and $env:DEPO_CREDENTIAL_STORE -eq 'postgres') {
+if ($env:AUTH_MODE -eq 'token' -and $env:EIF_CREDENTIAL_STORE -eq 'postgres') {
   Write-Host 'Checking registered service credentials...'
   & (Join-Path $PSScriptRoot 'apply-eif-service-credentials.ps1') -EnvFile $EnvFile
 }
@@ -123,27 +123,27 @@ $EnableSpark = $sparkOptions.EnableSpark
 $EnableNeo4jSparkConnector = $sparkOptions.EnableNeo4jSparkConnector
 $EnablePipelineScheduler = $sparkOptions.EnablePipelineScheduler
 $EnablePostgresSparkConnector = $sparkOptions.EnablePostgresSparkConnector
-$env:DEPO_SPARK_ENABLED = ([bool]$EnableSpark).ToString().ToLowerInvariant()
-$env:DEPO_SPARK_NEO4J_ENABLED = ([bool]$EnableNeo4jSparkConnector).ToString().ToLowerInvariant()
-$env:DEPO_PIPELINE_SCHEDULER_ENABLED = ([bool]$EnablePipelineScheduler).ToString().ToLowerInvariant()
-$env:DEPO_SPARK_POSTGRES_ENABLED = ([bool]$EnablePostgresSparkConnector).ToString().ToLowerInvariant()
-if (-not $env:DEPO_PIPELINE_EXECUTION_MODE) { $env:DEPO_PIPELINE_EXECUTION_MODE = 'worker' }
-if ($env:DEPO_PIPELINE_EXECUTION_MODE -notin @('worker','inline')) { throw 'DEPO_PIPELINE_EXECUTION_MODE must be worker or inline.' }
+$env:EIF_SPARK_ENABLED = ([bool]$EnableSpark).ToString().ToLowerInvariant()
+$env:EIF_SPARK_NEO4J_ENABLED = ([bool]$EnableNeo4jSparkConnector).ToString().ToLowerInvariant()
+$env:EIF_PIPELINE_SCHEDULER_ENABLED = ([bool]$EnablePipelineScheduler).ToString().ToLowerInvariant()
+$env:EIF_SPARK_POSTGRES_ENABLED = ([bool]$EnablePostgresSparkConnector).ToString().ToLowerInvariant()
+if (-not $env:EIF_PIPELINE_EXECUTION_MODE) { $env:EIF_PIPELINE_EXECUTION_MODE = 'worker' }
+if ($env:EIF_PIPELINE_EXECUTION_MODE -notin @('worker','inline')) { throw 'EIF_PIPELINE_EXECUTION_MODE must be worker or inline.' }
 # Spark is deliberately opt-in: the data-pipeline API stays healthy without
 # allocating a JVM, while this switch lets an operator enable the local Spark
 # execution plane for bounded interactive transformations and telemetry.
 if ($EnableSpark) {
-  $env:DEPO_SPARK_ENABLED = 'true'
-  Assert-DepoSparkRuntime $env:DEPO_SPARK_HOME $env:DEPO_JAVA_HOME $env:DEPO_HADOOP_HOME
-  $env:SPARK_HOME = $env:DEPO_SPARK_HOME
-  $env:JAVA_HOME = $env:DEPO_JAVA_HOME
-  $env:HADOOP_HOME = $env:DEPO_HADOOP_HOME
-  $env:hadoop_home = $env:DEPO_HADOOP_HOME
-  Add-DepoRuntimePath -Directory (Join-Path $env:DEPO_HADOOP_HOME 'bin')
+  $env:EIF_SPARK_ENABLED = 'true'
+  Assert-DepoSparkRuntime $env:EIF_SPARK_HOME $env:EIF_JAVA_HOME $env:EIF_HADOOP_HOME
+  $env:SPARK_HOME = $env:EIF_SPARK_HOME
+  $env:JAVA_HOME = $env:EIF_JAVA_HOME
+  $env:HADOOP_HOME = $env:EIF_HADOOP_HOME
+  $env:hadoop_home = $env:EIF_HADOOP_HOME
+  Add-DepoRuntimePath -Directory (Join-Path $env:EIF_HADOOP_HOME 'bin')
   $env:PYSPARK_PYTHON = $python
   if ($EnableNeo4jSparkConnector) {
-    $env:DEPO_SPARK_NEO4J_ENABLED = 'true'
-    if (-not $env:DEPO_SPARK_NEO4J_PACKAGE) { $env:DEPO_SPARK_NEO4J_PACKAGE = 'org.neo4j.connectors:spark:6.0.0-s_2.13' }
+    $env:EIF_SPARK_NEO4J_ENABLED = 'true'
+    if (-not $env:EIF_SPARK_NEO4J_PACKAGE) { $env:EIF_SPARK_NEO4J_PACKAGE = 'org.neo4j.connectors:spark:6.0.0-s_2.13' }
     $requiredNeo4jKeys = @('NEO4J_URI')
     if ($env:NEO4J_AUTH_MODE -ne 'none') { $requiredNeo4jKeys += @('NEO4J_USER', 'NEO4J_PASS') }
     foreach ($key in $requiredNeo4jKeys) {
@@ -156,7 +156,7 @@ if ($EnableSpark) {
   }
 }
 if ($EnablePipelineScheduler) {
-  $env:DEPO_PIPELINE_SCHEDULER_ENABLED = 'true'
+  $env:EIF_PIPELINE_SCHEDULER_ENABLED = 'true'
 }
 
 
@@ -254,7 +254,7 @@ foreach ($service in $services | Where-Object { $_.Port }) {
       # configured shared dependency before a service is announced usable.
       # Dependency checks are sequential; five seconds can expire before
       # PostgreSQL and Neo4j finish. Keep each request within the outer budget.
-      $readinessBudget = Get-DepoReadinessProbeTimeoutSeconds @{'DEPO_READINESS_TIMEOUT_SECONDS'=$env:DEPO_READINESS_TIMEOUT_SECONDS}
+      $readinessBudget = Get-DepoReadinessProbeTimeoutSeconds @{'EIF_READINESS_TIMEOUT_SECONDS'=$env:EIF_READINESS_TIMEOUT_SECONDS}
       $probeSeconds = [Math]::Max(1, [Math]::Min($readinessBudget, [int][Math]::Ceiling(($deadline - (Get-Date)).TotalSeconds)))
       $response = Invoke-WebRequest -UseBasicParsing "http://${peerHost}:$($service.Port)/readyz" -Headers @{ Origin = $corsProbeOrigin } -TimeoutSec $probeSeconds -MaximumRedirection 0
       $lastProbeFailure = "Readiness responded HTTP $($response.StatusCode)."
@@ -300,7 +300,7 @@ foreach ($service in $services | Where-Object { $_.Port }) {
       if ($probeStatus -notin @(401,403)) {
         throw "Service '$($service.Name)' read-access verification did not complete (HTTP $probeStatus). $probeAction This is not a confirmed credential rejection. Keep existing credentials; inspect service responsiveness, listener and dependency logs before retrying startup."
       }
-      if ($env:DEPO_CREDENTIAL_STORE -eq 'postgres') {
+      if ($env:EIF_CREDENTIAL_STORE -eq 'postgres') {
         throw "Service '$($service.Name)' rejected the root environment GRAPH_READ_TOKEN or its credential check failed. PostgreSQL stores the authoritative key; restart and schema migration preserve existing profiles. Check expiry/revocation and the selected file. If that file contains the intended replacement keys, deliberately run deploy/infra/windows/apply-eif-service-credentials.ps1 -EnvFile '$EnvFile' -ReplaceExisting, then retry startup. That command rotates all key profiles supplied in the file. Otherwise restore the current central read key in the file. Check service logs for database errors; ensure /auth/access exists in the deployed backend."
       }
       throw "Service '$($service.Name)' does not accept the configured read key. Stop and restart all services after key changes; deploy matching backend modules if /auth/access is missing."
@@ -318,7 +318,7 @@ foreach ($worker in $services | Where-Object { $null -eq $_.Port }) {
     throw "EIF worker '$($worker.Name)' exited during startup. Check $stateDir\$($worker.Name).err.log."
   }
 }
-if ($env:DEPO_PIPELINE_EXECUTION_MODE -eq 'worker') {
+if ($env:EIF_PIPELINE_EXECUTION_MODE -eq 'worker') {
   $executionDeadline = (Get-Date).AddSeconds(30)
   $executionReady = $false
   # Use the manifest port; a hard-coded 8019 breaks any deployment on other ports.

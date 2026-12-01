@@ -1,6 +1,6 @@
 """Transactional governance storage. Graph publication consumes the outbox.
 
-Selected with DEPO_METADATA_STORAGE=postgres after verified legacy adoption.
+Selected with EIF_METADATA_STORAGE=postgres after verified legacy adoption.
 """
 from uuid import uuid4
 from datetime import datetime, timezone

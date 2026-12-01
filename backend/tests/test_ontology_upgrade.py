@@ -63,7 +63,7 @@ class OntologyUpgradeTests(unittest.TestCase):
     def test_database_detection_is_read_only(self):
         for record, mode in [(None,'new'),('semantic.eif_schema_migrations','existing')]:
             connect=MagicMock()
-            with self.subTest(mode=mode), patch.dict('sys.modules', {'psycopg':SimpleNamespace(connect=connect)}), patch.dict('os.environ',{'DEPO_DATABASE_URL':'postgresql://test@localhost/test'}):
+            with self.subTest(mode=mode), patch.dict('sys.modules', {'psycopg':SimpleNamespace(connect=connect)}), patch.dict('os.environ',{'EIF_DATABASE_URL':'postgresql://test@localhost/test'}):
                 cursor=connect.return_value.__enter__.return_value.cursor.return_value.__enter__.return_value
                 cursor.fetchone.return_value=(record,)
                 self.assertEqual(detect_deployment()['mode'],mode)
@@ -76,9 +76,9 @@ if __name__=='__main__': unittest.main()
 class InventoryConnectivityTests(unittest.TestCase):
     def test_endpoint_uses_bind_address_and_preserves_explicit_routing(self):
         from backend.depo_platform.ontology_upgrade import inventory_endpoint
-        cases = [({'DEPO_SERVICE_HOST':'10.0.2.16'},'http://10.0.2.16:8011/api/v1'),
-                 ({'DEPO_SERVICE_HOST':'0.0.0.0'},'http://127.0.0.1:8011/api/v1'),
-                 ({'DEPO_SERVICE_HOST':'::'},'http://[::1]:8011/api/v1'),
+        cases = [({'EIF_SERVICE_HOST':'10.0.2.16'},'http://10.0.2.16:8011/api/v1'),
+                 ({'EIF_SERVICE_HOST':'0.0.0.0'},'http://127.0.0.1:8011/api/v1'),
+                 ({'EIF_SERVICE_HOST':'::'},'http://[::1]:8011/api/v1'),
                  ({'ONTOLOGY_SERVICE_URL':'https://gateway.example/ontology'},'https://gateway.example/ontology/api/v1')]
         for env, expected in cases:
             with self.subTest(env=env), patch.dict('os.environ',env,clear=True):
@@ -86,7 +86,7 @@ class InventoryConnectivityTests(unittest.TestCase):
 
     def test_production_does_not_guess_a_peer_url(self):
         from backend.depo_platform.ontology_upgrade import inventory_endpoint
-        with patch.dict('os.environ',{'DEPO_ENV':'production','DEPO_SERVICE_HOST':'10.0.2.16'},clear=True):
+        with patch.dict('os.environ',{'EIF_ENV':'production','EIF_SERVICE_HOST':'10.0.2.16'},clear=True):
             with self.assertRaises(RuntimeError): inventory_endpoint()
 
     def test_transient_inventory_connection_is_retried_without_writes(self):

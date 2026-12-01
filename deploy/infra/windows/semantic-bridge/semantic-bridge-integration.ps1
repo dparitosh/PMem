@@ -300,8 +300,8 @@ try {
         $xsdBundles['source']=Collect-XsdBundle $SourceXsdPath
         $xsdBundles['target']=Collect-XsdBundle $TargetXsdPath
     }
-    if ($values['AUTH_MODE'] -ne 'token' -or $values['DEPO_CREDENTIAL_STORE'] -ne 'postgres' -or -not $values['ADMIN_API_KEY']) {
-        throw 'Requires AUTH_MODE=token, DEPO_CREDENTIAL_STORE=postgres and ADMIN_API_KEY in the selected server environment file.'
+    if ($values['AUTH_MODE'] -ne 'token' -or $values['EIF_CREDENTIAL_STORE'] -ne 'postgres' -or -not $values['ADMIN_API_KEY']) {
+        throw 'Requires AUTH_MODE=token, EIF_CREDENTIAL_STORE=postgres and ADMIN_API_KEY in the selected server environment file.'
     }
     if (-not $ApprovedBy.Trim()) { throw 'ApprovedBy must be nonempty.' }
     if ($Scenario -eq 'OntologyMerge' -and $ExecuteAutomation) {
@@ -312,13 +312,13 @@ try {
     $manifest = Get-Content (Join-Path $root 'deploy/infra/deployment/services.json') -Raw | ConvertFrom-Json
     $manifest = Set-DepoLocalServicePorts $manifest $values
     if ($Gateway) {
-        if ($values['DEPO_ROUTING_MODE'] -ne 'gateway') { throw 'Gateway tests require DEPO_ROUTING_MODE=gateway and a real DEPO_API_GATEWAY_URL.' }
+        if ($values['EIF_ROUTING_MODE'] -ne 'gateway') { throw 'Gateway tests require EIF_ROUTING_MODE=gateway and a real EIF_API_GATEWAY_URL.' }
         $routing = Resolve-DepoRouting $values
         $names = @{'schema-sets'='QIF';ontology='ONTOLOGY';agentic='AGENTIC';graph='GRAPH';ingestion='INGESTION';oslc='OSLC';catalog='CATALOG';'data-products'='DATA_PRODUCT';ceim='CEIM';'data-pipeline'='DATA_PIPELINE'}
         foreach ($service in $manifest.services) { $bases[$service.id]=$routing["VITE_$($names[$service.id])_SERVICE_URL"] }
-        if ($values['DEPO_APIM_SUBSCRIPTION_KEY']) { $headers['Ocp-Apim-Subscription-Key']=$values['DEPO_APIM_SUBSCRIPTION_KEY'] }
+        if ($values['EIF_APIM_SUBSCRIPTION_KEY']) { $headers['Ocp-Apim-Subscription-Key']=$values['EIF_APIM_SUBSCRIPTION_KEY'] }
     } else {
-        $probeHost = if ($values['DEPO_SERVICE_HOST'] -and $values['DEPO_SERVICE_HOST'] -notin @('0.0.0.0','::')) { $values['DEPO_SERVICE_HOST'] } else { '127.0.0.1' }
+        $probeHost = if ($values['EIF_SERVICE_HOST'] -and $values['EIF_SERVICE_HOST'] -notin @('0.0.0.0','::')) { $values['EIF_SERVICE_HOST'] } else { '127.0.0.1' }
         foreach ($service in $manifest.services) { $bases[$service.id]="http://${probeHost}:$($service.port)" }
     }
     foreach ($name in @('ontology','agentic','ingestion','graph')) {

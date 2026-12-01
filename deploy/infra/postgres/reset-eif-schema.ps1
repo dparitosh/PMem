@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 . (Join-Path $root 'deploy/infra/windows/runtime-config.ps1')
 $values = Read-DepoEnvironment -Root $root -EnvFile $EnvFile
-if (-not $Schema) { $Schema = if ($values['DEPO_DATABASE_SCHEMA']) { $values['DEPO_DATABASE_SCHEMA'] } else { 'eif' } }
+if (-not $Schema) { $Schema = if ($values['EIF_DATABASE_SCHEMA']) { $values['EIF_DATABASE_SCHEMA'] } else { 'eif' } }
 $python = Join-Path $root 'backend/.dt_venv/Scripts/python.exe'
 if (-not (Test-Path -LiteralPath $python -PathType Leaf)) { throw 'Install the EIF backend runtime before preparing the PostgreSQL schema.' }
 $arguments = @('-m', 'backend.depo_platform.reset_eif_schema', '--schema', $Schema)

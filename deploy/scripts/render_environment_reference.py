@@ -5,7 +5,7 @@ from docx import Document
 from docx.shared import Pt, RGBColor
 
 root = Path(__file__).resolve().parents[2]
-source = root / 'deliverables/DEPO_Environment_Configuration_Reference.md'
+source = root / 'deliverables/EIF_Environment_Configuration_Reference.md'
 target = source.with_suffix('.docx')
 doc = Document(target)
 body = doc.element.body

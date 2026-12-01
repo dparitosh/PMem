@@ -68,10 +68,10 @@ def main():
     parser.add_argument('--execute', action='store_true')
     parser.add_argument('--confirm-target')
     options = parser.parse_args()
-    url = os.getenv('DEPO_DATABASE_URL') or os.getenv('DATABASE_URL')
+    url = os.getenv('EIF_DATABASE_URL') or os.getenv('DATABASE_URL')
     if not url:
-        parser.error('DEPO_DATABASE_URL is required')
-    os.environ['DEPO_DATABASE_SCHEMA'] = options.schema
+        parser.error('EIF_DATABASE_URL is required')
+    os.environ['EIF_DATABASE_SCHEMA'] = options.schema
     try:
         with psycopg.connect(url, autocommit=True, connect_timeout=connect_timeout_seconds(),
                              options=statement_options(migration=True),

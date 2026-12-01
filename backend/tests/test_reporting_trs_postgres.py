@@ -12,8 +12,8 @@ from backend.data_pipeline_service import reporting_store as store,reporting_trs
 
 @pytest.fixture
 def reporting_db(monkeypatch):
-    dsn=os.getenv('DEPO_TEST_DATABASE_URL')
-    if not dsn:pytest.skip('An isolated DEPO_TEST_DATABASE_URL is required')
+    dsn=os.getenv('EIF_TEST_DATABASE_URL')
+    if not dsn:pytest.skip('An isolated EIF_TEST_DATABASE_URL is required')
     schema='reporting_acceptance_'+uuid.uuid4().hex[:12]
     with psycopg.connect(dsn,autocommit=True) as control:
         assert control.info.dbname=='depo_acceptance_test','Use the isolated acceptance database only'

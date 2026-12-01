@@ -19,16 +19,16 @@ For a first installation, guided `deploy/Setup-EIF.cmd` is the normal entry poin
 
 | Root `.env.local` setting | Meaning |
 | --- | --- |
-| `DEPO_ROUTING_MODE` | `local` derives per-service addresses; `gateway` derives gateway suffixes. |
-| `DEPO_SERVICE_HOST` | Address the backend processes bind to; independent of the public gateway URL. A process listening only on 127.0.0.1 is inaccessible directly from another machine. |
-| `DEPO_LOCAL_SERVICE_HOST` | Optional reachable local-mode host override. Never use 0.0.0.0 as a browser destination. |
-| `DEPO_FRONTEND_HOST` | Frontend listener; not the public API endpoint. |
-| `DEPO_API_GATEWAY_URL` | Gateway base, normally `https://<apim-name>.azure-api.net`, without service suffix or `/api/v1`. |
-| `DEPO_APIM_SUBSCRIPTION_KEY` | Server-side APIM subscription credential. Leave empty in local mode or when the chosen proxy does not require one. |
-| `DEPO_GATEWAY_<SERVICE>_PATH` | Optional custom suffix, e.g. `DEPO_GATEWAY_GRAPH_PATH=engineering/graph`; no `/api/v1`. Default suffixes match `services.json`. |
+| `EIF_ROUTING_MODE` | `local` derives per-service addresses; `gateway` derives gateway suffixes. |
+| `EIF_SERVICE_HOST` | Address the backend processes bind to; independent of the public gateway URL. A process listening only on 127.0.0.1 is inaccessible directly from another machine. |
+| `EIF_LOCAL_SERVICE_HOST` | Optional reachable local-mode host override. Never use 0.0.0.0 as a browser destination. |
+| `EIF_FRONTEND_HOST` | Frontend listener; not the public API endpoint. |
+| `EIF_API_GATEWAY_URL` | Gateway base, normally `https://<apim-name>.azure-api.net`, without service suffix or `/api/v1`. |
+| `EIF_APIM_SUBSCRIPTION_KEY` | Server-side APIM subscription credential. Leave empty in local mode or when the chosen proxy does not require one. |
+| `EIF_GATEWAY_<SERVICE>_PATH` | Optional custom suffix, e.g. `EIF_GATEWAY_GRAPH_PATH=engineering/graph`; no `/api/v1`. Default suffixes match `services.json`. |
 | `AUTH_MODE` | Default `token`; routing and authentication are separate choices. APIM does not require changing this to Entra. |
-| `DEPO_CREDENTIAL_STORE` | Default `postgres`; application profiles/sessions are independently enforced behind APIM. |
-| `DEPO_DATABASE_URL`, `DEPO_DATABASE_SCHEMA` | Application/reporting database and schema; preserve during upgrades. |
+| `EIF_CREDENTIAL_STORE` | Default `postgres`; application profiles/sessions are independently enforced behind APIM. |
+| `EIF_DATABASE_URL`, `EIF_DATABASE_SCHEMA` | Application/reporting database and schema; preserve during upgrades. |
 | `NEO4J_URI`, database/user/password settings | Graph connection; use the supported names in the template and avoid conflicting aliases. |
 | `ARTIFACT_STORAGE` | Absolute durable directory; preserve alongside database backups. |
 | `USE_LLM`, provider/model/key settings | AI provider configuration; independent of Engineering Intelligence Fabric API routing. |
@@ -41,19 +41,19 @@ Local workstation:
 
 ```dotenv
 AUTH_MODE=token
-DEPO_ROUTING_MODE=local
-DEPO_SERVICE_HOST=127.0.0.1
-DEPO_API_GATEWAY_URL=
-DEPO_APIM_SUBSCRIPTION_KEY=
+EIF_ROUTING_MODE=local
+EIF_SERVICE_HOST=127.0.0.1
+EIF_API_GATEWAY_URL=
+EIF_APIM_SUBSCRIPTION_KEY=
 ```
 
 APIM after its APIs, connectivity and subscription are ready:
 
 ```dotenv
 AUTH_MODE=token
-DEPO_ROUTING_MODE=gateway
-DEPO_API_GATEWAY_URL=https://customer-nexus.azure-api.net
-DEPO_APIM_SUBSCRIPTION_KEY=YOUR-ACTIVE-PRODUCT-SUBSCRIPTION-KEY
+EIF_ROUTING_MODE=gateway
+EIF_API_GATEWAY_URL=https://customer-nexus.azure-api.net
+EIF_APIM_SUBSCRIPTION_KEY=YOUR-ACTIVE-PRODUCT-SUBSCRIPTION-KEY
 ```
 
 Keep the actual private listener, database and application credential settings; the gateway example does not replace them. A key from an Ollama API subscription may have no access to Engineering Intelligence Fabric APIs. Azure subscription GUID, APIM product key and application Admin key are three different values.

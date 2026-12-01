@@ -36,12 +36,12 @@ Inspect the physical tables and `synthetic_kpi_1`, etc., in the new schema using
 
 ## Connection and limits
 
-Connection precedence: `DEPO_TEST_DATABASE_URL`, then `DEPO_DATABASE_URL`, then `DATABASE_URL`. Existing process settings override the optional env file. Keep credentials in the environment, not arguments or reports. Prefer an isolated test database/user; a new schema provides namespace separation, not resource isolation.
+Connection precedence: `EIF_TEST_DATABASE_URL`, then `EIF_DATABASE_URL`, then `DATABASE_URL`. Existing process settings override the optional env file. Keep credentials in the environment, not arguments or reports. Prefer an isolated test database/user; a new schema provides namespace separation, not resource isolation.
 
 Bounds: 100 tables, 10,000 rows/table, 20 explicit KPIs, statement timeout 30 seconds and lock timeout 5 seconds. Parent tables generate before children, including composite foreign keys. Cyclic/self/external-schema relationships, inaccessible parents, custom/domain/array types and unsupported constraints fail without partial committed tables. Complex CHECK constraints can reject generated values; supply a reviewed fixture rather than relaxing production constraints. This is not a universal generator for arbitrary schemas.
 
 No cleanup runs automatically. Keep the test schema for inspection and remove it only through your normal disposable-test-data maintenance process. No install migration or new database permission is introduced by these scripts.
 
-Execute mode requires CREATE on the selected database and SELECT on the source metadata/tables, with permission to use their types. The application runtime role intentionally may not have database CREATE. Use a separately provisioned disposable test database/role through `DEPO_TEST_DATABASE_URL`; do not expand production runtime privileges for this script.
+Execute mode requires CREATE on the selected database and SELECT on the source metadata/tables, with permission to use their types. The application runtime role intentionally may not have database CREATE. Use a separately provisioned disposable test database/role through `EIF_TEST_DATABASE_URL`; do not expand production runtime privileges for this script.
 
 Validation on 2026-11-04: unit tests passed. Metadata inspection against the local `semantic` schema is supported. The PostgreSQL fixture test could not create its first test schema because the local application role lacks database CREATE; it stopped without writing source data. Full materialization acceptance therefore still requires the isolated test connection described above.

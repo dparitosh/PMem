@@ -112,7 +112,7 @@ release-evidence/
 .codex-build/
 .codex-pptx-build/
 *.pptx.inspect.ndjson
-DEPO_Component_Interaction_Architecture/
+EIF_Component_Interaction_Architecture/
 Semantic_Integration_Lambda_Architecture/
 
 # Generated verification results (source fixtures are retained)

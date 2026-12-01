@@ -88,7 +88,7 @@ def test_event_processing_requires_execution_credentials_not_read_access(linked,
  from backend.data_pipeline_service.app import app
  from backend.depo_platform.authorization import approval_identity
  monkeypatch.setattr('backend.data_pipeline_service.speed_router.approval_identity',approval_identity)
- monkeypatch.setenv('AUTH_MODE','token');monkeypatch.setenv('DEPO_CREDENTIAL_STORE','environment')
+ monkeypatch.setenv('AUTH_MODE','token');monkeypatch.setenv('EIF_CREDENTIAL_STORE','environment')
  monkeypatch.setenv('GRAPH_READ_TOKEN','reader-key');monkeypatch.setenv('DATA_JOB_EXECUTION_TOKEN','executor-key');monkeypatch.setenv('DATA_JOB_EXECUTION_TOKEN_ACTOR','verified-executor')
  body={'job_id':'validate','version':'1.0.0','expected_digest':speed._digest(linked)}
  route='/api/v1/pipeline/speed/reconciliations/'+linked['reconciliation_id']+'/jobs'

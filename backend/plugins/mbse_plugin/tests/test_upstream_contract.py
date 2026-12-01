@@ -8,9 +8,9 @@ from mbse_plugin.upstream import configuration, require_durable_run
 
 class UpstreamContractTests(unittest.TestCase):
     def test_execution_key_and_optional_gateway_header(self):
-        with patch.dict(os.environ, {'DEPO_INGESTION_URL': 'https://gateway/ingestion/api/v1/',
-                                    'DEPO_INGESTION_TOKEN': 'execution-key',
-                                    'DEPO_APIM_SUBSCRIPTION_KEY': 'gateway-key'}, clear=True):
+        with patch.dict(os.environ, {'EIF_INGESTION_URL': 'https://gateway/ingestion/api/v1/',
+                                    'EIF_INGESTION_TOKEN': 'execution-key',
+                                    'EIF_APIM_SUBSCRIPTION_KEY': 'gateway-key'}, clear=True):
             base, headers = configuration()
         self.assertEqual(base, 'https://gateway/ingestion/api/v1')
         self.assertEqual(headers, {'Authorization': 'Bearer execution-key',
@@ -21,12 +21,12 @@ class UpstreamContractTests(unittest.TestCase):
                     'http://host/api/v1?key=secret', 'http://host/api/v1#fragment',
                     'http://host:invalid/api/v1'):
             with self.subTest(url=url), patch.dict(os.environ, {
-                    'DEPO_INGESTION_URL': url, 'DEPO_INGESTION_TOKEN': 'key'}, clear=True):
+                    'EIF_INGESTION_URL': url, 'EIF_INGESTION_TOKEN': 'key'}, clear=True):
                 with self.assertRaises(ValueError):
                     configuration()
 
     def test_missing_execution_key_is_rejected(self):
-        with patch.dict(os.environ, {'DEPO_INGESTION_URL': 'http://host/api/v1'}, clear=True):
+        with patch.dict(os.environ, {'EIF_INGESTION_URL': 'http://host/api/v1'}, clear=True):
             with self.assertRaises(ValueError):
                 configuration()
 

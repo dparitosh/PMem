@@ -77,9 +77,9 @@ approval, catalog, or graph publication services.
 
 ### Spark and Neo4j connector boundary
 
-When `DEPO_SPARK_NEO4J_ENABLED=true`, the data-pipeline service configures the
+When `EIF_SPARK_NEO4J_ENABLED=true`, the data-pipeline service configures the
 official Neo4j Connector for Apache Spark from an operator-provided Maven
-coordinate (`DEPO_SPARK_NEO4J_PACKAGE`) and the existing Neo4j deployment
+coordinate (`EIF_SPARK_NEO4J_PACKAGE`) and the existing Neo4j deployment
 configuration. This enables governed Spark jobs to read graph data as DataFrames
 without adding a Python connector dependency. The current official Connector 6.0
 coordinate (`org.neo4j.connectors:spark:6.0.0-s_2.13`) requires Spark 4.0–4.1
@@ -296,9 +296,9 @@ raw payload is intentionally not copied into PostgreSQL; a production source
 must instead be retained through the content-addressed artifact service and
 referenced by `artifact_ids`.
 
-Operator configuration remains environment based: `DEPO_SPARK_ENABLED`,
-`DEPO_SPARK_HOME`, `DEPO_JAVA_HOME`, `DEPO_HADOOP_HOME`,
-`DEPO_SPARK_MASTER`, `DEPO_SPARK_OUTPUT_ROOT`, and the optional official Neo4j
+Operator configuration remains environment based: `EIF_SPARK_ENABLED`,
+`EIF_SPARK_HOME`, `EIF_JAVA_HOME`, `EIF_HADOOP_HOME`,
+`EIF_SPARK_MASTER`, `EIF_SPARK_OUTPUT_ROOT`, and the optional official Neo4j
 Spark connector settings. Production definitions will add manifests,
 checkpointing, mapping/ontology versions, schedules, retry policy and scoped
 service credentials before they are enabled.

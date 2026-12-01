@@ -12,7 +12,7 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 . (Join-Path $PSScriptRoot 'native-install-command.ps1')
 $values = Read-DepoEnvironment -Root $root -EnvFile $EnvFile
 $routing = Resolve-DepoRouting $values
-if (-not $NodeJsDir) { $NodeJsDir = $values['DEPO_NODEJS_DIR'] }
+if (-not $NodeJsDir) { $NodeJsDir = $values['EIF_NODEJS_DIR'] }
 $runtime = Get-DepoNodeRuntime -Root $root -NodeJsDir $NodeJsDir
 $NodeJsDir = $runtime.Directory
 $node = $runtime.Node
@@ -20,7 +20,7 @@ $npm = $runtime.Npm
 Write-Host "Frontend build using Node.js $($runtime.Version)"
 $previous = @{}
 $previous['PATH'] = [Environment]::GetEnvironmentVariable('PATH', 'Process')
-$overrideName = 'DEPO_BROWSER_ROUTING_OVERRIDE_JSON'
+$overrideName = 'EIF_BROWSER_ROUTING_OVERRIDE_JSON'
 $previous[$overrideName] = [Environment]::GetEnvironmentVariable($overrideName, 'Process')
 try {
   $env:Path = $NodeJsDir + [IO.Path]::PathSeparator + $env:Path

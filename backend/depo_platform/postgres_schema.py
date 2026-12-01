@@ -6,21 +6,21 @@ import re
 
 
 def configured_schema() -> str:
-    schema = os.getenv("DEPO_DATABASE_SCHEMA", "eif")
+    schema = os.getenv("EIF_DATABASE_SCHEMA", "eif")
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,62}", schema):
-        raise RuntimeError("DEPO_DATABASE_SCHEMA must be a valid PostgreSQL identifier")
+        raise RuntimeError("EIF_DATABASE_SCHEMA must be a valid PostgreSQL identifier")
     return schema
 
 
 def connect_timeout_seconds() -> int:
     """Return a bounded timeout for remote PostgreSQL connection attempts."""
-    raw = os.getenv("DEPO_POSTGRES_CONNECT_TIMEOUT_SECONDS", "10")
+    raw = os.getenv("EIF_POSTGRES_CONNECT_TIMEOUT_SECONDS", "10")
     try:
         value = int(raw)
     except (TypeError, ValueError) as exc:
-        raise RuntimeError("DEPO_POSTGRES_CONNECT_TIMEOUT_SECONDS must be an integer") from exc
+        raise RuntimeError("EIF_POSTGRES_CONNECT_TIMEOUT_SECONDS must be an integer") from exc
     if not 1 <= value <= 60:
-        raise RuntimeError("DEPO_POSTGRES_CONNECT_TIMEOUT_SECONDS must be between 1 and 60")
+        raise RuntimeError("EIF_POSTGRES_CONNECT_TIMEOUT_SECONDS must be between 1 and 60")
     return value
 
 
@@ -52,7 +52,7 @@ def initialise_schema(cursor) -> str:
 
 
 def statement_options(*, migration=False):
-    key = 'DEPO_MIGRATION_STATEMENT_TIMEOUT_SECONDS' if migration else 'DEPO_REGISTRY_STATEMENT_TIMEOUT_SECONDS'
+    key = 'EIF_MIGRATION_STATEMENT_TIMEOUT_SECONDS' if migration else 'EIF_REGISTRY_STATEMENT_TIMEOUT_SECONDS'
     default, maximum = (300, 3600) if migration else (30, 300)
     try: seconds = int(os.getenv(key, str(default)))
     except ValueError as exc: raise RuntimeError(f'{key} must be an integer') from exc

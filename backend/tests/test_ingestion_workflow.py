@@ -81,9 +81,9 @@ def test_graph_store_configuration_selects_explicit_provider(monkeypatch):
     monkeypatch.setenv("ORACLE_SEMANTIC_GRAPH_DSN", "oracle.example.test/service")
     monkeypatch.setenv("ORACLE_USER", "semantic")
     monkeypatch.setenv("ORACLE_PASSWORD", "secret")
-    monkeypatch.setenv("ORACLE_SEMANTIC_GRAPH_MODEL", "DEPO_ONTOLOGY")
+    monkeypatch.setenv("ORACLE_SEMANTIC_GRAPH_MODEL", "EIF_ONTOLOGY")
 
     config = GraphStoreConfig.from_env()
 
     assert config.provider == "oracle"
-    assert config.database == "DEPO_ONTOLOGY"
+    assert config.database == "EIF_ONTOLOGY"

@@ -19,7 +19,7 @@ class DatabaseFailure(Exception):
 
 @pytest.mark.parametrize('operation', ['apply_sql', 'record_history', 'adopt_checksum', 'bootstrap_history'])
 def test_migration_diagnostics_retain_identity_and_server_code_without_driver_contents(operation, monkeypatch):
-    monkeypatch.delenv('DEPO_DATABASE_URL', raising=False)
+    monkeypatch.delenv('EIF_DATABASE_URL', raising=False)
     monkeypatch.delenv('DATABASE_URL', raising=False)
     cause = DatabaseFailure('postgresql://user:secret@private/db SQL includes private-row-content')
     try:

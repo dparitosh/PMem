@@ -10,12 +10,12 @@ from backend.artifact_store import ArtifactStore
 from backend.data_pipeline_service import semantic_datasets, semantic_analysis, semantic_configuration
 from backend.tests.test_semantic_datasets import DATA
 
-@unittest.skipUnless(os.getenv('DEPO_TEST_DATABASE_URL'), 'Requires isolated PostgreSQL test database')
+@unittest.skipUnless(os.getenv('EIF_TEST_DATABASE_URL'), 'Requires isolated PostgreSQL test database')
 class SemanticPostgres(unittest.TestCase):
     def test_atomic_projection_idempotency_and_analysis(self):
         import psycopg
         from psycopg import sql
-        dsn=os.environ['DEPO_TEST_DATABASE_URL']
+        dsn=os.environ['EIF_TEST_DATABASE_URL']
         schema='depo_semantic_test_'+uuid.uuid4().hex[:12]
         with psycopg.connect(dsn,autocommit=True) as control, tempfile.TemporaryDirectory() as temporary:
             self.assertEqual(control.info.dbname, 'depo_acceptance_test', 'Never target a customer application database')

@@ -18,9 +18,9 @@ p:c a p:Part; p:family "A"; p:process p:machining .
 p:r1 a p:Requirement . p:r2 a p:Requirement . p:machining a p:Process .'''
 MODEL={'product_class':'urn:business:Product','part_class':'urn:business:Part','requirement_class':'urn:business:Requirement','process_class':'urn:business:Process','product_part_property':'urn:business:part','classification_properties':['urn:business:family'],'requirement_property':'urn:business:satisfies','bom_property':'urn:business:child','process_property':'urn:business:process'}
 
-@pytest.mark.skipif(not os.getenv('DEPO_TEST_DATABASE_URL'),reason='Requires isolated depo_acceptance_test')
+@pytest.mark.skipif(not os.getenv('EIF_TEST_DATABASE_URL'),reason='Requires isolated depo_acceptance_test')
 def test_product_to_manufacturing_metrics_keep_grain_and_unknown_completeness():
- dsn=os.environ['DEPO_TEST_DATABASE_URL'];schema='business_acceptance_'+uuid.uuid4().hex[:12]
+ dsn=os.environ['EIF_TEST_DATABASE_URL'];schema='business_acceptance_'+uuid.uuid4().hex[:12]
  with psycopg.connect(dsn,autocommit=True) as control,tempfile.TemporaryDirectory() as temporary:
   assert control.info.dbname=='depo_acceptance_test'
   control.execute(sql.SQL('CREATE SCHEMA {}').format(sql.Identifier(schema)))

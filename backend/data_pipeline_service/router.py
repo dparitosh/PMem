@@ -43,7 +43,7 @@ def execution_identity(request: Request, profile: str = 'DATA_JOB_EXECUTION_TOKE
 
 
 def _worker_execution_enabled() -> bool:
-    return os.getenv("DEPO_PIPELINE_EXECUTION_MODE", "worker").strip().lower() == "worker"
+    return os.getenv("EIF_PIPELINE_EXECUTION_MODE", "worker").strip().lower() == "worker"
 
 
 def _authorize_execution(request: Request, payload: dict[str, Any]) -> tuple[str, dict[str, Any]]:

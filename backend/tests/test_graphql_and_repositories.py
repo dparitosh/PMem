@@ -144,7 +144,7 @@ def test_sparql_is_bounded_read_only_and_returns_projection_evidence(monkeypatch
         "edges": [],
     })
     # The SPARQL route checks read access itself (not via Depends), so exercise the real token check.
-    monkeypatch.setenv("AUTH_MODE", "token"); monkeypatch.setenv("DEPO_CREDENTIAL_STORE", "environment")
+    monkeypatch.setenv("AUTH_MODE", "token"); monkeypatch.setenv("EIF_CREDENTIAL_STORE", "environment")
     monkeypatch.setenv("GRAPH_READ_TOKEN", "test-read-token")
     monkeypatch.setattr("backend.depo_platform.authorization.require_active_token", lambda key: None)
     client = TestClient(app, headers={"Authorization": "Bearer test-read-token"})

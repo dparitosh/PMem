@@ -5,6 +5,7 @@ the supplied PDF Intelligence reference, without introducing a task queue.
 """
 from __future__ import annotations
 
+import backend.depo_platform.settings_compat  # noqa: F401  (former DEPO_* setting names)
 from backend.depo_platform.request_bodies import BrowserSessionBody, RotateCredentialBody
 
 import os
@@ -23,7 +24,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
 
 
-JSON_BODY_LIMIT_BYTES = int(os.environ.get('DEPO_JSON_BODY_LIMIT_BYTES', str(10 * 1024 * 1024)))
+JSON_BODY_LIMIT_BYTES = int(os.environ.get('EIF_JSON_BODY_LIMIT_BYTES', str(10 * 1024 * 1024)))
 
 
 class _BodyTooLarge(Exception):
@@ -148,10 +149,10 @@ def configured_dependency_status(dependencies: Collection[str] = ("postgres", "n
     """
     status: dict[str, dict[str, str]] = {}
     production = any(os.getenv(key, '').strip().lower() in {'prod', 'production'}
-                     for key in ('DEPO_ENV', 'ENVIRONMENT', 'APP_ENV', 'DEPLOYMENT_ENV'))
+                     for key in ('EIF_ENV', 'ENVIRONMENT', 'APP_ENV', 'DEPLOYMENT_ENV'))
     from .network import bounded_timeout_seconds
-    probe_timeout = bounded_timeout_seconds('DEPO_READINESS_TIMEOUT_SECONDS', default=3, maximum=30)
-    database_url = os.getenv("DEPO_DATABASE_URL") or os.getenv("DATABASE_URL")
+    probe_timeout = bounded_timeout_seconds('EIF_READINESS_TIMEOUT_SECONDS', default=3, maximum=30)
+    database_url = os.getenv("EIF_DATABASE_URL") or os.getenv("DATABASE_URL")
     if "postgres" in dependencies and database_url:
         try:
             import psycopg
@@ -171,7 +172,7 @@ def configured_dependency_status(dependencies: Collection[str] = ("postgres", "n
             from backend.core.db_config import get_config, _driver_kwargs
             from .network import bounded_timeout_seconds
             config = get_config()
-            probe_timeout = bounded_timeout_seconds('DEPO_READINESS_TIMEOUT_SECONDS', default=3, maximum=30)
+            probe_timeout = bounded_timeout_seconds('EIF_READINESS_TIMEOUT_SECONDS', default=3, maximum=30)
             options = _driver_kwargs(config)
             options.update(connection_timeout=probe_timeout, connection_acquisition_timeout=probe_timeout, max_transaction_retry_time=0)
             auth = None if config.auth_mode == 'none' else (config.username, config.password)
@@ -212,7 +213,7 @@ def create_service_app(
 
     # APIM registration is standardized on OpenAPI 3.0.x across all EIF services.
     app = FastAPI(title=title, version=version, lifespan=lifespan)
-    if os.getenv('DEPO_VANILLA_MAINTENANCE') == 'true':
+    if os.getenv('EIF_VANILLA_MAINTENANCE') == 'true':
         @app.middleware('http')
         async def isolated_reset_mode(request, call_next):
             path = request.url.path
@@ -284,7 +285,7 @@ def create_service_app(
         from datetime import datetime
         from .credentials import uses_postgres, verify_key, register_key
         if not uses_postgres():
-            raise HTTPException(409, 'Enable DEPO_CREDENTIAL_STORE=postgres and initialize the schema first')
+            raise HTTPException(409, 'Enable EIF_CREDENTIAL_STORE=postgres and initialize the schema first')
         actor = verify_key('ADMIN_API_KEY', request.headers.get('x-api-key', ''))
         try:
             expiry = datetime.fromisoformat(str(payload['expires_at']).replace('Z', '+00:00')) if payload.get('expires_at') else None

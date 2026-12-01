@@ -33,7 +33,7 @@ async def lifecycle():
                     ('expired_graph_conversations', prune_graph, (AgentMemoryService,))])
             except Exception:
                 logging.getLogger(__name__).exception('Memory maintenance receipt persistence failed; remaining cleanup stopped')
-            await asyncio.sleep(bounded_timeout_seconds('DEPO_AGENT_MAINTENANCE_SECONDS', default=300, maximum=3600))
+            await asyncio.sleep(bounded_timeout_seconds('EIF_AGENT_MAINTENANCE_SECONDS', default=300, maximum=3600))
     from .mcp_transport import start_pool, close_pool
     start_pool()
     task = asyncio.create_task(maintenance())
@@ -43,7 +43,7 @@ async def lifecycle():
         from .router import _active_workflow_tasks
         pending = set(_active_workflow_tasks)
         if pending:
-            _, pending = await asyncio.wait(pending, timeout=bounded_timeout_seconds('DEPO_AGENT_SHUTDOWN_SECONDS', default=30, maximum=300))
+            _, pending = await asyncio.wait(pending, timeout=bounded_timeout_seconds('EIF_AGENT_SHUTDOWN_SECONDS', default=30, maximum=300))
             for workflow in pending:
                 workflow.cancel()
             if pending:

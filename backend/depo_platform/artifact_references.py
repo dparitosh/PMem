@@ -7,7 +7,7 @@ import re
 def require_unreferenced(artifact_id, artifact_store):
     if not isinstance(artifact_id,str) or not re.fullmatch(r'sha256:[0-9a-f]{64}',artifact_id):
         raise ValueError('Invalid artifact content address')
-    if os.getenv('DEPO_DATABASE_URL') or os.getenv('DATABASE_URL'):
+    if os.getenv('EIF_DATABASE_URL') or os.getenv('DATABASE_URL'):
         from backend.mesh_store import PostgresRegistry
         # This operator-only check is bounded; it is never in the RDF hot path.
         path = '$.** ? (@ == ' + json.dumps(artifact_id) + ')'

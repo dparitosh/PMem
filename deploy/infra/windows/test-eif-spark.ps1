@@ -2,10 +2,10 @@ param(
   [string]$EnvFile = '.env.local',
   [switch]$Neo4jConnector,
   [switch]$PostgresConnector,
-  [string]$SparkHome = $env:DEPO_SPARK_HOME,
-  [string]$JavaHome = $env:DEPO_JAVA_HOME,
-  [string]$HadoopHome = $env:DEPO_HADOOP_HOME,
-  [string]$Master = $env:DEPO_SPARK_MASTER
+  [string]$SparkHome = $env:EIF_SPARK_HOME,
+  [string]$JavaHome = $env:EIF_JAVA_HOME,
+  [string]$HadoopHome = $env:EIF_HADOOP_HOME,
+  [string]$Master = $env:EIF_SPARK_MASTER
 )
 
 $ErrorActionPreference = "Stop"
@@ -14,10 +14,10 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
 Import-DepoEnvironment -Root $root -EnvFile $EnvFile
 if (-not $env:NEO4J_USER -and $env:NEO4J_USERNAME) { $env:NEO4J_USER = $env:NEO4J_USERNAME }
 if (-not $env:NEO4J_PASS -and $env:NEO4J_PASSWORD) { $env:NEO4J_PASS = $env:NEO4J_PASSWORD }
-if (-not $PSBoundParameters.ContainsKey('SparkHome')) { $SparkHome = $env:DEPO_SPARK_HOME }
-if (-not $PSBoundParameters.ContainsKey('JavaHome')) { $JavaHome = $env:DEPO_JAVA_HOME }
-if (-not $PSBoundParameters.ContainsKey('HadoopHome')) { $HadoopHome = $env:DEPO_HADOOP_HOME }
-if (-not $PSBoundParameters.ContainsKey('Master')) { $Master = $env:DEPO_SPARK_MASTER }
+if (-not $PSBoundParameters.ContainsKey('SparkHome')) { $SparkHome = $env:EIF_SPARK_HOME }
+if (-not $PSBoundParameters.ContainsKey('JavaHome')) { $JavaHome = $env:EIF_JAVA_HOME }
+if (-not $PSBoundParameters.ContainsKey('HadoopHome')) { $HadoopHome = $env:EIF_HADOOP_HOME }
+if (-not $PSBoundParameters.ContainsKey('Master')) { $Master = $env:EIF_SPARK_MASTER }
 if (-not $Master) { $Master = "local[2]" }
 Assert-DepoSparkRuntime $SparkHome $JavaHome $HadoopHome
 if ($Neo4jConnector -and $PostgresConnector) { throw 'Run Neo4j and PostgreSQL connector smoke tests separately.' }
@@ -44,14 +44,14 @@ $env:PYSPARK_DRIVER_PYTHON = $env:PYSPARK_PYTHON
 if ($PostgresConnector) {
   $values = Read-DepoEnvironment -Root $root -EnvFile $EnvFile
   Assert-DepoSparkPostgresConfiguration -Values $values
-  & $submit --master $Master --jars $env:DEPO_SPARK_POSTGRES_DRIVER_JAR (Join-Path $root 'deploy/infra/spark/postgres_connector_smoke.py')
+  & $submit --master $Master --jars $env:EIF_SPARK_POSTGRES_DRIVER_JAR (Join-Path $root 'deploy/infra/spark/postgres_connector_smoke.py')
 } elseif ($Neo4jConnector) {
   $values = Read-DepoEnvironment -Root $root -EnvFile $EnvFile
   if (-not $values.NEO4J_USER -and $env:NEO4J_USER) { $values.NEO4J_USER = $env:NEO4J_USER }
   if (-not $values.NEO4J_PASS -and $env:NEO4J_PASS) { $values.NEO4J_PASS = $env:NEO4J_PASS }
   Assert-DepoNeo4jConfiguration -Values $values
-  if (-not $env:DEPO_SPARK_NEO4J_PACKAGE) { throw 'Configure DEPO_SPARK_NEO4J_PACKAGE before connector verification.' }
-  & $submit --master $Master --packages $env:DEPO_SPARK_NEO4J_PACKAGE (Join-Path $root 'deploy/infra/spark/neo4j_connector_smoke.py')
+  if (-not $env:EIF_SPARK_NEO4J_PACKAGE) { throw 'Configure EIF_SPARK_NEO4J_PACKAGE before connector verification.' }
+  & $submit --master $Master --packages $env:EIF_SPARK_NEO4J_PACKAGE (Join-Path $root 'deploy/infra/spark/neo4j_connector_smoke.py')
 } else {
   & $submit --master $Master $job
 }

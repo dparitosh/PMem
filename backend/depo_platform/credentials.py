@@ -16,9 +16,9 @@ PROFILES = frozenset({
 
 
 def uses_postgres():
-    mode = os.getenv('DEPO_CREDENTIAL_STORE', 'environment').strip().lower()
+    mode = os.getenv('EIF_CREDENTIAL_STORE', 'environment').strip().lower()
     if mode not in {'environment', 'postgres'}:
-        raise RuntimeError('DEPO_CREDENTIAL_STORE must be environment or postgres')
+        raise RuntimeError('EIF_CREDENTIAL_STORE must be environment or postgres')
     return mode == 'postgres'
 
 
@@ -111,7 +111,7 @@ def bootstrap_environment(db):
         key = os.getenv(profile, '').strip()
         if not key:
             continue
-        expiry = os.getenv(profile + '_EXPIRES_AT') or os.getenv('DEPO_TOKEN_EXPIRES_AT')
+        expiry = os.getenv(profile + '_EXPIRES_AT') or os.getenv('EIF_TOKEN_EXPIRES_AT')
         expiry = datetime.fromisoformat(expiry.replace('Z', '+00:00')) if expiry else None
         register_key(profile, key, os.getenv(profile + '_ACTOR') or 'deployment-bootstrap', expiry, bootstrap=True, db=db)
     with db.cursor() as cursor:

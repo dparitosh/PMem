@@ -13,7 +13,7 @@ for (const mode of ['local', 'gateway']) {
     runtime[`VITE_${name}_SERVICE_URL`] = mode === 'local'
       ? `http://10.0.2.16:${8010 + index}` : `https://customer.example/depo/${paths[index]}`;
   });
-  globalThis.window = { location: { hostname: '10.0.2.16' }, DEPO_RUNTIME_CONFIG: runtime };
+  globalThis.window = { location: { hostname: '10.0.2.16' }, EIF_RUNTIME_CONFIG: runtime };
   // Simulate stale build-time loopback and gateway values. Runtime must win.
   globalThis.__DEPO_TEST_VITE_ENV__ = { VITE_API_GATEWAY_URL: 'https://old.example', VITE_GRAPH_SERVICE_URL: 'http://127.0.0.1:8013' };
   const module = await import(`data:text/javascript;base64,${Buffer.from(source + `\n// ${mode}`).toString('base64')}`);
