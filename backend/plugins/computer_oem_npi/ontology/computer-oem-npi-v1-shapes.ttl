@@ -1,0 +1,47 @@
+@prefix coem: <https://depo.example.org/modules/computer-oem-npi/1.0/> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+# Structural and evidence-presence shapes. Presence is not sufficient qualification:
+# scope, results, authority and effectivity are checked by the module rule engines.
+
+coem:GoldenShape a sh:NodeShape ;
+    sh:targetClass coem:GoldenConfiguration ;
+    sh:property [ sh:path coem:forPlatform ; sh:minCount 1 ; sh:maxCount 1 ; sh:class coem:Platform ] ;
+    sh:property [ sh:path coem:forMarket ; sh:minCount 1 ; sh:class coem:Market ] ;
+    sh:property [ sh:path coem:hasComponent ; sh:minCount 1 ; sh:class coem:EngineeringDefinition ] ;
+    sh:property [ sh:path coem:hasHardwareProfile ; sh:minCount 1 ; sh:class coem:HardwareProfile ] ;
+    sh:property [ sh:path coem:hasFirmwareProfile ; sh:minCount 1 ; sh:class coem:FirmwareProfile ] ;
+    sh:property [ sh:path coem:hasSoftwareProfile ; sh:minCount 1 ; sh:class coem:SoftwareProfile ] ;
+    sh:property [ sh:path coem:qualifiedBy ; sh:minCount 1 ; sh:class coem:QualificationRecord ] ;
+    sh:property [ sh:path coem:hasApproval ; sh:minCount 1 ; sh:class coem:ApprovalRecord ] ;
+    sh:property [ sh:path coem:contentHash ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ;
+                  sh:pattern "^sha256:[0-9a-f]{64}$" ] ;
+    sh:property [ sh:path coem:revision ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+coem:CandidateShape a sh:NodeShape ;
+    sh:targetClass coem:CandidateConfiguration ;
+    sh:property [ sh:path coem:forPlatform ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path coem:contentHash ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+coem:SourceApprovalShape a sh:NodeShape ;
+    sh:targetClass coem:SourceApproval ;
+    sh:property [ sh:path coem:approvesSupplier ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path coem:approvesDefinition ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path coem:approvalStatus ; sh:minCount 1 ; sh:in ( "approved" "pending" "revoked" ) ] .
+
+coem:NoticeShape a sh:NodeShape ;
+    sh:targetClass coem:SupplierNotice ;
+    sh:property [ sh:path coem:affectsDefinition ; sh:minCount 1 ] ;
+    sh:property [ sh:path coem:effectiveFrom ; sh:minCount 1 ; sh:datatype xsd:date ] .
+
+coem:FindingShape a sh:NodeShape ;
+    sh:targetClass coem:Finding ;
+    sh:property [ sh:path coem:evaluatesRule ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path coem:outcome ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:in ( "PASS" "FAIL" "UNKNOWN" "NOT_APPLICABLE" "EXCEPTION" ) ] .
+
+coem:RecommendationShape a sh:NodeShape ;
+    sh:targetClass coem:LaunchRecommendation ;
+    sh:property [ sh:path coem:recommendation ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:in ( "GO" "CONDITIONAL_GO" "HOLD" "NO_GO" "INSUFFICIENT_EVIDENCE" ) ] .

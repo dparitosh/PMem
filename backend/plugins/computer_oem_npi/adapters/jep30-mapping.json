@@ -1,0 +1,30 @@
+{
+  "id": "coem-jep30-adapter", "version": "1.0.0",
+  "source": {"family": "JEDEC JEP30 PartModel", "root_namespace": "http://JEDEC.org/PartModel", "root_element": "PartModel",
+             "schema_edition": "JEP30-10v10-0-0", "schema_location_setting": "COEM_JEP30_SCHEMA_DIR",
+             "license_note": "Schemas are used from the licensee's local folder under the JEDEC PartModels terms of use. They are not copied into this module."},
+  "notice": "Paths are JEP30 element names; record and field names on the right are module-owned. A vendor or alternative-part assertion in JEP30 is a source assertion, never an OEM approval.",
+  "records": {
+    "manufacturer": {"path": "Manufacturer-Array/Manufacturer",
+      "fields": {"id": "ID", "name": "ManufacturerIdentity/Name", "code": "ManufacturerCode"}},
+    "orderable_part": {"path": "ManufacturerPartNumber-Array/ManufacturerPartNumbers/OrderablePartNumber",
+      "fields": {"id": "ID", "part_number": "PartNumber", "version": "Version", "effective_date": "EffectiveDateCode", "description": "PartDescription"},
+      "parent_fields": {"manufacturer_id": "ManufacturerID"}},
+    "discontinuance": {"path": "SupplyChainSection/SupplyChain-Array/ProductDiscontinuance",
+      "fields": {"id": "ID", "document_id": "PDN-DocumentID", "tracking_number": "PDN-TrackingNumber", "title": "PDN-Title",
+                 "notice_revision": "PDN-Revision", "last_order_date": "LastOrderDate", "last_shipment_date": "LastShipmentDate",
+                 "reason": "ReasonForDiscontinuance", "affected_parts_document": "AffectedPartNumbersDocumentID"},
+      "flags": {"rescinded": "NoticeRescinded"}},
+    "change_notice": {"path": "SupplyChainSection/SupplyChain-Array/ProductChangeNotice",
+      "fields": {"id": "ID"}},
+    "alternative_part": {"path": "SupplyChainSection/SupplyChain-Array/AlternativePart-Array/AlternativePart",
+      "fields": {"id": "ID", "manufacturer_id": "AlternativeManufacturerID", "part_number": "AlternativeManufacturerPartNumber/PartNumber",
+                 "version": "AlternativeManufacturerPartNumber/Version"}}
+  },
+  "to_module": {
+    "identity_scheme": "jep30:OrderablePartNumber",
+    "notice_kind": {"discontinuance": "DiscontinuationNotice", "change_notice": "ProductChangeNotice"},
+    "notice_effective_from": "last_order_date",
+    "notice_last_time_buy": "last_order_date"
+  }
+}

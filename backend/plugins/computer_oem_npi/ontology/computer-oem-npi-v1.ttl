@@ -1,0 +1,152 @@
+@prefix coem: <https://depo.example.org/modules/computer-oem-npi/1.0/> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+
+# Module-owned TBox for the computer OEM NPI demonstration module.
+# Independent, synthetic vocabulary. It is not an official DMTF, IPC, JEDEC or OEM ontology,
+# and it asserts no standards conformance. Alignment to the shared CEIM types is recorded with
+# coem:ceimType annotations, not with equivalence axioms.
+
+<https://depo.example.org/modules/computer-oem-npi/1.0/> a owl:Ontology ;
+    owl:versionIRI <https://depo.example.org/modules/computer-oem-npi/1.0.0> ;
+    owl:versionInfo "1.0.0" ;
+    rdfs:label "Computer OEM NPI and Golden Configuration (module ontology)" ;
+    dcterms:description "Portfolio, variability, engineering definitions, sourcing, market applicability, configuration states, qualification, change and NPI launch for notebooks, desktops, workstations and servers. Demonstration scope; synthetic data only." .
+
+coem:ceimType a owl:AnnotationProperty ;
+    rdfs:label "CEIM type" ;
+    rdfs:comment "Name of the shared CEIM entity type this module class is normalized to by the computer-oem mapping pack." .
+
+# ---------- Portfolio ----------
+coem:ProductFamily a owl:Class ; rdfs:label "Product family" .
+coem:Platform a owl:Class ; rdfs:label "Platform" ; coem:ceimType "Product" ;
+    rdfs:comment "A revisioned hardware platform that defines selection domains and capacities." .
+coem:NotebookPlatform a owl:Class ; rdfs:subClassOf coem:Platform ; rdfs:label "Notebook platform" .
+coem:DesktopPlatform a owl:Class ; rdfs:subClassOf coem:Platform ; rdfs:label "Desktop or workstation platform" .
+coem:ServerPlatform a owl:Class ; rdfs:subClassOf coem:Platform ; rdfs:label "Server platform" .
+coem:EnterpriseServer a owl:Class ; rdfs:subClassOf coem:ServerPlatform ; rdfs:label "Enterprise server platform" .
+coem:NotebookPlatform owl:disjointWith coem:ServerPlatform .
+
+# ---------- Engineering identity and components ----------
+coem:EngineeringDefinition a owl:Class ; rdfs:label "Engineering definition" ; coem:ceimType "Part" ;
+    rdfs:comment "A revisioned design definition (hardware, firmware or software). Distinct from an occurrence, an offering or a manufactured asset." .
+coem:HardwareDefinition a owl:Class ; rdfs:subClassOf coem:EngineeringDefinition ; rdfs:label "Hardware definition" .
+coem:FirmwareDefinition a owl:Class ; rdfs:subClassOf coem:EngineeringDefinition ; rdfs:label "Firmware definition" .
+coem:SoftwareDefinition a owl:Class ; rdfs:subClassOf coem:EngineeringDefinition ; rdfs:label "Software definition" .
+coem:HardwareDefinition owl:disjointWith coem:FirmwareDefinition , coem:SoftwareDefinition .
+coem:FirmwareDefinition owl:disjointWith coem:SoftwareDefinition .
+
+coem:SystemBoard a owl:Class ; rdfs:subClassOf coem:HardwareDefinition ; rdfs:label "System board" ; coem:ceimType "Assembly" .
+coem:Processor a owl:Class ; rdfs:subClassOf coem:HardwareDefinition ; rdfs:label "Processor or SoC" .
+coem:GPU a owl:Class ; rdfs:subClassOf coem:HardwareDefinition ; rdfs:label "GPU or accelerator" .
+coem:Memory a owl:Class ; rdfs:subClassOf coem:HardwareDefinition ; rdfs:label "Memory" .
+coem:Storage a owl:Class ; rdfs:subClassOf coem:HardwareDefinition ; rdfs:label "Storage device" .
+coem:Display a owl:Class ; rdfs:subClassOf coem:HardwareDefinition ; rdfs:label "Display" .
+coem:Battery a owl:Class ; rdfs:subClassOf coem:HardwareDefinition ; rdfs:label "Battery" .
+coem:PowerSupply a owl:Class ; rdfs:subClassOf coem:HardwareDefinition ; rdfs:label "Power supply or charger" .
+coem:NetworkAdapter a owl:Class ; rdfs:subClassOf coem:HardwareDefinition ; rdfs:label "Network adapter" .
+coem:SecurityComponent a owl:Class ; rdfs:subClassOf coem:HardwareDefinition ; rdfs:label "Security component" .
+coem:BIOS a owl:Class ; rdfs:subClassOf coem:FirmwareDefinition ; rdfs:label "BIOS / UEFI firmware" .
+coem:BMCFirmware a owl:Class ; rdfs:subClassOf coem:FirmwareDefinition ; rdfs:label "BMC firmware" .
+coem:EmbeddedControllerFirmware a owl:Class ; rdfs:subClassOf coem:FirmwareDefinition ; rdfs:label "Embedded controller firmware" .
+coem:OSImage a owl:Class ; rdfs:subClassOf coem:SoftwareDefinition ; rdfs:label "Operating system image" .
+
+# ---------- Variability ----------
+coem:SelectionDomain a owl:Class ; rdfs:label "Selection domain" ; coem:ceimType "Configuration" ;
+    rdfs:comment "A choice point on a platform with a cardinality (mandatory, optional, exclusive or multiple)." .
+coem:Option a owl:Class ; rdfs:label "Option" ; coem:ceimType "Configuration" ;
+    rdfs:comment "One selectable alternative in a selection domain; references an engineering definition and a quantity." .
+coem:SelectionConstraint a owl:Class ; rdfs:label "Selection constraint" ; coem:ceimType "Requirement" .
+
+# ---------- Supply chain and market ----------
+coem:Supplier a owl:Class ; rdfs:label "Supplier" ; coem:ceimType "Resource" .
+coem:SourceApproval a owl:Class ; rdfs:label "Source approval" ; coem:ceimType "Document" ;
+    rdfs:comment "Contextual record: a supplier is approved for one definition revision, with status and effectivity. A vendor list entry alone is not approval." .
+coem:MaterialDeclaration a owl:Class ; rdfs:label "Material declaration" ; coem:ceimType "Document" .
+coem:SupplierNotice a owl:Class ; rdfs:label "Supplier notice" ; coem:ceimType "Change" .
+coem:DiscontinuationNotice a owl:Class ; rdfs:subClassOf coem:SupplierNotice ; rdfs:label "Discontinuation notice" .
+coem:ProductChangeNotice a owl:Class ; rdfs:subClassOf coem:SupplierNotice ; rdfs:label "Product change notice" .
+coem:Market a owl:Class ; rdfs:label "Market" ; coem:ceimType "Resource" .
+
+# ---------- Configuration states ----------
+coem:ResolvedConfiguration a owl:Class ; rdfs:label "Resolved configuration" ; coem:ceimType "Configuration" ;
+    rdfs:comment "Exact selections, quantities and revisions for one platform and market. Kept distinct from permitted variability." .
+coem:CandidateConfiguration a owl:Class ; rdfs:subClassOf coem:ResolvedConfiguration ; rdfs:label "Candidate configuration" .
+coem:GoldenConfiguration a owl:Class ; rdfs:subClassOf coem:ResolvedConfiguration ; rdfs:label "Golden configuration" ;
+    rdfs:comment "Immutable, approved, versioned engineering baseline. A change creates a new candidate revision; it never overwrites." .
+coem:BlockedConfiguration a owl:Class ; rdfs:subClassOf coem:ResolvedConfiguration ; rdfs:label "Blocked configuration" ;
+    rdfs:comment "Inferred by rule GATE01 when a finding on the configuration failed. Not a revocation of approval." .
+coem:ObservedConfiguration a owl:Class ; rdfs:subClassOf coem:ResolvedConfiguration ; rdfs:label "Observed configuration" .
+coem:HardwareProfile a owl:Class ; rdfs:label "Hardware profile" ; coem:ceimType "Configuration" .
+coem:FirmwareProfile a owl:Class ; rdfs:label "Firmware profile" ; coem:ceimType "Configuration" .
+coem:SoftwareProfile a owl:Class ; rdfs:label "Software profile" ; coem:ceimType "Configuration" .
+
+# ---------- Qualification, rules, NPI ----------
+coem:QualificationRecord a owl:Class ; rdfs:label "Qualification record" ; coem:ceimType "Test" .
+coem:ApprovalRecord a owl:Class ; rdfs:label "Approval record" ; coem:ceimType "Document" .
+coem:EngineeringRule a owl:Class ; rdfs:label "Engineering rule" ; coem:ceimType "Requirement" .
+coem:Finding a owl:Class ; rdfs:label "Rule finding" ; coem:ceimType "Document" .
+coem:GateAssessment a owl:Class ; rdfs:label "NPI gate assessment" ; coem:ceimType "Document" .
+coem:LaunchRecommendation a owl:Class ; rdfs:label "Launch recommendation" ; coem:ceimType "Document" ;
+    rdfs:comment "Automated recommendation only. Release authorization is a separate human approval." .
+
+# ---------- Object properties ----------
+coem:definesDomain a owl:ObjectProperty ; rdfs:domain coem:Platform ; rdfs:range coem:SelectionDomain .
+coem:constrainsPlatform a owl:ObjectProperty ; rdfs:domain coem:SelectionConstraint ; rdfs:range coem:Platform .
+coem:hasOption a owl:ObjectProperty ; rdfs:domain coem:SelectionDomain ; rdfs:range coem:Option .
+coem:realizedBy a owl:ObjectProperty ; rdfs:domain coem:Option ; rdfs:range coem:EngineeringDefinition .
+coem:forPlatform a owl:ObjectProperty , owl:FunctionalProperty ; rdfs:domain coem:ResolvedConfiguration ; rdfs:range coem:Platform .
+coem:forMarket a owl:ObjectProperty ; rdfs:domain coem:ResolvedConfiguration ; rdfs:range coem:Market .
+coem:selectsOption a owl:ObjectProperty ; rdfs:domain coem:ResolvedConfiguration ; rdfs:range coem:Option .
+coem:hasComponent a owl:ObjectProperty ; rdfs:label "has component (resolved)" ;
+    rdfs:domain coem:ResolvedConfiguration ; rdfs:range coem:EngineeringDefinition .
+coem:profileIncludes a owl:ObjectProperty ; rdfs:label "profile includes" ;
+    rdfs:comment "Groups resolved components into hardware, firmware and software profiles. Not a composition relation." .
+coem:hasHardwareProfile a owl:ObjectProperty ; rdfs:range coem:HardwareProfile .
+coem:hasFirmwareProfile a owl:ObjectProperty ; rdfs:range coem:FirmwareProfile .
+coem:hasSoftwareProfile a owl:ObjectProperty ; rdfs:range coem:SoftwareProfile .
+coem:qualifiedBy a owl:ObjectProperty ; rdfs:range coem:QualificationRecord .
+coem:hasApproval a owl:ObjectProperty ; rdfs:range coem:ApprovalRecord .
+coem:revisionOf a owl:ObjectProperty ; rdfs:domain coem:ResolvedConfiguration ; rdfs:range coem:ResolvedConfiguration ;
+    rdfs:comment "Links a new candidate revision to the baseline it was derived from." .
+coem:approvesSupplier a owl:ObjectProperty ; rdfs:domain coem:SourceApproval ; rdfs:range coem:Supplier .
+coem:approvesDefinition a owl:ObjectProperty ; rdfs:domain coem:SourceApproval ; rdfs:range coem:EngineeringDefinition .
+coem:affectsDefinition a owl:ObjectProperty ; rdfs:domain coem:SupplierNotice ; rdfs:range coem:EngineeringDefinition .
+coem:impactsConfiguration a owl:ObjectProperty ; rdfs:domain coem:SupplierNotice ; rdfs:range coem:ResolvedConfiguration ;
+    rdfs:comment "Candidate for change assessment. Does not revoke the historical approval." .
+coem:requiresReassessment a owl:ObjectProperty ; rdfs:domain coem:SupplierNotice ; rdfs:range coem:QualificationRecord .
+coem:evaluatesRule a owl:ObjectProperty ; rdfs:domain coem:Finding ; rdfs:range coem:EngineeringRule .
+coem:assessesConfiguration a owl:ObjectProperty ; rdfs:range coem:ResolvedConfiguration .
+coem:hasFinding a owl:ObjectProperty ; rdfs:domain coem:GateAssessment ; rdfs:range coem:Finding .
+
+# Change propagation (DL-safe role chains replace the illustrative SWRL rules):
+# notice affects a definition that a configuration has as component -> impacts that configuration.
+coem:hasComponentInverse a owl:ObjectProperty ; owl:inverseOf coem:hasComponent .
+coem:impactsConfiguration owl:propertyChainAxiom ( coem:affectsDefinition coem:hasComponentInverse ) .
+coem:qualifies a owl:ObjectProperty ; owl:inverseOf coem:qualifiedBy .
+coem:requiresReassessment owl:propertyChainAxiom ( coem:impactsConfiguration coem:qualifiedBy ) .
+
+# Defined class (illustrative axiom from the specification, module vocabulary).
+coem:GPUAcceleratedConfiguration a owl:Class ; rdfs:label "GPU accelerated configuration" ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( coem:ResolvedConfiguration
+        [ a owl:Restriction ; owl:onProperty coem:hasComponent ; owl:someValuesFrom coem:GPU ] ) ] .
+
+# ---------- Datatype properties ----------
+coem:revision a owl:DatatypeProperty ; rdfs:range xsd:string .
+coem:contentHash a owl:DatatypeProperty ; rdfs:range xsd:string ;
+    rdfs:comment "sha256 of the canonical resolved configuration; immutability check for Golden baselines." .
+coem:quantity a owl:DatatypeProperty ; rdfs:range xsd:integer .
+coem:approvalStatus a owl:DatatypeProperty ; rdfs:range xsd:string .
+coem:effectiveFrom a owl:DatatypeProperty ; rdfs:range xsd:date .
+coem:effectiveTo a owl:DatatypeProperty ; rdfs:range xsd:date .
+coem:outcome a owl:DatatypeProperty ; rdfs:range xsd:string ;
+    rdfs:comment "PASS, FAIL, UNKNOWN, NOT_APPLICABLE or EXCEPTION." .
+coem:recommendation a owl:DatatypeProperty ; rdfs:range xsd:string ;
+    rdfs:comment "GO, CONDITIONAL_GO, HOLD, NO_GO or INSUFFICIENT_EVIDENCE." .
+coem:explanation a owl:DatatypeProperty ; rdfs:range xsd:string .
+coem:evidenceMode a owl:DatatypeProperty ; rdfs:range xsd:string ;
+    rdfs:comment "synthetic for all data in this module." .

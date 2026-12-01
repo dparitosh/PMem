@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Computer OEM NPI · rule engine</title>
+<style>
+ :root{--bg:#f5f6f8;--panel:#fff;--ink:#1b2430;--muted:#5d6b7a;--line:#dde2e8;--accent:#0b5cad;
+  --pass:#1f7a3f;--fail:#b42318;--unk:#9a6700;--na:#8a94a3;--blk:#6941c6}
+ *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;font:14px/1.45 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+ header{padding:14px 24px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:16px}
+ header h1{font-size:18px;margin:0}header span{color:var(--muted);font-size:12px}
+ main{display:grid;grid-template-columns:400px 1fr;gap:16px;padding:16px 24px}
+ section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:16px}
+ h2{font-size:14px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+ label{display:block;margin:8px 0 2px;font-weight:600;font-size:13px}
+ select{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff}
+ .opt-meta{font-size:11px;color:var(--muted);margin-top:2px;min-height:14px}
+ button{font:inherit;padding:7px 14px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;margin:10px 8px 0 0}
+ button.secondary{background:#fff;color:var(--accent)}
+ .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+ .chip{display:inline-block;padding:3px 10px;border-radius:12px;font-weight:700;font-size:12px;color:#fff}
+ .PASS{background:var(--pass)}.FAIL{background:var(--fail)}.UNKNOWN{background:var(--unk)}.NOT_APPLICABLE{background:var(--na)}
+ .GO{background:var(--pass)}.NO_GO{background:var(--fail)}.INSUFFICIENT_EVIDENCE{background:var(--unk)}.CONDITIONAL_GO{background:#3b7d9c}.HOLD{background:var(--unk)}
+ .stages{display:flex;gap:6px;margin:10px 0}
+ .stage{flex:1;border:1px solid var(--line);border-radius:6px;padding:8px;font-size:12px;border-top:4px solid var(--na)}
+ .stage.passed{border-top-color:var(--pass)}.stage.failed{border-top-color:var(--fail)}.stage.incomplete{border-top-color:var(--unk)}.stage.blocked{border-top-color:var(--blk);background:#f6f3fd}
+ .stage b{display:block;font-size:12px}
+ table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+ th{color:var(--muted);font-weight:600}
+ td.param{font-family:Consolas,monospace;font-size:12px}
+ .muted{color:var(--muted)}.violation{color:var(--fail)}
+ .fix{border:1px dashed var(--accent);border-radius:6px;padding:8px 10px;margin:6px 0}
+ .tree ul{list-style:none;margin:0;padding-left:18px;border-left:1px dotted var(--line)}.tree>ul{padding-left:0;border:0}
+ .tree li{margin:3px 0}.rulechip{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:4px;background:#e8eef7;font-size:11px}
+ .banner{font-size:12px;color:var(--muted)}
+ nav button[aria-pressed="true"]{background:var(--accent);color:#fff}
+ #rulesView section{max-width:1500px}
+</style>
+</head>
+<body>
+<header><h1>Computer OEM NPI · configuration rule engine</h1><span id="dataset"></span>
+ <nav style="margin-left:auto"><button id="tabConfig" class="secondary" aria-pressed="true">Configuration</button><button id="tabRules" class="secondary">Rules &amp; governance</button></nav></header>
+<div id="rulesView" hidden style="padding:16px 24px">
+ <section aria-label="Rule catalogue"><h2>Rule catalogue by category and type</h2><div id="taxonomy" class="banner"></div><div id="catalogue"></div></section>
+ <section aria-label="Author rule"><h2>Author a rule in natural language</h2>
+  <p class="banner">The language model only drafts SWRL from the sentence. Deterministic validation (vocabulary, DL-safety, syntax) and a dry run follow. Only a named approver can make it executable.</p>
+  <label for="nlText">Rule sentence</label><textarea id="nlText" rows="3" style="width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px"></textarea>
+  <label for="approvalKey">Personal project approval key <span class="muted">(kept in this page's memory only)</span></label>
+  <div class="row"><input id="approvalKey" type="password" autocomplete="off" style="flex:1;padding:6px;border:1px solid var(--line);border-radius:6px"><button id="verifyKey" class="secondary">Verify identity</button><span id="identity" class="muted">Not verified</span></div>
+  <div class="row"><button id="nlPropose">Draft SWRL and validate</button><span id="nlStatus" class="muted"></span></div>
+ </section>
+ <section aria-label="Proposals"><h2>Proposals and decisions</h2><div id="proposals" class="muted">No proposals yet.</div></section>
+ <section aria-label="Audit"><h2>Governance audit trail</h2><div id="audit" class="muted"></div></section>
+</div>
+<main id="configView">
+ <div>
+  <section aria-label="Configuration">
+   <h2>Variant configuration</h2>
+   <label for="platform">Platform</label><select id="platform"></select>
+   <label for="market">Market</label><select id="market"></select>
+   <div id="domains"></div>
+   <div class="row"><button id="run">Run rules</button><button id="golden" class="secondary">Load Golden baseline</button></div>
+  </section>
+  <section aria-label="Rule hierarchy"><h2>Rule applicability by class hierarchy</h2><div id="tree" class="tree"></div></section>
+ </div>
+ <div>
+  <section aria-label="Result">
+   <h2>Result</h2>
+   <div class="row"><span>Feasible: <b id="feasible">-</b></span><span>Gate recommendation: <span id="rec" class="chip NOT_APPLICABLE">-</span></span>
+     <span class="muted" id="space"></span></div>
+   <div class="stages" id="stages"></div>
+   <p class="banner" id="auth"></p>
+  </section>
+  <section aria-label="Recommended fixes"><h2>Recommended configuration fixes</h2><div id="fixes" class="muted">Run the rules to see recommendations.</div></section>
+  <section aria-label="Execution trace"><h2>Sequential execution trace</h2>
+   <table><thead><tr><th>#</th><th>Stage</th><th>Rule</th><th>Outcome</th><th>Applies via</th><th>Explanation / parameters</th></tr></thead><tbody id="trace"></tbody></table>
+  </section>
+ </div>
+</main>
+<script>
+let M=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function platform(){return M.platforms.find(p=>p.id===$('platform').value)}
+function renderDomains(selection){
+ const p=platform(); $('domains').innerHTML='';
+ for(const d of p.domains){
+  const wrap=document.createElement('div');
+  const multiple=d.max>1;
+  wrap.innerHTML=`<label for="d-${d.id}">${esc(d.label)} <span class="muted">(${d.min}..${d.max})</span></label>`;
+  const sel=document.createElement('select'); sel.id='d-'+d.id; sel.dataset.domain=d.id; if(multiple){sel.multiple=true;sel.size=Math.min(d.options.length,3);}
+  if(d.min===0&&!multiple){sel.append(new Option('— none —',''));}
+  for(const o of d.options){const op=new Option(`${o.quantity} × ${o.definition_name} · rev ${o.definition_revision}${o.markets?' ['+o.markets.join(',')+']':''}`,o.id);sel.append(op);}
+  const chosen=d.options.filter(o=>selection.includes(o.id)).map(o=>o.id);
+  [...sel.options].forEach(op=>op.selected=chosen.includes(op.value));
+  if(!chosen.length&&!multiple&&d.min>0)sel.selectedIndex=0;
+  const meta=document.createElement('div');meta.className='opt-meta';
+  const showMeta=()=>{const o=d.options.find(x=>x.id===sel.value);const a=o?.attributes||{};
+   const bits=[o?.definition_class];if(a.version_requirements)bits.push('requires '+a.version_requirements.map(r=>`${r.class} ≥ ${r.min}`).join(', '));
+   if(a.consumes)bits.push('consumes '+Object.entries(a.consumes).map(([k,v])=>`${k}=${v}`).join(' '));if(a.provides)bits.push('provides '+Object.entries(a.provides).map(([k,v])=>`${k}=${v}`).join(' '));
+   if(a.socket)bits.push('socket '+a.socket);if(a.memory_type)bits.push(a.memory_type);meta.textContent=o?bits.filter(Boolean).join(' · '):'';};
+  sel.addEventListener('change',showMeta);showMeta();
+  wrap.append(sel,meta);$('domains').append(wrap);
+ }
+}
+function selection(){return [...document.querySelectorAll('#domains select')].flatMap(s=>[...s.selectedOptions].map(o=>o.value).filter(Boolean))}
+function renderTree(){
+ const kids={};for(const c of M.classes)for(const p of c.parents)(kids[p]=kids[p]||[]).push(c.class);
+ const rulesFor=c=>M.rules.filter(r=>(r.applies_to||['Platform']).includes(c)).map(r=>`<span class="rulechip" title="${esc(r.statement)}">${r.id}</span>`).join('');
+ const node=c=>`<li><b>${c}</b>${rulesFor(c)}${(kids[c]||[]).length?'<ul>'+kids[c].sort().map(node).join('')+'</ul>':''}</li>`;
+ $('tree').innerHTML='<ul>'+node('Platform')+'</ul><p class="banner">Rules attached to a class apply to every subclass. A rule on NotebookPlatform does not apply to servers.</p>';
+}
+function paramText(v){const p=v.parameter;if(!p)return '';if('observed'in p&&p.class)return `${p.class}: required ${p.min?'≥ '+p.min:''}${p.max?' ≤ '+p.max:''}, observed ${p.observed??'none'}`;
+ if('left'in p&&p.op)return `${p.left} ${p.unit} ${p.op} ${p.factor} × ${p.right} ${p.unit} (= ${p.required} ${p.unit})`;return JSON.stringify(p)}
+async function run(){
+ const body={platform:$('platform').value,market:$('market').value,selection:selection()};
+ const r=await fetch('/api/assess',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const data=await r.json(); if(!r.ok){alert(data.detail||'Request failed');return;}
+ $('feasible').textContent=data.explanation.feasible?'yes':'no';
+ const rec=data.assessment.recommendation;$('rec').textContent=rec.recommendation;$('rec').className='chip '+rec.recommendation;
+ $('space').textContent=`${data.feasible_space} feasible configurations exist for this platform and market`;
+ $('auth').textContent=rec.authorization;
+ $('stages').innerHTML=M.stages.map(s=>`<div class="stage ${data.assessment.stages[s.id]}"><b>${s.id} · ${esc(s.name)}</b>${data.assessment.stages[s.id]}${s.depends_on?.length?' · after '+s.depends_on.join(','):''}</div>`).join('');
+ const viol={};for(const v of data.explanation.violations)(viol[v.rule]=viol[v.rule]||[]).push(v);
+ $('trace').innerHTML=data.assessment.findings.map(f=>`<tr><td>${f.order}</td><td>${f.stage}</td><td><b>${f.rule}</b> <span class="muted">v${f.rule_version}</span></td>
+  <td><span class="chip ${f.outcome}">${f.outcome}</span></td><td class="muted">${f.applies_via?f.applies_via.join(' ⊑ '):'—'}</td>
+  <td>${esc(f.explanation)}${(viol[f.rule]||[]).map(v=>`<div class="param violation">${esc(paramText(v))}</div>`).join('')}</td></tr>`).join('');
+ const p=platform();const name=id=>{for(const d of p.domains){const o=d.options.find(x=>x.id===id);if(o)return `${o.quantity} × ${o.definition_name} rev ${o.definition_revision}`}return id};
+ $('fixes').innerHTML=data.repairs.length?data.repairs.map(fx=>`<div class="fix"><b>${esc(p.domains.find(d=>d.id===fx.domain).label)}</b>: change ${fx.current.map(name).join(', ')||'none'} to
+   ${fx.feasible_choices.length?fx.feasible_choices.map(c=>`<button class="secondary" data-domain="${fx.domain}" data-choice="${c.join(',')}">${esc(c.map(name).join(' + ')||'none')}</button>`).join(''):'<span class="violation">no feasible single-domain change</span>'}</div>`).join('')
+  :'<span class="muted">No configuration conflicts.</span>';
+ if(data.combined_repairs?.length)$('fixes').innerHTML+='<h2 style="margin-top:12px">Recommended combined changes (fewest changes first)</h2>'+data.combined_repairs.map((c,i)=>`<div class="fix"><b>Option ${i+1}</b>: ${c.changes.map(ch=>`${esc(p.domains.find(d=>d.id===ch.domain).label)} → ${esc(ch.to.map(name).join(' + ')||'none')}`).join('; ')}
+   <button class="secondary" data-apply="${c.selection.join(',')}">Apply</button></div>`).join('');
+ document.querySelectorAll('#fixes button[data-apply]').forEach(b=>b.onclick=()=>{renderDomains(b.dataset.apply.split(','));run();});
+ document.querySelectorAll('#fixes button[data-domain]').forEach(b=>b.onclick=()=>{const s=document.getElementById('d-'+b.dataset.domain);const c=b.dataset.choice.split(',');[...s.options].forEach(o=>o.selected=c.includes(o.value));s.dispatchEvent(new Event('change'));run();});
+}
+function loadGolden(){const g=platform().golden[0];if(!g)return;$('market').value=g.market;renderDomains(g.selection);run();}
+function authHeaders(){return {'Content-Type':'application/json','X-Approval-Key':$('approvalKey').value.trim()};}
+function swrlHtml(t){return esc(t).replace(/(\w+)\(/g,'<b>$1</b>(').replace(/-&gt;/,'<span class="violation"> → </span>')}
+async function loadRules(){
+ const R=await (await fetch('/api/rules')).json();
+ $('taxonomy').innerHTML='<b>Types:</b> '+Object.entries(R.taxonomy.rule_types).map(([k,v])=>`<span class="rulechip" title="${esc(v)}">${k}</span>`).join(' ');
+ const cats={};for(const r of R.rules)(cats[r.category]=cats[r.category]||[]).push(r);
+ $('catalogue').innerHTML=Object.entries(cats).map(([c,rs])=>`<h3 style="margin:14px 0 4px;font-size:13px">${esc(c)} <span class="muted">— ${esc(R.taxonomy.categories[c]||'')}</span></h3>
+  <table><thead><tr><th>Rule</th><th>Type</th><th>Subcategory</th><th>Statement</th><th>Formal expression</th><th>Status · provenance</th></tr></thead><tbody>${rs.map(r=>`<tr>
+  <td><b>${r.id}</b> v${r.version}</td><td><span class="rulechip">${r.rule_type}</span></td><td>${esc(r.subcategory||'')}</td><td>${esc(r.statement)}</td>
+  <td class="param">${r.swrl?swrlHtml(r.swrl):(r.expressions?.length?r.expressions.map(esc).join('<br>'):esc(r.engine+' engine'))}</td><td><span class="chip ${r.status==='approved'?'PASS':'UNKNOWN'}">${r.status}</span><div class="muted">${esc(r.provenance||'')}</div></td></tr>`).join('')}</tbody></table>`).join('');
+ $('proposals').innerHTML=R.proposals.length?R.proposals.map(p=>`<div class="fix" data-p="${p.id}">
+  <div class="row"><b>${p.id}</b><span class="chip ${p.status==='approved'?'PASS':p.status==='awaiting_approval'?'UNKNOWN':'FAIL'}">${p.status}</span>${p.rule_id?`<b>${p.rule_id}</b>`:''}<span class="muted">${esc(p.author)} · ${p.created_at}</span></div>
+  <div><i>“${esc(p.nl_text)}”</i></div>
+  <div class="muted">Drafted by ${esc(p.llm.model||p.llm.provider)} (proposal only) · prompt ${p.llm.prompt_sha256.slice(0,12)}</div>
+  ${p.swrl?`<div class="param" style="margin:6px 0">${swrlHtml(p.swrl)}</div>`:''}
+  <div>Validation: ${p.validation.length?'<span class="violation">'+p.validation.map(esc).join('; ')+'</span>':'<span class="chip PASS">vocabulary · DL-safe · syntax OK</span>'}</div>
+  ${p.dry_run?`<div>Dry run on ${p.dry_run.scope.join(', ')}: ${p.dry_run.inferred_count} fact(s), ${p.dry_run.new_count} new<div class="param">${p.dry_run.sample.map(esc).join('<br>')}</div></div>`:''}
+  ${p.decision?`<div>Decision: <b>${p.decision.decision}</b> by ${esc(p.decision.by)} · ${esc(p.decision.reason)}</div>`:''}
+  ${p.status==='awaiting_approval'?`<label>Reason (your verified identity is recorded as the approver)</label><input class="rs" style="width:100%;padding:6px;border:1px solid var(--line);border-radius:6px">
+   <div class="row"><button data-d="approve">Approve rule</button><button class="secondary" data-d="reject">Reject</button></div>`:''}</div>`).join(''):'No proposals yet.';
+ document.querySelectorAll('#proposals [data-d]').forEach(b=>b.onclick=async()=>{const box=b.closest('[data-p]');
+  const r=await fetch(`/api/rules/${box.dataset.p}/decision`,{method:'POST',headers:authHeaders(),body:JSON.stringify({decision:b.dataset.d,reason:box.querySelector('.rs').value})});
+  if(!r.ok){alert((await r.json()).detail);return;} await loadRules();});
+ $('audit').innerHTML='<table><tbody>'+R.audit.map(a=>`<tr><td>${a.at}</td><td><b>${a.action}</b></td><td>${a.proposal}</td><td>${esc(a.by)}</td><td>${esc(a.reason||a.status||'')}</td></tr>`).join('')+'</tbody></table>';
+}
+function showView(rulesOn){$('rulesView').hidden=!rulesOn;$('configView').hidden=rulesOn;$('tabRules').setAttribute('aria-pressed',rulesOn);$('tabConfig').setAttribute('aria-pressed',!rulesOn);if(rulesOn)loadRules();}
+(async()=>{
+ $('verifyKey').onclick=async()=>{const r=await fetch('/api/identity',{method:'POST',headers:authHeaders()});const d=await r.json();$('identity').textContent=r.ok?'Verified: '+d.display_name:(d.detail||'Not verified');};
+ $('tabConfig').onclick=()=>showView(false);$('tabRules').onclick=()=>showView(true);
+ $('nlPropose').onclick=async()=>{$('nlStatus').textContent='Drafting with the language model, then validating…';$('nlPropose').disabled=true;
+  try{const r=await fetch('/api/rules/propose',{method:'POST',headers:authHeaders(),body:JSON.stringify({text:$('nlText').value})});
+   const d=await r.json();$('nlStatus').textContent=r.ok?`Proposal ${d.id}: ${d.status}`:(d.detail||'failed');}finally{$('nlPropose').disabled=false;await loadRules();}};
+ M=await (await fetch('/api/model')).json();
+ $('dataset').textContent=`${M.dataset.id} v${M.dataset.version} · ${M.dataset.evidence_mode} data · recommendation only, release needs human approval`;
+ for(const p of M.platforms)$('platform').append(new Option(`${p.name} (${p.class})`,p.id));
+ for(const m of M.markets)$('market').append(new Option(m.name,m.id));
+ $('platform').onchange=()=>{renderDomains(platform().golden[0]?.selection||[]);};
+ $('run').onclick=run;$('golden').onclick=loadGolden;
+ renderTree();renderDomains(platform().golden[0]?.selection||[]);
+})();
+</script>
+</body>
+</html>

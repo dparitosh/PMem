@@ -1,0 +1,24 @@
+{
+  "dataset": {"id": "coem-synthetic-evidence-updates", "version": "1.0.0", "evidence_mode": "synthetic", "applies_to": "coem-synthetic-portfolio",
+              "notice": "Synthetic evidence received after the discontinuation notice. Appended to the portfolio; nothing in the portfolio is overwritten."},
+  "append": {
+    "source_approvals": [
+      {"definition": "ssd-1t-c", "revision": "A", "supplier": "sup-gamma", "status": "approved", "effective_from": "2026-11-28",
+       "approved_by": "Supplier quality engineer (synthetic)"}
+    ],
+    "material_declarations": [
+      {"definition": "ssd-1t-c", "revision": "A", "supplier": "sup-gamma", "scope": "full", "jurisdictions": ["mkt-us", "mkt-de", "mkt-jp"], "valid_to": "2027-12-31"}
+    ],
+    "qualifications": [
+      {"id": "QR-NB14-DVT-11", "platform": "plt-nb14", "stage": "DVT", "test_type": "functional_integration", "procedure": "TP-FI-3.0",
+       "tested_selection": ["nb-board", "nb-soc-a1", "nb-mem-16", "nb-dsp-fhd", "nb-bat-56", "nb-chg-65", "nb-ssd-1t-c", "nb-bios", "nb-ec", "nb-os-en"],
+       "result": "pass", "date": "2026-11-29", "authority": "Qualification lead (synthetic)"},
+      {"id": "QR-NB14-DVT-12", "platform": "plt-nb14", "stage": "DVT", "test_type": "thermal_power", "procedure": "TP-TP-2.1",
+       "tested_selection": ["nb-board", "nb-soc-a1", "nb-mem-16", "nb-dsp-fhd", "nb-bat-56", "nb-chg-65", "nb-ssd-1t-c", "nb-bios", "nb-ec", "nb-os-en"],
+       "result": "pass", "date": "2026-11-29", "authority": "Qualification lead (synthetic)"},
+      {"id": "QR-NB14-DVT-13", "platform": "plt-nb14", "stage": "DVT", "test_type": "safety_emc_precheck", "procedure": "TP-SE-1.4",
+       "tested_selection": ["nb-board", "nb-soc-a1", "nb-mem-16", "nb-dsp-fhd", "nb-bat-56", "nb-chg-65", "nb-ssd-1t-c", "nb-bios", "nb-ec", "nb-os-en"],
+       "result": "pass", "date": "2026-11-29", "authority": "Compliance engineer (synthetic)"}
+    ]
+  }
+}

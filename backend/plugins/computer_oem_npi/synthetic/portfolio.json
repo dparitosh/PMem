@@ -1,0 +1,1605 @@
+{
+ "dataset": {
+  "id": "coem-synthetic-portfolio",
+  "version": "1.0.0",
+  "evidence_mode": "synthetic",
+  "notice": "Original synthetic data for demonstration. Not an actual OEM BOM, supplier record, qualification result or policy."
+ },
+ "markets": [
+  {
+   "id": "mkt-us",
+   "name": "United States",
+   "language": "en-US",
+   "mains": "120V/60Hz"
+  },
+  {
+   "id": "mkt-de",
+   "name": "Germany",
+   "language": "de-DE",
+   "mains": "230V/50Hz"
+  },
+  {
+   "id": "mkt-jp",
+   "name": "Japan",
+   "language": "ja-JP",
+   "mains": "100V/50-60Hz"
+  }
+ ],
+ "suppliers": [
+  {
+   "id": "sup-alpha",
+   "name": "Supplier Alpha (synthetic)"
+  },
+  {
+   "id": "sup-beta",
+   "name": "Supplier Beta (synthetic)",
+   "identifiers": [
+    {
+     "scheme": "jep30:ManufacturerID",
+     "value": "MFR-BETA"
+    }
+   ]
+  },
+  {
+   "id": "sup-gamma",
+   "name": "Supplier Gamma (synthetic)",
+   "identifiers": [
+    {
+     "scheme": "jep30:ManufacturerID",
+     "value": "MFR-GAMMA"
+    }
+   ]
+  },
+  {
+   "id": "sup-delta",
+   "name": "Supplier Delta (synthetic)"
+  }
+ ],
+ "definitions": [
+  {
+   "id": "brd-nb14",
+   "class": "SystemBoard",
+   "name": "Notebook system board NB14",
+   "revision": "C",
+   "attributes": {
+    "soc_mount": "soldered",
+    "consumes": {
+     "power_w": 6
+    }
+   }
+  },
+  {
+   "id": "soc-a1",
+   "class": "Processor",
+   "name": "AI SoC A1 (soldered)",
+   "revision": "B",
+   "attributes": {
+    "memory_type": "LPDDR5X",
+    "npu": true,
+    "consumes": {
+     "power_w": 28
+    },
+    "version_requirements": [
+     {
+      "class": "BIOS",
+      "min": "1.4.0"
+     },
+     {
+      "class": "EmbeddedControllerFirmware",
+      "min": "2.1.0"
+     }
+    ]
+   }
+  },
+  {
+   "id": "soc-a2",
+   "class": "Processor",
+   "name": "AI SoC A2 performance (soldered)",
+   "revision": "A",
+   "attributes": {
+    "memory_type": "LPDDR5X",
+    "npu": true,
+    "consumes": {
+     "power_w": 45
+    },
+    "version_requirements": [
+     {
+      "class": "BIOS",
+      "min": "1.5.0"
+     },
+     {
+      "class": "EmbeddedControllerFirmware",
+      "min": "2.1.0"
+     }
+    ]
+   }
+  },
+  {
+   "id": "mem-lp16",
+   "class": "Memory",
+   "name": "LPDDR5X 16 GB on-package",
+   "revision": "A",
+   "attributes": {
+    "memory_type": "LPDDR5X",
+    "capacity_gb": 16,
+    "consumes": {
+     "power_w": 2
+    }
+   }
+  },
+  {
+   "id": "mem-lp32",
+   "class": "Memory",
+   "name": "LPDDR5X 32 GB on-package",
+   "revision": "A",
+   "attributes": {
+    "memory_type": "LPDDR5X",
+    "capacity_gb": 32,
+    "consumes": {
+     "power_w": 3
+    }
+   }
+  },
+  {
+   "id": "mem-so16",
+   "class": "Memory",
+   "name": "DDR5 SODIMM 16 GB",
+   "revision": "A",
+   "attributes": {
+    "memory_type": "DDR5",
+    "capacity_gb": 16,
+    "consumes": {
+     "power_w": 3
+    }
+   }
+  },
+  {
+   "id": "dsp-fhd",
+   "class": "Display",
+   "name": "14-inch FHD IPS panel",
+   "revision": "B",
+   "attributes": {
+    "consumes": {
+     "power_w": 4
+    }
+   }
+  },
+  {
+   "id": "dsp-oled",
+   "class": "Display",
+   "name": "14-inch 2.8K OLED panel",
+   "revision": "A",
+   "attributes": {
+    "consumes": {
+     "power_w": 6
+    }
+   }
+  },
+  {
+   "id": "bat-56",
+   "class": "Battery",
+   "name": "56 Wh battery pack",
+   "revision": "A",
+   "attributes": {
+    "capacity_wh": 56
+   }
+  },
+  {
+   "id": "bat-72",
+   "class": "Battery",
+   "name": "72 Wh battery pack",
+   "revision": "A",
+   "attributes": {
+    "capacity_wh": 72
+   }
+  },
+  {
+   "id": "chg-65",
+   "class": "PowerSupply",
+   "name": "65 W USB-C charger",
+   "revision": "A",
+   "attributes": {
+    "provides": {
+     "power_w": 65
+    }
+   }
+  },
+  {
+   "id": "chg-100",
+   "class": "PowerSupply",
+   "name": "100 W USB-C charger",
+   "revision": "A",
+   "attributes": {
+    "provides": {
+     "power_w": 100
+    }
+   }
+  },
+  {
+   "id": "ssd-512",
+   "class": "Storage",
+   "name": "NVMe SSD 512 GB M.2 2280",
+   "revision": "A",
+   "attributes": {
+    "interface": "PCIe4x4",
+    "consumes": {
+     "power_w": 5,
+     "pcie_lanes": 4
+    }
+   }
+  },
+  {
+   "id": "ssd-1t",
+   "class": "Storage",
+   "name": "NVMe SSD 1 TB M.2 2280",
+   "revision": "A",
+   "identifiers": [
+    {
+     "scheme": "jep30:OrderablePartNumber",
+     "value": "SYN-BETA-NV1T-A",
+     "manufacturer": "sup-beta"
+    }
+   ],
+   "attributes": {
+    "interface": "PCIe4x4",
+    "consumes": {
+     "power_w": 6,
+     "pcie_lanes": 4
+    }
+   }
+  },
+  {
+   "id": "ssd-1t-c",
+   "class": "Storage",
+   "name": "NVMe SSD 1 TB M.2 2280 (alternate source)",
+   "revision": "A",
+   "identifiers": [
+    {
+     "scheme": "jep30:OrderablePartNumber",
+     "value": "SYN-GAMMA-NV1T-A",
+     "manufacturer": "sup-gamma"
+    }
+   ],
+   "attributes": {
+    "interface": "PCIe4x4",
+    "consumes": {
+     "power_w": 6,
+     "pcie_lanes": 4
+    }
+   }
+  },
+  {
+   "id": "bios-nb14",
+   "class": "BIOS",
+   "name": "NB14 UEFI firmware",
+   "revision": "1.4.0"
+  },
+  {
+   "id": "ec-nb14",
+   "class": "EmbeddedControllerFirmware",
+   "name": "NB14 embedded controller firmware",
+   "revision": "2.1.0"
+  },
+  {
+   "id": "os-cl-en",
+   "class": "OSImage",
+   "name": "Client OS image, English",
+   "revision": "25.1",
+   "attributes": {
+    "version_requirements": [
+     {
+      "class": "BIOS",
+      "min": "1.4.0",
+      "note": "UEFI capsule support"
+     },
+     {
+      "class": "EmbeddedControllerFirmware",
+      "min": "2.0.0"
+     }
+    ]
+   }
+  },
+  {
+   "id": "os-cl-de",
+   "class": "OSImage",
+   "name": "Client OS image, German",
+   "revision": "25.1",
+   "attributes": {
+    "version_requirements": [
+     {
+      "class": "BIOS",
+      "min": "1.4.0",
+      "note": "UEFI capsule support"
+     },
+     {
+      "class": "EmbeddedControllerFirmware",
+      "min": "2.0.0"
+     }
+    ]
+   }
+  },
+  {
+   "id": "os-cl-jp",
+   "class": "OSImage",
+   "name": "Client OS image, Japanese",
+   "revision": "25.1",
+   "attributes": {
+    "version_requirements": [
+     {
+      "class": "BIOS",
+      "min": "1.4.0",
+      "note": "UEFI capsule support"
+     },
+     {
+      "class": "EmbeddedControllerFirmware",
+      "min": "2.0.0"
+     }
+    ]
+   }
+  },
+  {
+   "id": "brd-r2",
+   "class": "SystemBoard",
+   "name": "2U server board R2",
+   "revision": "B",
+   "attributes": {
+    "socket": "SKT-X",
+    "consumes": {
+     "power_w": 60
+    }
+   }
+  },
+  {
+   "id": "cpu-s1",
+   "class": "Processor",
+   "name": "Server CPU S1 32-core",
+   "revision": "A",
+   "attributes": {
+    "socket": "SKT-X",
+    "memory_type": "DDR5",
+    "consumes": {
+     "power_w": 205
+    },
+    "provides": {
+     "pcie_lanes": 80
+    },
+    "version_requirements": [
+     {
+      "class": "BIOS",
+      "min": "2.3.0"
+     },
+     {
+      "class": "BMCFirmware",
+      "min": "7.0.0"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cpu-s2",
+   "class": "Processor",
+   "name": "Server CPU S2 64-core",
+   "revision": "A",
+   "attributes": {
+    "socket": "SKT-X",
+    "memory_type": "DDR5",
+    "consumes": {
+     "power_w": 270
+    },
+    "provides": {
+     "pcie_lanes": 80
+    },
+    "version_requirements": [
+     {
+      "class": "BIOS",
+      "min": "2.4.0"
+     },
+     {
+      "class": "BMCFirmware",
+      "min": "7.2.0"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cpu-t1",
+   "class": "Processor",
+   "name": "Server CPU T1 (other socket)",
+   "revision": "A",
+   "attributes": {
+    "socket": "SKT-Y",
+    "memory_type": "DDR5",
+    "consumes": {
+     "power_w": 250
+    },
+    "provides": {
+     "pcie_lanes": 96
+    }
+   }
+  },
+  {
+   "id": "rdimm-32",
+   "class": "Memory",
+   "name": "DDR5 RDIMM 32 GB",
+   "revision": "A",
+   "attributes": {
+    "memory_type": "DDR5",
+    "capacity_gb": 32,
+    "consumes": {
+     "power_w": 6
+    }
+   }
+  },
+  {
+   "id": "rdimm-64",
+   "class": "Memory",
+   "name": "DDR5 RDIMM 64 GB",
+   "revision": "A",
+   "attributes": {
+    "memory_type": "DDR5",
+    "capacity_gb": 64,
+    "consumes": {
+     "power_w": 8
+    }
+   }
+  },
+  {
+   "id": "gpu-g1",
+   "class": "GPU",
+   "name": "PCIe accelerator G1",
+   "revision": "A",
+   "attributes": {
+    "consumes": {
+     "power_w": 350,
+     "pcie_lanes": 16
+    }
+   }
+  },
+  {
+   "id": "nic-25",
+   "class": "NetworkAdapter",
+   "name": "Dual-port 25 GbE adapter",
+   "revision": "A",
+   "attributes": {
+    "consumes": {
+     "power_w": 15,
+     "pcie_lanes": 8
+    }
+   }
+  },
+  {
+   "id": "nvme-u2",
+   "class": "Storage",
+   "name": "NVMe U.2 3.84 TB",
+   "revision": "A",
+   "attributes": {
+    "interface": "PCIe4x4",
+    "consumes": {
+     "power_w": 14,
+     "pcie_lanes": 4
+    }
+   }
+  },
+  {
+   "id": "psu-1100",
+   "class": "PowerSupply",
+   "name": "1100 W PSU",
+   "revision": "A",
+   "attributes": {
+    "provides": {
+     "power_w": 1100
+    }
+   }
+  },
+  {
+   "id": "psu-1600",
+   "class": "PowerSupply",
+   "name": "1600 W PSU",
+   "revision": "A",
+   "attributes": {
+    "provides": {
+     "power_w": 1600
+    }
+   }
+  },
+  {
+   "id": "bios-r2",
+   "class": "BIOS",
+   "name": "R2 UEFI firmware",
+   "revision": "2.3.1"
+  },
+  {
+   "id": "bmc-r2",
+   "class": "BMCFirmware",
+   "name": "R2 BMC firmware",
+   "revision": "7.2.0"
+  },
+  {
+   "id": "os-srv",
+   "class": "OSImage",
+   "name": "Server OS image",
+   "revision": "24.2",
+   "attributes": {
+    "version_requirements": [
+     {
+      "class": "BMCFirmware",
+      "min": "7.1.0"
+     }
+    ]
+   }
+  },
+  {
+   "id": "bios-nb14-150",
+   "class": "BIOS",
+   "name": "NB14 UEFI firmware",
+   "revision": "1.5.0"
+  },
+  {
+   "id": "ec-nb14-200",
+   "class": "EmbeddedControllerFirmware",
+   "name": "NB14 embedded controller firmware",
+   "revision": "2.0.0"
+  },
+  {
+   "id": "bios-r2-240",
+   "class": "BIOS",
+   "name": "R2 UEFI firmware",
+   "revision": "2.4.0"
+  }
+ ],
+ "source_approvals": [
+  {
+   "definition": "soc-a1",
+   "revision": "B",
+   "supplier": "sup-alpha",
+   "status": "approved",
+   "effective_from": "2026-03-01"
+  },
+  {
+   "definition": "soc-a2",
+   "revision": "A",
+   "supplier": "sup-alpha",
+   "status": "approved",
+   "effective_from": "2026-03-01"
+  },
+  {
+   "definition": "mem-lp16",
+   "revision": "A",
+   "supplier": "sup-alpha",
+   "status": "approved",
+   "effective_from": "2026-03-01"
+  },
+  {
+   "definition": "mem-lp32",
+   "revision": "A",
+   "supplier": "sup-alpha",
+   "status": "approved",
+   "effective_from": "2026-03-01"
+  },
+  {
+   "definition": "mem-so16",
+   "revision": "A",
+   "supplier": "sup-gamma",
+   "status": "approved",
+   "effective_from": "2026-03-01"
+  },
+  {
+   "definition": "brd-nb14",
+   "revision": "C",
+   "supplier": "sup-delta",
+   "status": "approved",
+   "effective_from": "2026-04-01"
+  },
+  {
+   "definition": "dsp-fhd",
+   "revision": "B",
+   "supplier": "sup-gamma",
+   "status": "approved",
+   "effective_from": "2026-03-01"
+  },
+  {
+   "definition": "dsp-oled",
+   "revision": "A",
+   "supplier": "sup-gamma",
+   "status": "approved",
+   "effective_from": "2026-05-01"
+  },
+  {
+   "definition": "bat-56",
+   "revision": "A",
+   "supplier": "sup-delta",
+   "status": "approved",
+   "effective_from": "2026-03-01"
+  },
+  {
+   "definition": "bat-72",
+   "revision": "A",
+   "supplier": "sup-delta",
+   "status": "approved",
+   "effective_from": "2026-03-01"
+  },
+  {
+   "definition": "chg-65",
+   "revision": "A",
+   "supplier": "sup-delta",
+   "status": "approved",
+   "effective_from": "2026-03-01"
+  },
+  {
+   "definition": "chg-100",
+   "revision": "A",
+   "supplier": "sup-delta",
+   "status": "approved",
+   "effective_from": "2026-03-01"
+  },
+  {
+   "definition": "ssd-512",
+   "revision": "A",
+   "supplier": "sup-beta",
+   "status": "approved",
+   "effective_from": "2026-03-01"
+  },
+  {
+   "definition": "ssd-1t",
+   "revision": "A",
+   "supplier": "sup-beta",
+   "status": "approved",
+   "effective_from": "2026-03-01"
+  },
+  {
+   "definition": "ssd-1t-c",
+   "revision": "A",
+   "supplier": "sup-gamma",
+   "status": "pending",
+   "effective_from": "2026-11-20"
+  },
+  {
+   "definition": "brd-r2",
+   "revision": "B",
+   "supplier": "sup-delta",
+   "status": "approved",
+   "effective_from": "2026-02-01"
+  },
+  {
+   "definition": "cpu-s1",
+   "revision": "A",
+   "supplier": "sup-alpha",
+   "status": "approved",
+   "effective_from": "2026-02-01"
+  },
+  {
+   "definition": "cpu-s2",
+   "revision": "A",
+   "supplier": "sup-alpha",
+   "status": "approved",
+   "effective_from": "2026-02-01"
+  },
+  {
+   "definition": "cpu-t1",
+   "revision": "A",
+   "supplier": "sup-alpha",
+   "status": "approved",
+   "effective_from": "2026-02-01"
+  },
+  {
+   "definition": "rdimm-32",
+   "revision": "A",
+   "supplier": "sup-gamma",
+   "status": "approved",
+   "effective_from": "2026-02-01"
+  },
+  {
+   "definition": "rdimm-64",
+   "revision": "A",
+   "supplier": "sup-gamma",
+   "status": "approved",
+   "effective_from": "2026-02-01"
+  },
+  {
+   "definition": "gpu-g1",
+   "revision": "A",
+   "supplier": "sup-alpha",
+   "status": "approved",
+   "effective_from": "2026-02-01"
+  },
+  {
+   "definition": "nic-25",
+   "revision": "A",
+   "supplier": "sup-gamma",
+   "status": "approved",
+   "effective_from": "2026-02-01"
+  },
+  {
+   "definition": "nvme-u2",
+   "revision": "A",
+   "supplier": "sup-beta",
+   "status": "approved",
+   "effective_from": "2026-02-01"
+  },
+  {
+   "definition": "psu-1100",
+   "revision": "A",
+   "supplier": "sup-delta",
+   "status": "approved",
+   "effective_from": "2026-02-01"
+  },
+  {
+   "definition": "psu-1600",
+   "revision": "A",
+   "supplier": "sup-delta",
+   "status": "approved",
+   "effective_from": "2026-02-01"
+  }
+ ],
+ "material_declarations": [
+  {
+   "definition": "soc-a1",
+   "revision": "B",
+   "supplier": "sup-alpha",
+   "scope": "full",
+   "jurisdictions": [
+    "mkt-us",
+    "mkt-de",
+    "mkt-jp"
+   ],
+   "valid_to": "2027-12-31"
+  },
+  {
+   "definition": "mem-lp16",
+   "revision": "A",
+   "supplier": "sup-alpha",
+   "scope": "full",
+   "jurisdictions": [
+    "mkt-us",
+    "mkt-de",
+    "mkt-jp"
+   ],
+   "valid_to": "2027-12-31"
+  },
+  {
+   "definition": "mem-lp32",
+   "revision": "A",
+   "supplier": "sup-alpha",
+   "scope": "full",
+   "jurisdictions": [
+    "mkt-us",
+    "mkt-de",
+    "mkt-jp"
+   ],
+   "valid_to": "2027-12-31"
+  },
+  {
+   "definition": "brd-nb14",
+   "revision": "C",
+   "supplier": "sup-delta",
+   "scope": "full",
+   "jurisdictions": [
+    "mkt-us",
+    "mkt-de",
+    "mkt-jp"
+   ],
+   "valid_to": "2027-12-31"
+  },
+  {
+   "definition": "dsp-fhd",
+   "revision": "B",
+   "supplier": "sup-gamma",
+   "scope": "full",
+   "jurisdictions": [
+    "mkt-us",
+    "mkt-de",
+    "mkt-jp"
+   ],
+   "valid_to": "2027-12-31"
+  },
+  {
+   "definition": "bat-56",
+   "revision": "A",
+   "supplier": "sup-delta",
+   "scope": "full",
+   "jurisdictions": [
+    "mkt-us",
+    "mkt-de",
+    "mkt-jp"
+   ],
+   "valid_to": "2027-12-31"
+  },
+  {
+   "definition": "chg-65",
+   "revision": "A",
+   "supplier": "sup-delta",
+   "scope": "full",
+   "jurisdictions": [
+    "mkt-us",
+    "mkt-de",
+    "mkt-jp"
+   ],
+   "valid_to": "2027-12-31"
+  },
+  {
+   "definition": "ssd-1t",
+   "revision": "A",
+   "supplier": "sup-beta",
+   "scope": "full",
+   "jurisdictions": [
+    "mkt-us",
+    "mkt-de",
+    "mkt-jp"
+   ],
+   "valid_to": "2027-12-31"
+  }
+ ],
+ "platforms": [
+  {
+   "id": "plt-nb14",
+   "class": "NotebookPlatform",
+   "family": "Aster AI notebooks (synthetic)",
+   "name": "Aster 14 AI notebook",
+   "revision": "C",
+   "domains": [
+    {
+     "id": "board",
+     "label": "System board",
+     "min": 1,
+     "max": 1,
+     "options": [
+      {
+       "id": "nb-board",
+       "definition": "brd-nb14",
+       "quantity": 1
+      }
+     ]
+    },
+    {
+     "id": "soc",
+     "label": "Processor (soldered SoC)",
+     "min": 1,
+     "max": 1,
+     "options": [
+      {
+       "id": "nb-soc-a1",
+       "definition": "soc-a1",
+       "quantity": 1
+      },
+      {
+       "id": "nb-soc-a2",
+       "definition": "soc-a2",
+       "quantity": 1
+      }
+     ]
+    },
+    {
+     "id": "memory",
+     "label": "Memory",
+     "min": 1,
+     "max": 1,
+     "options": [
+      {
+       "id": "nb-mem-16",
+       "definition": "mem-lp16",
+       "quantity": 1
+      },
+      {
+       "id": "nb-mem-32",
+       "definition": "mem-lp32",
+       "quantity": 1
+      },
+      {
+       "id": "nb-mem-so16",
+       "definition": "mem-so16",
+       "quantity": 1
+      }
+     ]
+    },
+    {
+     "id": "display",
+     "label": "Display",
+     "min": 1,
+     "max": 1,
+     "options": [
+      {
+       "id": "nb-dsp-fhd",
+       "definition": "dsp-fhd",
+       "quantity": 1
+      },
+      {
+       "id": "nb-dsp-oled",
+       "definition": "dsp-oled",
+       "quantity": 1
+      }
+     ]
+    },
+    {
+     "id": "battery",
+     "label": "Battery",
+     "min": 1,
+     "max": 1,
+     "options": [
+      {
+       "id": "nb-bat-56",
+       "definition": "bat-56",
+       "quantity": 1
+      },
+      {
+       "id": "nb-bat-72",
+       "definition": "bat-72",
+       "quantity": 1,
+       "markets": [
+        "mkt-us",
+        "mkt-de"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "charger",
+     "label": "Charger",
+     "min": 1,
+     "max": 1,
+     "options": [
+      {
+       "id": "nb-chg-65",
+       "definition": "chg-65",
+       "quantity": 1
+      },
+      {
+       "id": "nb-chg-100",
+       "definition": "chg-100",
+       "quantity": 1
+      }
+     ]
+    },
+    {
+     "id": "storage",
+     "label": "Storage",
+     "min": 1,
+     "max": 1,
+     "options": [
+      {
+       "id": "nb-ssd-512",
+       "definition": "ssd-512",
+       "quantity": 1
+      },
+      {
+       "id": "nb-ssd-1t",
+       "definition": "ssd-1t",
+       "quantity": 1
+      },
+      {
+       "id": "nb-ssd-1t-c",
+       "definition": "ssd-1t-c",
+       "quantity": 1
+      }
+     ]
+    },
+    {
+     "id": "bios",
+     "label": "UEFI firmware",
+     "min": 1,
+     "max": 1,
+     "options": [
+      {
+       "id": "nb-bios",
+       "definition": "bios-nb14",
+       "quantity": 1
+      },
+      {
+       "id": "nb-bios-15",
+       "definition": "bios-nb14-150",
+       "quantity": 1
+      }
+     ]
+    },
+    {
+     "id": "ec",
+     "label": "Embedded controller firmware",
+     "min": 1,
+     "max": 1,
+     "options": [
+      {
+       "id": "nb-ec",
+       "definition": "ec-nb14",
+       "quantity": 1
+      },
+      {
+       "id": "nb-ec-20",
+       "definition": "ec-nb14-200",
+       "quantity": 1
+      }
+     ]
+    },
+    {
+     "id": "os",
+     "label": "Localized OS image",
+     "min": 1,
+     "max": 1,
+     "options": [
+      {
+       "id": "nb-os-en",
+       "definition": "os-cl-en",
+       "quantity": 1,
+       "markets": [
+        "mkt-us"
+       ]
+      },
+      {
+       "id": "nb-os-de",
+       "definition": "os-cl-de",
+       "quantity": 1,
+       "markets": [
+        "mkt-de"
+       ]
+      },
+      {
+       "id": "nb-os-jp",
+       "definition": "os-cl-jp",
+       "quantity": 1,
+       "markets": [
+        "mkt-jp"
+       ]
+      }
+     ]
+    }
+   ],
+   "constraints": [
+    {
+     "id": "nb-c-memtype",
+     "rule": "HW02",
+     "type": "attribute_equal",
+     "domains": [
+      "soc",
+      "memory"
+     ],
+     "attribute": "memory_type",
+     "explanation": "Soldered SoC memory controller and memory technology must match."
+    },
+    {
+     "id": "nb-c-power",
+     "rule": "HW05",
+     "type": "capacity",
+     "resource": "power_w",
+     "explanation": "Sum of component power demand must not exceed the selected charger rating (illustrative steady-state check, no transient model)."
+    },
+    {
+     "id": "nb-c-oled-charger",
+     "rule": "HW07",
+     "type": "requires",
+     "if_option": "nb-dsp-oled",
+     "requires_any": [
+      "nb-chg-100"
+     ],
+     "explanation": "Illustrative platform policy: OLED variant ships with the 100 W charger."
+    },
+    {
+     "id": "nb-c-market",
+     "rule": "MKT01",
+     "type": "market_scope",
+     "explanation": "Market-restricted options are only selectable for their listed markets."
+    },
+    {
+     "id": "nb-c-fw",
+     "rule": "FW02",
+     "type": "version_range",
+     "source_domains": [
+      "soc"
+     ],
+     "target_domains": [
+      "bios",
+      "ec"
+     ],
+     "explanation": "Processor revision declares minimum UEFI and EC firmware versions."
+    },
+    {
+     "id": "nb-c-os",
+     "rule": "SW01",
+     "type": "version_range",
+     "source_domains": [
+      "os"
+     ],
+     "target_domains": [
+      "bios",
+      "ec"
+     ],
+     "explanation": "OS image declares minimum firmware versions it supports."
+    },
+    {
+     "id": "nb-c-headroom",
+     "rule": "HW08",
+     "type": "numeric_compare",
+     "left": {
+      "domains": [
+       "charger"
+      ],
+      "attribute": "provides.power_w",
+      "label": "charger rating"
+     },
+     "op": ">=",
+     "factor": 1.6,
+     "right": {
+      "domains": [
+       "soc"
+      ],
+      "attribute": "consumes.power_w",
+      "label": "SoC sustained power"
+     },
+     "unit": "W",
+     "explanation": "Illustrative headroom policy: charger rating at least 1.6 x SoC sustained power."
+    }
+   ]
+  },
+  {
+   "id": "plt-r2",
+   "class": "EnterpriseServer",
+   "family": "Halden enterprise servers (synthetic)",
+   "name": "Halden R2 2U server",
+   "revision": "B",
+   "domains": [
+    {
+     "id": "board",
+     "label": "System board",
+     "min": 1,
+     "max": 1,
+     "options": [
+      {
+       "id": "r2-board",
+       "definition": "brd-r2",
+       "quantity": 1
+      }
+     ]
+    },
+    {
+     "id": "cpu",
+     "label": "Processors (2 sockets)",
+     "min": 1,
+     "max": 1,
+     "options": [
+      {
+       "id": "r2-cpu-s1x2",
+       "definition": "cpu-s1",
+       "quantity": 2
+      },
+      {
+       "id": "r2-cpu-s2x2",
+       "definition": "cpu-s2",
+       "quantity": 2
+      },
+      {
+       "id": "r2-cpu-t1x2",
+       "definition": "cpu-t1",
+       "quantity": 2
+      }
+     ]
+    },
+    {
+     "id": "memory",
+     "label": "Memory population",
+     "min": 1,
+     "max": 1,
+     "options": [
+      {
+       "id": "r2-mem-16x32",
+       "definition": "rdimm-32",
+       "quantity": 16
+      },
+      {
+       "id": "r2-mem-16x64",
+       "definition": "rdimm-64",
+       "quantity": 16
+      },
+      {
+       "id": "r2-mem-32x64",
+       "definition": "rdimm-64",
+       "quantity": 32
+      }
+     ]
+    },
+    {
+     "id": "accelerator",
+     "label": "Accelerators",
+     "min": 0,
+     "max": 1,
+     "options": [
+      {
+       "id": "r2-gpu-x2",
+       "definition": "gpu-g1",
+       "quantity": 2
+      },
+      {
+       "id": "r2-gpu-x4",
+       "definition": "gpu-g1",
+       "quantity": 4
+      }
+     ]
+    },
+    {
+     "id": "network",
+     "label": "Network",
+     "min": 1,
+     "max": 1,
+     "options": [
+      {
+       "id": "r2-nic-25",
+       "definition": "nic-25",
+       "quantity": 1
+      }
+     ]
+    },
+    {
+     "id": "storage",
+     "label": "Storage",
+     "min": 1,
+     "max": 2,
+     "options": [
+      {
+       "id": "r2-boot-1t",
+       "definition": "ssd-1t",
+       "quantity": 2
+      },
+      {
+       "id": "r2-boot-1t-c",
+       "definition": "ssd-1t-c",
+       "quantity": 2
+      },
+      {
+       "id": "r2-nvme-x8",
+       "definition": "nvme-u2",
+       "quantity": 8
+      }
+     ]
+    },
+    {
+     "id": "psu",
+     "label": "Power supplies (redundant pair)",
+     "min": 1,
+     "max": 1,
+     "options": [
+      {
+       "id": "r2-psu-1100",
+       "definition": "psu-1100",
+       "quantity": 2,
+       "redundant": true
+      },
+      {
+       "id": "r2-psu-1600",
+       "definition": "psu-1600",
+       "quantity": 2,
+       "redundant": true
+      }
+     ]
+    },
+    {
+     "id": "bios",
+     "label": "UEFI firmware",
+     "min": 1,
+     "max": 1,
+     "options": [
+      {
+       "id": "r2-bios",
+       "definition": "bios-r2",
+       "quantity": 1
+      },
+      {
+       "id": "r2-bios-24",
+       "definition": "bios-r2-240",
+       "quantity": 1
+      }
+     ]
+    },
+    {
+     "id": "bmc",
+     "label": "BMC firmware",
+     "min": 1,
+     "max": 1,
+     "options": [
+      {
+       "id": "r2-bmc",
+       "definition": "bmc-r2",
+       "quantity": 1
+      }
+     ]
+    },
+    {
+     "id": "os",
+     "label": "OS image",
+     "min": 1,
+     "max": 1,
+     "options": [
+      {
+       "id": "r2-os",
+       "definition": "os-srv",
+       "quantity": 1
+      }
+     ]
+    }
+   ],
+   "constraints": [
+    {
+     "id": "r2-c-socket",
+     "rule": "HW01",
+     "type": "attribute_equal",
+     "domains": [
+      "board",
+      "cpu"
+     ],
+     "attribute": "socket",
+     "explanation": "CPU socket must match the system board socket."
+    },
+    {
+     "id": "r2-c-memtype",
+     "rule": "HW02",
+     "type": "attribute_equal",
+     "domains": [
+      "cpu",
+      "memory"
+     ],
+     "attribute": "memory_type",
+     "explanation": "Memory technology must match the CPU memory controller."
+    },
+    {
+     "id": "r2-c-lanes",
+     "rule": "HW03",
+     "type": "capacity",
+     "resource": "pcie_lanes",
+     "explanation": "PCIe lanes consumed by devices must not exceed lanes provided by the processors."
+    },
+    {
+     "id": "r2-c-power",
+     "rule": "HW05",
+     "type": "capacity",
+     "resource": "power_w",
+     "redundancy": "n+1",
+     "explanation": "With redundant supplies, demand must fit within one supply's rating (N+1); illustrative steady-state check."
+    },
+    {
+     "id": "r2-c-boot",
+     "rule": "HW04",
+     "type": "requires",
+     "if_option": "r2-nvme-x8",
+     "requires_any": [
+      "r2-boot-1t",
+      "r2-boot-1t-c"
+     ],
+     "explanation": "Illustrative platform policy: data NVMe population requires the mirrored boot pair."
+    },
+    {
+     "id": "r2-c-fw",
+     "rule": "FW02",
+     "type": "version_range",
+     "source_domains": [
+      "cpu"
+     ],
+     "target_domains": [
+      "bios",
+      "bmc"
+     ],
+     "explanation": "CPU revision declares minimum UEFI and BMC firmware versions."
+    },
+    {
+     "id": "r2-c-os",
+     "rule": "SW01",
+     "type": "version_range",
+     "source_domains": [
+      "os"
+     ],
+     "target_domains": [
+      "bmc"
+     ],
+     "explanation": "Server OS image declares the minimum BMC firmware it supports."
+    }
+   ]
+  }
+ ],
+ "qualifications": [
+  {
+   "id": "QR-NB14-DVT-01",
+   "platform": "plt-nb14",
+   "stage": "DVT",
+   "test_type": "functional_integration",
+   "procedure": "TP-FI-3.0",
+   "tested_selection": [
+    "nb-board",
+    "nb-soc-a1",
+    "nb-mem-16",
+    "nb-dsp-fhd",
+    "nb-bat-56",
+    "nb-chg-65",
+    "nb-ssd-1t",
+    "nb-bios",
+    "nb-ec",
+    "nb-os-en"
+   ],
+   "result": "pass",
+   "date": "2026-10-02",
+   "authority": "Qualification lead (synthetic)"
+  },
+  {
+   "id": "QR-NB14-DVT-02",
+   "platform": "plt-nb14",
+   "stage": "DVT",
+   "test_type": "thermal_power",
+   "procedure": "TP-TP-2.1",
+   "tested_selection": [
+    "nb-board",
+    "nb-soc-a1",
+    "nb-mem-16",
+    "nb-dsp-fhd",
+    "nb-bat-56",
+    "nb-chg-65",
+    "nb-ssd-1t",
+    "nb-bios",
+    "nb-ec",
+    "nb-os-en"
+   ],
+   "result": "pass",
+   "date": "2026-10-09",
+   "authority": "Qualification lead (synthetic)"
+  },
+  {
+   "id": "QR-NB14-DVT-03",
+   "platform": "plt-nb14",
+   "stage": "DVT",
+   "test_type": "safety_emc_precheck",
+   "procedure": "TP-SE-1.4",
+   "tested_selection": [
+    "nb-board",
+    "nb-soc-a1",
+    "nb-mem-16",
+    "nb-dsp-fhd",
+    "nb-bat-56",
+    "nb-chg-65",
+    "nb-ssd-1t",
+    "nb-bios",
+    "nb-ec",
+    "nb-os-en"
+   ],
+   "result": "pass",
+   "date": "2026-10-16",
+   "authority": "Compliance engineer (synthetic)"
+  },
+  {
+   "id": "QR-R2-DVT-01",
+   "platform": "plt-r2",
+   "stage": "DVT",
+   "test_type": "functional_integration",
+   "procedure": "TP-FI-3.0",
+   "tested_selection": [
+    "r2-board",
+    "r2-cpu-s1x2",
+    "r2-mem-16x32",
+    "r2-nic-25",
+    "r2-boot-1t",
+    "r2-psu-1100",
+    "r2-bios",
+    "r2-bmc",
+    "r2-os"
+   ],
+   "result": "pass",
+   "date": "2026-09-18",
+   "authority": "Qualification lead (synthetic)"
+  },
+  {
+   "id": "QR-R2-DVT-02",
+   "platform": "plt-r2",
+   "stage": "DVT",
+   "test_type": "thermal_power",
+   "procedure": "TP-TP-2.1",
+   "tested_selection": [
+    "r2-board",
+    "r2-cpu-s1x2",
+    "r2-mem-16x32",
+    "r2-nic-25",
+    "r2-boot-1t",
+    "r2-psu-1100",
+    "r2-bios",
+    "r2-bmc",
+    "r2-os"
+   ],
+   "result": "pass",
+   "date": "2026-09-22",
+   "authority": "Qualification lead (synthetic)"
+  }
+ ],
+ "qualification_policy": [
+  {
+   "platform_class": "NotebookPlatform",
+   "required_test_types": [
+    "functional_integration",
+    "thermal_power",
+    "safety_emc_precheck"
+   ]
+  },
+  {
+   "platform_class": "EnterpriseServer",
+   "required_test_types": [
+    "functional_integration",
+    "thermal_power"
+   ]
+  }
+ ],
+ "golden_baselines": [
+  {
+   "id": "GC-NB14-US",
+   "revision": 1,
+   "platform": "plt-nb14",
+   "market": "mkt-us",
+   "selection": [
+    "nb-board",
+    "nb-soc-a1",
+    "nb-mem-16",
+    "nb-dsp-fhd",
+    "nb-bat-56",
+    "nb-chg-65",
+    "nb-ssd-1t",
+    "nb-bios",
+    "nb-ec",
+    "nb-os-en"
+   ],
+   "approval": {
+    "id": "APR-GC-NB14-US-1",
+    "role": "Release authority (synthetic)",
+    "date": "2026-10-20"
+   }
+  },
+  {
+   "id": "GC-R2-US",
+   "revision": 1,
+   "platform": "plt-r2",
+   "market": "mkt-us",
+   "selection": [
+    "r2-board",
+    "r2-cpu-s1x2",
+    "r2-mem-16x32",
+    "r2-nic-25",
+    "r2-boot-1t",
+    "r2-psu-1100",
+    "r2-bios",
+    "r2-bmc",
+    "r2-os"
+   ],
+   "approval": {
+    "id": "APR-GC-R2-US-1",
+    "role": "Release authority (synthetic)",
+    "date": "2026-09-25"
+   }
+  }
+ ],
+ "observed": [
+  {
+   "id": "OBS-R2-0001",
+   "platform": "plt-r2",
+   "baseline": "GC-R2-US",
+   "source": "simulated inventory (no device access)",
+   "components": {
+    "brd-r2": "B",
+    "cpu-s1": "A",
+    "rdimm-32": "A",
+    "nic-25": "A",
+    "ssd-1t": "A",
+    "psu-1100": "A",
+    "bios-r2": "2.2.0",
+    "bmc-r2": "7.2.0",
+    "os-srv": "24.2"
+   },
+   "exceptions": [
+    {
+     "definition": "bmc-r2",
+     "approved_revision": "7.2.0",
+     "reason": "n/a"
+    }
+   ]
+  }
+ ],
+ "notices": [
+  {
+   "id": "SN-2026-0412",
+   "kind": "DiscontinuationNotice",
+   "supplier": "sup-beta",
+   "definition": "ssd-1t",
+   "revision": "A",
+   "effective_from": "2026-12-15",
+   "last_time_buy": "2027-02-28",
+   "status": "active",
+   "summary": "Supplier Beta announces discontinuation of the 1 TB NVMe SSD, revision A."
+  }
+ ]
+}

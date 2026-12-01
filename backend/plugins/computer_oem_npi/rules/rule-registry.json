@@ -1,0 +1,433 @@
+{
+ "registry": {
+  "id": "coem-rules",
+  "version": "1.0.0",
+  "notice": "Proposed module rules. None is a normative clause from a standard; classification states whether a rule is an illustrative platform policy, an evidence policy or a structural check."
+ },
+ "rules": [
+  {
+   "id": "HW01",
+   "version": "1.0",
+   "statement": "CPU socket matches the system board socket.",
+   "engine": "solver",
+   "classification": "platform_constraint",
+   "severity": "blocker",
+   "applies_to": [
+    "ServerPlatform",
+    "DesktopPlatform"
+   ],
+   "category": "compatibility",
+   "subcategory": "hardware-hardware",
+   "rule_type": "configuration_constraint",
+   "status": "approved",
+   "provenance": "authored with the module (synthetic demonstration)"
+  },
+  {
+   "id": "HW02",
+   "version": "1.0",
+   "statement": "Memory technology matches the processor memory controller.",
+   "engine": "solver",
+   "classification": "platform_constraint",
+   "severity": "blocker",
+   "applies_to": [
+    "Platform"
+   ],
+   "category": "compatibility",
+   "subcategory": "hardware-hardware",
+   "rule_type": "configuration_constraint",
+   "status": "approved",
+   "provenance": "authored with the module (synthetic demonstration)"
+  },
+  {
+   "id": "HW03",
+   "version": "1.0",
+   "statement": "PCIe lanes consumed do not exceed lanes provided.",
+   "engine": "solver",
+   "classification": "platform_constraint",
+   "severity": "blocker",
+   "applies_to": [
+    "ServerPlatform",
+    "DesktopPlatform"
+   ],
+   "category": "capacity",
+   "subcategory": "parametric resource",
+   "rule_type": "configuration_constraint",
+   "status": "approved",
+   "provenance": "authored with the module (synthetic demonstration)"
+  },
+  {
+   "id": "HW04",
+   "version": "1.0",
+   "statement": "Storage population includes the required boot devices.",
+   "engine": "solver",
+   "classification": "illustrative_platform_policy",
+   "severity": "blocker",
+   "applies_to": [
+    "ServerPlatform"
+   ],
+   "category": "compatibility",
+   "subcategory": "structural requirement",
+   "rule_type": "configuration_constraint",
+   "status": "approved",
+   "provenance": "authored with the module (synthetic demonstration)"
+  },
+  {
+   "id": "HW05",
+   "version": "1.0",
+   "statement": "Steady-state power demand fits the supply rating (N+1 where redundant).",
+   "engine": "solver",
+   "classification": "illustrative_engineering_model",
+   "severity": "blocker",
+   "applies_to": [
+    "Platform"
+   ],
+   "category": "capacity",
+   "subcategory": "parametric resource",
+   "rule_type": "configuration_constraint",
+   "status": "approved",
+   "provenance": "authored with the module (synthetic demonstration)"
+  },
+  {
+   "id": "HW07",
+   "version": "1.0",
+   "statement": "Display, battery and charger combinations follow the platform policy.",
+   "engine": "solver",
+   "classification": "illustrative_platform_policy",
+   "severity": "blocker",
+   "applies_to": [
+    "NotebookPlatform"
+   ],
+   "category": "compatibility",
+   "subcategory": "option dependency",
+   "rule_type": "configuration_constraint",
+   "status": "approved",
+   "provenance": "authored with the module (synthetic demonstration)"
+  },
+  {
+   "id": "MKT01",
+   "version": "1.0",
+   "statement": "Market-restricted options are used only in their markets.",
+   "engine": "solver",
+   "classification": "market_policy",
+   "severity": "blocker",
+   "applies_to": [
+    "Platform"
+   ],
+   "category": "market",
+   "subcategory": "market applicability",
+   "rule_type": "configuration_constraint",
+   "status": "approved",
+   "provenance": "authored with the module (synthetic demonstration)"
+  },
+  {
+   "id": "FW02",
+   "version": "1.0",
+   "statement": "Firmware versions satisfy the parametric minimums declared by the selected processor revision.",
+   "engine": "solver",
+   "classification": "platform_constraint",
+   "severity": "blocker",
+   "applies_to": [
+    "Platform"
+   ],
+   "category": "compatibility",
+   "subcategory": "hardware-firmware version range",
+   "rule_type": "configuration_constraint",
+   "status": "approved",
+   "provenance": "authored with the module (synthetic demonstration)"
+  },
+  {
+   "id": "SW01",
+   "version": "1.0",
+   "statement": "OS image firmware prerequisites are satisfied (software to firmware compatibility).",
+   "engine": "solver",
+   "classification": "platform_constraint",
+   "severity": "blocker",
+   "applies_to": [
+    "Platform"
+   ],
+   "category": "compatibility",
+   "subcategory": "software-firmware version range",
+   "rule_type": "configuration_constraint",
+   "status": "approved",
+   "provenance": "authored with the module (synthetic demonstration)"
+  },
+  {
+   "id": "HW08",
+   "version": "1.0",
+   "statement": "Charger rating covers SoC sustained power with the platform headroom factor.",
+   "engine": "solver",
+   "classification": "illustrative_engineering_model",
+   "severity": "blocker",
+   "applies_to": [
+    "NotebookPlatform"
+   ],
+   "category": "capacity",
+   "subcategory": "parametric comparison",
+   "rule_type": "configuration_constraint",
+   "status": "approved",
+   "provenance": "authored with the module (synthetic demonstration)"
+  },
+  {
+   "id": "SC01",
+   "version": "1.0",
+   "statement": "Every selected definition revision has an approved, effective source.",
+   "engine": "source_approval",
+   "classification": "sourcing_policy",
+   "severity": "blocker",
+   "applies_to": [
+    "Platform"
+   ],
+   "parameters": {
+    "definition_classes": [
+     "HardwareDefinition"
+    ]
+   },
+   "category": "sourcing",
+   "subcategory": "source approval",
+   "rule_type": "evidence_policy",
+   "status": "approved",
+   "provenance": "authored with the module (synthetic demonstration)"
+  },
+  {
+   "id": "SC02",
+   "version": "1.0",
+   "statement": "Hardware definitions carry a valid material declaration for the target market. A missing declaration is UNKNOWN, never compliant.",
+   "engine": "material_declaration",
+   "classification": "evidence_policy",
+   "severity": "major",
+   "applies_to": [
+    "Platform"
+   ],
+   "parameters": {
+    "definition_classes": [
+     "HardwareDefinition"
+    ]
+   },
+   "category": "compliance",
+   "subcategory": "material declaration",
+   "rule_type": "evidence_policy",
+   "status": "approved",
+   "provenance": "authored with the module (synthetic demonstration)"
+  },
+  {
+   "id": "SC04",
+   "version": "1.0",
+   "statement": "No selected definition revision is affected by an active supplier notice without change assessment.",
+   "engine": "notice_impact",
+   "classification": "change_policy",
+   "severity": "blocker",
+   "applies_to": [
+    "Platform"
+   ],
+   "category": "change",
+   "subcategory": "supplier notice",
+   "rule_type": "evidence_policy",
+   "status": "approved",
+   "provenance": "authored with the module (synthetic demonstration)"
+  },
+  {
+   "id": "QUAL01",
+   "version": "1.0",
+   "statement": "Required qualification test types passed on exactly this configuration scope.",
+   "engine": "qualification_scope",
+   "classification": "evidence_policy",
+   "severity": "blocker",
+   "applies_to": [
+    "Platform"
+   ],
+   "category": "qualification",
+   "subcategory": "scope coverage",
+   "rule_type": "evidence_policy",
+   "status": "approved",
+   "provenance": "authored with the module (synthetic demonstration)"
+  },
+  {
+   "id": "GC01",
+   "version": "1.0",
+   "statement": "Golden baseline is structurally complete (SHACL) and its content hash matches its selections.",
+   "engine": "golden_integrity",
+   "classification": "structural_check",
+   "severity": "blocker",
+   "applies_to": [
+    "Platform"
+   ],
+   "category": "integrity",
+   "subcategory": "baseline structure and hash",
+   "rule_type": "shacl_shape",
+   "status": "approved",
+   "provenance": "authored with the module (synthetic demonstration)"
+  },
+  {
+   "id": "CHG01",
+   "version": "1.0",
+   "statement": "A supplier notice that affects a definition used by a configuration impacts that configuration.",
+   "engine": "swrl",
+   "rule_type": "swrl_inference",
+   "category": "change",
+   "subcategory": "impact propagation",
+   "swrl": "SupplierNotice(?n) ^ affectsDefinition(?n, ?d) ^ ResolvedConfiguration(?c) ^ hasComponent(?c, ?d) -> impactsConfiguration(?n, ?c)",
+   "classification": "inference",
+   "severity": "info",
+   "applies_to": [
+    "Platform"
+   ],
+   "status": "approved",
+   "provenance": "from the specification's illustrative SWRL rules"
+  },
+  {
+   "id": "CHG02",
+   "version": "1.0",
+   "statement": "Qualification records of an impacted configuration require reassessment.",
+   "engine": "swrl",
+   "rule_type": "swrl_inference",
+   "category": "change",
+   "subcategory": "reassessment",
+   "swrl": "impactsConfiguration(?n, ?c) ^ qualifiedBy(?c, ?q) -> requiresReassessment(?n, ?q)",
+   "classification": "inference",
+   "severity": "info",
+   "applies_to": [
+    "Platform"
+   ],
+   "status": "approved",
+   "provenance": "from the specification's illustrative SWRL rules"
+  },
+  {
+   "id": "GATE01",
+   "version": "1.0",
+   "statement": "A configuration with a failed finding is a blocked configuration.",
+   "engine": "swrl",
+   "rule_type": "swrl_inference",
+   "category": "gate",
+   "subcategory": "blocking",
+   "swrl": "Finding(?f) ^ outcome(?f, \"FAIL\") ^ assessesConfiguration(?f, ?c) -> BlockedConfiguration(?c)",
+   "classification": "inference",
+   "severity": "info",
+   "applies_to": [
+    "Platform"
+   ],
+   "status": "approved",
+   "provenance": "from the specification's illustrative SWRL rules"
+  }
+ ],
+ "gate_policy": {
+  "id": "npi-release-gate",
+  "version": "1.0",
+  "stage": "Release/launch",
+  "mandatory_rules": [
+   "HW01",
+   "HW02",
+   "HW03",
+   "HW04",
+   "HW05",
+   "HW07",
+   "MKT01",
+   "FW02",
+   "SW01",
+   "HW08",
+   "SC01",
+   "SC04",
+   "QUAL01",
+   "GC01"
+  ],
+  "advisory_rules": [
+   "SC02"
+  ],
+  "outcomes": {
+   "any_mandatory_fail": "NO_GO",
+   "any_mandatory_unknown": "INSUFFICIENT_EVIDENCE",
+   "any_advisory_not_pass": "CONDITIONAL_GO",
+   "otherwise": "GO"
+  },
+  "authorization": "Recommendation only. Release requires a separate authorized human approval."
+ },
+ "stages": [
+  {
+   "id": "S1",
+   "name": "Configuration validity (hardware, firmware, software, market)",
+   "rules": [
+    "HW01",
+    "HW02",
+    "HW03",
+    "HW04",
+    "HW05",
+    "HW07",
+    "HW08",
+    "FW02",
+    "SW01",
+    "MKT01"
+   ],
+   "depends_on": []
+  },
+  {
+   "id": "S2",
+   "name": "Sourcing and material compliance",
+   "rules": [
+    "SC01",
+    "SC02"
+   ],
+   "depends_on": [
+    "S1"
+   ]
+  },
+  {
+   "id": "S3",
+   "name": "Supplier change notices",
+   "rules": [
+    "SC04"
+   ],
+   "depends_on": [
+    "S1"
+   ]
+  },
+  {
+   "id": "S4",
+   "name": "Qualification coverage",
+   "rules": [
+    "QUAL01"
+   ],
+   "depends_on": [
+    "S1"
+   ]
+  },
+  {
+   "id": "S5",
+   "name": "Baseline integrity",
+   "rules": [
+    "GC01"
+   ],
+   "depends_on": [
+    "S1"
+   ]
+  },
+  {
+   "id": "S6",
+   "name": "SWRL inference (isolated graph)",
+   "rules": [
+    "CHG01",
+    "CHG02",
+    "GATE01"
+   ],
+   "depends_on": []
+  }
+ ],
+ "taxonomy": {
+  "categories": {
+   "compatibility": "HW-HW, HW-FW and SW-FW fit",
+   "capacity": "parametric resource and headroom limits",
+   "market": "market applicability",
+   "sourcing": "approved sources",
+   "compliance": "material declarations",
+   "change": "supplier notices and impact",
+   "qualification": "test coverage on exact scope",
+   "integrity": "baseline structure and immutability",
+   "gate": "launch blocking"
+  },
+  "rule_types": {
+   "configuration_constraint": "executed by the configuration solver (attribute_equal, capacity, version_range, numeric_compare, requires, excludes, market_scope)",
+   "evidence_policy": "executed by evidence engines over sourcing, declarations, notices and qualification records",
+   "shacl_shape": "structural validation with SHACL",
+   "swrl_inference": "DL-safe SWRL forward chaining in an isolated graph",
+   "gate_policy": "aggregates findings into a recommendation; never a release"
+  }
+ }
+}
