@@ -38,10 +38,10 @@ class RegistryReleaseContracts(unittest.TestCase):
         validate_registration(payload)
 
     def test_local_gateway_and_explicit_routes(self):
-        manifest = json.loads((ROOT/'infra/deployment/services.json').read_text())
+        manifest = json.loads((ROOT/'deploy/infra/deployment/services.json').read_text(encoding='utf-8'))
         with patch.dict(os.environ, {'DEPO_ROUTING_MODE':'local','DEPO_LOCAL_SERVICE_HOST':'10.0.2.16'}):
             rows = service_rows(manifest)
-            self.assertEqual(rows[3]['endpoint'], 'http://10.0.2.16:8013')
+            self.assertEqual(rows[3]['endpoint'], 'http://10.0.2.16:%d' % next(s['port'] for s in manifest['services'] if s['id']=='graph'))
         with patch.dict(os.environ, {'DEPO_ROUTING_MODE':'gateway','DEPO_API_GATEWAY_URL':'https://gateway.test/depo','DEPO_GATEWAY_GRAPH_PATH':'engineering/graph'}):
             rows = service_rows(manifest)
             self.assertEqual(rows[3]['health_endpoint'], 'https://gateway.test/depo/engineering/graph/readyz')
@@ -49,7 +49,7 @@ class RegistryReleaseContracts(unittest.TestCase):
             self.assertEqual(service_rows(manifest)[3]['endpoint'], 'http://graph.test:8013')
 
     def test_secret_service_url_rejected(self):
-        manifest = json.loads((ROOT/'infra/deployment/services.json').read_text())
+        manifest = json.loads((ROOT/'deploy/infra/deployment/services.json').read_text(encoding='utf-8'))
         with patch.dict(os.environ, {'DEPO_ROUTING_MODE':'gateway','DEPO_API_GATEWAY_URL':'http://user:secret@gateway.test'}):
             with self.assertRaises(ValueError): service_rows(manifest)
 

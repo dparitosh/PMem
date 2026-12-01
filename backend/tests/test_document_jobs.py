@@ -130,38 +130,65 @@ def test_document_job_cancel_is_durable(monkeypatch, tmp_path) -> None:
     assert DocumentJobService._read_state(task_id)["cancel_requested"] is True
 
 
-def test_document_job_api_retains_source_before_submission(monkeypatch, tmp_path) -> None:
+def test_document_job_api_requires_co_before_dispatch(monkeypatch, tmp_path) -> None:
+    import asyncio
+    import pytest
+    from fastapi import HTTPException
+    from backend.artifact_store import ArtifactStore
+    from backend.depo_platform import approval_matrix, authorization
+    from backend.depo_platform.request_bodies import MergeChangeCommand
+    from backend.ingestion_service import import_change
+    from backend.mesh_store import InMemoryRegistry
+
     monkeypatch.setattr(WorkflowArtifactService, "ARTIFACT_ROOT", tmp_path / "artifacts")
     monkeypatch.setenv("ARTIFACT_STORAGE", str(tmp_path / "content-addressed"))
     monkeypatch.setattr(documents_api, "TEMP_UPLOAD_DIR", str(tmp_path / "temp"))
     monkeypatch.setattr(documents_api, "_require_document_processor", lambda: {"available": True})
+    monkeypatch.setattr(approval_matrix, "configuration", InMemoryRegistry())
+    monkeypatch.setattr(import_change, "store", InMemoryRegistry())
+    monkeypatch.setattr(authorization, "approval_identity", lambda *args, **kwargs: "requester")
     captured = {}
 
     def fake_submit(cls, retained_paths, source_artifacts, **kwargs):
         captured["retained_paths"] = retained_paths
         captured["source_artifacts"] = source_artifacts
-        return {
-            "task_id": kwargs["task_id"],
-            "status": "queued",
-            "stage": "queued",
-            "progress": 0,
-        }
+        return {"task_id": kwargs["task_id"], "status": "queued"}
 
     monkeypatch.setattr(DocumentJobService, "submit", classmethod(fake_submit))
     app = FastAPI()
     app.include_router(documents_api.router, prefix="/api/v1")
+    client = TestClient(app)
+    files = {"files": ("requirements.txt", b"REQ-1 The bearing shall rotate.", "text/plain")}
+    route = "/api/v1/documents/jobs"
+    assert client.post(route, files=files).status_code == 409
+    task_id = import_change.draft("requirements.txt", "requester")["task_id"]
+    staged = client.post(route, files=files, data={"change_id": task_id})
+    assert staged.status_code == 202, staged.text
+    assert staged.json()["status"] == "staged"
+    assert not captured
 
-    response = TestClient(app).post(
-        "/api/v1/documents/jobs",
-        files={"files": ("requirements.txt", b"REQ-1 The bearing shall rotate.", "text/plain")},
-    )
+    def act(previous, action):
+        return asyncio.run(import_change.command(task_id, MergeChangeCommand(
+            action=action, expected_revision=previous["change_request"]["revision"],
+            expected_plan_digest=previous["current_plan_digest"], reason="Reviewed",
+        ), "reviewer"))
 
-    assert response.status_code == 202
-    retained = Path(captured["retained_paths"][0])
-    assert retained.is_file()
-    assert retained.read_bytes().startswith(b"REQ-1")
-    assert captured["source_artifacts"][0]["sha256"]
-    assert captured["source_artifacts"][0]["artifact_id"].startswith("sha256:")
+    request = import_change.submit(task_id, "requester", "Review document")
+    with pytest.raises(HTTPException):
+        act(request, "execute")
+    assert not captured
+    approved = act(act(request, "accept"), "authorize")
+    executing = act(approved, "execute")
+    assert executing["receipt"]["status"] == "queued"
+    assert Path(captured["retained_paths"][0]).read_bytes().startswith(b"REQ-1")
+    artifact = ArtifactStore().ingest_bytes(b"{}", filename="evidence.json", kind="document-evidence")
+    monkeypatch.setattr(DocumentJobService, "get_status", lambda _: {
+        "task_id": task_id, "status": "completed", "source_artifacts": captured["source_artifacts"],
+        "result": {"evidence_artifact_id": artifact["artifact_id"]},
+    })
+    verified = act(executing, "reconcile")
+    assert verified["change_request"]["state"] == "executed"
+    assert verified["receipt"]["evidence_artifact_id"] == artifact["artifact_id"]
 
 
 def test_direct_document_indexing_routes_are_retired() -> None:

@@ -13,12 +13,12 @@ def test_review_stages_resolve_ingestion_runtime_independently(tmp_path, mode):
     shell = shutil.which('powershell.exe')
     if not shell:
         pytest.skip('Windows PowerShell required')
-    windows = tmp_path / 'infra/windows'
+    windows = tmp_path / 'deploy/infra/windows'
     windows.mkdir(parents=True)
-    deployment = tmp_path / 'infra/deployment'
+    deployment = tmp_path / 'deploy/infra/deployment'
     deployment.mkdir()
-    shutil.copyfile(ROOT / 'infra/windows/service-runtimes.ps1', windows / 'service-runtimes.ps1')
-    shutil.copyfile(ROOT / 'infra/deployment/services.json', deployment / 'services.json')
+    shutil.copyfile(ROOT / 'deploy/infra/windows/service-runtimes.ps1', windows / 'service-runtimes.ps1')
+    shutil.copyfile(ROOT / 'deploy/infra/deployment/services.json', deployment / 'services.json')
     harness = tmp_path / 'review-test.ps1'
     harness.write_text(r'''
 param($Source, $Root, $Mode)
@@ -34,7 +34,7 @@ $stages = @($ast.FindAll({param($n)
   $n.CommandElements[1].Value -in @('Existing ontology upgrade review','AP242 PMI mapping upgrade review (no graph publication)')
 }, $true))
 if ($stages.Count -ne 2) { throw 'Expected both real review stages' }
-$windows = Join-Path $Root 'infra/windows'
+$windows = Join-Path $Root 'deploy/infra/windows'
 $envPath = Join-Path $Root '.env.local'
 $settings = @{DEPO_SERVICE_RUNTIME_MODE=$Mode}
 $StageOntologyUpdates = $false
@@ -61,7 +61,7 @@ Write-Output 'REVIEW_STAGES_OK'
 ''', encoding='utf-8')
     result = subprocess.run(
         [shell, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(harness),
-         '-Source', str(ROOT / 'install-depo.ps1'), '-Root', str(tmp_path), '-Mode', mode],
+         '-Source', str(ROOT / 'deploy/install-depo.ps1'), '-Root', str(tmp_path), '-Mode', mode],
         capture_output=True, text=True, timeout=30,
     )
     assert result.returncode == 0, result.stdout + result.stderr

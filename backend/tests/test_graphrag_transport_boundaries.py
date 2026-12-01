@@ -35,6 +35,8 @@ class Client:
 def load_class(path, name, scope):
     tree = ast.parse(Path(path).read_text(encoding='utf-8'))
     node = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == name)
+    from backend.tests.source_harness import real_globals
+    scope.update({k: v for k, v in real_globals(path).items() if k not in scope})
     exec(compile(ast.Module(body=[node],type_ignores=[]),path,'exec'),scope)
     return scope[name]
 
@@ -64,7 +66,7 @@ class TransportBoundaryTests(unittest.TestCase):
             service._base()
 
     def test_embedding_reader_advances_bounded_pages_lazily(self):
-        tree=ast.parse(Path('backend/Services/graph_embeddings.py').read_text())
+        tree=ast.parse(Path('backend/Services/graph_embeddings.py').read_text(encoding='utf-8'))
         names={'VISIBLE_SOURCE','FETCH_QUERY'}
         nodes=[n for n in tree.body if (isinstance(n,ast.FunctionDef) and n.name=='fetch_graph_nodes')
                or (isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id in names for t in n.targets))]

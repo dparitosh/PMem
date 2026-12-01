@@ -77,7 +77,7 @@ class BridgeConstraintDialectTests(unittest.TestCase):
         def session():yield graph
         scope={'digest':lambda _:'digest','session':session,'_bounded_query':lambda query:query,'_publish_transaction':Mock()}
         exec(compile(ast.Module(body=[node],type_ignores=[]),'<publish>','exec'),scope)
-        command={'request_digest':'digest','rows':[{'candidate_id':'a','import_id':'i','import_row_key':'r','ontology_class_element_id':'t','target_ontology_type':'Class'}]}
+        command={'request_digest':'digest','ontology_id':'onto','rows':[{'candidate_id':'a','import_id':'i','import_row_key':'r','ontology_class_element_id':'t','target_ontology_type':'Class'}]}
         neo=ModuleType('neo4j');neo.unit_of_work=lambda **kwargs:lambda fn:fn
         for kind,entity,accepted in [('UNIQUENESS','NODE',True),('NODE_PROPERTY_UNIQUENESS','NODE',True),('RELATIONSHIP_PROPERTY_UNIQUENESS','RELATIONSHIP',False),('NODE_KEY','NODE',False)]:
             def run(query, **kwargs):
@@ -87,7 +87,9 @@ class BridgeConstraintDialectTests(unittest.TestCase):
                 self.assertIn("properties = ['publication_id']",query)
                 return SimpleNamespace(single=lambda:{'found':int(kind in kinds and entity=='NODE')})
             graph.run.side_effect=run;graph.execute_write.reset_mock()
-            with self.subTest(kind=kind),patch.dict(sys.modules,{'neo4j':neo}):
+            @contextmanager
+            def lock(_ontology):yield True  # projection lock is covered by its own tests
+            with self.subTest(kind=kind),patch.dict(sys.modules,{'neo4j':neo}),patch('backend.depo_platform.graph_publication_lock.publication_lock',lock):
                 if accepted:self.assertEqual(scope['publish'](command),{'published':True})
                 else:
                     with self.assertRaisesRegex(RuntimeError,'constraint is missing'):scope['publish'](command)

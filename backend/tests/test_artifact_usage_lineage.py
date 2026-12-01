@@ -15,4 +15,4 @@ class ArtifactUsageTests(unittest.TestCase):
             self.assertNotEqual(first['usage_id'], second['usage_id'])
             usages = list(Path(directory).rglob('usage-*.json'))
             self.assertEqual(len(usages), 2)
-            self.assertEqual({json.loads(path.read_text())['provenance']['run_id'] for path in usages}, {'one','two'})
+            self.assertEqual({json.loads(path.read_text(encoding='utf-8'))['provenance']['run_id'] for path in usages}, {'one','two'})

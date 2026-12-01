@@ -18,7 +18,7 @@ class ManifestConcurrencyTests(unittest.TestCase):
             for child in children:
                 _, errors=child.communicate(timeout=30)
                 self.assertEqual(child.returncode,0,errors.decode())
-            manifest=json.loads((Path(directory)/'shared-task'/'manifest.json').read_text())
+            manifest=json.loads((Path(directory)/'shared-task'/'manifest.json').read_text(encoding='utf-8'))
             self.assertEqual({item['path'] for item in manifest['artifacts']},{f'reports/report-{index}.txt' for index in range(6)})
             for item in manifest['artifacts']:
                 self.assertTrue((Path(directory)/'shared-task'/item['path']).is_file())

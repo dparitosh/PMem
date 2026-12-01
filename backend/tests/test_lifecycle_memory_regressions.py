@@ -63,7 +63,7 @@ class LifecycleMemoryRegressionTests(unittest.TestCase):
         def target(*args, **kwargs):
             request.write_text('stop')
             self.assertTrue(called.wait(3), 'cooperative stop was not delivered')
-        with patch.object(runtime.sys, 'argv', ['runtime', 'fake_worker']), patch.object(
+        with patch.object(runtime.sys, 'argv', ['runtime', 'backend.data_pipeline_service.worker']), patch.object(
                 runtime.runpy, 'run_module', target), patch.object(runtime._thread, 'interrupt_main', called.set):
             runtime.main()
         self.assertFalse(request.exists())

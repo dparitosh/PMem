@@ -34,11 +34,11 @@ class IndexRecoveryTests(unittest.TestCase):
                 graph.assert_not_called()
 
     def test_postgres_index_definition_and_validity_are_checked(self):
-        cursor=SimpleNamespace(execute=Mock(),fetchone=Mock(return_value=(True,True,'depo_registry','namespace',"(value ->> 'source'::text)",'key')))
+        cursor=SimpleNamespace(execute=Mock(),fetchone=Mock(return_value=(True,True,'eif_registry','namespace',"(value ->> 'source'::text)",'key')))
         verify_source_lookup_index(cursor,'semantic')
-        cursor.fetchone.return_value=(False,True,'depo_registry','namespace',"value ->> 'source'",'key')
+        cursor.fetchone.return_value=(False,True,'eif_registry','namespace',"value ->> 'source'",'key')
         with self.assertRaises(RuntimeError): verify_source_lookup_index(cursor,'semantic')
-        cursor.fetchone.return_value=(True,True,'depo_registry','key',"value ->> 'source'",'namespace')
+        cursor.fetchone.return_value=(True,True,'eif_registry','key',"value ->> 'source'",'namespace')
         with self.assertRaises(RuntimeError): verify_source_lookup_index(cursor,'semantic')
         self.assertIn(11, [v for v, _, _ in MIGRATIONS])
 

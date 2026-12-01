@@ -15,6 +15,8 @@ def functions(path, names, scope):
              if getattr(n, 'name', '') in names]
     for node in nodes:
         node.decorator_list = []
+    from backend.tests.source_harness import real_globals
+    scope.update({k: v for k, v in real_globals(path).items() if k not in scope})
     exec(compile(ast.Module(body=nodes, type_ignores=[]), path, 'exec'), scope)
     return scope
 

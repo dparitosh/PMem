@@ -45,7 +45,7 @@ class XmiFailureTests(unittest.TestCase):
                          Optional=__import__('typing').Optional, Tuple=__import__('typing').Tuple,
                          Dict=__import__('typing').Dict, Any=object,
                          logger=logging.getLogger('xmi-test'), _write_tmp=write,
-                         _read_and_validate=lambda path: (path.read_text(), {'valid': True}),
+                         _read_and_validate=lambda path: (path.read_text(encoding='utf-8'), {'valid': True}),
                          _inspect_semantics=lambda *args: {})
             upload = load_function('backend/Services/owl_generation_service.py',
                                    'generate_owl_from_xmi', scope)

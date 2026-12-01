@@ -13,13 +13,13 @@ ROOT = Path(__file__).resolve().parents[2]
 def retired_fixture(tmp_path):
     shell = shutil.which('powershell.exe')
     if not shell: pytest.skip('Windows PowerShell required')
-    scripts = tmp_path / 'infra/windows'
+    scripts = tmp_path / 'deploy/infra/windows'
     scripts.mkdir(parents=True)
-    deployment = tmp_path / 'infra/deployment'
+    deployment = tmp_path / 'deploy/infra/deployment'
     deployment.mkdir()
-    (tmp_path / 'install-depo.ps1').write_text('# fixture root')
+    (tmp_path / 'deploy/install-depo.ps1').write_text('# fixture root')
     script = scripts / 'remove-retired-release-files.ps1'
-    shutil.copyfile(ROOT / 'infra/windows/remove-retired-release-files.ps1', script)
+    shutil.copyfile(ROOT / 'deploy/infra/windows/remove-retired-release-files.ps1', script)
     def invoke(entries, check=False):
         (deployment / 'retired-files.json').write_text(json.dumps({'schema_version': 1, 'files': entries}))
         command = [shell, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(script), '-Root', str(tmp_path)]
@@ -45,7 +45,7 @@ def test_upgrade_preflight_keeps_files_and_apply_removes_only_matching_vendor_ha
     assert 'Preserved customized' in result.stdout
 
 
-@pytest.mark.parametrize('path', ['../outside.py', 'C:/outside.py', 'infra/../../outside.py'])
+@pytest.mark.parametrize('path', ['../outside.py', 'C:/outside.py', 'deploy/infra/../../outside.py'])
 def test_upgrade_cleanup_rejects_paths_outside_release(tmp_path, retired_fixture, path):
     result = retired_fixture([{'path': path, 'sha256': ['0' * 64]}])
     assert result.returncode != 0

@@ -54,7 +54,7 @@ class DatabaseIntegrationFixes(unittest.TestCase):
             result=maintenance.reconcile_graph_reset()
         self.assertEqual(result['requeued_metadata_events'],4)
         statements=[c.args[0] for c in cursor.execute.call_args_list]
-        self.assertIn("UPDATE depo_metadata_outbox SET status='pending', created_at=now()",statements)
+        self.assertIn("UPDATE eif_metadata_outbox SET status='pending', created_at=now()",statements)
         self.assertFalse(any('DELETE' in query for query in statements))
 
     def test_sql_budget_recalculated_and_expiry_prevents_dispatch(self):

@@ -26,8 +26,8 @@ def test_product_to_manufacturing_metrics_keep_grain_and_unknown_completeness():
   control.execute(sql.SQL('CREATE SCHEMA {}').format(sql.Identifier(schema)))
   try:
    control.execute(sql.SQL('SET search_path TO {}').format(sql.Identifier(schema)))
-   control.execute(Path('infra/postgres/migrations/015_semantic_datasets.sql').read_text(encoding='utf-8'))
-   control.execute('CREATE TABLE depo_registry(namespace TEXT NOT NULL,key TEXT NOT NULL,value JSONB NOT NULL,updated_at TIMESTAMPTZ DEFAULT now(),PRIMARY KEY(namespace,key))')
+   control.execute(Path('deploy/infra/postgres/migrations/015_semantic_datasets.sql').read_text(encoding='utf-8'))
+   control.execute('CREATE TABLE eif_registry(namespace TEXT NOT NULL,key TEXT NOT NULL,value JSONB NOT NULL,updated_at TIMESTAMPTZ DEFAULT now(),PRIMARY KEY(namespace,key))')
    class Registry(PostgresRegistry):
     @contextmanager
     def _connect(self,**kwargs):

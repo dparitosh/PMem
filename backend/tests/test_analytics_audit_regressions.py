@@ -17,7 +17,7 @@ class AuditRegressions(unittest.TestCase):
     def test_owl_engine_receives_nested_dependencies(self):
         import tempfile, sys
         from unittest.mock import patch
-        tree=ast.parse(Path('backend/Services/owl_generation_service.py').read_text())
+        tree=ast.parse(Path('backend/Services/owl_generation_service.py').read_text(encoding='utf-8'))
         cls=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=='OWLGenerationService')
         node=next(n for n in cls.body if isinstance(n,ast.FunctionDef) and n.name=='generate_owl_from_xsd')
         node.decorator_list=[]
@@ -38,7 +38,7 @@ class AuditRegressions(unittest.TestCase):
             self.assertEqual(ns['generate_owl_from_xsd'](content,'root.xsd',schema_files={'types/part.xsd':dependency})[0],'turtle')
 
     def test_legacy_catalog_shape(self):
-        tree=ast.parse(Path('backend/data_product_service/router.py').read_text())
+        tree=ast.parse(Path('backend/data_product_service/router.py').read_text(encoding='utf-8'))
         node=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='_catalog_payload')
         ns={}; exec(compile(ast.Module(body=[node],type_ignores=[]),'catalog','exec'),ns)
         old=ns['_catalog_payload']({'product_id':'test','version':'1.0.0'})
@@ -47,7 +47,7 @@ class AuditRegressions(unittest.TestCase):
         self.assertEqual(new['product_kind'],'schema-design-evidence')
 
     def test_malformed_registry_is_controlled(self):
-        tree=ast.parse(Path('backend/depo_platform/semantic_registry.py').read_text())
+        tree=ast.parse(Path('backend/depo_platform/semantic_registry.py').read_text(encoding='utf-8'))
         node=next(n for n in tree.body if isinstance(n,ast.AsyncFunctionDef))
         class Client:
             def __init__(self,**kw): pass

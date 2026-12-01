@@ -22,16 +22,17 @@ class IntegrationBlockerTests(TestCase):
         cursor.fetchone.return_value = None
         with self.assertRaises(FileExistsError): registry.create('job:1', {'owner':'second'})
     def test_job_creation_calls_atomic_create_without_get(self):
-        node = next(n for n in ast.parse(Path('backend/data_pipeline_service/job_definitions.py').read_text()).body if isinstance(n, ast.FunctionDef) and n.name=='create')
+        node = next(n for n in ast.parse(Path('backend/data_pipeline_service/job_definitions.py').read_text(encoding='utf-8')).body if isinstance(n, ast.FunctionDef) and n.name=='create')
         store = InMemoryRegistry()
         scope = {'Any':object, 'validate_definition':lambda p:[], 'handler_registry':SimpleNamespace(contracts=lambda:{'type':('input','output')}), 'now':lambda:'now','store':store,'key':lambda a,b:a+':'+b}
+        from backend.tests.source_harness import real_globals; scope = real_globals('backend/data_pipeline_service/job_definitions.py', scope)
         exec(compile(ast.Module(body=[node],type_ignores=[]),'create','exec'),scope)
         payload={'job_id':'job','name':'job','version':'1','owner':'first','job_type':'type','quality_profile':'quality'}
         scope['create'](payload)
         with self.assertRaises(FileExistsError): scope['create']({**payload,'owner':'second'})
         self.assertEqual(store.get('job:1')['owner'],'first')
     def test_author_identity_overrides_payload_owner_and_failure_prevents_write(self):
-        node = next(n for n in ast.parse(Path('backend/data_pipeline_service/router.py').read_text()).body if isinstance(n, ast.FunctionDef) and n.name=='create_job_definition')
+        node = next(n for n in ast.parse(Path('backend/data_pipeline_service/router.py').read_text(encoding='utf-8')).body if isinstance(n, ast.FunctionDef) and n.name=='create_job_definition')
         node.decorator_list=[]
         calls=[]
         def authorize(request, **kwargs):
@@ -44,7 +45,7 @@ class IntegrationBlockerTests(TestCase):
         self.assertEqual(calls,[])
         self.assertEqual(scope['create_job_definition']({'owner':'spoofed'},'authorized')['owner'],'server-actor')
     def test_every_factory_app_has_protected_access(self):
-        tree=ast.parse(Path('backend/depo_platform/service_runtime.py').read_text())
+        tree=ast.parse(Path('backend/depo_platform/service_runtime.py').read_text(encoding='utf-8'))
         node=next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name=='authenticated_access')
         self.assertEqual(ast.unparse(node.args.defaults[0]),'Depends(graph_read_identity)')
 

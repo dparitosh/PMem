@@ -9,7 +9,7 @@ import unittest
 from xml.etree import ElementTree as ET
 
 source = Path(__file__).resolve().parents[1]/'qif/ontology_builder.py'
-tree = ast.parse(source.read_text())
+tree = ast.parse(source.read_text(encoding='utf-8'))
 nodes = [node for node in tree.body if isinstance(node, (ast.FunctionDef, ast.ClassDef)) and getattr(node, 'name', '') in {'SchemaTerm', '_documentation', '_local_name', 'inspect_schema_set'}]
 scope = dict(dataclass=dataclass, Path=Path, io=io, Iterable=Iterable, ET=ET, XS='{http://www.w3.org/2001/XMLSchema}')
 exec(compile(ast.Module(body=nodes, type_ignores=[]), str(source), 'exec'), scope)

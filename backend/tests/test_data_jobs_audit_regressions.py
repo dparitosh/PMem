@@ -39,7 +39,7 @@ class DataJobAudit(unittest.TestCase):
     def test_rdf_total_is_not_truncated_to_chart_limit(self):
         import re, time, uuid
         from collections import deque
-        tree = ast.parse(Path('backend/data_pipeline_service/runner.py').read_text())
+        tree = ast.parse(Path('backend/data_pipeline_service/runner.py').read_text(encoding='utf-8'))
         cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'SparkJobRunner')
         node = next(n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == 'rdf_quality_statistics')
         class RDD:
@@ -64,7 +64,7 @@ class DataJobAudit(unittest.TestCase):
         self.assertEqual(len(result['predicate_statistics']),50)
 
     def worker(self, attempt, telemetry_fails=False):
-        tree = ast.parse(Path('backend/data_pipeline_service/worker.py').read_text())
+        tree = ast.parse(Path('backend/data_pipeline_service/worker.py').read_text(encoding='utf-8'))
         node = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == 'run')
         helper = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == 'log_run_event')
         stop = threading.Event()
@@ -80,7 +80,7 @@ class DataJobAudit(unittest.TestCase):
             stop.set()  # finish the current iteration, then exit without waiting
             return record
         records = SimpleNamespace(worker_identity=lambda:'worker', claim_next=claim,
-            failed=Mock(), replay_payload=Mock(return_value={}), heartbeat=Mock(), get=Mock())
+            failed=Mock(), load_run_payload=Mock(return_value={}), heartbeat=Mock(), get=Mock())
         def telemetry(*args, **kw):
             if telemetry_fails and kw.get('status') == 'busy':
                 raise RuntimeError('telemetry offline')
@@ -97,7 +97,7 @@ class DataJobAudit(unittest.TestCase):
         records, execute = self.worker(3)
         execute.assert_not_called()
         records.failed.assert_called_once()
-        records.replay_payload.assert_not_called()
+        records.load_run_payload.assert_not_called()
 
     def test_last_allowed_attempt_still_executes(self):
         records, execute = self.worker(2)

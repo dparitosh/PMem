@@ -29,8 +29,8 @@ def test_approved_mart_materializes_all_grains_and_rolls_back_invalid_units():
         try:
             control.execute(sql.SQL('SET search_path TO {}').format(sql.Identifier(schema)))
             for migration in ('015_semantic_datasets.sql','016_business_marts.sql'):
-                control.execute((Path('infra/postgres/migrations')/migration).read_text(encoding='utf-8'))
-            control.execute('CREATE TABLE depo_registry(namespace text,key text,value jsonb,updated_at timestamptz DEFAULT now(),PRIMARY KEY(namespace,key))')
+                control.execute((Path('deploy/infra/postgres/migrations')/migration).read_text(encoding='utf-8'))
+            control.execute('CREATE TABLE eif_registry(namespace text,key text,value jsonb,updated_at timestamptz DEFAULT now(),PRIMARY KEY(namespace,key))')
             class Registry(PostgresRegistry):
                 @contextmanager
                 def _connect(self,**kwargs):
@@ -56,18 +56,18 @@ def test_approved_mart_materializes_all_grains_and_rolls_back_invalid_units():
                 assert marts.materialize_mart(payload)['mart']==result['mart']
                 with pytest.raises(ValueError,match='another dataset'):marts.materialize_mart({**payload,'dataset_id':'0'*64})
                 counts={t['name']:t['rows'] for t in result['mart']['tables']}
-                assert counts['depo_analytics_dim_entity']==7
-                assert counts['depo_analytics_fact_measure']==3
-                assert counts['depo_analytics_fact_link']==7
+                assert counts['eif_analytics_dim_entity']==7
+                assert counts['eif_analytics_fact_measure']==3
+                assert counts['eif_analytics_fact_link']==7
                 bad={**definition,'kpis':[{**definition['kpis'][0],'conversions':[{'from_unit':'g','scale':'0.001','offset':'0'}]}]}
                 invalid=models.create_model(dataset,'Invalid units','1.0.0',bad,'author');models.approve_model(invalid,'reviewer')
                 with pytest.raises(ValueError,match='reviewed unit'):marts.materialize_mart({**payload,'analytics_model_id':invalid})
-                assert control.execute('SELECT count(*) FROM depo_analytics_marts').fetchone()[0]==1
-                assert control.execute('SELECT count(*) FROM depo_analytics_dim_entity').fetchone()[0]==7
+                assert control.execute('SELECT count(*) FROM eif_analytics_marts').fetchone()[0]==1
+                assert control.execute('SELECT count(*) FROM eif_analytics_dim_entity').fetchone()[0]==7
                 fenced=models.create_model(dataset,'Lease lost','1.0.0',definition,'author');models.approve_model(fenced,'reviewer')
                 with patch.object(marts,'ensure_execution_allowed',side_effect=RuntimeError('lease lost')):
                     with pytest.raises(RuntimeError,match='lease lost'):marts.materialize_mart({**payload,'analytics_model_id':fenced})
-                assert control.execute('SELECT count(*) FROM depo_analytics_marts').fetchone()[0]==1
+                assert control.execute('SELECT count(*) FROM eif_analytics_marts').fetchone()[0]==1
         finally:
             control.execute(sql.SQL('DROP SCHEMA {} CASCADE').format(sql.Identifier(schema)))
 

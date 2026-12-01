@@ -11,8 +11,8 @@ from backend.depo_platform.database_setup import _failure_action
 
 class DatabaseFailure(Exception):
     sqlstate = '42501'
-    diag = SimpleNamespace(schema_name='semantic', table_name='depo_runtime_state',
-                           column_name='value', constraint_name='depo_runtime_state_pkey',
+    diag = SimpleNamespace(schema_name='semantic', table_name='eif_runtime_state',
+                           column_name='value', constraint_name='eif_runtime_state_pkey',
                            datatype_name='jsonb', statement_position='12',
                            message_detail='password=private-row-content')
 
@@ -29,7 +29,7 @@ def test_migration_diagnostics_retain_identity_and_server_code_without_driver_co
     assert report['sqlstate'] == '42501'
     assert report['migration']['file'] == '002_runtime_state.sql'
     assert report['migration']['operation'] == operation
-    assert report['database_object']['table_name'] == 'depo_runtime_state'
+    assert report['database_object']['table_name'] == 'eif_runtime_state'
     assert report['database_error_type'] == 'DatabaseFailure'
     assert 'ownership' in report['action']
     assert ('sql_line' in report['migration']) == (operation == 'apply_sql')
@@ -47,7 +47,7 @@ def test_statement_and_history_failures_escape_the_transaction_and_stop_pending_
     cursor.fetchall.return_value = []
     def execute(sql, parameters=None):
         if fail_on_history:
-            failed = sql.startswith('INSERT INTO depo_schema_migrations') and parameters[0] == pending[1][0]
+            failed = sql.startswith('INSERT INTO eif_schema_migrations') and parameters[0] == pending[1][0]
         else:
             failed = sql == pending[1][2][0]
         if failed:
@@ -61,7 +61,7 @@ def test_statement_and_history_failures_escape_the_transaction_and_stop_pending_
     statements = [call.args[0] for call in cursor.execute.call_args_list]
     assert pending[2][2][0] not in statements
     if not fail_on_history:
-        assert not any(call.args[0].startswith('INSERT INTO depo_schema_migrations') and call.args[1][0] == pending[1][0]
+        assert not any(call.args[0].startswith('INSERT INTO eif_schema_migrations') and call.args[1][0] == pending[1][0]
                        for call in cursor.execute.call_args_list)
     conn.commit.assert_not_called()
 

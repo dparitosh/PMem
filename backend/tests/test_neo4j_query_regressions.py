@@ -59,10 +59,10 @@ def test_connection_uses_configured_default_database(monkeypatch):
     monkeypatch.setattr(db_config, "get_config", lambda: _config("configured-db"))
 
     with db_config.Neo4jConnection() as opened:
-        assert opened is session
+        assert opened is session.__enter__.return_value  # the driver session's own context is entered
 
     driver.session.assert_called_once_with(database="configured-db")
-    session.close.assert_called_once()
+    session.__exit__.assert_called_once()  # closed through the driver session's context manager
 
 
 def test_graph_proxy_routes_queries_through_timeout_gateway(monkeypatch):

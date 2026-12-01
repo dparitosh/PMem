@@ -8,11 +8,15 @@ class QifAp242AgentTests(unittest.TestCase):
             @staticmethod
             def _resolve_metadata(identifier): return {"ontology_id": identifier, "prefix": identifier}
         source = {"term_index": [{"kind": "Class", "label": "Feature", "iri": "urn:qif:a"}, {"kind": "Class", "label": "Feature", "iri": "urn:qif:b"}]}
+        def summary(identifier, standard):
+            # The ontology service enforces expected_standard; mirror its rejection.
+            if not identifier.startswith(standard): raise ValueError("Wrong standard for selected ontology")
+            return source
         def plan(metadata, ontology_summary):
             return {"alignment_candidates": [{"source": "Feature", "source_category": "entities", "target_iri": "urn:ap242:feature"}]}
         return load_function("backend/agentic_service/ontology_orchestrator.py", "review_qif_ap242", {
             "Any": Any, "OntologyTaxonomyService": Taxonomy, "_resolve_ontology_path": lambda path, identifier: identifier,
-            "inspect_ontology": lambda identifier: source, "plan_bridge": plan, "_review_summary": lambda value: {"issues": []}})
+            "inspect_ontology": lambda identifier: source, "retained_ontology_summary": summary, "plan_bridge": plan, "_review_summary": lambda value: {"issues": []}})
     def test_duplicate_labels_preserve_source_identity_ambiguity(self):
         result = self.setup_agent()({"qif_ontology_id": "qif_v1", "ap242_ontology_id": "ap242_v1"})
         candidate = result["steps"][-1]["result"]["alignment_candidates"][0]

@@ -22,7 +22,7 @@ class TurtleCacheTests(unittest.TestCase):
             self.assertEqual(ttl_cache.read_ttl("old"), "legacy")
             ttl_cache.write_ttl("old", "new")
             self.assertEqual(ttl_cache.read_ttl("old"), "new")
-            self.assertEqual(legacy.read_text(), "legacy")
+            self.assertEqual(legacy.read_text(encoding='utf-8'), "legacy")
 
     def test_invalid_identifiers(self):
         for value in ("../secret", "", "a/b", "a\\b", None):

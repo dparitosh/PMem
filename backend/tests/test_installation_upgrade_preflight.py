@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class UpgradePreflightTests(unittest.TestCase):
     def test_view_select_access_and_table_ownership_remain_distinct(self):
-        for tables, views, error in [([], [], None), ([('depo_registry',)], [], 'cannot alter'), ([], [('depo_ontology_analytics',)], 'requires SELECT')]:
+        for tables, views, error in [([], [], None), ([('eif_registry',)], [], 'cannot alter'), ([], [('eif_ontology_analytics',)], 'requires SELECT')]:
             conn = MagicMock()
             cur = conn.cursor.return_value.__enter__.return_value
             cur.fetchone.return_value = (True, True, True)
@@ -33,7 +33,7 @@ class UpgradePreflightTests(unittest.TestCase):
     def history(self, rows, checksum_column=True):
         conn = MagicMock()
         cursor = conn.cursor.return_value.__enter__.return_value
-        cursor.fetchone.return_value = ('semantic.depo_schema_migrations',)
+        cursor.fetchone.return_value = ('semantic.eif_schema_migrations',)
         cursor.fetchall.side_effect = [[('checksum',)] if checksum_column else [], rows]
         return conn, cursor
 
@@ -67,7 +67,7 @@ class UpgradePreflightTests(unittest.TestCase):
             neo.verify_constraints([])
 
     def test_database_checks_precede_shutdown(self):
-        source = (ROOT / 'infra/windows/update-depo-windows.ps1').read_text()
+        source = (ROOT / 'deploy/infra/windows/update-depo-windows.ps1').read_text(encoding='utf-8')
         stop = source.index("'stop-depo-services.ps1'")
         self.assertLess(source.index("'initialize-depo-schema.ps1'"), stop)
         self.assertLess(source.index("'test-depo-neo4j.ps1'"), stop)
@@ -75,7 +75,7 @@ class UpgradePreflightTests(unittest.TestCase):
         self.assertLess(source.index('backend.agentic_service.configuration --preflight'), source.index('if ($PreflightOnly)'))
 
     def test_linux_public_routing_excludes_secrets(self):
-        spec = importlib.util.spec_from_file_location('browser_routing', ROOT / 'infra/linux/browser-routing.py')
+        spec = importlib.util.spec_from_file_location('browser_routing', ROOT / 'deploy/infra/linux/browser-routing.py')
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         values = {'DEPO_ROUTING_MODE': 'gateway', 'DEPO_API_GATEWAY_URL': 'https://example.test/depo', 'ADMIN_API_KEY': 'private'}
@@ -105,13 +105,13 @@ class UpgradePreflightTests(unittest.TestCase):
             env_file = Path(directory) / 'fixture.env'
             relative = env_file.relative_to(ROOT).as_posix()
             env_file.write_text('A=value # comment\nB="quoted # literal" # comment\nC=url#fragment\n', encoding='utf-8')
-            command = 'source infra/linux/common.sh; depo_load_env "$1"; printf "%s|%s|%s" "$A" "$B" "$C"'
+            command = 'source deploy/infra/linux/common.sh; depo_load_env "$1"; printf "%s|%s|%s" "$A" "$B" "$C"'
             result = subprocess.run([bash, '-c', command, 'test', relative], cwd=ROOT, text=True, capture_output=True, timeout=30)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stdout, 'value|quoted # literal|url#fragment')
             for malformed in ['private_secret_without_equals', 'BAD KEY=private_secret', 'A="private_secret']:
                 env_file.write_text(malformed, encoding='utf-8')
-                result = subprocess.run([bash, '-c', 'source infra/linux/common.sh; depo_load_env "$1"', 'test', relative], cwd=ROOT, text=True, capture_output=True, timeout=30)
+                result = subprocess.run([bash, '-c', 'source deploy/infra/linux/common.sh; depo_load_env "$1"', 'test', relative], cwd=ROOT, text=True, capture_output=True, timeout=30)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertNotIn('private_secret', result.stdout + result.stderr)
 

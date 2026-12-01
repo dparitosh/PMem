@@ -15,19 +15,19 @@ def load(name):
 
 
 def test_customer_builders_share_one_policy():
-    canonical = load('infra/deployment/build-release-package.py')
-    legacy = load('tools/build_customer_release.py')
-    for name in ['Setup-DEPO.cmd', 'update-depo.ps1', '.node-version', '.nvmrc',
-                 'infra/reasoner/target/generated.jar', 'scripts/load_ontology_to_neo4j.py',
-                 'tools/import/run_commit.py', 'docs/audits/review/captured-prompt.json']:
+    canonical = load('deploy/infra/deployment/build-release-package.py')
+    legacy = load('deploy/tools/build_customer_release.py')
+    for name in ['deploy/Setup-DEPO.cmd', 'deploy/update-depo.ps1', '.node-version', '.nvmrc',
+                 'deploy/infra/reasoner/target/generated.jar', 'deploy/scripts/load_ontology_to_neo4j.py',
+                 'deploy/tools/import/run_commit.py', 'docs/audits/review/captured-prompt.json']:
         assert legacy.permitted(name) == canonical.allowed(name)
     assert canonical.allowed('docs/audits/api-crud-inventory-2026-10-10.json')
-    assert not canonical.allowed('scripts/load_mbse_xmi_instances.py')
+    assert not canonical.allowed('deploy/scripts/load_mbse_xmi_instances.py')
 
 
 def test_dirty_release_refused_before_zip_creation(tmp_path, monkeypatch):
-    module = load('infra/deployment/build-release-package.py')
-    required = ['INSTALLATION.md', 'install-depo.ps1', 'infra/deployment/services.json',
+    module = load('deploy/infra/deployment/build-release-package.py')
+    required = ['INSTALLATION.md', 'deploy/install-depo.ps1', 'deploy/infra/deployment/services.json',
                 'ontology/bill_of_characteristics.ttl', 'ontology/qif_ap242_boc_alignment.ttl']
     for name in required:
         path = tmp_path / name
@@ -40,9 +40,9 @@ def test_dirty_release_refused_before_zip_creation(tmp_path, monkeypatch):
     assert not (tmp_path / 'customer.zip').exists()
 
 
-@pytest.mark.skipif(not (ROOT / 'tools/import/run_commit.py').exists(), reason='Development-only import helper is intentionally excluded from customer packages')
+@pytest.mark.skipif(not (ROOT / 'deploy/tools/import/run_commit.py').exists(), reason='Development-only import helper is intentionally excluded from customer packages')
 def test_failed_precheck_never_submits_commit(monkeypatch):
-    module = load('tools/import/run_commit.py')
+    module = load('deploy/tools/import/run_commit.py')
     monkeypatch.setattr(module.sys, 'argv', ['run_commit.py', 'task'])
     monkeypatch.setattr(module, 'call_pre_commit', lambda *args: False)
     commit = Mock()
@@ -51,9 +51,9 @@ def test_failed_precheck_never_submits_commit(monkeypatch):
     commit.assert_not_called()
 
 
-@pytest.mark.skipif(not (ROOT / 'tools/import/upload_only.py').exists(), reason='Development-only import helper is intentionally excluded from customer packages')
+@pytest.mark.skipif(not (ROOT / 'deploy/tools/import/upload_only.py').exists(), reason='Development-only import helper is intentionally excluded from customer packages')
 def test_upload_rejection_is_failure(tmp_path, monkeypatch):
-    module = load('tools/import/upload_only.py')
+    module = load('deploy/tools/import/upload_only.py')
     source = tmp_path / 'schema.xsd'
     source.write_text('<schema/>')
     monkeypatch.setattr(module, 'DEFAULT', source)
@@ -62,7 +62,7 @@ def test_upload_rejection_is_failure(tmp_path, monkeypatch):
 
 
 def test_code_graph_does_not_rank_its_generated_evidence(tmp_path, monkeypatch):
-    from tools import code_graph_audit as module
+    from deploy.tools import code_graph_audit as module
     evidence = tmp_path / 'docs/audits/current/report.json'
     evidence.parent.mkdir(parents=True)
     evidence.write_text('{"source": "backend/main.py"}')
@@ -74,8 +74,8 @@ def test_code_graph_does_not_rank_its_generated_evidence(tmp_path, monkeypatch):
 
 
 def test_cache_cleanup_reports_denied_paths_and_continues(tmp_path, monkeypatch):
-    module = load('infra/deployment/clean-build-caches.py')
-    manifest = tmp_path / 'infra/deployment/services.json'
+    module = load('deploy/infra/deployment/clean-build-caches.py')
+    manifest = tmp_path / 'deploy/infra/deployment/services.json'
     manifest.parent.mkdir(parents=True)
     manifest.write_text('{}')
     denied = tmp_path / '.pytest_cache'

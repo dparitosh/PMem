@@ -119,8 +119,8 @@ class AuditRegressions(unittest.TestCase):
     def test_diagnostic_tool_uses_shared_api_url_and_auth_header(self):
         from backend.core.ollama_auth import ollama_base_url, ollama_headers
         ns = {'ollama_base_url': ollama_base_url, 'ollama_headers': ollama_headers}
-        headers = function('tools/diagnostics/ollama_diagnostics.py', '_headers', ns)
-        normalize = function('tools/diagnostics/ollama_diagnostics.py', '_base_url', ns)
+        headers = function('deploy/tools/diagnostics/ollama_diagnostics.py', '_headers', ns)
+        normalize = function('deploy/tools/diagnostics/ollama_diagnostics.py', '_base_url', ns)
         with patch.dict(os.environ, {'OLLAMA_API_KEY_HEADER': 'Authorization'}):
             self.assertEqual(headers('fixture'), {'Authorization': 'Bearer fixture'})
         self.assertEqual(normalize('http://server/native/api/chat'), 'http://server/native')

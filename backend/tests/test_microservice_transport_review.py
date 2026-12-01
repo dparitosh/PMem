@@ -147,7 +147,7 @@ def test_sysml_total_timeout_is_reported_as_dependency_unavailable(monkeypatch):
     monkeypatch.setattr('backend.ingestion_service.sysml_repository.read_snapshot',expired)
     monkeypatch.setattr('backend.depo_platform.authorization.approval_identity',lambda *a,**kw:'test-reviewer')
     request=Request({'type':'http','headers':[],'client':('127.0.0.1',1)})
-    with pytest.raises(HTTPException) as error: asyncio.run(module.import_sysml_commit(request,{}))
+    with pytest.raises(HTTPException) as error: asyncio.run(module.import_sysml_commit(request,{'change_id':'12345678-1234-4123-8123-123456789abc'}))
     assert error.value.status_code==503 and 'private' not in str(error.value.detail)
 
 

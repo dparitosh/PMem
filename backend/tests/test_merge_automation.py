@@ -84,7 +84,7 @@ class MergeAutomationTests(unittest.TestCase):
         service.catalog.register.assert_not_called()
 
     def test_workflow_wires_saved_preview_to_steward_and_governor(self):
-        catalog = json.loads(Path('backend/agentic_service/catalog.json').read_text())
+        catalog = json.loads(Path('backend/agentic_service/catalog.json').read_text(encoding='utf-8'))
         workflow = next(item for item in catalog['workflows'] if item['id']=='ontology-union-automation')
         self.assertEqual([item['agent_id'] for item in workflow['steps']], ['ontology-governor','ontology-steward','ontology-governor'])
         for step in workflow['steps'][1:]:
@@ -94,7 +94,7 @@ class MergeAutomationTests(unittest.TestCase):
         self.assertFalse(tools['ontology.merge.evaluate']['mutates'])
 
     def test_policy_read_and_automatic_write_have_explicit_authorization(self):
-        tree = ast.parse(Path('backend/ontology_service/router.py').read_text())
+        tree = ast.parse(Path('backend/ontology_service/router.py').read_text(encoding='utf-8'))
         policy = next(node for node in tree.body if getattr(node, 'name', '') == 'merge_policy')
         self.assertTrue(any(isinstance(node, ast.Name) and node.id == 'graph_read_identity' for node in ast.walk(policy)))
         apply = next(node for node in tree.body if getattr(node, 'name', '') == 'automatic_merge')

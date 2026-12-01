@@ -7,7 +7,7 @@ from lxml import etree
 from backend.tests.test_schema_dependency_paths import validate
 
 ROOT = Path(__file__).resolve().parents[2]
-spec = importlib.util.spec_from_file_location('prepare_xsd_upload', ROOT / 'infra/prepare-xsd-upload.py')
+spec = importlib.util.spec_from_file_location('prepare_xsd_upload', ROOT / 'deploy/infra/prepare-xsd-upload.py')
 bundle = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(bundle)
 

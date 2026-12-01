@@ -145,7 +145,7 @@ def test_graph_reset_invalidates_receipts_without_deleting_governed_catalog(monk
     result = maintenance.reconcile_graph_reset()
     assert result['invalidated_publications'] == 2
     query, params = statements[0]
-    assert query.startswith('UPDATE depo_registry')
+    assert query.startswith('UPDATE eif_registry')
     assert params[1] == 'ontology_graph_publications_v1'
     assert params[0].obj['status'] == 'not_published'
     assert params[0].obj['receipt'] is None

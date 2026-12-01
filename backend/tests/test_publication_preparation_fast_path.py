@@ -21,7 +21,7 @@ class PreparationTests(unittest.TestCase):
             convert.assert_called_once_with(content, 'xml')
 
     def test_only_blank_node_graphs_are_canonicalized(self):
-        tree = ast.parse(Path('backend/depo_platform/rdf_preparation.py').read_text())
+        tree = ast.parse(Path('backend/depo_platform/rdf_preparation.py').read_text(encoding='utf-8'))
         main = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == 'main')
         for blank in (False, True):
             triples = [(BNode() if blank else 'urn:a', 'urn:p', 'urn:b')]

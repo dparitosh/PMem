@@ -81,9 +81,11 @@ def test_pipeline_command_uses_native_owner_and_publication_credential(setup,mon
     assert len(seen)==1
 
 
-def test_ontology_publication_review_uses_native_scope_and_credential(setup):
+def test_ontology_publication_review_uses_native_scope_and_personal_approval(setup,monkeypatch):
     client,auth,seen=setup
+    from backend.depo_platform import project_approval
+    actor=Mock(return_value='verified-reviewer');monkeypatch.setattr(project_approval,'ontology_publication_actor',actor)
     response=client.post('/api/v1/change-control/publications/p/request',json=command(action='authorize'),headers={'Authorization':'Bearer ontology-fixture'})
     assert response.status_code==200 and len(seen)==1
     assert str(seen[0].url)=='http://native.test/api/v1/ontologies/p/change'
-    assert auth.call_args.kwargs['token_env']=='ONTOLOGY_APPROVAL_TOKEN'
+    assert actor.call_args.args[1]=='authorize'  # personal project approval role, not a shared service token

@@ -37,7 +37,7 @@ def test_cleanup_removes_snapshots_artifacts_and_exact_postgres_manifest(tmp_pat
     assert (files.ARTIFACT_ROOT / 'unrelated').exists()
     assert cleared(identity, importer.TASK_STORE_DIR)
     cursor = registry._connect.return_value.__enter__.return_value.cursor.return_value.__enter__.return_value
-    cursor.execute.assert_called_once_with('DELETE FROM depo_registry WHERE namespace=%s AND key=%s', ('workflow_artifact_manifests_v1', identity))
+    cursor.execute.assert_called_once_with('DELETE FROM eif_registry WHERE namespace=%s AND key=%s', ('workflow_artifact_manifests_v1', identity))
     assert clear_import_workflows(importer=importer, artifacts=files)['deleted_count'] == 0
 
 
@@ -118,7 +118,7 @@ def test_full_cleanup_checks_import_activity_before_deleting_graph():
     from fastapi import HTTPException
     from unittest.mock import patch
     source = Path(__file__).parents[1] / 'routes/admin_routes.py'
-    node = next(n for n in ast.parse(source.read_text()).body if isinstance(n, ast.FunctionDef) and n.name == 'clean_neo4j_schema')
+    node = next(n for n in ast.parse(source.read_text(encoding='utf-8')).body if isinstance(n, ast.FunctionDef) and n.name == 'clean_neo4j_schema')
     node.decorator_list = []
     cleaner = MagicMock()
     scope = dict(CleanSchemaRequest=object, CLEAN_SCHEMA_CONFIRM_TOKEN='confirm', HTTPException=HTTPException,
@@ -141,7 +141,7 @@ def test_interrupted_cleanup_receipts_reconcile_remaining_files(tmp_path, receip
     assert result['status'] == 'success'
     assert result['deleted_count'] == 1
     assert not files.task_dir(identity).exists()
-    assert json.loads(marker.read_text())['status'] == 'cleared'
+    assert json.loads(marker.read_text(encoding='utf-8'))['status'] == 'cleared'
 
 
 def test_failed_error_receipt_does_not_hide_partial_cleanup(tmp_path, monkeypatch):
@@ -158,7 +158,7 @@ def test_failed_error_receipt_does_not_hide_partial_cleanup(tmp_path, monkeypatc
     result = clear_import_workflows(importer=importer, artifacts=files)
     assert result['status'] == 'partial'
     assert result['failed_task_ids'] == [identity]
-    assert json.loads((importer.TASK_STORE_DIR / '.cleared' / identity).read_text())['status'] == 'deleting'
+    assert json.loads((importer.TASK_STORE_DIR / '.cleared' / identity).read_text(encoding='utf-8'))['status'] == 'deleting'
 
 
 @pytest.mark.parametrize('dry_run',[False,True])
@@ -190,7 +190,7 @@ def test_phase_receipt_preserves_progress_after_database_failure(tmp_path):
     phases=result['task_results'][0]['phases']
     assert result['status']=='partial'
     assert phases=={'artifacts':'completed','snapshots':'completed','manifest':'pending'}
-    receipt=json.loads((importer.TASK_STORE_DIR/'.cleared'/identity).read_text())
+    receipt=json.loads((importer.TASK_STORE_DIR/'.cleared'/identity).read_text(encoding='utf-8'))
     assert receipt['phases']==phases
     assert receipt['status']=='cleanup_failed'
 

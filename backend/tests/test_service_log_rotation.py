@@ -35,7 +35,7 @@ s.write('before reconfiguration\\n')
 logging.config.dictConfig({'version':1,'handlers':{},'root':{'handlers':[],'level':'INFO'}})
 s.write('after reconfiguration\\n')
 s.close()
-assert 'after reconfiguration' in p.read_text()
+assert 'after reconfiguration' in p.read_text(encoding='utf-8')
 """
     result=subprocess.run([sys.executable,'-c',source,str(tmp_path/'service.err.log')],capture_output=True,text=True)
     assert result.returncode==0,result.stderr

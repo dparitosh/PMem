@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 class OllamaHealthFlags(unittest.TestCase):
     def test_configuration_check_rejects_whitespace_model_before_transport(self):
-        tree = ast.parse(Path('backend/agentic_service/local_llm.py').read_text())
+        tree = ast.parse(Path('backend/agentic_service/local_llm.py').read_text(encoding='utf-8'))
         nodes = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
                  and n.name in {'settings', '_health'}]
         ns = {'os': os}
@@ -18,7 +18,7 @@ class OllamaHealthFlags(unittest.TestCase):
         self.assertIn('model name', result['action'])
 
     def test_configuration_check_preserves_exported_http_apim_endpoint(self):
-        tree = ast.parse(Path('backend/agentic_service/local_llm.py').read_text())
+        tree = ast.parse(Path('backend/agentic_service/local_llm.py').read_text(encoding='utf-8'))
         nodes = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
                  and n.name in {'settings', '_health', 'health'}]
         ns = {'os': os}
@@ -41,7 +41,7 @@ class OllamaHealthFlags(unittest.TestCase):
         self.assertNotIn('fixture', str(result))
 
     def test_apim_contract_without_discovery_does_not_call_tags(self):
-        tree = ast.parse(Path('backend/agentic_service/local_llm.py').read_text())
+        tree = ast.parse(Path('backend/agentic_service/local_llm.py').read_text(encoding='utf-8'))
         node = next(n for n in tree.body if isinstance(n, ast.AsyncFunctionDef) and n.name == '_health')
         ns = {'os': os, 'settings': lambda: ('ollama', 'llama3:latest', 'https://gateway/ollama', 30, {})}
         exec(compile(ast.Module(body=[node], type_ignores=[]), '<actual probe>', 'exec'), ns)
@@ -53,7 +53,7 @@ class OllamaHealthFlags(unittest.TestCase):
         self.assertNotIn('probe_timeout_seconds', result)
 
     def test_failed_discovery_preserves_configured_enablement(self):
-        tree = ast.parse(Path('backend/agentic_service/local_llm.py').read_text())
+        tree = ast.parse(Path('backend/agentic_service/local_llm.py').read_text(encoding='utf-8'))
         node = next(n for n in tree.body if isinstance(n, ast.AsyncFunctionDef) and n.name == 'health')
         async def probe(): return {'status':'route_missing', 'http_status':404}
         ns = {'os':os, '_health':probe}
@@ -72,7 +72,7 @@ class OllamaGenerationContract(unittest.TestCase):
     def test_companion_uses_native_generate_body_and_response(self):
         from types import SimpleNamespace
         from backend.core.ollama_auth import ollama_headers
-        tree = ast.parse(Path('backend/agentic_service/local_llm.py').read_text())
+        tree = ast.parse(Path('backend/agentic_service/local_llm.py').read_text(encoding='utf-8'))
         node = next(n for n in tree.body if isinstance(n, ast.AsyncFunctionDef) and n.name == 'summarize')
         observed = {}
         class Client:

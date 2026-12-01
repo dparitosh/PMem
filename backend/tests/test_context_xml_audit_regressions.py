@@ -24,7 +24,7 @@ class AuditRegressions(unittest.TestCase):
             self.assertTrue(column['nillable'])
 
     def test_requirement_filter_precedes_limit_and_retains_counts(self):
-        tree = ast.parse(Path('backend/graph_service/context_router.py').read_text())
+        tree = ast.parse(Path('backend/graph_service/context_router.py').read_text(encoding='utf-8'))
         function = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == 'list_requirements')
         function.decorator_list = []
         publisher = SimpleNamespace(_session_rows=Mock(return_value=[{'relationship_count': 3}]))
@@ -46,7 +46,7 @@ class AuditRegressions(unittest.TestCase):
         self.assertIn('AS source, source_kind, count(DISTINCT r)', query)
 
     def test_loaded_reader_refreshes_and_clears_removed_state(self):
-        tree = ast.parse(Path('backend/ontology_service/business_context.py').read_text())
+        tree = ast.parse(Path('backend/ontology_service/business_context.py').read_text(encoding='utf-8'))
         cls = next(n for n in tree.body if isinstance(n, ast.ClassDef))
         function = next(n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == '_load_persisted_state')
         scope = {'json': json, 'ContextGraph': lambda **kw: 'empty'}

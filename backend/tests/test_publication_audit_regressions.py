@@ -34,7 +34,7 @@ class AuditRegressions(unittest.TestCase):
             self.assertEqual(next(row['label'] for row in rows if row['iri']=='urn:a'),'Alpha')
 
     def test_verifier_cannot_overwrite_newer_publication(self):
-        tree=ast.parse(Path('backend/ontology_service/router.py').read_text())
+        tree=ast.parse(Path('backend/ontology_service/router.py').read_text(encoding='utf-8'))
         fn=next(node for node in tree.body if isinstance(node,ast.AsyncFunctionDef) and node.name=='ontology_publication_status')
         fn.decorator_list=[]
         content=b'test'; digest=hashlib.sha256(content).hexdigest()

@@ -16,7 +16,7 @@ class CrudParameterAudit(unittest.TestCase):
                 ns['_boolean_field']({'deduplicate':value}, 'deduplicate', True)
             self.assertEqual(caught.exception.status_code,422)
     def test_start_demo_flag_is_validated(self):
-        script=Path('infra/deployment/invoke-depo-lifecycle.ps1').read_text(encoding='utf-8')
+        script=Path('deploy/infra/deployment/invoke-depo-lifecycle.ps1').read_text(encoding='utf-8')
         start=script.split('"Start" {',1)[1].split('"InitializeDatabase"',1)[0]
         for field in ['if ($LocalInsecureDemo)', 'AUTH_MODE', 'DEPO_ALLOW_INSECURE_LOCAL_AUTH', 'DEPO_SERVICE_HOST']:
             self.assertIn(field,start)

@@ -23,7 +23,7 @@ class MergePreparationDeadlineTests(unittest.TestCase):
             calls.append((ontology_id,kwargs))
             return SimpleNamespace(body=json.dumps({'ontology_id':'merged','job_id':'job','status':'queued'}).encode())
         scope = dict(MergeApplyBody=dict,Request=object,json=json,approval_identity=lambda *args,**kwargs:'actor',
-            run_in_threadpool=thread,merges=SimpleNamespace(apply=lambda *args:{'status':'merged','ontology':{'ontology_id':'merged'}}),
+            run_in_threadpool=thread,merges=SimpleNamespace(apply=lambda *args, **kwargs:{'status':'merged','ontology':{'ontology_id':'merged'}}),
             catalog=SimpleNamespace(get=lambda _:{'ontology_id':'merged','lifecycle_status':'approved'}),publish_registered_ontology=publish,HTTPException=RuntimeError)
         exec(compile(ast.Module(body=[method],type_ignores=[]),'<merge-route>','exec'),scope)
         result = asyncio.run(scope['apply_merge']('preview',{'publish':True},object()))

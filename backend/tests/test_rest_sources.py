@@ -1,6 +1,6 @@
 import json
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 from backend.mesh_store import InMemoryRegistry
@@ -72,6 +72,33 @@ def test_real_semantica_adapter_and_preview_are_bounded(registered, transport):
     assert result['record_count']==12 and len(result['records'])==10
     method,endpoint,kwargs=transport['calls'][0]
     assert method=='GET' and kwargs['stream'] is True and kwargs['allow_private_ips'] is False
+
+
+@pytest.mark.parametrize('preview', [False, True])
+def test_odata_continuation_collects_same_endpoint_pages(registered, transport, preview):
+    from semantica.ingest import api_ingestor
+    original = api_ingestor.request_with_ssrf_guard
+    pages = iter([
+        {'value': [{'ID': 'part-1'}], '@odata.nextLink': '?$skiptoken=page2'},
+        {'value': [{'ID': 'part-2'}]},
+    ])
+
+    def request(*args, **kwargs):
+        transport['data'] = next(pages)
+        return original(*args, **kwargs)
+
+    with patch.object(api_ingestor, 'request_with_ssrf_guard', request):
+        result = sources.fetch({**registered, 'records_path': 'value'}, preview=preview)
+    assert result['record_count'] == 2
+    assert [row['ID'] for row in result['records']] == ['part-1', 'part-2']
+
+
+@pytest.mark.parametrize('link', ['https://other.example/parts?cursor=2', '/unrelated?cursor=2', '/parts'])
+def test_odata_continuation_cannot_leave_source_or_repeat_page(registered, transport, link):
+    transport['data'] = {'value': [{'ID': 'part-1'}], '@odata.nextLink': link}
+    with pytest.raises(ValueError, match='OData continuation'):
+        sources.fetch({**registered, 'records_path': 'value'})
+    assert len(transport['calls']) == 1
 
 
 def test_only_dedicated_credential_is_sent(registered,transport,monkeypatch):

@@ -30,7 +30,7 @@ class XMLAnalyticsPostgres(unittest.TestCase):
                 with db.transaction():
                     db.execute(sql.SQL('CREATE SCHEMA {}').format(sql.Identifier(control)))
                     db.execute(sql.SQL('SET LOCAL search_path TO {}').format(sql.Identifier(control)))
-                    db.execute('CREATE TABLE depo_registry(namespace TEXT NOT NULL, key TEXT NOT NULL, value JSONB NOT NULL, PRIMARY KEY(namespace,key))')
+                    db.execute('CREATE TABLE eif_registry(namespace TEXT NOT NULL, key TEXT NOT NULL, value JSONB NOT NULL, PRIMARY KEY(namespace,key))')
 
                     class Registry:
                         namespace = 'xml_analytics_loads'
@@ -59,7 +59,7 @@ class XMLAnalyticsPostgres(unittest.TestCase):
                             with self.assertRaisesRegex(RuntimeError, 'Lease lost'):
                                 materialize_xml({}, correlation_id='failed-load')
                         self.assertFalse(db.execute('SELECT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname=%s)', (failed['schema'],)).fetchone()[0])
-                        self.assertEqual(db.execute('SELECT count(*) FROM depo_registry WHERE namespace=%s', ('xml_analytics_loads',)).fetchone()[0], 1)
+                        self.assertEqual(db.execute('SELECT count(*) FROM eif_registry WHERE namespace=%s', ('xml_analytics_loads',)).fetchone()[0], 1)
                     raise RollbackTest()
             except RollbackTest:
                 pass
@@ -90,22 +90,22 @@ class AnalyticsDiscoveryPostgres(unittest.TestCase):
                     yield db
             def get(self,key):
                 with self._connect() as db:
-                    row=db.execute('SELECT value FROM depo_registry WHERE namespace=%s AND key=%s',(self.namespace,key)).fetchone()
+                    row=db.execute('SELECT value FROM eif_registry WHERE namespace=%s AND key=%s',(self.namespace,key)).fetchone()
                     return row[0] if row else None
         with psycopg.connect(dsn,autocommit=True,connect_timeout=5) as db:
             self.assertEqual(db.info.dbname,'depo_acceptance_test','Only the designated disposable database may be used')
             try:
                 db.execute(sql.SQL('CREATE SCHEMA {}').format(sql.Identifier(control)))
                 db.execute(sql.SQL('SET search_path TO {}').format(sql.Identifier(control)))
-                db.execute('CREATE TABLE depo_registry(namespace TEXT NOT NULL,key TEXT NOT NULL,value JSONB NOT NULL,updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),PRIMARY KEY(namespace,key))')
-                migration=Path('infra/postgres/migrations/014_analytics_discovery.sql').read_text(encoding='utf-8')
+                db.execute('CREATE TABLE eif_registry(namespace TEXT NOT NULL,key TEXT NOT NULL,value JSONB NOT NULL,updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),PRIMARY KEY(namespace,key))')
+                migration=Path('deploy/infra/postgres/migrations/014_analytics_discovery.sql').read_text(encoding='utf-8')
                 db.execute(migration)
                 with patch('backend.data_pipeline_service.xml_analytics.PostgresRegistry',Registry),patch.object(analytics_catalog,'PostgresRegistry',Registry),patch('backend.data_pipeline_service.xml_analytics.prepare_xml_load',return_value=prepared):
                     receipt=materialize_xml({},correlation_id='analytics-audit')
                     record={'run_id':'audit-run','job_type':'xml-analytics-materialize','status':'completed','output_manifest':{'ods_receipt':receipt,'evidence_status':'available'}}
-                    db.execute('INSERT INTO depo_registry(namespace,key,value) VALUES (%s,%s,%s)',('data_job_runs','audit-run',Jsonb(record)))
+                    db.execute('INSERT INTO eif_registry(namespace,key,value) VALUES (%s,%s,%s)',('data_job_runs','audit-run',Jsonb(record)))
                     # A malformed historical receipt cannot poison discovery or totals.
-                    db.execute('INSERT INTO depo_registry(namespace,key,value) VALUES (%s,%s,%s)',('data_job_runs','legacy',Jsonb({'run_id':'legacy','job_type':'xml-analytics-materialize','status':'completed','output_manifest':{'ods_receipt':{'status':'completed'}}})))
+                    db.execute('INSERT INTO eif_registry(namespace,key,value) VALUES (%s,%s,%s)',('data_job_runs','legacy',Jsonb({'run_id':'legacy','job_type':'xml-analytics-materialize','status':'completed','output_manifest':{'ods_receipt':{'status':'completed'}}})))
                     listing=analytics_catalog.inventory(20,0)
                     self.assertEqual(listing['total'],1);self.assertEqual(listing['datasets'][0]['schema'],prepared['schema'])
                     detail=analytics_catalog.inspect('audit-run')
@@ -116,7 +116,7 @@ class AnalyticsDiscoveryPostgres(unittest.TestCase):
                     self.assertTrue(sample['read_only']);self.assertEqual(len(sample['rows']),1)
                     self.assertTrue(sample['limited'])
                     self.assertEqual({c['name'] for c in sample['columns']},{'owner_id','child_id','position'})
-                    self.assertTrue(db.execute("SELECT EXISTS(SELECT 1 FROM pg_indexes WHERE schemaname=%s AND indexname='idx_depo_analytics_discovery')",(control,)).fetchone()[0])
+                    self.assertTrue(db.execute("SELECT EXISTS(SELECT 1 FROM pg_indexes WHERE schemaname=%s AND indexname='idx_eif_analytics_discovery')",(control,)).fetchone()[0])
             finally:
                 db.execute(sql.SQL('DROP SCHEMA IF EXISTS {} CASCADE').format(sql.Identifier(prepared['schema'])))
                 db.execute(sql.SQL('DROP SCHEMA IF EXISTS {} CASCADE').format(sql.Identifier(control)))

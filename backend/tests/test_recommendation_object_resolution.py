@@ -104,3 +104,23 @@ def test_resolver_rejects_invalid_names_without_search(name):
             api.resolve_recommendation_object({'part_name': name})
         assert failure.value.status_code == 422
         search.assert_not_called()
+
+
+def test_decision_alternatives_search_accepts_browser_request():
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    app = FastAPI()
+    app.dependency_overrides[api.graph_read_identity] = lambda: 'test-reader'
+    app.include_router(api.router)
+    record = node('case', 'Bearing investigation', 'plant')
+    record['properties'].update(externalId='INV-031', documentType='Investigation')
+    with patch.object(api.publisher, 'search', return_value={'nodes': [record], 'view': {}}):
+        response = TestClient(app).post('/recommendations/resolve', json={
+            'part_name': 'INV-031',
+            'analysis': 'decision-alternatives',
+            'scope': {'ontology_id': 'plant'},
+        })
+
+    assert response.status_code == 200, response.text
+    assert response.json()['matches'][0]['external_id'] == 'INV-031'

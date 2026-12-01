@@ -18,7 +18,7 @@ def test_normalization_reuses_canonical_contract_and_retains_only_a_proposal(sou
  assert result['status']=='completed' and result['validation']['conforms'] is True
  assert result['publication']=='not_attempted' and 'proposal' in result['mapping_status']
  metadata,path=module.ArtifactStore().resolve(result['partition_artifacts']['accepted'])
- batch=json.loads(path.read_text());assert batch['entities']==[{'source_id':'A','source_type':'Part','attributes':{'name':'Housing'}}]
+ batch=json.loads(path.read_text(encoding='utf-8'));assert batch['entities']==[{'source_id':'A','source_type':'Part','attributes':{'name':'Housing'}}]
  assert batch['source_artifact_id']==source['artifact_id']
 
 def test_foreign_artifacts_and_unknown_semantic_fields_are_rejected(source):

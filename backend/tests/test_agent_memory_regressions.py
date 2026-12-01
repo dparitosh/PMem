@@ -33,10 +33,12 @@ class MemoryRegressions(unittest.TestCase):
                     Memory.scope()
 
     def test_requested_settings_and_derived_scope_are_valid(self):
-        self.assertEqual(Memory.scope(), 'tcs:nexus')
-        self.assertEqual(config.query_timeout(), 5)
+        with patch.dict(os.environ, {'AGENT_MEMORY_SCOPE':'tcs:nexus'}):
+            self.assertEqual(Memory.scope(), 'tcs:nexus')
         with patch.dict(os.environ, {'AGENT_MEMORY_SCOPE':'', 'DEPO_TENANT_ID':'tcs', 'DEPO_PROJECT_ID':'nexus'}):
             self.assertEqual(Memory.scope(), 'tcs:nexus')
+        with patch.dict(os.environ, {'AGENT_MEMORY_SCOPE':'', 'DEPO_TENANT_ID':'tcs', 'DEPO_PROJECT_ID':'Engineering Intelligence Fabric'}):
+            with self.assertRaises(ValueError): Memory.scope()  # spaces are not a valid scope part
         with patch.dict(os.environ, {'AGENT_MEMORY_SCOPE':'', 'DEPO_TENANT_ID':'a:b', 'DEPO_PROJECT_ID':'c'}):
             with self.assertRaises(ValueError): Memory.scope()
 

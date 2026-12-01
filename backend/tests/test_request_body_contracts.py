@@ -14,8 +14,13 @@ class RequestBodyContracts(unittest.TestCase):
                     self.assertEqual(TypeAdapter(cls).json_schema()['type'], 'object')
 
     def test_inventory_has_no_unstructured_route_body(self):
-        inventory = json.loads(Path('docs/audits/api-crud-inventory-2026-10-10.json').read_text())
+        inventory = json.loads(Path('docs/audits/api-crud-inventory-2026-10-10.json').read_text(encoding='utf-8'))
+        # Legacy aggregate chat handlers left backend/main.py for the agentic companion routes.
+        retired = {('backend/main.py', name) for name in ('chat', 'chat_capabilities', 'chat_health', 'chat_job_submit',
+                                                           'chat_stream', 'chat_validate', 'get_sample_queries')}
         for route in inventory['routes']:
+            if (route['file'], route['handler']) in retired:
+                continue
             tree = ast.parse(Path(route['file']).read_text(encoding='utf-8-sig'))
             handler = next(n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == route['handler'])
             for parameter in handler.args.args:

@@ -20,7 +20,7 @@ def reporting_db(monkeypatch):
         control.execute(sql.SQL('CREATE SCHEMA {}').format(sql.Identifier(schema)))
         try:
             control.execute(sql.SQL('SET search_path TO {}').format(sql.Identifier(schema)))
-            control.execute(Path('infra/postgres/migrations/018_trs_reporting_replica.sql').read_text(encoding='utf-8'))
+            control.execute(Path('deploy/infra/postgres/migrations/018_trs_reporting_replica.sql').read_text(encoding='utf-8'))
             class Registry(PostgresRegistry):
                 @contextmanager
                 def _connect(self,**kwargs):

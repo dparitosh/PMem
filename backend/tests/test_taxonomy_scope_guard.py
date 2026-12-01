@@ -5,7 +5,7 @@ import unittest
 
 class TaxonomyScopeTests(unittest.TestCase):
     def test_retained_version_cannot_fall_back_to_shared_prefix(self):
-        tree=ast.parse(Path('backend/ingestion_service/api/ontology_browser.py').read_text())
+        tree=ast.parse(Path('backend/ingestion_service/api/ontology_browser.py').read_text(encoding='utf-8'))
         fn=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='taxonomy');fn.decorator_list=[]
         class HTTPException(Exception):
             def __init__(self,status_code,detail):self.status_code=status_code

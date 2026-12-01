@@ -6,7 +6,8 @@ from backend.ontology_service.app import app as ontology_app
 from backend.qif.app import app as qif_app
 
 
-def test_shared_cors_allows_declared_mutation_methods():
+def test_shared_cors_allows_declared_mutation_methods(monkeypatch):
+    monkeypatch.setenv("ALLOWED_ORIGINS", "http://localhost:3000")  # origins are explicit deployment configuration
     client = TestClient(create_service_app(title="cors-test", version="1"))
     for method in ("PUT", "PATCH", "DELETE"):
         response = client.options(

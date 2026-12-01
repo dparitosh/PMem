@@ -40,8 +40,8 @@ def test_permanent_failure_preserves_old_snapshot_and_sidecar(tmp_path):
     with patch.object(persistence.os, 'replace', side_effect=blocked), patch.object(persistence.time, 'sleep'):
         with pytest.raises(PermissionError):
             persistence.persist_task(path, task, dict)
-    assert json.loads(path.read_text()) == saved
-    assert json.loads((tmp_path / saved['_parsed_rows_file']).read_text()) == [{'name': 'old'}]
+    assert json.loads(path.read_text(encoding='utf-8')) == saved
+    assert json.loads((tmp_path / saved['_parsed_rows_file']).read_text(encoding='utf-8')) == [{'name': 'old'}]
     assert task['_persist_version'] == 1
     assert not list(tmp_path.glob('*.tmp'))
 
@@ -51,7 +51,7 @@ def test_concurrent_writers_serialize_and_reuse_unchanged_sidecars(tmp_path):
     task = {'task_id': 'task', 'parsed_rows': [{'id': 1}], 'shacl_report': {'conforms': True}}
     with ThreadPoolExecutor(max_workers=8) as pool:
         list(pool.map(lambda _: persistence.persist_task(path, task, copy.deepcopy), range(12)))
-    assert json.loads(path.read_text())['_persist_version'] == 12
+    assert json.loads(path.read_text(encoding='utf-8'))['_persist_version'] == 12
     assert task['_persist_version'] == 12
     assert len(list(tmp_path.glob('task.json.parsed_rows.*.json'))) == 1
     assert len(list(tmp_path.glob('task.json.shacl_report.*.json'))) == 1
@@ -78,7 +78,7 @@ def test_stale_process_snapshot_cannot_overwrite_newer_state(tmp_path):
     persistence.persist_task(path, task, dict)
     with pytest.raises(persistence.TaskPersistenceError, match='newer'):
         persistence.persist_task(path, stale, dict)
-    assert json.loads(path.read_text())['status'] == 'completed'
+    assert json.loads(path.read_text(encoding='utf-8'))['status'] == 'completed'
 
 
 def test_import_service_propagates_storage_failure_and_exposes_warning(tmp_path, monkeypatch):
@@ -115,6 +115,8 @@ async def test_graph_commit_persistence_failure_cannot_offer_automatic_retry():
     service = SimpleNamespace(_commit_sync=MagicMock(side_effect=persistence.TaskPersistenceError('snapshot blocked')),
                               _persist_task=MagicMock())
     scope = dict(__package__='backend.Services', asyncio=asyncio, cls=service, task=task, task_id='task', schema={}, logger=logging.getLogger(__name__))
+    from backend.tests.source_harness import real_globals
+    scope = real_globals(source, scope)
     exec(compile(ast.Module(body=[fn], type_ignores=[]), str(source), 'exec'), scope)
     with patch('backend.Services.import_commit_integrity.commit_operation', return_value=nullcontext()):
         await scope['_run_commit_background']()

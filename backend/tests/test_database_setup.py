@@ -12,8 +12,8 @@ from backend.tests.test_schema_audit_fixes import catalog_fixture
 def connection(rows=None, history=None, constraints=None, indexes=None):
     conn = MagicMock()
     cursor = conn.cursor.return_value.__enter__.return_value
-    structures, singles = catalog_fixture(__import__('os').getenv('DEPO_DATABASE_SCHEMA','semantic'))
-    cursor.fetchone.side_effect = [(True, True, 'depo_registry', 'namespace', "(value ->> 'source'::text)", 'key'), *singles]
+    structures, singles = catalog_fixture(__import__('os').getenv('DEPO_DATABASE_SCHEMA','eif'))
+    cursor.fetchone.side_effect = [(True, True, 'eif_registry', 'namespace', "(value ->> 'source'::text)", 'key'), *singles]
     cursor.fetchall.side_effect = [
         rows if rows is not None else [(t, c, d) for t, cols in setup.EXPECTED_COLUMNS.items() for c, d in cols.items()],
         [(value,) for value in (constraints if constraints is not None else setup.EXPECTED_CONSTRAINTS)],
@@ -34,7 +34,7 @@ def test_schema_contract(monkeypatch):
     assert result['migration_versions'] == [version for version, _, _ in setup.MIGRATIONS]
 
 
-@pytest.mark.parametrize('rows', [[], [('depo_registry', 'value', 'text')]])
+@pytest.mark.parametrize('rows', [[], [('eif_registry', 'value', 'text')]])
 def test_missing_or_incompatible_columns_rejected(rows):
     with pytest.raises(RuntimeError, match='incompatible database columns'):
         setup.verify_schema(connection(rows=rows))
@@ -152,7 +152,7 @@ def test_newer_database_is_rejected_before_running_migration_ddl(monkeypatch):
     with pytest.raises(RuntimeError, match='newer than or unknown'):
         postgres_migrations.apply_migrations(conn)
     statements = [call.args[0] for call in cursor.execute.call_args_list]
-    assert not any('CREATE TABLE IF NOT EXISTS depo_registry' in sql for sql in statements)
+    assert not any('CREATE TABLE IF NOT EXISTS eif_registry' in sql for sql in statements)
 
 
 @pytest.mark.parametrize(('configured', 'expected'), [('1', 1), ('60', 60), ('10', 10)])
@@ -186,7 +186,7 @@ def test_migration_requires_dba_provisioned_schema(monkeypatch):
     assert not any('CREATE SCHEMA' in call.args[0] for call in cursor.execute.call_args_list)
 
 
-@pytest.mark.parametrize('blocked', [[], [('depo_registry',)]])
+@pytest.mark.parametrize('blocked', [[], [('eif_registry',)]])
 def test_migration_checks_existing_relation_ownership(monkeypatch, blocked):
     monkeypatch.setenv('DEPO_DATABASE_SCHEMA', 'customer')
     conn = MagicMock()
@@ -196,7 +196,7 @@ def test_migration_checks_existing_relation_ownership(monkeypatch, blocked):
     if blocked:
         with pytest.raises(RuntimeError, match='owning migration role') as failure:
             setup.verify_migration_privileges(conn)
-        assert 'depo_registry' in str(failure.value)
+        assert 'eif_registry' in str(failure.value)
     else:
         setup.verify_migration_privileges(conn)
     sql, params = cursor.execute.call_args_list[1].args
@@ -205,7 +205,7 @@ def test_migration_checks_existing_relation_ownership(monkeypatch, blocked):
     assert params == ('customer', list(setup.EXPECTED_COLUMNS))
 
 
-@pytest.mark.parametrize('unreadable', [[], [('depo_ontology_analytics',)]])
+@pytest.mark.parametrize('unreadable', [[], [('eif_ontology_analytics',)]])
 def test_existing_view_requires_select_not_ownership(monkeypatch, unreadable):
     monkeypatch.setenv('DEPO_DATABASE_SCHEMA', 'customer')
     conn = MagicMock()
@@ -213,7 +213,7 @@ def test_existing_view_requires_select_not_ownership(monkeypatch, unreadable):
     cursor.fetchone.return_value = (True, True, True)
     cursor.fetchall.side_effect = [[], unreadable]
     if unreadable:
-        with pytest.raises(RuntimeError, match='requires SELECT on existing DEPO views'):
+        with pytest.raises(RuntimeError, match='requires SELECT on existing EIF views'):
             setup.verify_migration_privileges(conn)
     else:
         setup.verify_migration_privileges(conn)

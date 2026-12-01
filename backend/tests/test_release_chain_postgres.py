@@ -22,7 +22,7 @@ def run(awaitable):return asyncio.run(awaitable)
 def test_real_source_to_release_recovery_configuration_rebase_and_trs(reporting_db,tmp_path,monkeypatch):
     Registry=type(reporting_db)
     with reporting_db._connect() as db:
-        db.execute("CREATE TABLE depo_registry(namespace text NOT NULL,key text NOT NULL,value jsonb NOT NULL,updated_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(namespace,key))")
+        db.execute("CREATE TABLE eif_registry(namespace text NOT NULL,key text NOT NULL,value jsonb NOT NULL,updated_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(namespace,key))")
     monkeypatch.setenv('ARTIFACT_STORAGE',str(tmp_path/'artifacts'));monkeypatch.setenv('OSLC_TRS_STORE','postgres');monkeypatch.setenv('OSLC_TRS_ENABLED','true')
     monkeypatch.setattr(notifications,'PostgresRegistry',Registry)
     artifact_store=ArtifactStore();artifact=artifact_store.ingest_bytes(json.dumps({'entities':[{'id':'part-a'}],'relationships':[]}).encode(),filename='accepted.json',kind='accepted-semantic-partition',media_type='application/json')

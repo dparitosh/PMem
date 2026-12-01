@@ -86,7 +86,7 @@ class AgentCatalogControls(unittest.IsolatedAsyncioTestCase):
         class Graph:
             def parse(self, **kwargs): parsed.append(kwargs); return self
             def __len__(self): return 1
-        fn = extract("agentic_service/ontology_orchestrator.py", "_load", {"Graph": Graph, "Path": Path, "os": __import__("os"), "hashlib": __import__("hashlib")})
+        fn = extract("ontology_service/artifact_inspection.py", "_load", {"Graph": Graph, "Path": Path, "os": __import__("os"), "hashlib": __import__("hashlib")})
         with TemporaryDirectory() as temp, patch.dict(sys.modules, {"backend.ontology_service.catalog": native}):
             path = Path(temp) / "demo.owl"; path.write_text("turtle")
             fn(path)
@@ -101,7 +101,7 @@ class AgentCatalogControls(unittest.IsolatedAsyncioTestCase):
             root = Path(temp); path = root / "demo_1" / "demo.ttl"; path.parent.mkdir(); path.write_text("rdf")
             native.catalog = SimpleNamespace(root=root, get=lambda key: {"artifact_path": str(path)},
                 resolve_artifact_path=lambda key, metadata: Path(metadata['artifact_path']).resolve())
-            fn = extract("agentic_service/ontology_orchestrator.py", "_resolve_ontology_path", {"Path": Path})
+            fn = extract("ontology_service/artifact_inspection.py", "_resolve_ontology_path", {"Path": Path})
             with patch.dict(sys.modules, {"backend.Services.ontology_upload_manager": legacy, "backend.ontology_service.catalog": native}):
                 self.assertEqual(fn("", "demo_1"), str(path.resolve()))
 

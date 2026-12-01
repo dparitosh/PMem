@@ -59,7 +59,7 @@ class MetadataDeliveryTests(unittest.TestCase):
 
 class ContractBundleTests(unittest.TestCase):
     def module(self):
-        spec=importlib.util.spec_from_file_location('service_contract_export',Path('scripts/export_service_openapi.py'))
+        spec=importlib.util.spec_from_file_location('service_contract_export',Path('deploy/scripts/export_service_openapi.py'))
         module=importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
         return module
 
@@ -74,14 +74,14 @@ class ContractBundleTests(unittest.TestCase):
 
     def test_complete_bundle_has_matching_hashes_and_partial_bundle_is_refused(self):
         module=self.module()
-        services=json.loads(Path('infra/deployment/services.json').read_text())['services']
+        services=json.loads(Path('deploy/infra/deployment/services.json').read_text(encoding='utf-8'))['services']
         documents={service['id']:{'openapi':'3.0.3','paths':{}} for service in services}
         with TemporaryDirectory() as directory:
             with self.assertRaises(ValueError): module.export(directory,services,{})
             self.assertEqual(list(Path(directory).iterdir()),[])
             with patch.object(module.subprocess,'check_output',side_effect=['commit\n','']):
                 bundle=module.export(directory,services,documents)
-            manifest=json.loads((bundle/'manifest.json').read_text())
+            manifest=json.loads((bundle/'manifest.json').read_text(encoding='utf-8'))
             self.assertEqual(len(manifest['services']),10)
             for service in manifest['services']:
                 self.assertEqual(service['sha256'],hashlib.sha256((bundle/service['file']).read_bytes()).hexdigest())

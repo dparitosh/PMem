@@ -149,7 +149,7 @@ from backend.tests.test_reporting_trs_postgres import reporting_db
 def test_postgres_restart_and_receipt_only_recovery(reporting_db,setup,monkeypatch):
     Registry=type(reporting_db)
     with reporting_db._connect() as db:
-        db.execute("CREATE TABLE depo_registry(namespace text NOT NULL,key text NOT NULL,value jsonb NOT NULL,updated_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(namespace,key))")
+        db.execute("CREATE TABLE eif_registry(namespace text NOT NULL,key text NOT NULL,value jsonb NOT NULL,updated_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(namespace,key))")
     registry=Registry('data_job_runs');registry.put('run-a',run_records.get('run-a'))
     monkeypatch.setattr(run_records,'store',registry)
     submit(setup);monkeypatch.setattr(run_records,'store',Registry('data_job_runs'))

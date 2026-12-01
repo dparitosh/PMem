@@ -7,6 +7,7 @@ from backend.graph_service.neo4j_publisher import Neo4jPublisher
 def test_publication_preserves_typed_and_language_literals_as_supported_properties():
     publisher = Neo4jPublisher()
     publisher.password = "test"
+    publisher._publish_staged_initial = lambda *args, **kwargs: None  # exercise the single-transaction path
     driver = MagicMock()
     session = driver.__enter__.return_value.session.return_value.__enter__.return_value
     tx = MagicMock()

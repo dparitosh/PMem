@@ -82,7 +82,7 @@ class ArtifactWorkflowTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["status"], "quality_warning")
 
     def test_express_upload_and_materialization_are_supported(self):
-        for relative, name in [("Services/unified_import_router.py", "upload_ontology_file"),
+        for relative, name in [("ingestion_service/tracked_import.py", "stage_schema_set"),
                                ("Services/ontology_upload_manager.py", "_materialize_semantic_artifacts")]:
             tree = ast.parse((ROOT / relative).read_text(encoding="utf-8"))
             fn = next(n for n in ast.walk(tree) if getattr(n, "name", None) == name)

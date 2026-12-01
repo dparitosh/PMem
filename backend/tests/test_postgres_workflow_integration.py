@@ -53,9 +53,9 @@ def isolated_postgres():
         def __enter__(self):self.raw.__enter__();return self
         def __exit__(self,*args):return self.raw.__exit__(*args)
         def execute(self,query,*args,**kwargs):
-            self.raw.execute(re.sub(r'\bdepo_registry\b',target,query),*args,**kwargs);return self
+            self.raw.execute(re.sub(r'\beif_registry\b',target,query),*args,**kwargs);return self
         def executemany(self,query,*args,**kwargs):
-            self.raw.executemany(re.sub(r'\bdepo_registry\b',target,query),*args,**kwargs);return self
+            self.raw.executemany(re.sub(r'\beif_registry\b',target,query),*args,**kwargs);return self
     class Connection:
         def __init__(self,connection):self.raw=connection
         def __getattr__(self,name):return getattr(self.raw,name)
@@ -133,7 +133,7 @@ def test_row_lock_wait_times_out_without_replaying_write(isolated_postgres):
     import psycopg
     store=PostgresRegistry('test_contention');before={'status':'queued'};store.put('locked',before)
     with store._connect() as owner,owner.transaction(),owner.cursor() as cursor:
-        cursor.execute('SELECT key FROM depo_registry WHERE namespace=%s AND key=%s FOR UPDATE',(store.namespace,'locked'))
+        cursor.execute('SELECT key FROM eif_registry WHERE namespace=%s AND key=%s FOR UPDATE',(store.namespace,'locked'))
         started=time.monotonic()
         with ThreadPoolExecutor(max_workers=1) as workers:
             future=workers.submit(store.compare_and_put,'locked',before,{'status':'running'})
@@ -153,7 +153,7 @@ def test_expiry_before_commit_rolls_back_real_postgres_write(isolated_postgres):
     with store._connect() as raw:
         with operation_scope(budget),pytest.raises(TimeoutError):
             with _DeadlineConnection(raw).transaction():
-                raw.execute('INSERT INTO depo_registry(namespace,key,value) VALUES (%s,%s,%s::jsonb)',(store.namespace,'expired','{}'))
+                raw.execute('INSERT INTO eif_registry(namespace,key,value) VALUES (%s,%s,%s::jsonb)',(store.namespace,'expired','{}'))
                 budget.expired=True
     assert store.get('expired') is None
 

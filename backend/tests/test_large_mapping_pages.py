@@ -42,7 +42,7 @@ def test_publisher_pagination_is_bounded_and_revision_tagged(monkeypatch):
     from pathlib import Path
     from contextlib import nullcontext
     from backend.graph_service import query_repository
-    tree=ast.parse(Path('backend/graph_service/neo4j_publisher.py').read_text())
+    tree=ast.parse(Path('backend/graph_service/neo4j_publisher.py').read_text(encoding='utf-8'))
     owner=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=='Neo4jPublisher')
     method=next(n for n in owner.body if isinstance(n,ast.FunctionDef) and n.name=='mapping_terms')
     namespace={'Any':object,'cypher':query_repository}

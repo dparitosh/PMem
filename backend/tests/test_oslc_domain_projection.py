@@ -25,7 +25,7 @@ class DomainProjectionTests(unittest.TestCase):
         self.assertEqual(result['oslc_rm:uses'], ['urn:requirement:1'])
 
     def test_each_advertised_service_has_only_its_domain_shapes(self):
-        tree = ast.parse(Path('backend/Services/oslc_service.py').read_text())
+        tree = ast.parse(Path('backend/Services/oslc_service.py').read_text(encoding='utf-8'))
         cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == 'OSLCService')
         members = [node for node in cls.body if isinstance(node, ast.Assign)]
         members.extend(node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name in {'service_provider', 'resource_domain_types', '_canonical_property_descriptor', '_resource_type_predicate'})
@@ -33,7 +33,7 @@ class DomainProjectionTests(unittest.TestCase):
         module = ast.fix_missing_locations(ast.Module(body=[ast.ClassDef(name='Service', bases=[], keywords=[], body=members, decorator_list=[])], type_ignores=[]))
         exec(compile(module, '<actual discovery>', 'exec'), namespace)
         service = namespace['Service']
-        service.config = classmethod(lambda cls: SimpleNamespace(base_url='http://oslc', provider_id='depo', provider_title='DEPO'))
+        service.config = classmethod(lambda cls: SimpleNamespace(base_url='http://oslc', provider_id='depo', provider_title='EIF'))
         service._ontology_domains = classmethod(lambda cls: [{'ontology_id': 'qif', 'id': 'ontology:qif', 'title': 'QIF', 'prefix': 'qif'}])
         result = service.service_provider()
         for domain in result['services']:

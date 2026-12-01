@@ -79,7 +79,7 @@ def test_metadata_mirror_replacement_is_complete_json(tmp_path,monkeypatch):
     after={**before,'lifecycle_status':'approved'}
     catalog._save_metadata(before)
     catalog._save_metadata(after)
-    assert json.loads((tmp_path/'example_abc'/'metadata.json').read_text())==after
+    assert json.loads((tmp_path/'example_abc'/'metadata.json').read_text(encoding='utf-8'))==after
     monkeypatch.setattr('backend.ontology_service.catalog.os.replace',Mock(side_effect=PermissionError()))
     with pytest.raises(PermissionError):catalog._save_metadata(before)
-    assert json.loads((tmp_path/'example_abc'/'metadata.json').read_text())==after
+    assert json.loads((tmp_path/'example_abc'/'metadata.json').read_text(encoding='utf-8'))==after

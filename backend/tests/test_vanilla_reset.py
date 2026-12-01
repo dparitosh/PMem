@@ -53,11 +53,11 @@ def test_execute_deletes_owned_data_preserves_foundation_env_and_sql_schema(fixt
     result = resetter.reset(db, root, expected_digest=digest, graph_reset=graph, isolation=lambda _: None)
     assert result['status'] == 'completed'
     assert not (root / 'uploads/source.xsd').exists()
-    assert (root / '.env.local').read_text() == 'credentials retained'
-    assert (root / 'backend/ontology_service/resources/foundation/ido.ttl').read_text() == 'embedded'
+    assert (root / '.env.local').read_text(encoding='utf-8') == 'credentials retained'
+    assert (root / 'backend/ontology_service/resources/foundation/ido.ttl').read_text(encoding='utf-8') == 'embedded'
     assert all('DROP ' not in sql and 'TRUNCATE' not in sql for sql, _ in db.statements)
-    assert not any('depo_api_credentials' in sql for sql, _ in db.statements)
-    assert json.loads(next((root / 'logs/vanilla-reset').glob('vanilla-*.json')).read_text())['status'] == 'completed'
+    assert not any('eif_api_credentials' in sql for sql, _ in db.statements)
+    assert json.loads(next((root / 'logs/vanilla-reset').glob('vanilla-*.json')).read_text(encoding='utf-8'))['status'] == 'completed'
     assert not (root / 'logs/vanilla-reset/active.json').exists()
     graph.assert_called_once()
 
@@ -129,7 +129,7 @@ def test_external_store_with_unrelated_files_is_never_deleted(fixture, monkeypat
     with pytest.raises(ValueError, match='unrecognized entries'):
         resetter.reset(db, root, expected_digest='', graph_reset=graph, isolation=lambda _: None)
     graph.assert_not_called()
-    assert retained.read_text() == 'preserve'
+    assert retained.read_text(encoding='utf-8') == 'preserve'
 
 
 def test_external_product_folder_name_does_not_establish_ownership(fixture, monkeypatch):
@@ -142,7 +142,7 @@ def test_external_product_folder_name_does_not_establish_ownership(fixture, monk
     monkeypatch.setenv('ARTIFACT_STORAGE', str(volume))
     with pytest.raises(ValueError, match='product storage contains unrecognized'):
         resetter.inventory(db, root)
-    assert retained.read_text() == 'preserve'
+    assert retained.read_text(encoding='utf-8') == 'preserve'
 
 
 def test_legal_hold_blocks_before_graph_deletion(fixture):
@@ -210,7 +210,7 @@ def test_windows_maintenance_launcher_identity(fixture, monkeypatch, same_parent
 def test_reset_endpoints_require_admin_maintenance_dependency():
     import ast
     from pathlib import Path
-    tree = ast.parse((Path(__file__).parents[1] / 'routes/admin_routes.py').read_text())
+    tree = ast.parse((Path(__file__).parents[1] / 'routes/admin_routes.py').read_text(encoding='utf-8'))
     for name in ('preview_vanilla_reset', 'reset_vanilla'):
         function = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == name)
         decorators = [ast.unparse(node) for node in function.decorator_list]
@@ -223,10 +223,10 @@ def test_windows_launcher_logs_native_stderr_without_stopping_real_services(tmp_
     import subprocess
     from pathlib import Path
     source = Path(__file__).resolve().parents[2]
-    scripts = tmp_path / 'infra/windows'
+    scripts = tmp_path / 'deploy/infra/windows'
     scripts.mkdir(parents=True)
     for name in ('open-vanilla-maintenance.ps1', 'native-install-command.ps1'):
-        (scripts / name).write_bytes((source / 'infra/windows' / name).read_bytes())
+        (scripts / name).write_bytes((source / 'deploy/infra/windows' / name).read_bytes())
     (tmp_path / '.env.local').write_text('# disposable test configuration\n')
     shim = tmp_path / 'fixture-runtime.cmd'
     shim.write_text('@echo off\necho fixture native readiness note 1>&2\nexit /b 0\n')

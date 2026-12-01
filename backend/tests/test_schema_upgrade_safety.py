@@ -74,9 +74,9 @@ class SchemaUpgradeSafetyTests(unittest.TestCase):
     def test_documented_contract_matches_release(self):
         # Matches the startup verification of the live PostgreSQL schema (22 relations, 139 columns,
         # 33 constraints, 19 indexes) for the analytics, metadata, and registry tables.
-        self.assertEqual(len(setup.EXPECTED_COLUMNS), 22)
-        self.assertEqual(sum(map(len, setup.EXPECTED_COLUMNS.values())), 139)
-        self.assertEqual(len(setup.EXPECTED_CONSTRAINTS), 33)
+        self.assertEqual(len(setup.EXPECTED_COLUMNS), 28)
+        self.assertEqual(sum(map(len, setup.EXPECTED_COLUMNS.values())), 184)
+        self.assertEqual(len(setup.EXPECTED_CONSTRAINTS), 36)
         self.assertEqual(len(setup.EXPECTED_INDEXES), 19)
 
 

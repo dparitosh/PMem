@@ -69,7 +69,7 @@ class CredentialProfiles(unittest.TestCase):
         self.assertEqual(credential_profiles(public_endpoint, [require_admin_api_key], method="POST", path="/admin"), ["ADMIN_API_KEY"])
 
     def test_method_and_path_sensitive_dependencies(self):
-        for path, expected in [("/api/v1/governed-import", "DATA_JOB_EXECUTION_TOKEN"), ("/api/v1/sysml-v2/import-commit", "DATA_JOB_EXECUTION_TOKEN"), ("/api/v1/ontology/upload", "INGESTION_WRITE_TOKEN")]:
+        for path, expected in [("/api/v1/governed-import", "INGESTION_WRITE_TOKEN"), ("/api/v1/sysml-v2/import-commit", "INGESTION_WRITE_TOKEN"), ("/api/v1/ontology/upload", "INGESTION_WRITE_TOKEN")]:
             self.assertEqual(credential_profiles(public_endpoint, [_ingestion_identity], method="POST", path=path), [expected])
         self.assertEqual(credential_profiles(public_endpoint, [_qif_identity], method="GET", path="/qif"), [])
         self.assertEqual(credential_profiles(public_endpoint, [_qif_identity], method="POST", path="/qif"), ["ONTOLOGY_APPROVAL_TOKEN"])

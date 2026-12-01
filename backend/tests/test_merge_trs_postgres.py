@@ -7,7 +7,7 @@ from backend.Services.oslc_trs_service import OSLCTRSService
 def test_real_postgres_merge_absence_emits_one_deletion_and_reset_requires_rebase(reporting_db,monkeypatch):
     Registry=type(reporting_db)
     with reporting_db._connect() as db:
-        db.execute("CREATE TABLE depo_registry(namespace text NOT NULL,key text NOT NULL,value jsonb NOT NULL,updated_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(namespace,key))")
+        db.execute("CREATE TABLE eif_registry(namespace text NOT NULL,key text NOT NULL,value jsonb NOT NULL,updated_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(namespace,key))")
     native=Registry('ontology_merge_previews')
     monkeypatch.setattr(notifications,'PostgresRegistry',Registry)
     monkeypatch.setattr(OSLCTRSService,'_store',Registry('oslc_trs'))
@@ -21,7 +21,7 @@ def test_real_postgres_merge_absence_emits_one_deletion_and_reset_requires_rebas
     assert [event['event_type'] for event in first['events']]==['Modification']
     # Only this UUID-named test schema's native row is removed.
     with native._connect() as db:
-        db.execute('DELETE FROM depo_registry WHERE namespace=%s AND key=%s',('ontology_merge_previews','retained'))
+        db.execute('DELETE FROM eif_registry WHERE namespace=%s AND key=%s',('ontology_merge_previews','retained'))
     notifications.reconcile();notifications.reconcile()
     events=OSLCTRSService.change_log(after=0)
     assert [event['event_type'] for event in events['events']]==['Modification','Deletion']

@@ -8,7 +8,7 @@ import tempfile
 
 class StandaloneContractTests(unittest.TestCase):
     def test_aggregate_only_route_cannot_make_standalone_contract_pass(self):
-        spec=importlib.util.spec_from_file_location('contract_audit',Path('scripts/frontend_api_contract.py'))
+        spec=importlib.util.spec_from_file_location('contract_audit',Path('deploy/scripts/frontend_api_contract.py'))
         module=importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         config="""const CHAT_ENDPOINTS = {
@@ -24,7 +24,7 @@ export const API = {
         module.SERVICE_MANIFEST_PATH=SimpleNamespace(read_text=lambda **_: '{"services":[{"id":"ontology","module":"backend.ontology_service.app:app"}]}')
         def load(name):
             paths={'/aggregate-only':{}} if name=='backend.main' else {'/standalone':{}}
-            return SimpleNamespace(app=SimpleNamespace(openapi=lambda:{'paths':paths}))
+            return SimpleNamespace(app=SimpleNamespace(routes=[], openapi=lambda:{'paths':paths}))
         with tempfile.TemporaryDirectory() as directory:
             module.ROOT=Path(directory); module.CLIENT_ROOT=Path(directory)
             (Path(directory)/'client.js').write_text('apiClient.post(buildUrl(API.chat.chat), {});')
@@ -34,7 +34,7 @@ export const API = {
         self.assertEqual(report['unclassified'][0]['path'],'/aggregate-only')
 
     def test_method_and_destination_are_both_required(self):
-        spec=importlib.util.spec_from_file_location('contract_audit',Path('scripts/frontend_api_contract.py'))
+        spec=importlib.util.spec_from_file_location('contract_audit',Path('deploy/scripts/frontend_api_contract.py'))
         module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
         config="""const SERVICE_PATHS = [
   ['ontology', /^\\/api\\/v1\\/ontologies(?:\\/|$)/],
@@ -48,13 +48,13 @@ export const API = {
             module.CONFIG_PATH=SimpleNamespace(read_text=lambda **_:config)
             module.SERVICE_MANIFEST_PATH=SimpleNamespace(read_text=lambda **_:'{"services":[{"id":"ontology","module":"ontology.app:app"},{"id":"graph","module":"graph.app:app"}]}')
             def load(name):
-                return SimpleNamespace(app=SimpleNamespace(openapi=lambda:{'paths':{'/api/v1/ontologies':{'get':{}}} if name=='ontology.app' else {}}))
+                return SimpleNamespace(app=SimpleNamespace(routes=[], openapi=lambda:{'paths':{'/api/v1/ontologies':{'get':{}}} if name=='ontology.app' else {}}))
             with patch.object(module.importlib,'import_module',side_effect=load):report=module.classify_contract()
         self.assertEqual(report['status'],'fail')
         self.assertEqual(len(report['unclassified']),2)
 
     def test_empty_frontend_inventory_cannot_pass(self):
-        spec=importlib.util.spec_from_file_location('contract_audit',Path('scripts/frontend_api_contract.py'))
+        spec=importlib.util.spec_from_file_location('contract_audit',Path('deploy/scripts/frontend_api_contract.py'))
         module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
         with tempfile.TemporaryDirectory() as directory:
             module.ROOT=Path(directory);module.CLIENT_ROOT=Path(directory)
@@ -63,7 +63,7 @@ export const API = {
             self.assertEqual(module.classify_contract()['status'],'fail')
 
     def test_current_frontend_configuration_is_inspected(self):
-        spec=importlib.util.spec_from_file_location('contract_audit',Path('scripts/frontend_api_contract.py'))
+        spec=importlib.util.spec_from_file_location('contract_audit',Path('deploy/scripts/frontend_api_contract.py'))
         module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
         config=module.CONFIG_PATH.read_text(encoding='utf-8')
         sources=[(str(path),path.read_text(encoding='utf-8')) for path in module.CLIENT_ROOT.rglob('*.js') if not path.name.endswith('.test.js')]

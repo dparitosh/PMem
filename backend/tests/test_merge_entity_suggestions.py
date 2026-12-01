@@ -25,7 +25,7 @@ class SuggestionTests(unittest.TestCase):
 
     def test_changed_source_blocks_apply_before_registration(self):
         tree = ast.parse(Path('backend/ontology_service/merge_service.py').read_text(encoding='utf-8'))
-        fn = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == '_apply')
+        fn = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == '_apply_native')
         scope = {'Any':object,'hashlib':hashlib}
         exec(compile(ast.Module(body=[fn],type_ignores=[]),'<apply>','exec'),scope)
         calls=[]

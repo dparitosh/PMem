@@ -48,7 +48,7 @@ class OdataDiscoveryTests(unittest.TestCase):
 
     def test_every_manifest_service_has_discovery_and_shared_runtime(self):
         root = Path(__file__).resolve().parents[2]
-        manifest = json.loads((root / 'infra/deployment/services.json').read_text(encoding='utf-8'))
+        manifest = json.loads((root / 'deploy/infra/deployment/services.json').read_text(encoding='utf-8'))
         self.assertEqual(len(manifest['services']), 10)
         for service in manifest['services']:
             module = service['module'].split(':')[0]

@@ -59,3 +59,25 @@ def test_approval_settings_have_typed_deployment_contract():
  assert not errors
  body=app.openapi()['paths']['/api/v1/admin/approval-matrix']['put']['requestBody']
  assert body['required'] is True
+
+def test_project_assignment_is_named_and_revocation_blocks_signoff(monkeypatch):
+ from backend.depo_platform import project_approval
+ monkeypatch.setenv('AUTH_MODE', 'token')
+ member = {'subject':'evidence-user','display_name':'Evidence Reviewer','active':True,'roles':['evidence_reviewer']}
+ monkeypatch.setattr(project_approval, 'directory', lambda: [member])
+ c = request()
+ row = c['approval_matrix']['policy']['stages'][0]
+ assert row['member_names'] == {'evidence-user':'Evidence Reviewer'}
+ with pytest.raises(HTTPException) as failure:
+  decide(deepcopy(c), 'accept', 'different-user')
+ assert failure.value.status_code == 403
+ member['active'] = False
+ with pytest.raises(HTTPException) as failure:
+  decide(deepcopy(c), 'accept', 'evidence-user')
+ assert failure.value.status_code == 403
+ member['active'] = True
+ decide(c, 'accept', 'evidence-user')
+ assert c['approval_matrix']['signoffs'][0]['display_name'] == 'Evidence Reviewer'
+ with pytest.raises(HTTPException) as failure:
+  decide(c, 'authorize', 'evidence-user')
+ assert failure.value.status_code == 403

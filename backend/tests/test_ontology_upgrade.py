@@ -61,7 +61,7 @@ class OntologyUpgradeTests(unittest.TestCase):
             self.assertNotIn('publish',request['data'])
 
     def test_database_detection_is_read_only(self):
-        for record, mode in [(None,'new'),('semantic.depo_schema_migrations','existing')]:
+        for record, mode in [(None,'new'),('semantic.eif_schema_migrations','existing')]:
             connect=MagicMock()
             with self.subTest(mode=mode), patch.dict('sys.modules', {'psycopg':SimpleNamespace(connect=connect)}), patch.dict('os.environ',{'DEPO_DATABASE_URL':'postgresql://test@localhost/test'}):
                 cursor=connect.return_value.__enter__.return_value.cursor.return_value.__enter__.return_value
@@ -114,7 +114,7 @@ class InventoryConnectivityTests(unittest.TestCase):
             self.assertEqual(client.get.call_count,3)
             self.assertIn('ontology.err.log',str(error.exception))
             self.assertNotIn('private connection details',str(error.exception))
-            self.assertEqual(plan.read_text(),'previous review')
+            self.assertEqual(plan.read_text(encoding='utf-8'),'previous review')
             client.post.assert_not_called()
 
     def test_auth_rejection_is_not_retried(self):

@@ -37,9 +37,12 @@ class DomainFixes(unittest.TestCase):
         namespace={}
         exec(compile(extract('backend/ingestion_service/profiles.py','SourceProfileStore',{'_xml_record','_local_name','_value_at'}),'profiles.py','exec'),namespace)
         profile=namespace['SourceProfileStore']()
-        record=profile._xml_record(ET.fromstring('<M xmlns:a="urn:a" xmlns:b="urn:b"><a:Value unit="mm">3.2</a:Value><b:Value unit="inch">1</b:Value></M>'))
-        self.assertEqual(record['Value'],['3.2','1'])
-        self.assertEqual(profile._value_at(record,'Value_attributes.0.unit'),'mm')
+        source=ET.fromstring('<M xmlns:a="urn:a" xmlns:b="urn:b"><a:Value unit="mm">3.2</a:Value><b:Value unit="inch">1</b:Value></M>')
+        with self.assertRaisesRegex(ValueError,'Ambiguous XML local name'):
+            profile._xml_record(source)  # same local name in two namespaces must not merge silently
+        record=profile._xml_record(source,qualified=True)
+        self.assertEqual(record['{urn:a}Value'],'3.2')
+        self.assertEqual(record['{urn:b}Value'],'1')
         self.assertEqual(record['_xml']['children'][0]['tag'],'{urn:a}Value')
         self.assertEqual(record['_xml']['children'][1]['attributes']['unit'],'inch')
 
@@ -52,9 +55,9 @@ class DomainFixes(unittest.TestCase):
             def __getattr__(self,name): return self.base+name
             def __getitem__(self,name): return self.base+name
         namespace={'Graph':Graph,'Namespace':NS,'URIRef':str,'Literal':lambda value:value,'RDF':NS('rdf:'),'quote':quote,'hashlib':hashlib,'json':json,'normalize_record':lambda record:(dict(record),[]),'analyze_entities':lambda entities:{'blocking':False,'entities':entities}}
-        exec(compile(extract('backend/ceim/contract.py','CEIMContract',{'to_rdf'}),'contract.py','exec'),namespace)
+        exec(compile(extract('backend/ceim/contract.py','CEIMContract',{'to_rdf','_source_reference'}),'contract.py','exec'),namespace)
         entities=[{'id':'qif:1','ceim_type':'Characteristic','properties':{},'provenance':{'source_standard':'qif','source_type':'CharacteristicDefinition'}},{'id':'ap242:1','ceim_type':'Characteristic','properties':{},'provenance':{'source_standard':'ap242','source_type':'geometric_tolerance'}}]
-        contract=SimpleNamespace(namespace='urn:test:',entity_types={'Characteristic'},_predicate_name=lambda value:value)
+        contract=SimpleNamespace(namespace='urn:test:',entity_types={'Characteristic'},_predicate_name=lambda value:value,_source_reference=namespace['CEIMContract']._source_reference)
         for ordered in (entities,list(reversed(entities))):
             triples=namespace['CEIMContract'].to_rdf(contract,entities=ordered,relationships=[]).triples
             self.assertIn(('urn:test:entity/qif%3A1','rdf:type','https://depo.example.org/ontology/bill-of-characteristics/1.0/Characteristic'),triples)

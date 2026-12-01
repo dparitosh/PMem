@@ -142,7 +142,7 @@ from backend.tests.test_reporting_trs_postgres import reporting_db
 def test_postgres_request_survives_restart_and_receipt_recovery(reporting_db,setup,monkeypatch):
     Registry=type(reporting_db)
     with reporting_db._connect() as db:
-        db.execute("CREATE TABLE depo_registry(namespace text NOT NULL,key text NOT NULL,value jsonb NOT NULL,updated_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(namespace,key))")
+        db.execute("CREATE TABLE eif_registry(namespace text NOT NULL,key text NOT NULL,value jsonb NOT NULL,updated_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(namespace,key))")
     setup[0].registry=Registry('ontology_publication_jobs_v1')
     authorize()
     jobs=PublicationJobs(Registry('ontology_publication_jobs_v1'));monkeypatch.setattr(module,'publication_jobs',jobs)

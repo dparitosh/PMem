@@ -6,7 +6,7 @@ Keeping them out of default collection makes `pytest backend/tests` reliable
 while preserving the scripts for explicit acceptance runs.
 
 The maintained Neo4j connectivity/schema diagnostic is
-infra/windows/test-depo-neo4j.ps1; superseded one-off diagnostics were removed.
+deploy/infra/windows/test-depo-neo4j.ps1; superseded one-off diagnostics were removed.
 """
 
 from __future__ import annotations
@@ -50,7 +50,7 @@ def _isolate_agent_telemetry(monkeypatch):
 def pytest_sessionfinish(session, exitstatus):
     """Always release test-created Spark JVMs before the CI Python process exits.
 
-    Spark is optional in DEPO, but a locally initialized JVM can otherwise keep
+    Spark is optional in EIF, but a locally initialized JVM can otherwise keep
     pytest alive after its final assertion. This is test infrastructure only;
     production shutdown remains owned by the data-pipeline service lifespan.
     """

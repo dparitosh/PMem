@@ -14,7 +14,7 @@ def test_lifecycle_visibility_is_resolved_before_process_control(tmp_path,mode):
  script=tmp_path/'fixture.ps1'
  script.write_text(r'''param($Repository,$Fixture,$Mode)
 $ErrorActionPreference='Stop'
-. (Join-Path $Repository 'infra/windows/process-control.ps1')
+. (Join-Path $Repository 'deploy/infra/windows/process-control.ps1')
 $tracking=Join-Path $Fixture 'logs/windows-services'
 New-Item -ItemType Directory -Path $tracking -Force | Out-Null
 Set-Content -LiteralPath (Join-Path $tracking 'frontend.pid') -Value '5068'
@@ -57,7 +57,7 @@ catch {$failure=$_.Exception.Message}
 
 
 def test_preflight_precedes_any_stop_or_start():
- source=(ROOT/'manage-depo.ps1').read_text()
+ source=(ROOT/'deploy/manage-depo.ps1').read_text(encoding='utf-8')
  assert source.index('Invoke-DepoVisibleManagement')<source.index('function Invoke-ManagedStep')
- source=(ROOT/'infra/windows/stop-depo-frontend.ps1').read_text()
+ source=(ROOT/'deploy/infra/windows/stop-depo-frontend.ps1').read_text(encoding='utf-8')
  assert source.index('Windows did not expose the identity')<source.index('if ($recorded -and -not (Test-ProjectFrontend')

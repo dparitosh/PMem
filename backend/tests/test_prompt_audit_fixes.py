@@ -30,6 +30,24 @@ for tool in CATALOG['tools']:
         SCHEMAS[tool['id']] = input_schema(agentic_app.openapi(), tool)
     if tool['id'] in {'ontology.foundation.inspect','ontology.consistency.check','ontology.semantic.evidence'}:
         SCHEMAS[tool['id']] = input_schema(ontology_app.openapi(),tool)
+# Any later catalog tool without a captured schema uses its owning service's real
+# OpenAPI contract, so new read tools are tested against the actual routes.
+_SERVICE_APPS = {'data_pipeline': 'backend.data_pipeline_service.app', 'ontology': 'backend.ontology_service.app',
+                 'agentic': 'backend.agentic_service.app', 'graph': 'backend.graph_service.app',
+                 'ingestion': 'backend.ingestion_service.app', 'oslc': 'backend.oslc_service.app',
+                 'catalog': 'backend.data_catalog_service.app', 'data_products': 'backend.data_product_service.app',
+                 'ceim': 'backend.ceim_service.app', 'qif': 'backend.qif.app'}
+_OPENAPI = {}
+for tool in CATALOG['tools']:
+    if tool['id'] not in SCHEMAS and tool.get('transport') == 'openapi' and tool.get('service') in _SERVICE_APPS:
+        service = tool['service']
+        if service not in _OPENAPI:
+            import importlib
+            _OPENAPI[service] = importlib.import_module(_SERVICE_APPS[service]).app.openapi()
+        try:
+            SCHEMAS[tool['id']] = input_schema(_OPENAPI[service], tool)
+        except ValueError:
+            pass  # Catalog drift (route absent); agents holding this tool still fail visibly.
 
 @pytest.fixture
 def capture(monkeypatch):
@@ -56,6 +74,7 @@ async def test_every_role_keeps_untrusted_context_separate_and_redacts_tools(age
     secret = 'FIXTURE_CONFIGURED_SECRET_ONLY_12345'
     monkeypatch.setenv('ADMIN_API_KEY', secret)
     monkeypatch.setenv('OLLAMA_PROPOSAL_MODE', mode)
+    monkeypatch.setenv('AGENTIC_MODEL_CONTEXT_TOKENS', '131072')  # operators set the verified model context
     tools = [{**tool, 'description': 'Fixture ' + secret, 'input_schema': SCHEMAS[tool['id']]}
              for tool in CATALOG['tools'] if tool['id'] in agent['tools']]
     try:

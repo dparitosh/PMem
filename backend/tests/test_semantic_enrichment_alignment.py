@@ -80,7 +80,7 @@ def test_registration_persists_inventory_in_authoritative_registry(tmp_path, mon
     assert stored['statistics'] == inventory(Graph().parse(data=RDF, format='turtle'))
     assert stored['semantic_inventory_version'] == 1
     assert stored['lifecycle_status'] == 'draft'
-    assert json.loads((tmp_path / record['ontology_id'] / 'metadata.json').read_text())['statistics'] == stored['statistics']
+    assert json.loads((tmp_path / record['ontology_id'] / 'metadata.json').read_text(encoding='utf-8'))['statistics'] == stored['statistics']
 
 def test_cypher_reads_scoped_types_and_rdfs_class_mappings():
     from backend.graph_service import query_repository as queries

@@ -6,7 +6,7 @@ from backend.agentic_service.prompt_policy import proposal_instructions
 
 class PromptPolicyTests(unittest.TestCase):
     def test_all_roles_have_task_scope_and_shared_constraints(self):
-        source=extend_catalog(json.loads(Path('backend/agentic_service/catalog.json').read_text()))
+        source=extend_catalog(json.loads(Path('backend/agentic_service/catalog.json').read_text(encoding='utf-8')))
         identifiers = [agent['id'] for agent in source['agents']]
         self.assertTrue(identifiers)
         self.assertEqual(len(identifiers), len(set(identifiers)))

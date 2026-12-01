@@ -70,7 +70,7 @@ class PersistenceSafety(unittest.TestCase):
 
 class ServiceRecovery(unittest.TestCase):
     def test_pipeline_survives_failed_claim(self):
-        source = ast.parse(Path('backend/data_pipeline_service/worker.py').read_text())
+        source = ast.parse(Path('backend/data_pipeline_service/worker.py').read_text(encoding='utf-8'))
         fn = next(n for n in source.body if isinstance(n, ast.FunctionDef) and n.name == 'run')
         records, status, runner = MagicMock(), MagicMock(), MagicMock()
         event = threading.Event()
@@ -93,7 +93,7 @@ class ServiceRecovery(unittest.TestCase):
         runner.shutdown.assert_called_once()
 
     def test_catalog_worker_survives_failed_reconcile(self):
-        source = ast.parse(Path('backend/data_product_service/worker.py').read_text())
+        source = ast.parse(Path('backend/data_product_service/worker.py').read_text(encoding='utf-8'))
         fn = next(n for n in source.body if isinstance(n, ast.AsyncFunctionDef) and n.name == 'run')
         calls = []
         async def reconcile():
@@ -107,7 +107,7 @@ class ServiceRecovery(unittest.TestCase):
         self.assertEqual(calls,['attempt'])
 
     def test_sparql_rejects_external_dataset(self):
-        source = ast.parse(Path('backend/graph_service/sparql_service.py').read_text())
+        source = ast.parse(Path('backend/graph_service/sparql_service.py').read_text(encoding='utf-8'))
         assignment = next(n for n in source.body if isinstance(n, ast.Assign) and any(isinstance(t,ast.Name) and t.id=='_BLOCKED' for t in n.targets))
         namespace = {'re':re}
         exec(compile(ast.Module(body=[assignment],type_ignores=[]),'sparql.py','exec'),namespace)
@@ -115,7 +115,7 @@ class ServiceRecovery(unittest.TestCase):
         self.assertFalse(namespace['_BLOCKED'].search('SELECT * WHERE {?s ?p ?o}'))
 
     def test_graph_no_auth_and_aliases(self):
-        source = ast.parse(Path('backend/graph_service/neo4j_publisher.py').read_text())
+        source = ast.parse(Path('backend/graph_service/neo4j_publisher.py').read_text(encoding='utf-8'))
         cls = next(n for n in source.body if isinstance(n,ast.ClassDef) and n.name=='Neo4jPublisher')
         cls.body = [node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name in {'__init__', '_driver', 'health'}]
         factory = MagicMock()

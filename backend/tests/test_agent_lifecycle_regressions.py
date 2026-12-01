@@ -177,13 +177,12 @@ def test_chat_unexpected_error_finishes_telemetry(client, monkeypatch):
     assert router.telemetry.recent()[0]['status'] == 'failed'
 
 
-def test_jsonld_inline_context_supported_remote_context_rejected(tmp_path):
-    path = tmp_path / 'sample.jsonld'
-    path.write_text('{"@context":{"name":"https://example.test/name"},"@id":"https://example.test/item","name":"item"}')
-    assert len(ontology_orchestrator._load(path)) == 1
-    path.write_text('{"@context":"https://example.test/context"}')
+def test_jsonld_inline_context_supported_remote_context_rejected():
+    from backend.ontology_service.catalog import OntologyCatalog
+    inline = b'{"@context":{"name":"https://example.test/name"},"@id":"https://example.test/item","name":"item"}'
+    assert OntologyCatalog._parse_ontology(inline, 'sample.jsonld')['triple_count'] == 1
     with pytest.raises(ValueError, match='inline JSON-LD contexts'):
-        ontology_orchestrator._load(path)
+        OntologyCatalog._parse_ontology(b'{"@context":"https://example.test/context"}', 'sample.jsonld')
 
 
 def test_multipart_keeps_verified_approval():
