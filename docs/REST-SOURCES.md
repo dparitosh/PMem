@@ -13,9 +13,9 @@ DEPO_REST_SECRET_PLM=replace-locally-with-the-external-api-key
 ```
 
 Never commit the real secret. Restart the services and worker after changing
-server settings. This dedicated outbound secret is separate from DEPO API tokens:
-DEPO's central credential authority stores one-way verification hashes and cannot
-recover those hashes as outbound credentials. Do not reuse a DEPO access token.
+server settings. This dedicated outbound secret is separate from EIF API tokens:
+EIF's central credential authority stores one-way verification hashes and cannot
+recover those hashes as outbound credentials. Do not reuse a EIF access token.
 
 Endpoints may use HTTP port 80 or HTTPS port 443. Both support Bearer,
 `X-API-Key`, and `api-key` headers. HTTP sends the key without transport
@@ -51,7 +51,7 @@ not private-network deployment endpoints or arbitrary ports.
 
 ## Persistence and execution
 
-Registrations are immutable PostgreSQL `depo_registry` entries in the
+Registrations are immutable PostgreSQL `eif_registry` entries in the
 `rest_sources` namespace. No new database migration is necessary. Revised
 configuration uses a new source ID. Secrets stay in server configuration.
 Runs and leases use the existing `data_job_runs` registry and pipeline worker.

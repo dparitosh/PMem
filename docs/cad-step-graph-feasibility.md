@@ -4,9 +4,9 @@ Date: 2026-07-04
 
 ## Reference
 
-`steptools/STEPGraph` is a small C++ reference application that visualizes STEP files as a dynamic graph using Microsoft Automatic Graph Layout. It is useful as a concept reference for showing STEP entity references, but it is not a direct fit for the current DEPO stack because DEPO uses Python parsing, Neo4j storage, OWL/RDF export, and React/D3 visualization.
+`steptools/STEPGraph` is a small C++ reference application that visualizes STEP files as a dynamic graph using Microsoft Automatic Graph Layout. It is useful as a concept reference for showing STEP entity references, but it is not a direct fit for the current EIF stack because EIF uses Python parsing, Neo4j storage, OWL/RDF export, and React/D3 visualization.
 
-## Current DEPO Capability
+## Current EIF Capability
 
 The current application already has the core ingredients needed for a STEPGraph-like CAD graph:
 

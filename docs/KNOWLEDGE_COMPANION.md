@@ -87,7 +87,7 @@ The live question `What AP242 to QIF mappings are available?` originally returne
 
 ## Consistency and accuracy audit
 
-See the [GraphRAG audit and acceptance sequence](audits/knowledge-companion-graphrag-2026-10-22.md). Follow-ups and restored history are scoped to the selected ontology. Saved answers are marked as not refreshed. Bounded selections disclose their limits. Model summaries require paragraph/list-item citations, but citation membership does not prove semantic entailment. Domain accuracy requires representative end-user questions and independent evidence review.
+See the GraphRAG audit and acceptance sequence. Follow-ups and restored history are scoped to the selected ontology. Saved answers are marked as not refreshed. Bounded selections disclose their limits. Model summaries require paragraph/list-item citations, but citation membership does not prove semantic entailment. Domain accuracy requires representative end-user questions and independent evidence review.
 
 The Companion also accepts a validated page hint for existing catalog, product and job listings, and unscoped Semantica business-context search. See [Shared semantic services and ontology agents](SEMANTIC_AGENT_ARCHITECTURE.md) for supported pages, exact-scope restrictions and retained compatibility code.
 

@@ -1,6 +1,6 @@
 # Production deployment boundaries
 
-DEPO runs directly as process-managed services; Docker Compose is not part of
+EIF runs directly as process-managed services; Docker Compose is not part of
 the deployment model. Configure each service with `DEPO_DATABASE_URL` and
 `DEPO_DATABASE_SCHEMA=semantic` for the
 shared PostgreSQL database and run it through the organization’s process or
@@ -22,13 +22,13 @@ Data Product API.
 Use a dedicated PostgreSQL application role with only the permissions needed on
 the `semantic` schema. Do not deploy using the PostgreSQL administrator role or
 local development credentials. Schema changes are applied through the
-versioned `depo_schema_migrations` table when a service starts; take and verify
+versioned `eif_schema_migrations` table when a service starts; take and verify
 a database backup before applying a new release.
 
 All public traffic terminates at Azure API Management with TLS and Entra token
-validation. DEPO services must bind only to a private interface. Configure
+validation. EIF services must bind only to a private interface. Configure
 `ALLOWED_ORIGINS` and `OSLC_BASE_URL` with the customer HTTPS hostnames.
-Run `infra/windows/test-depo-release.ps1 -Production` against the deployment
+Run `deploy/infra/windows/test-depo-release.ps1 -Production` against the deployment
 environment before handoff. Configure Neo4j with a customer-managed
 least-privilege graph role and a verified TLS URI (`neo4j+s://` or `bolt+s://`)
 by default. A trusted private on-premises network may instead use `neo4j://` or

@@ -5,7 +5,7 @@ Admin → Data sources shows the 17 Semantica ingestor classes. REST and 13 addi
 ## Operator setup
 
 1. Install PMem normally. Keep the existing semantic runtime; do not copy dependencies into every service environment.
-2. For optional SDKs, prepare an operator-reviewed lock containing exact `package==version --hash=sha256:<digest>` lines for the complete dependency closure. Stop PMem services and run `infra/windows/install-depo-connectors.ps1 -EnvFile .env.local -LockFile <reviewed-lock.txt>`. Use `-CheckOnly` to validate without installing. No unpinned vendor SDKs are installed automatically.
+2. For optional SDKs, prepare an operator-reviewed lock containing exact `package==version --hash=sha256:<digest>` lines for the complete dependency closure. Stop PMem services and run `deploy/infra/windows/install-depo-connectors.ps1 -EnvFile .env.local -LockFile <reviewed-lock.txt>`. Use `-CheckOnly` to validate without installing. No unpinned vendor SDKs are installed automatically.
 3. Configure `DEPO_CONNECTOR_PROFILES` in the selected environment file. Profiles map resource aliases to server-owned locations. Configure the referenced `DEPO_CONNECTOR_SECRET_*` variable as JSON. Keep credentials out of Git, browser fields and job payloads.
 4. Restart using the normal lifecycle command. In Admin → Data sources choose a connection profile and resource, then register a named source using data-job approval access.
 5. Create and approve a Data Flow job definition with job type `registered-source-ingest`, input contract `registered-connector-source-v1` and output contract `connector-records-v1`. Select that approved job in Admin and acquire the source using data-job execution access.

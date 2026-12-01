@@ -61,7 +61,7 @@
   },
   {
     "action": "delete",
-    "source": "scripts/_cleanup_neo4j.py",
+    "source": "deploy/scripts/_cleanup_neo4j.py",
     "destination": null,
     "sha256": "6049A99E855A81E91B973AA2F949F793B61220BDD7E081569F44A410FF849DCE"
   },

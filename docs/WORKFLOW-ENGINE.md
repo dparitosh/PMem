@@ -11,7 +11,7 @@ PMem uses the existing durable job and agent runtimes. The browser selects scope
 | Execution | PostgreSQL lease, heartbeat, original deadline and fenced writes | `backend/data_pipeline_service/worker.py`, `backend/agentic_service/worker.py` |
 | Agent and tools | Retained proposal, evidence and tool-boundary controls | `backend/agentic_service/workflow_control.py`, existing Governor and Steward workflows |
 | Evidence | Content-addressed artifacts, run outputs and owning-service receipts | `backend/artifact_store.py`, pipeline result APIs and product outbox |
-| Presentation | Scoped history, guarded reads, explicit control requests and receipt links | `frontend/src/Components/PageTaskWorkspace.js`, `frontend/src/workflows/workspaceContracts.js` |
+| Presentation | Scoped history, guarded reads, explicit control requests and receipt links | `frontend/src/Components/PageTaskWorkspace.js` |
 
 Domain imports retain their own workflow histories. The page task list is scoped agent history, not an aggregate of every import, job and product publication. Existing Import tasks are not silently migrated into another queue.
 

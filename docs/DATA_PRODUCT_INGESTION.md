@@ -44,7 +44,7 @@ job name in an older architecture document is an executable handler.
 | --- | --- |
 | Artifact storage | Original source bytes, extracted evidence, serialized RDF, reports and immutable outputs. |
 | PostgreSQL application schema (`semantic` by default) | Definitions, run manifests, approvals, catalog/product records and operational state. Registry namespaces are not separate SQL schemas. |
-| PostgreSQL `depo_analytics_<digest>` or configured project prefix | One versioned schema per XSD closure and prefix: entity/link tables, `source_documents`, and configured business views. |
+| PostgreSQL `eif_analytics_<digest>` or configured project prefix | One versioned schema per XSD closure and prefix: entity/link tables, `source_documents`, and configured business views. |
 | Neo4j | Governed semantic graph resources, relationships and publication evidence. No SQL schema is created for RDF. |
 | Product package storage | Immutable artifact package and manifest; product publication does not automatically export all ODS rows or the Neo4j database. |
 
@@ -110,5 +110,5 @@ Steps above describe remaining implementation, not features delivered by this do
 - [Current sequence](CURRENT_ARCHITECTURE_SEQUENCE.md)
 - [Pipeline design and historical roadmap](SEMANTIC_INTEGRATION_LAMBDA_PIPELINE.md)
 - [Installation and XML analytics operation](../INSTALLATION.md)
-- [PostgreSQL control-plane relations](../infra/postgres/SCHEMA.md)
+- [PostgreSQL control-plane relations](../deploy/infra/postgres/SCHEMA.md)
 - [Test evidence and release limitations](TESTING_AND_EVIDENCE.md)

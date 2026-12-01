@@ -83,7 +83,7 @@ data/ontology_service/
 Thumbs.db
 
 # Build
-infra/reasoner/target/
+deploy/infra/reasoner/target/
 backend/ontology_service/resources/reasoner/*.jar
 .dist/
 build/
@@ -163,11 +163,19 @@ docs/audits/**/*.html
 /deliverables/NEXUS-Engineering-ODS-Toolkit.zip
 /deliverables/NEXUS-Engineering-ODS-Toolkit-verification.json
 /deliverables/NEXUS-Engineering-ODS-Toolkit/
-/standalone/engineering_ods/generated/
-/standalone/engineering_ods/customer*.json
-/standalone/engineering_ods/**/load-state.json
-/standalone/engineering_ods/**/*-receipt.json
+/deploy/standalone/engineering_ods/generated/
+/deploy/standalone/engineering_ods/customer*.json
+/deploy/standalone/engineering_ods/**/load-state.json
+/deploy/standalone/engineering_ods/**/*-receipt.json
 
 # Locally generated screenshot decks and narration drafts stay outside source releases.
 /deliverables/NEXUS-Application-Pages.pptx
 /deliverables/NEXUS-*-Voiceover.txt
+
+# Sales and demo deliverables are produced locally and shared outside source control.
+/deliverables/
+# ISO 10303 SMRL schema files are supplied from the customer's licensed SMRL copy, not committed.
+/data/business_object_models/
+/data/domain_models/
+# Runtime governance store of the Computer OEM NPI module.
+/data/computer-oem-npi/

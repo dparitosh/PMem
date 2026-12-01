@@ -4,14 +4,14 @@ Data Products now starts with registered RDF data from the Data Catalog or Metad
 
 ## Storage and identity
 
-Migration `infra/postgres/migrations/015_semantic_datasets.sql` creates shared, versioned tables:
+Migration `deploy/infra/postgres/migrations/015_semantic_datasets.sql` creates shared, versioned tables:
 
 | Table | Responsibility |
 |---|---|
-| `depo_semantic_datasets` | Source/version, immutable artifact digest, projection receipt and validation scope |
-| `depo_semantic_namespaces` | Namespace URIs and prefix aliases per dataset |
-| `depo_semantic_terms` | Entity/vocabulary identity, label, description and declared types |
-| `depo_semantic_values` | Property values, references, datatypes, languages and finite numeric values |
+| `eif_semantic_datasets` | Source/version, immutable artifact digest, projection receipt and validation scope |
+| `eif_semantic_namespaces` | Namespace URIs and prefix aliases per dataset |
+| `eif_semantic_terms` | Entity/vocabulary identity, label, description and declared types |
+| `eif_semantic_values` | Property values, references, datatypes, languages and finite numeric values |
 
 Full IRIs identify records. Prefixes are display aliases. Repeated property values remain separate; missing values are not converted to zero. Ontology classes and properties do not count as business instances. Snapshots are idempotent and transactionally written with lease fences; a retry does not duplicate rows. Shared indexed tables avoid a new physical table for each namespace or property.
 
@@ -39,7 +39,7 @@ Initial input limits: 25 MiB, 250,000 triples and indexed IRIs of 800 UTF-8 byte
 
 ## Configuration baselines and tracked changes
 
-New preparations automatically freeze their declared input selections in PostgreSQL `depo_registry`, namespace `semantic_configurations`. The digest identifies an immutable baseline; a change to any selected artifact or registered source revision produces a different configuration. Creation does **not** grant release approval. Projection receipts and analysis results retain this configuration identity. Historical baseline replay uses its captured version selections, verifies retained artifacts and never silently resolves to today's latest version.
+New preparations automatically freeze their declared input selections in PostgreSQL `eif_registry`, namespace `semantic_configurations`. The digest identifies an immutable baseline; a change to any selected artifact or registered source revision produces a different configuration. Creation does **not** grant release approval. Projection receipts and analysis results retain this configuration identity. Historical baseline replay uses its captured version selections, verifies retained artifacts and never silently resolves to today's latest version.
 
 Worker inputs can include `configuration_inputs`: up to 19 dependency selections with `role` (`ontology`, `mappings`, `kpi` or `shapes`), `source_id` and `artifact_id`. All references must belong to registered Catalog/Metadata sources. One SHACL rule artifact can be evaluated during preparation. Other dependency roles record reproducibility context; selecting a KPI artifact does not automatically execute its formula or apply ontology entailments. Dependency discovery is not automatic. The primary source is frozen from the source selected in the UI.
 
@@ -101,7 +101,7 @@ In **Data Products → Available analytics**, select a prepared business dataset
 6. Review and approve the **Governed business reporting tables** native processing definition in Data Flow. Run the worker. A read-only analysis workflow cannot create a mart.
 7. Open the retained result. **Reporting tables ready** lists actual PostgreSQL tables and row counts and offers a paginated row browser. The existing product packaging/publication path retains the mart identity, model version, scope and consumption endpoint.
 
-Migration `infra/postgres/migrations/016_business_marts.sql` creates model/mart metadata, physical entity dimensions, an operational property-value store, relationship facts, normalized measure facts and KPI facts. Product, part, requirement and process dimension views expose stable role filters. All tables retain source entity IRIs and are scoped by immutable `mart_id`. SQL consumers must filter by that identity. This is a snapshot mart, not an SCD warehouse or a merged cross-source master; classification attributes remain in the ODS property table and report grouping. No arbitrary SQL or model-generated code is executed.
+Migration `deploy/infra/postgres/migrations/016_business_marts.sql` creates model/mart metadata, physical entity dimensions, an operational property-value store, relationship facts, normalized measure facts and KPI facts. Product, part, requirement and process dimension views expose stable role filters. All tables retain source entity IRIs and are scoped by immutable `mart_id`. SQL consumers must filter by that identity. This is a snapshot mart, not an SCD warehouse or a merged cross-source master; classification attributes remain in the ODS property table and report grouping. No arbitrary SQL or model-generated code is executed.
 
 The worker uses an advisory transaction lock, set-based inserts and COPY, a 30-second statement budget and lease checks before commit. Retry returns the same mart receipt. Invalid conversions and lost leases roll back all new mart rows. Existing marts and source snapshots are preserved.
 

@@ -54,4 +54,4 @@ The six workspaces share retained task controls and explicit state/receipt links
 
 The event fixes require concurrent capture, transaction failure, safe retry, publication-receipt protection and session/context regression coverage. Optional connector SDKs and source accounts must be accepted in their deployment. Real restore validation, public-origin sessions, load/latency budgets and customer-specific KPI/baseline acceptance remain operational release requirements.
 
-See [Semantic source preparation and event review](SEMANTIC-EVENT-WORKFLOW.md), [Workflow engine](WORKFLOW-ENGINE.md) and the dated [architecture audit](audits/industrial-ontology-lambda-review-2026-11-01.md) for implementation boundaries and evidence.
+See [Semantic source preparation and event review](SEMANTIC-EVENT-WORKFLOW.md), [Workflow engine](WORKFLOW-ENGINE.md) and the dated architecture audit for implementation boundaries and evidence.

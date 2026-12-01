@@ -50,8 +50,8 @@ gateway revalidation. Raw identity headers are never forwarded by the dispatcher
 
 ## Verification and remaining environment work
 
-Run the agentic tests plus `infra/deployment/test-api-key-production.ps1`,
-`infra/deployment/test-config-generation.ps1`, and the Windows prerequisite
+Run the agentic tests plus `deploy/infra/deployment/test-api-key-production.ps1`,
+`deploy/infra/deployment/test-config-generation.ps1`, and the Windows prerequisite
 checks. Run the installer and live release preflight on the target machine.
 Focused tests use mocked peer services; they do not replace live PostgreSQL,
 publication, or customer proxy acceptance tests. This workspace has not had a

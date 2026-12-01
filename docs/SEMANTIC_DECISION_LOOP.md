@@ -1,6 +1,6 @@
 # Semantic evidence in engineering work
 
-DEPO uses a versioned reference vocabulary, structural/data validation, scoped OWL-DL reasoning and recorded business relationships together. These serve different purposes. A part design, a manufactured part, its requirement document and a manufacturing operation must not become one entity merely because their names match.
+EIF uses a versioned reference vocabulary, structural/data validation, scoped OWL-DL reasoning and recorded business relationships together. These serve different purposes. A part design, a manufactured part, its requirement document and a manufacturing operation must not become one entity merely because their names match.
 
 ## The operational loop
 
@@ -8,7 +8,7 @@ DEPO uses a versioned reference vocabulary, structural/data validation, scoped O
 flowchart TD
     Source[Retain source model and business data] --> Validate[Structural / SHACL / domain checks]
     Validate --> Reason[Check selected retained model with offline HermiT]
-    Foundation[Embedded IDO / DEPO definitions] --> Reason
+    Foundation[Embedded IDO / EIF definitions] --> Reason
     Reason --> Evidence[PostgreSQL evidence bound to artifact and semantic dependency hashes]
     Evidence --> Review[Current semantic assessment API]
     Review --> Merge[Review exact proposed union and contradictions]
@@ -59,7 +59,7 @@ The loop is evidence-driven. It does not silently rewrite source models, promote
 - PostgreSQL uses the existing indexed `(namespace, key)` registry storage (`ontology_dl_evidence_v1`), not a new SQL schema/table. The original reasoning evidence remains distinct from graph transaction receipts. Deterministic unresolved-import results can be reused as **unknown** for identical dependencies; transient busy/unavailable/timeout results do not become successful cache entries.
 - Existing approval, write-ahead publication, graph receipts and reconciliation remain authoritative. Model evidence alone does not verify the graph or an immutable product package. When mapping publication uses verified model evidence, its artifact hash must match the current ontology projection inside the graph transaction; the committed mapping receipt records `graph_projection_verified=true` with the semantic binding. Standalone model assessments retain `graph_projection_verified=false` and never establish instance conformance or product fitness.
 
-See [L0–L4 remediation and database ownership](audits/l0-l4-remediation-2026-10-28.md) for durable conflict holds, bounded exact-class checks, selected-record Companion/agent contracts and remaining qualification.
+See L0–L4 remediation and database ownership for durable conflict holds, bounded exact-class checks, selected-record Companion/agent contracts and remaining qualification.
 
 ## Limits and qualification
 

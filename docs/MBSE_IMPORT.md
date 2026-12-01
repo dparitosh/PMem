@@ -1,7 +1,12 @@
 # MBSE governed imports
 
-Submit model files to `POST /api/v1/governed-import` on the ingestion service,
-with an approved `job_id` and `job_version`.
+Create a draft in Change Control, or call `POST /api/v1/import/changes`.
+Attach the model to the draft using `POST /api/v1/import/changes/{change_id}/governed-source`
+with the approved `job_id` and `job_version`. The compatibility route
+`POST /api/v1/governed-import` also stages the file when supplied its `change_id`.
+Use `INGESTION_WRITE_TOKEN` for staging and submission. Submit the request through
+`POST /api/v1/import/{change_id}/change/submit`, then review, authorize and run the
+CO in Change Control.
 
 * SysML v1: use `profile=sysml-v1` with XMI. `.xmi` selects this profile automatically.
 * SysML v2: use `profile=sysml-v2` with a JSON array of repository elements, or
@@ -27,8 +32,9 @@ maps specification hierarchy. Typed attribute interpretation remains pending.
 The ingestion service exposes `POST /api/v1/sysml-v2/import-commit`.
 Configure `SYSML_V2_API_ENABLED=true`, `SYSML_V2_API_BASE_URL`,
 `SYSML_V2_PROJECT_ID`, `SYSML_V2_COMMIT_ID`, and the repository credential
-`SYSML_V2_API_TOKEN`. Supply the data-job execution approval and optional
-`job_id` / `job_version` in the request body.
+`SYSML_V2_API_TOKEN`. Use `INGESTION_WRITE_TOKEN` and supply the draft
+`change_id` with optional `job_id`, `job_version` and `configuration_id`.
+The repository snapshot is staged for review. Execute it through the authorized CO.
 
 The connector reads `/projects/{projectId}/commits/{commitId}/elements`, follows
 Link pagination only within the same commit endpoint, and rejects cycles and

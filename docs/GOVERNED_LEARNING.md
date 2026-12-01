@@ -59,6 +59,6 @@ Large ontology target reads use version-bound pages instead of rejecting every m
 
 ## Customer acceptance and limits
 
-Verify this workflow with customer review data on the target deployment before relying on it in operations. Deliberately test a missing graph receipt, a changed source, an uncertain outcome, duplicate submission, access reconnect, revocation and a stale ontology revision. No LLM is required for these deterministic controls. Live agent language quality, large-scale source snapshot latency, customer APIM/Windows behavior and backup restoration remain separate release gates in [customer acceptance](../infra/deployment/CUSTOMER_RELEASE.md).
+Verify this workflow with customer review data on the target deployment before relying on it in operations. Deliberately test a missing graph receipt, a changed source, an uncertain outcome, duplicate submission, access reconnect, revocation and a stale ontology revision. No LLM is required for these deterministic controls. Live agent language quality, large-scale source snapshot latency, customer APIM/Windows behavior and backup restoration remain separate release gates in [customer acceptance](../deploy/infra/deployment/CUSTOMER_RELEASE.md).
 
 General outcome-based model tuning and automated policy promotion are not implemented. Expanding beyond mapping review hints requires domain-specific outcome measures, an independent evaluation set, versioned promotion and rollback criteria.

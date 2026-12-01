@@ -65,7 +65,7 @@ errors were found inside this boundary.
 
 **Confirmed by executable file-selection probes.**
 
-Location: `infra/deployment/build-release-package.py:31`, `:43`, `:81`.
+Location: `deploy/infra/deployment/build-release-package.py:31`, `:43`, `:81`.
 
 Root cause: packaging selects tracked paths but reads their current working-tree
 contents. It does not reject newly referenced untracked source modules. In this
@@ -97,19 +97,19 @@ with arbitrary working-tree content. Do not delete the new files as “untracked
 
 **Confirmed by inclusion predicates and documentation references.**
 
-Location: `tools/build_customer_release.py:12`, `:21`, `:39`;
+Location: `deploy/tools/build_customer_release.py:12`, `:21`, `:39`;
 `docs/REPOSITORY_MAINTENANCE.md:131`.
 
 Root cause: the older walk-based packager is still documented, while the current
-operator reference points at `infra/deployment/build-release-package.py`. The old
-root whitelist excludes `Setup-DEPO.cmd` and `update-depo.ps1` (also `.node-version`
+operator reference points at `deploy/infra/deployment/build-release-package.py`. The old
+root whitelist excludes `deploy/Setup-DEPO.cmd` and `deploy/update-depo.ps1` (also `.node-version`
 and `.nvmrc`). Its required-input check does not catch those omissions. Its folder
-rules also admit generated `infra/reasoner/target/*` JARs alongside the canonical
+rules also admit generated `deploy/infra/reasoner/target/*` JARs alongside the canonical
 verified runtime JAR.
 
-Reproduction: call `permitted(Path('Setup-DEPO.cmd'))` and
-`permitted(Path('update-depo.ps1'))`: both return false.
-`permitted(Path('infra/reasoner/target/depo-owl-dl-1.0.0-shaded.jar'))` returns true.
+Reproduction: call `permitted(Path('deploy/Setup-DEPO.cmd'))` and
+`permitted(Path('deploy/update-depo.ps1'))`: both return false.
+`permitted(Path('deploy/infra/reasoner/target/depo-owl-dl-1.0.0-shaded.jar'))` returns true.
 No archive was built during the audit.
 
 Impact: release contents and supported installation/update entry points depend on
@@ -124,7 +124,7 @@ entry-point set. Do not retain two independent exclusion/required-file policies.
 
 **Confirmed by package predicates and the test's explicit file read.**
 
-Location: `infra/deployment/build-release-package.py:21`;
+Location: `deploy/infra/deployment/build-release-package.py:21`;
 `backend/tests/test_request_body_contracts.py:17`.
 
 Root cause: every JSON file under `docs/audits` is excluded as workstation evidence,
@@ -147,9 +147,9 @@ that consistently excludes developer tests. Keep raw prompt captures excluded.
 
 **Two behavior defects reproduced with mocked HTTP.**
 
-Locations: `tools/import/upload_only.py:5`, `:22`;
-`tools/import/run_commit.py:44`, `:45`, `:46`;
-`tools/import/auto_import_xsd.py:23`;
+Locations: `deploy/tools/import/upload_only.py:5`, `:22`;
+`deploy/tools/import/run_commit.py:44`, `:45`, `:46`;
+`deploy/tools/import/auto_import_xsd.py:23`;
 `frontend/tools/check_backend.js:2`.
 
 Root causes: helpers still default to retired aggregate port 8000 instead of the
@@ -169,16 +169,16 @@ of those checks was established.
 Fix: retire these developer-era helpers, preserving fail-loud migration guidance,
 or consolidate required functions behind the current service URL/credential and
 tracked-workflow clients. Stop on failed validation, propagate nonzero failures
-and remove obsolete screenshot-helper branches. Eleven `tools/import` files are
+and remove obsolete screenshot-helper branches. Eleven `deploy/tools/import` files are
 classified for this migration in the disposition inventory.
 
 ### OBS-05 — P2 — Direct graph loaders remain outside governed publication
 
 **Confirmed operational risk by code trace; intentionally not executed.**
 
-Locations: `scripts/load_ontology_to_neo4j.py:1`, `:51`, `:204`;
-`scripts/load_mbse_xmi_instances.py:409`, `:418`, `:442`;
-`scripts/load_xpdmxml_instances.py:337`, `:349`, `:373`.
+Locations: `deploy/scripts/load_ontology_to_neo4j.py:1`, `:51`, `:204`;
+`deploy/scripts/load_mbse_xmi_instances.py:409`, `:418`, `:442`;
+`deploy/scripts/load_xpdmxml_instances.py:337`, `:349`, `:373`.
 
 Root cause: historical sample loaders obtain configured database credentials and
 write directly through the driver. The ontology loader explicitly advertises
@@ -231,7 +231,7 @@ unused. Consider moving test-only dependencies to devDependencies separately.
 **Confirmed contradictory/current-route references.**
 
 Locations:
-`standalone/ontology_agentic_service/HOW_TO_BUILD_AND_TEST_WORKFLOWS.txt:30`,
+`deploy/standalone/ontology_agentic_service/HOW_TO_BUILD_AND_TEST_WORKFLOWS.txt:30`,
 `:72`, `:80`, `:106`;
 `docs/AGENT_MEMORY_AUGMENTATION.md:67`.
 
@@ -243,7 +243,7 @@ The active agentic router exposes `/api/v1/memory/status` on its configured serv
 Impact: customers can try removed registrations, incorrect dependency installs
 or unsupported endpoints even when current code is working.
 
-Fix: rewrite the supported steps around current tools/routes and selected routing;
+Fix: rewrite the supported steps around current deploy/tools/routes and selected routing;
 label historical upgrade instructions explicitly. No active application
 `owlready2` import or direct requirement was found in the scoped code search;
 the stale references here are documentation, not proof of a runtime dependency.

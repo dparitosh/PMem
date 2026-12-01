@@ -1,4 +1,4 @@
-# DEPO demo user guide
+# EIF demo user guide
 
 Current: 2 November 2026. Companion: [business/CXO workflow deck](../deliverables/DEPO-Workflow-Audited.pptx). The slides explain business value and capabilities; this guide supplies presenter clicks, sample files and operator instructions. This replaces the older customer demo sequence. Dated audits remain historical evidence.
 
@@ -11,8 +11,8 @@ Allow 30–40 minutes: orientation (3), sources/meaning (8), connections (8), de
 From an already installed release's root, the operator runs:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\manage-depo.ps1 -Action Start -EnvFile .\.env.local
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\diagnose-depo.ps1 -Phase Runtime -EnvFile .\.env.local
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-depo.ps1 -Action Start -EnvFile .\.env.local
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\diagnose-depo.ps1 -Phase Runtime -EnvFile .\.env.local
 ```
 
 Open the frontend URL printed by the launcher. In **Admin → API access**, connect registered services. Connect execution/approval scopes for the intended demo; maintenance access is unnecessary and is not a substitute for those scopes. Check API and worker readiness. Spark is needed only for configured Spark jobs. Without an available LLM, demonstrate deterministic retrieval/SQL and retained status; defer live model planning and generation acceptance. Keep credentials out of slides, screenshots and chat.
@@ -156,10 +156,10 @@ From the customer install root (example):
 
 ```powershell
 Set-Location E:\App\PMem
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\update-depo.ps1 -EnvFile .\.env.local -PreflightOnly
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\update-depo.ps1 -EnvFile .\.env.local
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\diagnose-depo.ps1 -Phase Runtime -EnvFile .\.env.local
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\windows\test-depo-browser-session.ps1 -EnvFile .\.env.local
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\update-depo.ps1 -EnvFile .\.env.local -PreflightOnly
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\update-depo.ps1 -EnvFile .\.env.local
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\diagnose-depo.ps1 -Phase Runtime -EnvFile .\.env.local
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\test-depo-browser-session.ps1 -EnvFile .\.env.local
 ```
 
 Use `-InstallDependencies` when backend requirements changed or isolated runtimes are missing; frontend lockfile compatibility is checked automatically. Default update preserves timeouts; `-LlmTimeoutSeconds` explicitly requests a configuration update.
@@ -170,4 +170,4 @@ For failure, inspect `logs/installation/runs/` and `logs/windows-services/`, cor
 
 ## References
 
-[Workflow ownership](WORKFLOW-ENGINE.md) · [Analytics contracts](SEMANTIC_ANALYTICS.md) · [Installation](../INSTALLATION.md) · [Reasoning and timeout evidence](audits/owl-dl-timeout-verification-2026-11-02.md). Slide notes identify code sources. Local tests/code presence do not certify an untested customer deployment.
+[Workflow ownership](WORKFLOW-ENGINE.md) · [Analytics contracts](SEMANTIC_ANALYTICS.md) · [Installation](../INSTALLATION.md) · Reasoning and timeout evidence. Slide notes identify code sources. Local tests/code presence do not certify an untested customer deployment.

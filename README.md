@@ -1,6 +1,6 @@
-# DEPO Semantic Digital Thread
+# EIF Semantic Digital Thread
 
-DEPO is a governed semantic integration platform for engineering data. It
+EIF is a governed semantic integration platform for engineering data. It
 connects standards, source artifacts, CEIM canonical mappings, quality rules,
 data products and a Neo4j-backed knowledge graph through controlled publication.
 
@@ -13,7 +13,7 @@ plane, artifact storage and a customer-managed graph database. The legacy
 not the production deployment target.
 
 The authoritative service inventory is
-[infra/deployment/services.json](infra/deployment/services.json).
+[deploy/infra/deployment/services.json](deploy/infra/deployment/services.json).
 
 ## Installation and release
 
@@ -25,7 +25,7 @@ Run the supported one-command Windows installer after preparing PostgreSQL,
 Neo4j, optional Spark, and the two `.env.local` files described in the guide:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\install-depo.ps1 -EnvFile .env.local -Profile Production
+powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\install-depo.ps1 -EnvFile .env.local -Profile Production
 ```
 
 It installs dependencies, builds the frontend, validates configuration, applies

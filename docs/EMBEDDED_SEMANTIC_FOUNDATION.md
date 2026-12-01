@@ -1,25 +1,25 @@
-# DEPO | Semantic Intelligence
+# EIF | Semantic Intelligence
 
 **Engineering knowledge, connected. Decisions, grounded.**
 
 ## Shipped foundation
 
-NEXUS also embeds the unchanged DIN EN 61360 ontology design pattern **2.0.4**, pinned to upstream commit `47f44693bc161087e735d9a9e51cc0dd3373925b`. Its MIT license, source/version IRIs and artifact/license hashes are retained alongside PCA IDO. The loader verifies all modules, blocks unapproved imports and combines them only in memory for existing foundation inspection and OWL-DL tools. The approved DIN ontology and exact version IRI resolve locally without internet access. An older or unknown version remains unresolved.
+Engineering Intelligence Fabric also embeds the unchanged DIN EN 61360 ontology design pattern **2.0.4**, pinned to upstream commit `47f44693bc161087e735d9a9e51cc0dd3373925b`. Its MIT license, source/version IRIs and artifact/license hashes are retained alongside PCA IDO. The loader verifies all modules, blocks unapproved imports and combines them only in memory for existing foundation inspection and OWL-DL tools. The approved DIN ontology and exact version IRI resolve locally without internet access. An older or unknown version remains unresolved.
 
 DIN EN 61360 supplies data-element type and instance descriptions, units and expression goals (requirement, assurance, actual value and variable). Embedding does not map customer scalar properties into these structures, compare numeric tolerances, convert units or establish compliance automatically. Those require reviewed source mappings and explicit validation. No database migration, new service, new Python package or customer-data rewrite is required. Existing logical evidence is invalidated by the changed foundation bundle hash; publications and approvals are preserved.
 
-DEPO ships the unmodified public PCA IDO core 4.2 Turtle snapshot, its source/version IRI, SHA-256 manifest and CC BY-SA attribution. It is the public FDIS-proposal artifact retrieved 2026-10-28, not a claim of published ISO certification. DEPO business core 1.0.0 separately defines physical parts, part designs, engineering documents, requirement specifications and manufacturing activities as subclasses of IDO categories. Original PCA terms are not renamed or overwritten. These are reference definitions; customer source terms are not automatically equivalent to them.
+EIF ships the unmodified public PCA IDO core 4.2 Turtle snapshot, its source/version IRI, SHA-256 manifest and CC BY-SA attribution. It is the public FDIS-proposal artifact retrieved 2026-10-28, not a claim of published ISO certification. EIF business core 1.0.0 separately defines physical parts, part designs, engineering documents, requirement specifications and manufacturing activities as subclasses of IDO categories. Original PCA terms are not renamed or overwritten. These are reference definitions; customer source terms are not automatically equivalent to them.
 
 The resources live in `backend/ontology_service/resources/foundation/`. `foundation.py` verifies both snapshots and assembles them in memory without runtime network access. The source ontologies, business graph and existing approved publications remain intact. Importing IDO alone is not approved alignment. The coverage report measures explicit subclass reachability; it does not judge the meaning of a proposed mapping or establish ISO conformance.
 
 ## Build and customer installation sequence
 
 1. Use Java 17 or higher and Maven to build the worker on the release-build machine. The local executed qualification used Microsoft OpenJDK 25.0.4; repeat acceptance on the supported customer Java distribution before release.
-2. From the repository root run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\reasoner\build.ps1`. For an explicit Maven executable add `-Maven 'C:\Tools\apache-maven\bin\mvn.cmd'`. The build obtains the pinned HermiT 1.4.5.519 and OWLAPI dependency closure from Maven repositories. It copies the assembled JAR to `backend/ontology_service/resources/reasoner/depo-owl-dl.jar` and writes its SHA-256 manifest. No system settings or customer credentials change.
-3. Review the resolved dependency tree and licenses; retain `infra/reasoner/THIRD_PARTY.md`, original dependency notices, source/build recipe and PCA attribution. The generated 22 MB worker JAR is excluded from Git but deliberately included by the release packager after checksum verification. Track all new source, manifests and ontology assets before creating the release.
-4. Run the test selections listed below and the normal release checks. `python infra/deployment/build-release-package.py --output <new-release.zip>` requires the complete tracked foundation sources/notices and verified generated JAR. A source checkout without the built JAR is not a complete reasoning-enabled customer package.
+2. From the repository root run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\reasoner\build.ps1`. For an explicit Maven executable add `-Maven 'C:\Tools\apache-maven\bin\mvn.cmd'`. The build obtains the pinned HermiT 1.4.5.519 and OWLAPI dependency closure from Maven repositories. It copies the assembled JAR to `backend/ontology_service/resources/reasoner/depo-owl-dl.jar` and writes its SHA-256 manifest. No system settings or customer credentials change.
+3. Review the resolved dependency tree and licenses; retain `deploy/infra/reasoner/THIRD_PARTY.md`, original dependency notices, source/build recipe and PCA attribution. The generated 22 MB worker JAR is excluded from Git but deliberately included by the release packager after checksum verification. Track all new source, manifests and ontology assets before creating the release.
+4. Run the test selections listed below and the normal release checks. `python deploy/infra/deployment/build-release-package.py --output <new-release.zip>` requires the complete tracked foundation sources/notices and verified generated JAR. A source checkout without the built JAR is not a complete reasoning-enabled customer package.
 5. Install Java 17+ on the customer host. The service account must be able to execute `java` and write to its ordinary temporary directory. Optionally set `DEPO_REASONER_JAVA` to the absolute Java executable in root `.env.local`. No Java or Maven download occurs when the application starts. Maven is not required on the customer host when the release contains the verified worker.
-6. Deploy the complete release and use the normal repository-root installer/updater. It preserves PostgreSQL, graph data, credentials and existing artifacts. Restart through `manage-depo.ps1` after changing configuration. A missing Java runtime or bad/missing JAR makes this capability unavailable; it does not make unrelated APIs falsely claim a reasoning result.
+6. Deploy the complete release and use the normal repository-root installer/updater. It preserves PostgreSQL, graph data, credentials and existing artifacts. Restart through `deploy/manage-depo.ps1` after changing configuration. A missing Java runtime or bad/missing JAR makes this capability unavailable; it does not make unrelated APIs falsely claim a reasoning result.
 7. Reconnect browser access. In Ontology Junction → Inference Workbench inspect **Embedded semantic foundation**, select a retained ontology, then choose **Check OWL-DL consistency**. No LLM is needed. No ontology or instance publication occurs.
 
 
@@ -44,8 +44,8 @@ For persistent settings, open a new PowerShell window before verifying. Check th
 From the PMem repository root, build and verify the worker.
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\reasoner\build.ps1
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\infra\deployment\test-installation-package.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\reasoner\build.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\deployment\test-installation-package.ps1
 ```
 
 ## Execution contract

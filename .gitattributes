@@ -7,5 +7,7 @@ mendix/depo-graph-miner-widget/package-lock.json -diff
 *.service.template text eol=lf
 
 # Preserve the exact portable toolkit/reference artifact digests.
-standalone/engineering_ods/** text eol=lf
-infra/reasoner/src/**/*.java text eol=lf
+deploy/standalone/engineering_ods/** text eol=lf
+deploy/infra/reasoner/src/**/*.java text eol=lf
+backend/ontology_service/resources/foundation/** -text
+backend/ontology_service/resources/imports/** -text

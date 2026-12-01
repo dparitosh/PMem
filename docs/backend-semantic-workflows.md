@@ -21,7 +21,7 @@ Confirm these are ready:
 
 ## Script
 
-Run the repository-owned script from the DEPO installation root:
+Run the repository-owned script from the EIF installation root:
 
 ```powershell
 backend\.dt_venv\Scripts\python.exe backend\scripts\run_semantic_workflow.py --help

@@ -1,6 +1,6 @@
 # Sirius Web Reference Notes
 
-These notes are reference-only. The active DEPO Modeling page uses the internal React Flow based modeling framework. The `external/sirius-web` clone is not required for the DEPO runtime and should not be packaged for customer release unless a separate Sirius Web deployment is explicitly requested.
+These notes are reference-only. The active EIF Modeling page uses the internal React Flow based modeling framework. The `external/sirius-web` clone is not required for the EIF runtime and should not be packaged for customer release unless a separate Sirius Web deployment is explicitly requested.
 
 ## Local Source Folder
 
@@ -102,13 +102,13 @@ If customer policy blocks direct internet dependency download, mirror these depe
 
 ## Optional Separate Sirius Deployment
 
-The DEPO Modeling page reads:
+The EIF Modeling page reads:
 
 ```text
 REACT_APP_SIRIUS_WEB_URL=http://localhost:8080
 ```
 
-If it is not set, DEPO defaults to `http://localhost:8080`.
+If it is not set, EIF defaults to `http://localhost:8080`.
 
 For another VM/IP, use for example:
 
@@ -116,23 +116,23 @@ For another VM/IP, use for example:
 REACT_APP_SIRIUS_WEB_URL=http://192.168.1.4:8080
 ```
 
-Restart the DEPO frontend after changing React environment variables.
+Restart the EIF frontend after changing React environment variables.
 
 ## Runtime Responsibility Split
 
 | Area | Owner |
 | --- | --- |
 | Modeling workbench, explorer, diagrams, forms, validation views | Sirius Web |
-| Ontology ingestion, OWL/RDF/TTL, Semantic Bridge | DEPO backend |
-| Neo4j graph projection, contextual graph, GraphRAG | DEPO backend |
-| PLMXML, STEP, XMI, ReqIF, ArchiMate import pipelines | DEPO import APIs |
-| Teamcenter / external assistant API | DEPO chat APIs |
+| Ontology ingestion, OWL/RDF/TTL, Semantic Bridge | EIF backend |
+| Neo4j graph projection, contextual graph, GraphRAG | EIF backend |
+| PLMXML, STEP, XMI, ReqIF, ArchiMate import pipelines | EIF import APIs |
+| Teamcenter / external assistant API | EIF chat APIs |
 
 Do not duplicate Sirius Web features inside Graph Explorer. Graph Explorer remains the analysis and traceability graph, not the modeling editor.
 
-## DEPO Modeling Page Behavior
+## EIF Modeling Page Behavior
 
-The DEPO Modeling page provides:
+The EIF Modeling page provides:
 
 - Open Sirius Web button
 - Reload embedded frame button
@@ -143,19 +143,19 @@ If a customer deployment blocks iframe embedding, users should click `Open Siriu
 
 ## Recommended Bridge Layer
 
-Keep Sirius Web independent and add a small bridge instead of mixing Sirius internals into DEPO Graph Explorer:
+Keep Sirius Web independent and add a small bridge instead of mixing Sirius internals into EIF Graph Explorer:
 
 ```text
-DEPO backend API <-> Sirius Web REST/GraphQL extension <-> Sirius model repository
+EIF backend API <-> Sirius Web REST/GraphQL extension <-> Sirius model repository
 ```
 
 Initial bridge endpoints should cover:
 
 | Endpoint | Purpose |
 | --- | --- |
-| `GET /api/v1/modeling/sirius/context` | Return DEPO ontology/project context for Sirius launch |
-| `POST /api/v1/modeling/sirius/export` | Export selected Sirius model metadata into DEPO ontology/Neo4j pipeline |
-| `POST /api/v1/modeling/sirius/import` | Send DEPO semantic model package into Sirius-compatible modeling input |
+| `GET /api/v1/modeling/sirius/context` | Return EIF ontology/project context for Sirius launch |
+| `POST /api/v1/modeling/sirius/export` | Export selected Sirius model metadata into EIF ontology/Neo4j pipeline |
+| `POST /api/v1/modeling/sirius/import` | Send EIF semantic model package into Sirius-compatible modeling input |
 | `GET /api/v1/modeling/sirius/health` | Show Sirius availability in Admin |
 
 ## References

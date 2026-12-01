@@ -21,7 +21,7 @@ Scope: Recommendations, Where Used, Ontology Junction and their shared read/sess
 | UX-01 | Corrected ontology loading text encoding. |
 | QA-01 | Merge test intelligence implements the current policy-evaluation contract. Tests retain production policy holds rather than bypassing them. |
 
-Deployment uses the existing repository-root `update-depo.ps1`. These changes require matching backend/frontend files and a rebuilt frontend; no new PostgreSQL migration or credential rotation is introduced. The existing graph provisioning step creates and verifies `idx_depo_ontologyresource_source_scope`. Scoped retrieval unions the indexed ontology_id and source_ontology paths so legacy scope aliases remain eligible. Installation instructions include the sequence and customer smoke checks.
+Deployment uses the existing repository-root `deploy/update-depo.ps1`. These changes require matching backend/frontend files and a rebuilt frontend; no new PostgreSQL migration or credential rotation is introduced. The existing graph provisioning step creates and verifies `idx_depo_ontologyresource_source_scope`. Scoped retrieval unions the indexed ontology_id and source_ontology paths so legacy scope aliases remain eligible. Installation instructions include the sequence and customer smoke checks.
 
 Validation records are saved separately under `outputs/page-audit-fixes-20261027`. The production build, complete frontend suite, expanded backend suite and real Neo4j EXPLAIN are recorded there. The scoped candidate plan uses NodeIndexSeek; legacy label retrieval remains bounded by the service time budget and is not a claim of arbitrary whole-graph performance.
 

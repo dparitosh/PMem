@@ -8,7 +8,7 @@
 
 - [Repository structure and maintenance](REPOSITORY_MAINTENANCE.md)
 - [Environment configuration](../config/README.md)
-- [Support tools](../tools/README.md)
+- [Support tools](../deploy/tools/README.md)
 
 - [Current service/API catalog](architecture/SERVICE_CATALOG.md)
 - [Installation instructions](../INSTALLATION.md)

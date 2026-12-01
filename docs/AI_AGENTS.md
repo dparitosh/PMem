@@ -126,12 +126,12 @@ The following files are present in the repository but are **not additional entri
 
 | Definition | Location | Scope |
 |---|---|---|
-| `MBSE_Model_Agent` | [MBSE plugin agent](../plugins/mbse_plugin/agents/mbse_agent.yaml) | Model import, graph projection, SMW and Cameo template/validation tools; governed import requirements remain. |
+| `MBSE_Model_Agent` | [MBSE plugin agent](../backend/plugins/mbse_plugin/agents/mbse_agent.yaml) | Model import, graph projection, SMW and Cameo template/validation tools; governed import requirements remain. |
 | `SchemaSet_Ontology` | [Schema-set definition](../backend/qif/agents/qif_ontology.yaml) | Inspects companion XSDs and builds a consolidated ontology artifact. |
-| Ontology Intake Agent | [Standalone intake definition](../standalone/ontology_agentic_service/AgentsRegistry/Agents/ontology_intake_agent.yaml) | Standalone service definition, separate from default registry discovery. |
-| Ontology Review Agent | [Standalone review definition](../standalone/ontology_agentic_service/AgentsRegistry/Agents/ontology_review_agent.yaml) | Standalone ontology-review capability. |
-| Ontology Alignment Agent | [Standalone alignment definition](../standalone/ontology_agentic_service/AgentsRegistry/Agents/ontology_alignment_agent.yaml) | Standalone alignment preparation capability. |
-| Ontology Export Agent | [Standalone export definition](../standalone/ontology_agentic_service/AgentsRegistry/Agents/ontology_export_agent.yaml) | Standalone export capability. |
+| Ontology Intake Agent | [Standalone intake definition](../deploy/standalone/ontology_agentic_service/AgentsRegistry/Agents/ontology_intake_agent.yaml) | Standalone service definition, separate from default registry discovery. |
+| Ontology Review Agent | [Standalone review definition](../deploy/standalone/ontology_agentic_service/AgentsRegistry/Agents/ontology_review_agent.yaml) | Standalone ontology-review capability. |
+| Ontology Alignment Agent | [Standalone alignment definition](../deploy/standalone/ontology_agentic_service/AgentsRegistry/Agents/ontology_alignment_agent.yaml) | Standalone alignment preparation capability. |
+| Ontology Export Agent | [Standalone export definition](../deploy/standalone/ontology_agentic_service/AgentsRegistry/Agents/ontology_export_agent.yaml) | Standalone export capability. |
 | Knowledge Companion | [Companion service](../backend/agentic_service/companion.py) and [user reference](KNOWLEDGE_COMPANION.md) | Evidence-grounded conversational assistant; not another named default catalog role. |
 | LangGraph chat implementation | [Chat source](../backend/agent/chat.py) | Separate graph/vector conversational implementation retained in the codebase; source presence alone does not prove use by the current Companion UI. |
 

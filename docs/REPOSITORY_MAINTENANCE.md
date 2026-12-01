@@ -7,14 +7,14 @@
 | `backend/` | API services, shared Python modules and regression tests |
 | `frontend/` | React application, lockfile, UI tests and public configuration template |
 | `config/` | Server deployment template and optional Spark settings |
-| `infra/` | Installation, service lifecycle, deployment and integration automation |
-| `scripts/` | Format conversion and graph-loading command-line tools |
-| `tools/` | Operator diagnostics, maintenance and manual integration utilities |
+| `deploy/infra/` | Installation, service lifecycle, deployment and integration automation |
+| `deploy/scripts/` | Format conversion and graph-loading command-line tools |
+| `deploy/tools/` | Operator diagnostics, maintenance and manual integration utilities |
 | `docs/` | Maintained documentation and reference material; screenshots in `assets/` |
 | `deliverables/` | Office documents and presentations; historical local test logs are generated evidence |
 | `release-evidence/` | Ignored local validation output, grouped by run date |
 | `data/`, `ontology/`, `mapping/`, `parsers/` | Standards, semantic assets and supporting application modules |
-| `plugins/`, `standalone/` | Optional separately packaged integrations |
+| `plugins/`, `deploy/standalone/` | Optional separately packaged integrations |
 | `external/`, `_restore_ingest/` | Local reference/recovery material; exclude from releases |
 
 Keep generated logs, uploads, test reports and caches out of source control.
@@ -35,8 +35,8 @@ Validation runs locally; this application does not use GitHub Actions.
 ```powershell
 backend\.dt_venv\Scripts\python.exe -m pip install -r backend/requirements-dev.txt
 backend\.dt_venv\Scripts\python.exe -m pytest
-powershell -NoProfile -ExecutionPolicy Bypass -File infra/deployment/test-config-generation.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File infra/windows/test-install-prerequisites.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File deploy/infra/deployment/test-config-generation.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File deploy/infra/windows/test-install-prerequisites.ps1
 cd frontend
 npm.cmd test
 npm.cmd run build
@@ -128,8 +128,8 @@ they can have live database references and are excluded from customer packaging.
 The cleanup recorded 4,104 files and 215,224,275 bytes in
 customer-release-cleanup-2026-10-10.json. Every recorded path was verified absent.
 Windows denied access to .pytest_cache; it remains locally and is excluded from
-the release. infra/deployment/build-release-package.py is the canonical installation source
-packager; tools/build_customer_release.py delegates to it. Customer ZIP creation
+the release. deploy/infra/deployment/build-release-package.py is the canonical installation source
+packager; deploy/tools/build_customer_release.py delegates to it. Customer ZIP creation
 requires a clean committed checkout. Local credentials, runtime data and generated
 audit captures are excluded. Direct graph loaders and legacy import helpers are
 development-only and are excluded from customer packages. Test source remains in the repository for maintenance.
