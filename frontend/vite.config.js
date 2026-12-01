@@ -7,7 +7,8 @@ export default defineConfig(({ mode }) => {
   // The application was migrated from CRA.  Vite exposes only VITE_* values
   // by default, while the existing customer deployment files use REACT_APP_*.
   // Load both prefixes explicitly and compile only browser-safe UI settings.
-  const loaded = loadEnv(mode, process.cwd(), '');
+  // Tests are hermetic: deployment .env files (ports, gateway URLs) must not change test expectations.
+  const loaded = mode === 'test' ? {} : loadEnv(mode, process.cwd(), '');
   const credentialSetting = (key) => /(?:^|_)(?:TOKEN|API_?KEY|PASSWORD|SECRET|PRIVATE_?KEY|SUBSCRIPTION_?KEY)(?:_|$)/i.test(key);
   const forbiddenSettings = Object.keys({ ...loaded, ...process.env }).filter(key =>
     (key.startsWith('VITE_') || key.startsWith('REACT_APP_')) && credentialSetting(key));
@@ -47,6 +48,8 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
+    // In tests, read no deployment .env files into import.meta.env (this folder is never created).
+    ...(mode === 'test' ? { envDir: '.no-test-env' } : {}),
     plugins: [react(), buildReceiptPlugin(process.cwd()), ...(process.env.DEPO_BUNDLE_AUDIT==='1'?[bundleAuditPlugin()]:[])],
     define: {
       '__DEPO_ROOT_ROUTING__': JSON.stringify(rootRouting),
@@ -94,6 +97,8 @@ export default defineConfig(({ mode }) => {
       // Windows. One forked worker isolates globals and exits deterministically
       // after the suite, trading a little speed for reliable CI completion.
       pool: 'forks',
+      // Node 25+ ships an experimental global localStorage that shadows jsdom's; turn it off in test workers.
+      poolOptions: { forks: { execArgv: Number(process.versions.node.split('.')[0]) >= 22 ? ['--no-experimental-webstorage'] : [] } },
       maxWorkers: 1,
       minWorkers: 1,
       teardownTimeout: 10_000,

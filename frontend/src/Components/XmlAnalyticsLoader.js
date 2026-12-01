@@ -23,7 +23,7 @@ export default function XmlAnalyticsLoader({ runEvidence = null, sources = [], s
   const [identityError,setIdentityError]=useState('');
   const [jobs, setJobs] = useState([]);
   const [job, setJob] = useState('');
-  const [fields, setFields] = useState({ schema_artifact_id: '', xml_artifact_id: '', schema_prefix: 'depo_analytics', approved_by: '' });
+  const [fields, setFields] = useState({ schema_artifact_id: '', xml_artifact_id: '', schema_prefix: 'eif_analytics', approved_by: '' });
   const [dependencies, setDependencies] = useState('{}');
   const [business, setBusiness] = useState('[]');
   const [constraintPolicy, setConstraintPolicy] = useState('strict');

@@ -408,7 +408,7 @@ export default function DataFlowPage({ onCompanionRecordChange }) {
                     <td>{displayTime(run.started_at)}</td>
                     <td>{['rest-source-ingest','registered-source-ingest','oslc-snapshot-ingest'].includes(run.job_type)?`${run.output_manifest?.counts?.records??'—'} acquired · validation not assessed`:<>{countFor(run, 'accepted_records') === null && countFor(run, 'rejected_records') === null ? 'Validation not assessed' : <>{countFor(run, 'accepted_records') ?? '—'} accepted · {countFor(run, 'rejected_records') ?? '—'} rejected</>}</>}</td>
                     <td><Status value={qualityStatus(run)} />{run.output_manifest?.publication?.status==='published' && <span className="data-flow-status">Published · receipt retained</span>}</td>
-                    <td>{run.change_request?.request_number || 'Not linked'}<small>{run.change_request?.order?.order_number || 'CO not issued'}</small></td>
+                    <td>{run.change_request?.request_number || run.import_origin?.request_number || 'Not linked'}<small>{run.change_request?.order?.order_number || run.import_origin?.order_number || 'CO not issued'}</small></td>
                     <td><button className="data-flow-replay" type="button" onClick={() => setReplayTarget(run)} disabled={!!replayingId || replayAccessRejected || ['queued','running'].includes(run.status)}>{replayingId === run.run_id ? 'Replaying…' : 'Replay'}</button>{' '}{(run.change_request||isPublishableRun(run))&&<a href={`#/change-control?source=pipeline&view=${run.change_request?'requests':'workflows'}&record_source=pipeline&record=${encodeURIComponent(run.run_id)}`}>{run.change_request?'Open change request':'Request change in Change Control'}</a>}</td>
                   </tr>)}
                   {!visibleRuns.length && <tr><td colSpan="7" className="data-flow-empty">{error?'Run history could not be verified. Restore service access and refresh; retained runs may still exist.':runs.length?'No durable job runs match the current filter.':'No runs yet. Import source inputs, then run an approved pipeline job.'}</td></tr>}
@@ -424,7 +424,7 @@ export default function DataFlowPage({ onCompanionRecordChange }) {
           {selectedRun ? <>
             <dl className="data-flow-evidence">
               {selectedRun.run_number && <><dt>Run number</dt><dd>{selectedRun.run_number}</dd></>}<dt>Source</dt><dd>{runName(selectedRun)}</dd><dt>Started</dt><dd>{displayTime(selectedRun.started_at)}</dd>
-              <dt>Change request</dt><dd>{selectedRun.change_request?.request_number || 'Not linked'}</dd><dt>Change order</dt><dd>{selectedRun.change_request?.order?.order_number || 'Not issued'}</dd>
+              <dt>Change request</dt><dd>{selectedRun.change_request?.request_number || selectedRun.import_origin?.request_number || 'Not linked'}</dd><dt>Change order</dt><dd>{selectedRun.change_request?.order?.order_number || selectedRun.import_origin?.order_number || 'Not issued'}</dd>
               <dt>Source standard</dt><dd>{sourceStandard(selectedRun)}</dd>
               <dt>Source system</dt><dd>{selectedRun.source_system || selectedRun.output_manifest?.source_system || 'Not recorded'}</dd>
               {selectedRun.input_manifest?.file_references?.length>0&&<><dt>Source file</dt><dd>{selectedRun.input_manifest.file_references.map(file=>file.file_number||file.filename).join(', ')}</dd></>}<dt>Input manifest</dt><dd>{selectedRun.input_manifest?.record_count ?? 0} record(s), {selectedRun.input_manifest?.artifact_ids?.length ?? 0} retained artifact(s)</dd>

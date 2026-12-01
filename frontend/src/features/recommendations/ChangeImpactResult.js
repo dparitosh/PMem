@@ -13,7 +13,20 @@ const ChangeImpactResult = ({ data }) => {
 
   const ce = data.change_entity || {};
   if (data.evidence_status === 'insufficient') {
-    return <section aria-label="Change impact evidence" role="status"><h3>{businessDisplayName(ce.name)}</h3><p>CO scope cannot be established from the current linked evidence.</p></section>;
+    return <section aria-label="Change impact evidence" role="status">
+      <h3>{businessDisplayName(ce.name)}{ce.revision && ` · Rev ${ce.revision}`}</h3>
+      <p>CO scope cannot be established from the current linked evidence.</p>
+      <p>No eligible dependency path was found from the selected record in this analysis.</p>
+      <details>
+        <summary>Evidence to verify</summary>
+        <ul>
+          <li>Assembly usage through an occurrence of this revision in the applicable BOM.</li>
+          <li>Requirements allocated to the item or its assembly.</li>
+          <li>Manufacturing operations linked to the item or BOM occurrence.</li>
+        </ul>
+        <a href="#/graph">Inspect links in Graph Explorer</a>
+      </details>
+    </section>;
   }
   const tabs = [
     { id: 'overview',      label: 'Overview',           color: C.orange  },

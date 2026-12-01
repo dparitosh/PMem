@@ -21,6 +21,7 @@ export function prefetchPage(name) {
 // independently owned and testable.
 const DataProductsPage = lazyPage('data-products', () => import('../pages/DataProductsPage'));
 const ChangeControlPage = lazyPage('change-control', () => import('../pages/ChangeControlPage'));
+const QualityManagementPage = lazyPage('quality-management', () => import('../pages/QualityManagementPage'));
 const ImportPage = lazyPage('import', () => import('../pages/ImportPage'));
 const DataFlowPage = lazyPage('data-flow', () => import('../pages/DataFlowPage'));
 const OntologyJunctionPage = lazyPage('ontology', () => import('../pages/OntologyJunctionPage'));
@@ -39,6 +40,7 @@ const QifPage = lazyPage('qif', () => import('../pages/QifPage'));
 
 export const pageRegistry = {
   'change-control': {component:ChangeControlPage},
+  'quality-management': {component:QualityManagementPage},
   'data-quality': { component: QualityPage },
   catalog: { component: DataProductsPage, props: () => ({ mode: 'catalog' }) },
   'data-products': { component: DataProductsPage },

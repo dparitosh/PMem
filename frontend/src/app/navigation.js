@@ -4,6 +4,7 @@ export const navigationItems = [
   { id: 'home', label: 'Home', icon: ixIconName.home },
   { id: 'import', label: 'Import', icon: ixIconName.cloudUpload },
   { id: 'change-control', label: 'Change Control', icon: ixIconName.refreshSettings },
+  { id: 'quality-management', label: 'Quality Management', icon: ixIconName.check },
   { id: 'data-flow', label: 'Data Flow', icon: ixIconName.gauge },
   { id: 'ontology', label: 'Ontology & Vocabularies', icon: ixIconName.assetNetwork },
   { id: 'catalog', label: 'Data Catalog', icon: ixIconName.database },
@@ -25,6 +26,7 @@ export const navigationItems = [
 export const pageAliases = {
   'change-control': 'change-control',
   changes: 'change-control',
+  'quality-management': 'quality-management',
   'data-quality': 'data-quality',
   catalog: 'catalog',
   'data-catalog': 'catalog',
@@ -51,7 +53,7 @@ export const pageAliases = {
   qif: 'qif',
   'graph-analytics': 'graph-analytics',
   recommendations: 'recommendations',
-  quality: 'recommendations',
+  quality: 'quality-management',
   admin: 'admin',
   whereused: 'whereused',
   workspace: 'graph',
@@ -66,7 +68,7 @@ export const navigationGroups = [
   {label:'Ingest', pages:['import','data-flow']},
   {label:'Ontology Junction', pages:['ontology','registry','catalog','data-products','data-quality']},
   {label:'Model Explore', pages:['graph','modeling','requirements','qif','code-audit']},
-  {label:'Administer', pages:['change-control','admin']},
+  {label:'Administer', pages:['change-control','quality-management','admin']},
 ].map(group=>({...group,items:group.pages.map(id=>navigationItems.find(item=>item.id===(pageAliases[id]||id)))}));
 
 export function normalizePage(page) {

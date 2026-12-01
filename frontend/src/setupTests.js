@@ -11,7 +11,7 @@ const jest = globalThis.jest;
 
 // Siemens IX web components rely on browser APIs that JSDOM intentionally
 // does not implement. Small no-op test doubles allow component tests to
-// exercise DEPO behaviour without masking an IX component initialization
+// exercise EIF behaviour without masking an IX component initialization
 // failure as an unhandled rejection.
 if (!globalThis.ResizeObserver) {
   globalThis.ResizeObserver = class ResizeObserver {

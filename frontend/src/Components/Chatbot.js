@@ -298,7 +298,7 @@ const Chatbot = ({ setChatResults, graphData, ontologyId = '', ontologyPrefix = 
                         if (!streamFailed && setChatResults) setChatResults([{ query: validated, response: accumulated, evidence: responseEvidence, sources: responseSources, answerable: responseAnswerable, timestamp: new Date().toISOString() }]);
                         if (!streamFailed && pageId === 'graph') {
                             const ids = companionEvidenceIds(responseEvidence, scopeNodeId);
-                            window.dispatchEvent(new CustomEvent('nexus:companion-graph-evidence', {detail: {ids, rootId:scopeNodeId, ontologyId:scopeId, ontologyPrefix:scopePrefix}}));
+                            window.dispatchEvent(new CustomEvent('eif:companion-graph-evidence', {detail: {ids, rootId:scopeNodeId, ontologyId:scopeId, ontologyPrefix:scopePrefix}}));
                         }
                     } else if (parsed.error) {
                         streamCompleted = true;

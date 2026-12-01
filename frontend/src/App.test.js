@@ -28,8 +28,8 @@ vi.mock('./app/AppShell', () => ({
           <button
             key={label}
             type="button"
-            aria-current={activePage === ({ Home: 'home', 'Ontology Junction': 'ontology', 'Metadata Registry': 'registry', 'Graph Explorer': 'graph', 'Code Network': 'code-audit', Modeling: 'modeling', ReqIF: 'requirements', QIF: 'qif', 'Where Used': 'whereused', Recommendations: 'quality', Reports: 'reports', Admin: 'admin', Import: 'import' }[label]) ? 'page' : undefined}
-            onClick={() => onPageChange({ Home: 'home', 'Ontology Junction': 'ontology', 'Metadata Registry': 'registry', 'Graph Explorer': 'graph', 'Code Network': 'code-audit', Modeling: 'modeling', ReqIF: 'requirements', QIF: 'qif', 'Where Used': 'whereused', Recommendations: 'quality', Reports: 'reports', Admin: 'admin', Import: 'import' }[label])}
+            aria-current={activePage === ({ Home: 'home', 'Ontology Junction': 'ontology', 'Metadata Registry': 'registry', 'Graph Explorer': 'graph', 'Code Network': 'code-audit', Modeling: 'modeling', ReqIF: 'requirements', QIF: 'qif', 'Where Used': 'whereused', Recommendations: 'recommendations', Reports: 'reports', Admin: 'admin', Import: 'import' }[label]) ? 'page' : undefined}
+            onClick={() => onPageChange({ Home: 'home', 'Ontology Junction': 'ontology', 'Metadata Registry': 'registry', 'Graph Explorer': 'graph', 'Code Network': 'code-audit', Modeling: 'modeling', ReqIF: 'requirements', QIF: 'qif', 'Where Used': 'whereused', Recommendations: 'recommendations', Reports: 'reports', Admin: 'admin', Import: 'import' }[label])}
           >{label}</button>
         ))}
       </nav>

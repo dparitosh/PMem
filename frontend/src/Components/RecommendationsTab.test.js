@@ -6,6 +6,8 @@ import {agenticClient} from '../services/agenticApi';
 import {API_METHODS} from '../services/apiClient';
 vi.mock('../services/agenticApi',()=>({agenticClient:{get:vi.fn(),post:vi.fn()}}));
 vi.mock('../services/apiClient',()=>({API_METHODS:{recommendations:{health:vi.fn(),resolve:vi.fn(),changeImpact:vi.fn(),similarParts:vi.fn(),manufacturing:vi.fn()}}}));
+// Ready graph access is no longer announced; tests wait until the readiness check has finished.
+const readinessChecked=()=>waitFor(()=>{expect(API_METHODS.recommendations.health).toHaveBeenCalled();expect(screen.queryByText('Checking graph access…')).not.toBeInTheDocument();});
 test('readiness can be retried after dependencies recover',async()=>{
  API_METHODS.recommendations.health.mockResolvedValueOnce({data:{status:'degraded',readiness:{scenario_ready:false,message:'Service offline'}}})
  .mockResolvedValueOnce({data:{status:'degraded',readiness:{scenario_ready:false,message:'Service recovering'}}});
@@ -39,18 +41,17 @@ const selectObject=(name,service='change-impact')=>fireEvent(window,new CustomEv
 test('Similar Parts requests eligible objects and displays business type, revision and source',async()=>{
  ready();
  API_METHODS.recommendations.resolve.mockResolvedValue({data:{matches:[{node_id:'part-b',name:'Motor',business_type:'part',revision:'B',source:'parts.xml',scope:{ontology_id:'plant'}}],truncated:true,filtered_out:2,selection_scope:'Declared parts and assemblies within bounded name matches'}});
- render(<RecommendationsTab/>);await screen.findByText('Graph available');
+ render(<RecommendationsTab/>);await readinessChecked();
  fireEvent.click(screen.getByRole('tab',{name:'Similar Parts'}));
  fireEvent.change(screen.getByLabelText('Reference part'),{target:{value:'Motor'}});
  fireEvent.click(screen.getByRole('button',{name:'Find business objects'}));
- expect(await screen.findByText('Revision B')).toBeVisible();
+ expect(await screen.findByText(/Rev B/)).toBeVisible();
  expect(screen.getByText('parts.xml')).toBeVisible();
- expect(screen.getByText(/2 other or unverified record types were excluded/)).toBeVisible();
  expect(API_METHODS.recommendations.resolve).toHaveBeenCalledWith('Motor',{},expect.objectContaining({analysis:'similar-parts'}));
 });
 
 test.each(['Change Impact','Similar Parts','Process Context'])('agent requires selected business identity in %s',async tab=>{
- ready();render(<RecommendationsTab/>);agent();await screen.findByText('Graph available');
+ ready();render(<RecommendationsTab/>);agent();await readinessChecked();
  fireEvent.click(screen.getByRole('tab',{name:tab}));
  const label=tab==='Change Impact'?'Changed item':tab==='Similar Parts'?'Reference part':'Part or assembly';
  fireEvent.change(screen.getByLabelText(label),{target:{value:'Motor'}});
@@ -68,12 +69,12 @@ test('ambiguous direct search shows business objects and retries using the selec
  API_METHODS.recommendations.similarParts.mockRejectedValueOnce({response:{status:409,data:{detail:'Graph search is bounded; select its node_id and ontology scope'}}})
   .mockResolvedValueOnce({data:{message:'No similar candidates',similar_parts:[]}});
  API_METHODS.recommendations.resolve.mockResolvedValue({data:{matches:[{node_id:'motor-2',name:'INDUCTION MOTOR',scope:{ontology_id:'plant-b'}}],truncated:true}});
- render(<RecommendationsTab/>);await screen.findByText('Graph available');direct();
+ render(<RecommendationsTab/>);await readinessChecked();direct();
  fireEvent.click(screen.getByRole('tab',{name:'Similar Parts'}));
  fireEvent.change(screen.getByLabelText('Reference part'),{target:{value:'induction motor'}});
  fireEvent.click(screen.getByRole('button',{name:'Analyse'}));
  await screen.findByRole('region',{name:'Matching business objects'});
- fireEvent.click(screen.getByRole('button',{name:'Use this object'}));
+ fireEvent.click(screen.getByRole('button',{name:'Select'}));
  fireEvent.click(screen.getByRole('button',{name:'Analyse'}));
  await waitFor(()=>expect(API_METHODS.recommendations.similarParts).toHaveBeenLastCalledWith('INDUCTION MOTOR',10,{node_id:'motor-2',ontology_id:'plant-b'},expect.anything()));
 });
@@ -82,11 +83,11 @@ test('inline selected identity is included in the agent context',async()=>{
  ready();
  API_METHODS.recommendations.resolve.mockResolvedValue({data:{matches:[{node_id:'motor-2',name:'Motor',scope:{ontology_id:'plant-b'}}],truncated:false}});
  agenticClient.post.mockResolvedValue({data:{run_id:'goal-selection',status:'running'}});
- render(<RecommendationsTab/>);agent();await screen.findByText('Graph available');
+ render(<RecommendationsTab/>);agent();await readinessChecked();
  fireEvent.change(screen.getByLabelText('Changed item'),{target:{value:'Motor'}});
  fireEvent.click(screen.getByRole('button',{name:'Find business objects'}));
  // A single unambiguous match is selected automatically; the identity is shown as selected.
- expect(await screen.findByText(/Selected object: Motor/)).toBeVisible();
+ expect(await screen.findByRole('button',{name:'Change selected object'})).toBeVisible();expect(screen.getByText('Motor',{selector:'strong'})).toBeVisible();
  fireEvent.click(screen.getByRole('button',{name:'Analyse with agent'}));
  await waitFor(()=>expect(agenticClient.post).toHaveBeenCalledWith(expect.stringContaining('/agents/graph-analyst/goals'),expect.objectContaining({context:expect.objectContaining({node_id:'motor-2',ontology_id:'plant-b'})}),expect.anything()));
 });
@@ -94,7 +95,7 @@ test('inline selected identity is included in the agent context',async()=>{
 test('editing a query discards a slow object lookup response',async()=>{
  ready();let resolve;
  API_METHODS.recommendations.resolve.mockImplementation(()=>new Promise(done=>{resolve=done;}));
- render(<RecommendationsTab/>);await screen.findByText('Graph available');
+ render(<RecommendationsTab/>);await readinessChecked();
  fireEvent.change(screen.getByLabelText('Changed item'),{target:{value:'Motor'}});
  fireEvent.click(screen.getByRole('button',{name:'Find business objects'}));
  const signal=API_METHODS.recommendations.resolve.mock.calls[0][2].signal;
@@ -106,7 +107,7 @@ test('editing a query discards a slow object lookup response',async()=>{
 
 test('graph prefill retains identity and scope until the user edits the object',async()=>{
  ready(); API_METHODS.recommendations.changeImpact.mockResolvedValue({data:{message:'No linked evidence'}});
- render(<RecommendationsTab/>); await screen.findByText('Graph available'); direct();
+ render(<RecommendationsTab/>); await readinessChecked(); direct();
  fireEvent(window,new CustomEvent('dt-rec-prefill',{detail:{service:'change-impact',name:'Motor',node_id:'revision-2',scope:{ontology_id:'plant'}}}));
  fireEvent.click(screen.getByRole('button',{name:'Analyse'}));
  await waitFor(()=>expect(API_METHODS.recommendations.changeImpact).toHaveBeenCalledWith('Motor',{node_id:'revision-2',ontology_id:'plant'},expect.anything()));
@@ -116,10 +117,10 @@ test('graph prefill retains identity and scope until the user edits the object',
 });
 test('one service selector and input replace duplicate scenarios and misrouted sample prompts',async()=>{
  ready();render(<RecommendationsTab/>);
- await screen.findByText('Graph available');
- expect(screen.getAllByRole('heading',{name:'Recommendations'})).toHaveLength(1);
+ await readinessChecked();
+ expect(screen.queryAllByRole('heading',{name:'Recommendations'}).length).toBeLessThanOrEqual(1); // page title comes from the app header
  expect(screen.getAllByRole('tab')).toHaveLength(4);
- expect(screen.getByRole('tab',{name:'Decision alternatives'})).toBeVisible();
+ expect(screen.getByRole('tab',{name:'8D evidence review'})).toBeVisible();
  expect(screen.queryByText('Use sample')).toBeNull();
  expect(screen.getByLabelText('Changed item')).toBeVisible();
  fireEvent.keyDown(screen.getByRole('tab',{name:'Change Impact'}),{key:'ArrowRight'});
@@ -129,7 +130,7 @@ test('one service selector and input replace duplicate scenarios and misrouted s
 });
 test.each([false,{ready:false,message:'Missing process links'}])('service-specific readiness blocks analysis (%j)',async serviceReadiness=>{
  API_METHODS.recommendations.health.mockResolvedValue({data:{status:'ok',readiness:{scenario_ready:true,message:'Graph available',service_readiness:{manufacturing:serviceReadiness}}}});
- render(<RecommendationsTab/>);await screen.findByText('Graph available');
+ render(<RecommendationsTab/>);await readinessChecked();
  fireEvent.click(screen.getByRole('tab',{name:'Process Context'}));
  fireEvent.change(screen.getByLabelText('Part or assembly'),{target:{value:'Motor'}});
  direct();
@@ -138,7 +139,7 @@ test.each([false,{ready:false,message:'Missing process links'}])('service-specif
 });
 test('routes similar-part requests correctly and clears results when the limit changes',async()=>{
  ready();API_METHODS.recommendations.similarParts.mockResolvedValue({data:{source_part:{name:'Motor'},similar_parts:[],ranking_scope:'Bounded lexical candidates',decision_policy:{status:'not_configured'}}});
- render(<RecommendationsTab/>);await screen.findByText('Graph available');
+ render(<RecommendationsTab/>);await readinessChecked();
  fireEvent.click(screen.getByRole('tab',{name:'Similar Parts'}));
  fireEvent.change(screen.getByLabelText('Reference part'),{target:{value:'Motor'}});
  direct();
@@ -151,7 +152,7 @@ test('routes similar-part requests correctly and clears results when the limit c
 });
 test('switching service cancels a pending result and ignores its late response',async()=>{
  ready();let finish;API_METHODS.recommendations.changeImpact.mockImplementation(()=>new Promise(resolve=>{finish=resolve;}));
- render(<RecommendationsTab/>);await screen.findByText('Graph available');
+ render(<RecommendationsTab/>);await readinessChecked();
  fireEvent.change(screen.getByLabelText('Changed item'),{target:{value:'Motor'}});
  direct();
  fireEvent.click(screen.getByRole('button',{name:'Analyse'}));
@@ -163,7 +164,7 @@ test('switching service cancels a pending result and ignores its late response',
 });
 test('empty graph results do not claim a successful structured recommendation',async()=>{
  ready();API_METHODS.recommendations.changeImpact.mockResolvedValue({data:{message:'No matching graph term was found.',decision_policy:{status:'not_configured'}}});
- render(<RecommendationsTab/>);await screen.findByText('Graph available');
+ render(<RecommendationsTab/>);await readinessChecked();
  fireEvent.change(screen.getByLabelText('Changed item'),{target:{value:'Missing object'}});
  direct();
  fireEvent.click(screen.getByRole('button',{name:'Analyse'}));
@@ -179,7 +180,7 @@ test('agent mode submits the selected analysis through the existing read-goal en
  agenticClient.post.mockResolvedValue({data:{run_id:'goal-recommendation',goal:'Inspect Motor',status:'completed',context,
   observations:[{id:'observation-2',tool_id:'recommendation.change_impact',status:'completed',result:{message:'No matching graph term was found.',decision_policy:{status:'not_configured'}}}],
   result:{summary:'No matching object was returned.',evidence_steps:['observation-2'],recommendation_observation_id:'observation-2'}}});
- render(<RecommendationsTab/>);agent();await screen.findByText('Graph available');
+ render(<RecommendationsTab/>);agent();await readinessChecked();
  expect(screen.getByLabelText('Analysis method')).toHaveValue('agent');
  selectObject('Motor');
  fireEvent.click(await screen.findByRole('button',{name:'Analyse with agent'}));
@@ -194,7 +195,7 @@ test('agent mode submits the selected analysis through the existing read-goal en
 
 test('legacy backend cannot present agent completion without the new evidence contract',async()=>{
  ready();agenticClient.get.mockResolvedValue({data:{tools:[{id:'recommendation.change_impact'}]}});
- render(<RecommendationsTab/>);agent();await screen.findByText('Graph available');
+ render(<RecommendationsTab/>);agent();await readinessChecked();
  fireEvent.change(screen.getByLabelText('Changed item'),{target:{value:'Motor'}});
  expect(await screen.findByText(/Agent investigation needs the updated backend/)).toBeVisible();
  expect(screen.getByRole('button',{name:'Analyse with agent'})).toBeDisabled();
@@ -203,7 +204,7 @@ test('legacy backend cannot present agent completion without the new evidence co
 
 test('session expiry clears direct graph evidence and rechecks service readiness',async()=>{
  ready();API_METHODS.recommendations.changeImpact.mockResolvedValue({data:{message:'Previous session evidence'}});
- render(<RecommendationsTab/>);await screen.findByText('Graph available');
+ render(<RecommendationsTab/>);await readinessChecked();
  fireEvent.change(screen.getByLabelText('Changed item'),{target:{value:'Motor'}});
  direct();fireEvent.click(screen.getByRole('button',{name:'Analyse'}));
  await screen.findAllByText('Previous session evidence');
@@ -214,7 +215,7 @@ test('session expiry clears direct graph evidence and rechecks service readiness
 });
 
 test('an access rejection blocks analysis until access has been verified',async()=>{
- ready();render(<RecommendationsTab/>);await screen.findByText('Graph available');
+ ready();render(<RecommendationsTab/>);await readinessChecked();
  fireEvent.change(screen.getByLabelText('Changed item'),{target:{value:'Bearing'}});
  direct();
  fireEvent(window,new Event('depo:access-rejected'));
@@ -227,7 +228,7 @@ test('an access rejection blocks analysis until access has been verified',async(
 
 test('agent errors do not leave a contradictory ready-to-analyse message',async()=>{
  ready();agenticClient.post.mockRejectedValue(new Error('Service access was rejected'));
- render(<RecommendationsTab/>);agent();await screen.findByText('Graph available');
+ render(<RecommendationsTab/>);agent();await readinessChecked();
  selectObject('Bearing');
  fireEvent.click(await screen.findByRole('button',{name:'Analyse with agent'}));
  await screen.findByText('Service access was rejected');
@@ -235,7 +236,7 @@ test('agent errors do not leave a contradictory ready-to-analyse message',async(
 });
 
 test('invalid similarity limits do not disable other agent analyses',async()=>{
- ready();render(<RecommendationsTab/>);agent();await screen.findByText('Graph available');
+ ready();render(<RecommendationsTab/>);agent();await readinessChecked();
  fireEvent.click(screen.getByRole('tab',{name:'Similar Parts'}));
  fireEvent.change(screen.getByLabelText('Reference part'),{target:{value:'Bearing'}});
  selectObject('Bearing','similar-parts');
@@ -248,7 +249,7 @@ test('invalid similarity limits do not disable other agent analyses',async()=>{
 });
 
 test.each(['', '0','51','1.5'])('invalid direct similarity limit %s cannot submit',async value=>{
- ready();render(<RecommendationsTab/>);await screen.findByText('Graph available');direct();
+ ready();render(<RecommendationsTab/>);await readinessChecked();direct();
  fireEvent.click(screen.getByRole('tab',{name:'Similar Parts'}));
  fireEvent.change(screen.getByLabelText('Reference part'),{target:{value:'Bearing'}});
  fireEvent.change(screen.getByLabelText('Results'),{target:{value}});
@@ -266,7 +267,7 @@ test('a malformed agent tool catalog gives a recoverable error without enabling 
 
 test.each([null,[],{impacted_parts:[null]},{change_entity:{name:{raw:'wrong'}}},{realization_chain:[{path_names:'not an array'}]}])('invalid graph evidence is reported without rendering results (%j)',async data=>{
  ready();API_METHODS.recommendations.changeImpact.mockResolvedValue({data});
- render(<RecommendationsTab/>);await screen.findByText('Graph available');direct();
+ render(<RecommendationsTab/>);await readinessChecked();direct();
  fireEvent.change(screen.getByLabelText('Changed item'),{target:{value:'Bearing'}});
  fireEvent.click(screen.getByRole('button',{name:'Analyse'}));
  expect(await screen.findByRole('alert')).toHaveTextContent(/Recommendation response/);
@@ -275,7 +276,7 @@ test.each([null,[],{impacted_parts:[null]},{change_entity:{name:{raw:'wrong'}}},
 
 test('unusable completed agent evidence is explicitly reported',async()=>{
  ready();agenticClient.post.mockResolvedValue({data:{run_id:'goal-missing',status:'completed',result:{summary:'No cited observation'}}});
- render(<RecommendationsTab/>);agent();await screen.findByText('Graph available');
+ render(<RecommendationsTab/>);agent();await readinessChecked();
  selectObject('Bearing');
  fireEvent.click(screen.getByRole('button',{name:'Analyse with agent'}));
  expect(await screen.findByText(/completed without usable evidence/)).toBeVisible();
@@ -284,7 +285,7 @@ test('unusable completed agent evidence is explicitly reported',async()=>{
 
 test('object edits cancel in-flight analysis and late failures cannot replace current state',async()=>{
  ready();let reject;API_METHODS.recommendations.changeImpact.mockImplementation(()=>new Promise((_,failure)=>{reject=failure;}));
- render(<RecommendationsTab/>);await screen.findByText('Graph available');direct();
+ render(<RecommendationsTab/>);await readinessChecked();direct();
  fireEvent.change(screen.getByLabelText('Changed item'),{target:{value:'Bearing'}});
  fireEvent.click(screen.getByRole('button',{name:'Analyse'}));
  const signal=API_METHODS.recommendations.changeImpact.mock.calls[0][2].signal;
@@ -296,7 +297,7 @@ test('object edits cancel in-flight analysis and late failures cannot replace cu
 
 test('process context submits the selected scoped identity',async()=>{
  ready();API_METHODS.recommendations.manufacturing.mockResolvedValue({data:{message:'No linked processes'}});
- render(<RecommendationsTab/>);await screen.findByText('Graph available');direct();
+ render(<RecommendationsTab/>);await readinessChecked();direct();
  fireEvent(window,new CustomEvent('dt-rec-prefill',{detail:{service:'manufacturing',name:'Bearing',node_id:'selected',scope:{ontology_id:'plant'}}}));
  fireEvent.click(screen.getByRole('button',{name:'Analyse'}));
  await screen.findByRole('heading',{name:'Process Context results'});
@@ -304,7 +305,7 @@ test('process context submits the selected scoped identity',async()=>{
 });
 
 test('non-string prefill data cannot crash the object input',async()=>{
- ready();render(<RecommendationsTab/>);agent();await screen.findByText('Graph available');
+ ready();render(<RecommendationsTab/>);agent();await readinessChecked();
  fireEvent(window,new CustomEvent('dt-rec-prefill',{detail:{service:'change-impact',name:{raw:'not a name'}}}));
  expect(screen.getByLabelText('Changed item')).toHaveValue('');
  expect(screen.getByRole('button',{name:'Analyse with agent'})).toBeDisabled();

@@ -174,3 +174,13 @@ test('route navigation moves keyboard focus to the main landmark', () => {
  rerender(<AppShell {...props} activePage="data-flow">Data flow</AppShell>);
  expect(screen.getByRole('main')).toHaveFocus();
 });
+
+
+test('an unrecognized link shows a not-found state instead of loading another workspace', () => {
+  window.location.hash = '#/removed-page';
+  render(<AppShell activePage="graph" onPageChange={vi.fn()} onHome={vi.fn()} showChat={false} onToggleChat={vi.fn()}><div>Graph workspace content</div></AppShell>);
+  expect(screen.getByRole('alert')).toHaveTextContent('This workspace link is not recognized: removed-page');
+  expect(screen.getAllByText('Workspace not found').length).toBeGreaterThan(0);
+  expect(screen.queryByText('Graph workspace content')).toBeNull();
+  window.location.hash = '#/home';
+});

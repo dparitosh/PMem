@@ -31,7 +31,7 @@ function initialColorSchema() {
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
-// Matches the official Siemens IX React starter frame while keeping Nexus
+// Matches the official Siemens IX React starter frame while keeping Engineering Intelligence Fabric
 // feature pages and their API integrations independent from the shell.
 export default function AppShell({
   activePage,
@@ -155,6 +155,9 @@ export default function AppShell({
         ? 'Unavailable'
         : 'Checking';
 
+  // An unrecognized link must not silently load another workspace and its data.
+  const requestedPage = routeHash.startsWith('#/') ? routeHash.slice(2).split(/[/?]/)[0].trim().toLowerCase() : '';
+  const unrecognized = Boolean(requestedPage) && !pageAliases[requestedPage];
   return (
     <>
       <a href="#main-content" className="skip-link" onClick={event => { event.preventDefault(); document.getElementById('main-content')?.focus(); }}>Skip to main content</a>
@@ -228,19 +231,16 @@ export default function AppShell({
 
           <div className={`depo-ix-page${showChat && rightDrawer && !chatExpanded ? ' depo-ix-page--with-chat' : ''}`}>
             <div aria-live="polite" className="depo-alert depo-access-status" title={accessDetail || undefined}>{accessMessage || 'Application access status'}</div>
-            {(()=>{
-              const hash=routeHash;
-              const requested=hash.startsWith('#/')?hash.slice(2).split(/[/?]/)[0].trim().toLowerCase():'';
-              return requested&&!pageAliases[requested]?<div role="alert">This workspace link is not recognized. Showing {pageLabel(activePage)}. <a href="#/home">Go to Home</a> or choose a workspace from navigation.</div>:null;
-            })()}
-            <WorkspaceBreadcrumbs page={activePage} label={pageLabel(activePage)} />
+            <WorkspaceBreadcrumbs page={activePage} label={unrecognized ? 'Workspace not found' : pageLabel(activePage)} />
             <IxContentHeader
-              headerTitle={pageLabel(activePage)}
-              headerSubtitle={activePage === 'home' ? 'Digital thread workspace' : undefined}
+              headerTitle={unrecognized ? 'Workspace not found' : pageLabel(activePage)}
+              headerSubtitle={activePage === 'home' && !unrecognized ? 'Digital thread workspace' : undefined}
               hasBackButton={false}
               variant="primary"
             />
-            <div className="depo-ix-page__body" tabIndex={0} role="region" aria-label="Page content"><RunRecoveryNotice />{children}</div>
+            <div className="depo-ix-page__body" tabIndex={0} role="region" aria-label="Page content">{unrecognized
+              ? <div role="alert">This workspace link is not recognized: <code>{requestedPage}</code>. <a href="#/home">Go to Home</a> or choose a workspace from navigation.</div>
+              : <><RunRecoveryNotice />{children}</>}</div>
           </div>
           {rightDrawer && (
             <aside id="depo-chat-drawer" className={`depo-ix-drawer${chatExpanded ? ' depo-ix-drawer--expanded' : ''}`} aria-label="Knowledge Companion" hidden={!showChat} tabIndex={-1}>

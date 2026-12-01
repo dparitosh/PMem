@@ -20,3 +20,11 @@
 
 
 .decision-question{display:flex;flex-direction:column;gap:8px;margin:18px 0;font-size:14px;font-weight:600}.decision-question textarea{font:inherit;font-weight:400;line-height:1.6;padding:12px;border:1px solid var(--ui-border,#aab8c5);border-radius:5px;background:var(--ui-surface,#fff);color:inherit;resize:vertical}
+
+.decision-outcome { border-inline-start: 3px solid currentColor; padding-inline-start: 1rem; margin-block: 1rem; }
+.decision-option-list { list-style: none; margin: 0; padding: 0; }
+.decision-option { border-top: 1px solid var(--ui-border); padding-block: .8rem; overflow-wrap: anywhere; }
+.decision-option-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem 1rem; margin-block-end: .35rem; }
+.decision-option-heading h4 { margin: 0; }
+.decision-option details { margin-block-start: .45rem; }
+.decision-option summary { cursor: pointer; }

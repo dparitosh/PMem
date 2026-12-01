@@ -40,7 +40,7 @@ test('vanilla reset previews scope and cannot execute outside isolated maintenan
   await waitFor(() => expect(preview).toBeEnabled());
   fireEvent.click(preview);
   await screen.findByText('agentic_workflow_runs');
-  expect(screen.getByRole('button', { name: 'Reset Nexus to vanilla state' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Reset Engineering Intelligence Fabric to vanilla state' })).toBeDisabled();
   expect(screen.getByText('Stop services and open isolated maintenance.')).toBeVisible();
   expect(API_METHODS.admin.resetVanilla).not.toHaveBeenCalled();
 });
@@ -54,10 +54,10 @@ test('vanilla reset requires exact phrase and submits the preview identity once'
   const preview = screen.getByRole('button', { name: 'Preview vanilla reset' });
   await waitFor(() => expect(preview).toBeEnabled());
   fireEvent.click(preview);
-  fireEvent.click(await screen.findByRole('button', { name: 'Reset Nexus to vanilla state' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Reset Engineering Intelligence Fabric to vanilla state' }));
   const confirm = screen.getByRole('button', { name: 'Delete application data' });
   expect(confirm).toBeDisabled();
-  fireEvent.change(screen.getByLabelText('Confirmation phrase'), { target: { value: 'RESET NEXUS TO VANILLA' } });
+  fireEvent.change(screen.getByLabelText('Confirmation phrase'), { target: { value: 'RESET Engineering Intelligence Fabric TO VANILLA' } });
   fireEvent.click(confirm);
   await screen.findByText(/Vanilla reset completed. Receipt: vanilla-test/);
   expect(API_METHODS.admin.resetVanilla).toHaveBeenCalledWith('preview-identity');
@@ -124,7 +124,7 @@ test('cleanup stays disabled when maintenance access is absent', async () => {
   getCredentialProfile.mockReturnValue('');
   render(<AdminPanel />);
   await waitFor(() => expect(screen.getByRole('button', { name: /Clear Cache/i })).toBeDisabled());
-  expect(screen.getByRole('button', { name: 'Full Schema Cleanup' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Clear Graph and Import Workflows' })).toBeDisabled();
   expect(screen.getByText(/Enable Admin maintenance checked/)).toBeVisible();
   getCredentialProfile.mockReturnValue('test-maintenance-key');
 });

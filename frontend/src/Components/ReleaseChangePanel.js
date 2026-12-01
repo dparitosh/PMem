@@ -14,7 +14,6 @@ const actions={submitted:[['accept','Accept source-to-release request'],['reject
 
 export default function ReleaseChangePanel({records=[],loading=false,requestId,onCreated,onChanged}){
  const [title,setTitle]=useState(''),[reason,setReason]=useState(''),[source,setSource]=useState(''),[selected,setSelected]=useState([]);
- const [activeStep,setActiveStep]=useState(0);
  const [data,setData]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[consent,setConsent]=useState(false),[revision,setRevision]=useState(0);
  const connection=useRef(publicationRecoveryScope());
  const lock=useRef(false),request=useRef(null),generation=useRef(0);
@@ -65,7 +64,13 @@ export default function ReleaseChangePanel({records=[],loading=false,requestId,o
   {data&&<><ApprovalMatrix change={data}/><p><strong>{businessText(data.title)}</strong> · {businessText(data.state)}. {data.scope_changed?'Source or operation scope changed; authorization is blocked.':'Frozen source and operation scopes retained.'}</p>
    <details><summary>Frozen release configuration</summary><p>Source: <a href={`#/data-flow?view=runs&run_id=${encodeURIComponent(data.source_run_id)}`}>Inspect retained source run</a></p><p>Configuration context: <code>{data.configuration_context}</code></p><p>Accepted source checksum: <code>{data.configuration?.selections?.source?.accepted_sha256||'Not recorded'}</code></p><p>Native scopes and execution order are fixed below. The baseline remains retained after rebase.</p></details>
    {actions[data.state]&&<><label>Review note<textarea value={reason} disabled={busy} onChange={event=>setReason(event.target.value)}/></label><label><input type="checkbox" checked={consent} onChange={event=>setConsent(event.target.checked)}/>I reviewed this source and the ordered operations in this exact release configuration.</label><div className="change-control__command-actions">{[...actions[data.state],...(data.tracking_changed?[['rebase','Review unchanged scope after TRS reset']]:[])].map(([action,label])=><button key={action} disabled={busy||!consent||(action==='reject'&&!reason.trim())||(['accept','authorize'].includes(action)&&data.scope_changed)} onClick={()=>submit(action)}>{label}</button>)}</div></>}
-   <ol>{data.operations.map((step,index)=>{const blocked=data.state==='completed'?'Release completed; retained evidence is read-only.':data.state!=='authorized'?'Authorize the parent release configuration before execution.':data.scope_changed?'The frozen source or operation scope changed.':data.operations.slice(0,index).some(previous=>!previous.receipt_verified)?'Complete and verify the preceding release operations first.':'';return <li key={key(step)}><h5>{index+1}. {kinds[step.source_kind]} · {businessText(step.state)}</h5><p>{step.receipt_verified?(data.state==='completed'?'Delivery verified for this release.':'Receipt retained · Final verification required.'):'Delivery not verified.'}</p><button aria-expanded={activeStep===index} onClick={()=>setActiveStep(index)}>Review operation {index+1}</button>{activeStep===index&&<NativeChangeActions kind={step.source_kind} previewId={step.preview_id||step.identifier} executionBlockedReason={blocked} onChanged={()=>setRevision(value=>value+1)}/>}</li>;})}</ol>
+   <ol aria-label="Release tasks">{data.operations.map((step,index)=>{
+    const blocked=data.state==='completed'?'Release completed.':data.state!=='authorized'?'Authorize the release first.':data.scope_changed?'The approved scope changed.':data.operations.slice(0,index).some(previous=>!previous.receipt_verified)?'Verify preceding tasks first.':'';
+    return <li key={key(step)}><details>
+     <summary>{kinds[step.source_kind]} · {step.receipt_verified?'Receipt verified':businessText(step.state)}</summary>
+     <NativeChangeActions kind={step.source_kind} previewId={step.preview_id||step.identifier} executionBlockedReason={blocked} onChanged={()=>setRevision(value=>value+1)}/>
+    </details></li>;
+   })}</ol>
    <details><summary>Release decision history</summary><ol>{data.history?.map(entry=><li key={entry.revision}>{businessText(entry.action)} · {businessText(entry.actor)} · {businessText(entry.at)}</li>)}</ol></details>
   </>}
  </section>;

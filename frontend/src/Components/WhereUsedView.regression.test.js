@@ -30,7 +30,7 @@ test('declared usage predicates are read from semantic relationships without exp
  graphApi.getTraversal.mockResolvedValue({data:{nodes:[root,parent],links:[{elementId:'semantic-use',source:'parent',target:'root',type:'SEMANTIC_RELATION',properties:{predicate:'https://example.test/business#hasComponent'}}]}});
  render(<WhereUsed data={{nodes:[root],links:[]}}/>);search('AuditBearing');
  await waitFor(()=>expect(screen.getByRole('region',{name:'Business object usage'})).toHaveTextContent('AuditAssembly'));
- expect(screen.getByText(/Source-provided usage links/)).toBeVisible();
+ expect(screen.getByText(/Recorded usage connects/)).toBeVisible();
 });
 test('WU-03 regression: session replacement leaves previous identity graph evidence visible',async()=>{
  graphApi.getTraversal.mockResolvedValue({data:{nodes:[root,parent],links:[{elementId:'uses',source:'parent',target:'root',type:'HAS_PART'}]}});

@@ -415,7 +415,7 @@ function isUsableHealthResponse(response) {
 export const platformAPI = {
   health: (service, options = {}) => {
     const path = SERVICE_HEALTH_ENDPOINTS[service];
-    if (!path) throw new Error(`Unknown Nexus service '${service}'`);
+    if (!path) throw new Error(`Unknown Engineering Intelligence Fabric service '${service}'`);
     return apiClient.get(buildSemanticServiceUrl(service, path), options);
   },
   coreHealth: async (options = {}) => {
@@ -633,7 +633,7 @@ export const documentAPI = {
 // ========== ADMIN ENDPOINTS ==========
 export const adminAPI = {
   previewVanillaReset: () => apiClient.get(buildUrl(API.admin.vanillaReset) + '/preview', { headers: { 'X-API-Key': getCredentialProfile('ADMIN_API_KEY') } }),
-  resetVanilla: (previewDigest) => apiClient.post(buildUrl(API.admin.vanillaReset), { confirm: 'RESET DEPO TO VANILLA', preview_digest: previewDigest }, { timeout: 300000, headers: { 'X-API-Key': getCredentialProfile('ADMIN_API_KEY') } }),
+  resetVanilla: (previewDigest) => apiClient.post(buildUrl(API.admin.vanillaReset), { confirm: 'RESET EIF TO VANILLA', preview_digest: previewDigest }, { timeout: 300000, headers: { 'X-API-Key': getCredentialProfile('ADMIN_API_KEY') } }),
   health: (options = {}) => apiClient.get(buildUrl(API.admin.health), options),
   registry: (options = {}) => apiClient.get(buildUrl(API.admin.registry), options),
   cleanSchema: () =>
@@ -703,7 +703,7 @@ export const modelingAPI = {
 export const recommendationsAPI = {
   resolve: (name, scope = {}, options = {}) => {
     const { analysis, ...transport } = options;
-    if (analysis && !['change-impact','similar-parts','manufacturing'].includes(analysis)) throw new Error('Invalid recommendation analysis');
+    if (analysis && !['change-impact','similar-parts','manufacturing','decision-alternatives'].includes(analysis)) throw new Error('Invalid recommendation analysis');
     return apiClient.post(buildUrl(API.recommendations.resolve), {
       part_name: name, ...recommendationIdentity(scope), ...(analysis ? {analysis} : {}),
     }, transport);

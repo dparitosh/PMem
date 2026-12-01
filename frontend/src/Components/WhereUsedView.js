@@ -45,7 +45,8 @@ const businessNode = node => {
     .some(value => businessTypes.has(vocabularyName(value).replace(/type$/, '')));
 };
 // Direction is defined by the predicate, not by the drawing's arrow orientation.
-const parentToChild = new Set(['haspart','hascomponent','assemblycontains','contains','haschild','haschildinstance','parentof','uses','masterref','masterreference','revisionref','productref','partref','instanceref','instancedref']);
+const parentToChild = new Set(['haspart','hascomponent','assemblycontains','contains','haschild','haschildinstance','parentof','uses']);
+const recordReferences = new Set(['masterref','masterreference','revisionref','productref','partref','instanceref','instancedref']);
 const childToParent = new Set(['partof','childof','usedby','belongsto']);
 
 const getNodeLabel = (node) => node?.labels?.[0] || node?.label || 'Node';
@@ -302,6 +303,7 @@ const WhereUsedView = ({
         try {
             const ancestorMap = new Map([[startNode.elementId, startNode]]);
             const linkSet = new Map();
+            const sourceReferences = new Map();
             const visited = new Set();
             let failedBranches = 0;
             const queue = [startNode.elementId];
@@ -335,9 +337,14 @@ const WhereUsedView = ({
                         if (!sourceId || !targetId) return;
 
                         const predicate = vocabularyName(relationship.properties?.predicate || relationship.predicate || relationship.type || relationship.label);
+                        if (currentNodeId === startNode.elementId && sourceId !== targetId && recordReferences.has(predicate)) {
+                            const otherId = sourceId === currentNodeId ? targetId : targetId === currentNodeId ? sourceId : null;
+                            const record = nodes.find(node => node?.elementId === otherId);
+                            if (businessNode(record)) sourceReferences.set(otherId, record);
+                        }
                         const parentId = targetId === currentNodeId && parentToChild.has(predicate) ? sourceId
                             : sourceId === currentNodeId && childToParent.has(predicate) ? targetId : null;
-                        if (parentId) {
+                        if (parentId && parentId !== currentNodeId) {
                             const parent = nodes.find(node => node?.elementId === parentId);
                             if (!businessNode(parent)) return;
                             if (!ancestorMap.has(parentId)) {
@@ -408,6 +415,7 @@ const WhereUsedView = ({
             setTreeData({
                 nodes: Array.from(ancestorMap.values()),
                 links: parentLinks,
+                sourceReferences: Array.from(sourceReferences.values()),
                 root: startNode
             });
             setAutoExpanded(failedBranches === 0 && !bounded);
@@ -539,9 +547,7 @@ const WhereUsedView = ({
 
         const selectedId = selectedNode.elementId;
         const incoming = (treeData.links || []).filter((link) => link?.target === selectedId);
-        const usageTypes = new Set(['uses','contains','haspart','haschild','haschildinstance','hascomponent','assemblycontains','parentof',...childToParent]);
-        const usageLinks = incoming.filter(link => usageTypes.has(vocabularyName(link.type)));
-        const directParents = (usageLinks.length ? usageLinks : incoming)
+        const directParents = incoming
             .map((link) => treeData.nodes.find((node) => node.elementId === link.source))
             .filter(Boolean);
 
@@ -553,14 +559,12 @@ const WhereUsedView = ({
 
         const selectedName = getNodeDisplayName(selectedNode);
         if (!uniqueParents.length) {
-            return `No upstream references were returned for ${selectedName} in this loaded scope. This does not establish that the object is unused.`;
+            return `Assembly usage could not be established for ${selectedName} in the loaded scope.`;
         }
 
         const preview = uniqueParents.slice(0, 3).join(', ');
         const suffix = uniqueParents.length > 3 ? ` and ${uniqueParents.length - 3} more` : '';
-        return usageLinks.length
-            ? `Source-provided usage links connect ${selectedName} to ${preview}${suffix}. Review the relationship types before assessing assembly impact.`
-            : `Upstream source references connect ${selectedName} to ${preview}${suffix}. Revision/master references do not establish physical assembly usage.`;
+        return `Recorded usage connects ${selectedName} to ${preview}${suffix}.`;
     }, [selectedNode, treeData, getNodeDisplayName]);
 
     const hierarchyGridColumns = useMemo(() => [
@@ -678,6 +682,12 @@ const WhereUsedView = ({
                     <div style={{ ...panelStyle, marginBottom: 8, padding: '10px 12px', fontSize: 13, fontWeight: 600, color: WU.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {usageSummary || 'Select a business object to see where it is used.'}
                     </div>
+                    {treeData.sourceReferences?.length > 0 && <details style={{marginBottom: 8, fontSize: 13}}>
+                        <summary>Source record references ({treeData.sourceReferences.length})</summary>
+                        <ul>{treeData.sourceReferences.map(node => <li key={node.elementId}>
+                            {getNodeDisplayName(node)}{node.properties?.revision && ` · Rev ${node.properties.revision}`}
+                        </li>)}</ul>
+                    </details>}
                     <div style={{ flex: 1, minHeight: 0 }}>
                         <DataGridWidget
                             title="Business object usage"

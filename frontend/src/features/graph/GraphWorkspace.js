@@ -2350,8 +2350,8 @@ const getPrimaryNodeLabel = useCallback((d) => {
       const ids = Array.isArray(detail.ids) ? detail.ids.filter(id => available.has(id)) : [];
       setCompanionFocusIds(ids.includes(companionNodeId) && ids.length > 1 ? ids : null);
     };
-    window.addEventListener('nexus:companion-graph-evidence',handler);
-    return () => window.removeEventListener('nexus:companion-graph-evidence',handler);
+    window.addEventListener('eif:companion-graph-evidence',handler);
+    return () => window.removeEventListener('eif:companion-graph-evidence',handler);
   }, [companionNodeId,companionOntologyId,companionOntologyPrefix,unfocusedDisplayData]);
   useEffect(() => {
     if (typeof onBusinessSelection !== 'function') return undefined;

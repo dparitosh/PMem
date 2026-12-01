@@ -41,8 +41,8 @@ test('parent authorization does not bypass native permissions or prerequisite re
  render(<ReleaseChangePanel requestId="release-a"/>);
  await screen.findByText('Native step available');
  expect(screen.getByRole('region',{name:'Native pipeline'})).toHaveTextContent('Native step available');
- fireEvent.click(screen.getByRole('button',{name:'Review operation 2'}));
- expect(screen.getByRole('region',{name:'Native product_changes'})).toHaveTextContent('Complete and verify');
+ // Each release task is an expandable row; the second task stays blocked until the first receipt is verified.
+ expect(screen.getByRole('region',{name:'Native product_changes'})).toHaveTextContent('Verify preceding tasks first.');
  expect(apiClient.post).not.toHaveBeenCalled();
 });
 
@@ -106,7 +106,7 @@ test('planner distinguishes identical source names and requires the selected sou
 
 test('completed release retains verified delivery',async()=>{
  const value=record('completed');value.operations=value.operations.map(step=>({...step,state:'executed',receipt_verified:true}));apiClient.get.mockResolvedValue({data:value});render(<ReleaseChangePanel requestId="release-a"/>);
- await screen.findByText('Release completed; retained evidence is read-only.');expect(screen.getAllByText('Delivery verified for this release.')).toHaveLength(2);expect(screen.queryByText(/Final verification required/)).not.toBeInTheDocument();
+ expect(await screen.findAllByText('Release completed.')).toHaveLength(2);expect(screen.getAllByText(/Receipt verified/)).toHaveLength(2);expect(screen.queryByText(/Final verification required/)).not.toBeInTheDocument();
 });
 test('loading does not claim preparation history is empty',()=>{
  render(<ReleaseChangePanel loading/>);fireEvent.click(screen.getByText('Plan one source-to-release change'));expect(screen.getByRole('status')).toHaveTextContent('Loading prepared requests');expect(screen.queryByRole('link',{name:'Data Flow'})).not.toBeInTheDocument();expect(screen.getByLabelText('Retained source run')).toBeDisabled();

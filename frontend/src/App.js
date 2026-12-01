@@ -126,7 +126,7 @@ function App() {
       try {
         const health = await platformAPI.coreHealth({ signal: controller.signal, timeout: 15000 });
         const onlineCount = Object.values(health).filter(Boolean).length;
-        if (!onlineCount) throw new Error('All required Nexus services are unavailable.');
+        if (!onlineCount) throw new Error('All required Engineering Intelligence Fabric services are unavailable.');
         if (active && !controller.signal.aborted) {
           setServiceStatus(onlineCount === Object.keys(health).length ? 'online' : 'degraded');
           retryDelayMs = 30000;

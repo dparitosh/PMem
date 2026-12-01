@@ -17,3 +17,56 @@
 .change-control__reference{font-size:12px;font-weight:600;white-space:nowrap}
 .change-control td strong{font-size:14px;overflow-wrap:anywhere}
 .change-control small{font-size:12px}
+
+.change-flow { margin-block: 1rem; }
+.change-flow__track {
+  display: flex;
+  gap: 1.75rem;
+  overflow-x: auto;
+  list-style: none;
+  margin: 0;
+  padding: .5rem .5rem 1rem;
+}
+.change-flow__track li { position: relative; flex: 1 0 9.5rem; }
+.change-flow__track li + li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -1.55rem;
+  top: calc(50% - 3px);
+  width: 1.25rem;
+  height: 7px;
+  background: var(--theme-color-soft-text, #65758a);
+  clip-path: polygon(0 40%, 72% 40%, 72% 0, 100% 50%, 72% 100%, 72% 60%, 0 60%);
+}
+.change-flow__track button {
+  display: grid;
+  align-content: center;
+  gap: .35rem;
+  text-align: start;
+  padding: .75rem;
+  min-height: 5rem;
+  height: 100%;
+  width: 100%;
+}
+.change-flow__track button[aria-pressed=true] {
+  outline: 2px solid var(--ui-primary, #005a9c);
+  outline-offset: 2px;
+}
+.change-flow__track button[aria-current=step] { border-inline-start: 4px solid var(--ui-primary, #005a9c); }
+.change-flow__track button span, .change-flow__detail h4 span { font-size: .875rem; font-weight: normal; }
+.change-flow__detail {
+  border-block-start: 1px solid var(--ui-border, #d9e2ec);
+  padding-block-start: .75rem;
+}
+.change-control__table { overflow-x: auto; }
+.change-control__table th, .change-control__table td { white-space: nowrap; }
+.change-control__table .change-control__row-title {
+  display: block;
+  max-width: clamp(12rem, 28vw, 32rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.change-flow__task-facts { display: flex; flex-wrap: wrap; gap: .35rem .65rem; margin: .5rem 0 .75rem; }
+.change-flow__task-facts dt { font-weight: 600; }
+.change-flow__task-facts dd { margin: 0 1rem 0 0; }

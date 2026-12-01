@@ -8,6 +8,7 @@ import './SemanticDataWorkbench.css';
 import RdfSourceUpload from './RdfSourceUpload';
 import BusinessAnalyticsModel from './BusinessAnalyticsModel';
 import GovernedAnalyticsModel from './GovernedAnalyticsModel';
+import ProfileAnalyticsModel from './ProfileAnalyticsModel';
 import GraphSnapshotSource from './GraphSnapshotSource';
 
 const KEY='depo-semantic-data-task';
@@ -28,6 +29,8 @@ export default function SemanticDataWorkbench({refreshKey=0,ontologyId=new URLSe
   const [source,setSource]=useState(saved.source||''),[dataset,setDataset]=useState(saved.dataset||''),[model,setModel]=useState(null);
   const [assessment,setAssessment]=useState(null);
   const [businessModel,setBusinessModel]=useState(saved.businessModel||{}),[analyticsModel,setAnalyticsModel]=useState(saved.analyticsModel||'');
+  // Industry profiles (ontology + data dictionary + OSLC) are the default; the fixed PLM model remains available.
+  const [modelKind,setModelKind]=useState(saved.modelKind==='plm'?'plm':'profile');
   const [classId,setClassId]=useState(saved.classId||''),[prefix,setPrefix]=useState(saved.prefix||''),[fields,setFields]=useState([]),[properties,setProperties]=useState(saved.properties||[]);
   const [algorithm,setAlgorithm]=useState(saved.algorithm||'profile'),[actor,setActor]=useState(''),[jobChoice,setJobChoice]=useState(saved.jobChoice||'');
   const [revision,setRevision]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState(''),[loadErrors,setLoadErrors]=useState({});
@@ -55,7 +58,7 @@ export default function SemanticDataWorkbench({refreshKey=0,ontologyId=new URLSe
     return()=>controller.abort();
   },[revision,sourceOffset,datasetOffset,refreshKey]);
   useEffect(()=>{if(saved.dataset)chooseDataset(saved.dataset,true);},[]);
-  useEffect(()=>{try{sessionStorage.setItem(DRAFT_KEY,JSON.stringify({scope:new URLSearchParams(window.location.hash.split('?')[1]||'').get('ontology_id')||'',source,dataset,businessModel,analyticsModel,classId,prefix,properties,algorithm,jobChoice}));}catch{}},[source,dataset,businessModel,analyticsModel,classId,prefix,properties,algorithm,jobChoice]);
+  useEffect(()=>{try{sessionStorage.setItem(DRAFT_KEY,JSON.stringify({scope:new URLSearchParams(window.location.hash.split('?')[1]||'').get('ontology_id')||'',source,dataset,businessModel,analyticsModel,modelKind,classId,prefix,properties,algorithm,jobChoice}));}catch{}},[source,dataset,businessModel,analyticsModel,modelKind,classId,prefix,properties,algorithm,jobChoice]);
   async function chooseDataset(id,restore=false){
     details.current?.abort();const controller=new AbortController();details.current=controller;const current=++selection.current;
     if(!restore){setDataset(id);setBusinessModel({});setAnalyticsModel('');setAssessment(null);setModel(null);setClassId('');setFields([]);setProperties([]);setError('');setPrefix('');}
@@ -128,11 +131,14 @@ export default function SemanticDataWorkbench({refreshKey=0,ontologyId=new URLSe
       {!model.classes.length&&<p>This snapshot contains vocabulary but no explicitly typed business instances. Definitions alone cannot establish a business KPI.</p>}
       <label>Analysis<select value={algorithm} onChange={event=>{setAlgorithm(event.target.value);setProperties([]);}}><option value="business-mart">Create governed reporting tables and KPIs</option><option value="business-overview">Product portfolio, classification, traceability and manufacturing</option><option value="source-review">Check source changes and refresh needs</option><option value="profile">Data completeness and numeric coverage</option><option value="frequency">Group records by a property</option><option value="numeric-summary">Numeric measures: average, range and variation</option><option value="correlation">Compare two numeric properties</option><option value="dimension-preview">Preview dimension attributes</option></select></label>
       {!['profile','source-review','business-overview','business-mart'].includes(algorithm)&&<fieldset><legend>Select properties</legend>{fields.map(field=><label key={field.property_iri}><input type="checkbox" checked={properties.includes(field.property_iri)} onChange={()=>setProperties(old=>old.includes(field.property_iri)?old.filter(value=>value!==field.property_iri):[...old,field.property_iri])}/>{field.label||short(field.property_iri)} · {field.entities_with_value} records with a value{field.numeric_values?' · numeric values available':''}</label>)}</fieldset>}
-      {['business-overview','business-mart'].includes(algorithm)&&<BusinessAnalyticsModel datasetId={dataset} classes={model.classes} value={businessModel} onChange={setBusinessModel}/>}
+      {algorithm==='business-mart'&&<label>Reporting model type<select value={modelKind} onChange={event=>{setModelKind(event.target.value);setAnalyticsModel('');}}><option value="profile">Industry profile (ontology + OSLC)</option><option value="plm">PLM product structure (legacy)</option></select></label>}
+      {(algorithm==='business-overview'||(algorithm==='business-mart'&&modelKind==='plm'))&&<BusinessAnalyticsModel datasetId={dataset} classes={model.classes} value={businessModel} onChange={setBusinessModel}/>}
+      {algorithm==='business-mart'&&modelKind==='profile'&&<p>Profile dimensions and KPIs are defined by the selected industry profile in Review workflow; no fixed product, part, requirement or process roles apply.</p>}
       <p>No unit conversion or identity merging is assumed. Repeated/non-numeric values require review before numeric analysis. Dimension output is a bounded preview.</p></>}
     </section>
     <section className="semantic-step" hidden={step!==2} aria-label="Review analytics workflow"><h4>Review before execution</h4><p>{dataset?`Dataset: ${(datasets||[]).find(item=>item.dataset_id===dataset)?.name||dataset}`:selectedSource?`Source: ${selectedSource.name}`:'Choose a data source first.'}</p>
-    {model&&algorithm==='business-mart'&&<GovernedAnalyticsModel key={dataset} datasetId={dataset} businessModel={businessModel} selected={analyticsModel} onSelect={setAnalyticsModel}/>}
+    {model&&algorithm==='business-mart'&&modelKind==='profile'&&<ProfileAnalyticsModel key={'profile:'+dataset} datasetId={dataset} selected={analyticsModel} onSelect={setAnalyticsModel}/>}
+    {model&&algorithm==='business-mart'&&modelKind==='plm'&&<GovernedAnalyticsModel key={dataset} datasetId={dataset} businessModel={businessModel} selected={analyticsModel} onSelect={setAnalyticsModel}/>}
     <div className="analytics-form-row"><label>Approved processing workflow<select value={selectedJob?`${selectedJob.job_id}:${selectedJob.version}`:jobChoice} disabled={busy||!!pending} onChange={event=>setJobChoice(event.target.value)}><option value="">Choose an approved workflow</option>{processes.map(job=><option key={`${job.job_id}:${job.version}`} value={`${job.job_id}:${job.version}`}>{job.name} · {job.version}</option>)}</select></label><span>{actor?`Connected requester: ${actor}`:'Connect execution access in Admin.'}</span></div>
     {!processes.length&&<p>A steward must configure and approve a <strong>{dataset?(algorithm==='business-mart'?'Governed business reporting tables':algorithm==='source-review'?'Semantic source change assessment':'Semantic dataset analysis'):'RDF semantic preparation'}</strong> workflow. <a href="#/data-flow">Review processing workflows</a>. This screen never grants its own approval. {!jobs.some(job=>job.job_type===type)&&<button disabled={busy} onClick={createDraft}>Prepare workflow draft for review</button>}</p>}
     </section>

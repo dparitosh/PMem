@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import OntologyMetadataForm from "../../Components/OntologyMetadataForm";
 import OntologyPublicationPanel from "../../Components/OntologyPublicationPanel";
+import NativeChangeActions from "../../Components/NativeChangeActions";
 import { withApiRequestId } from "../../utils/apiErrorMessage";
 import { combineXsdFiles } from "../../Components/xsdFolderBundle";
 import XsdDependencies, { appendXsdDependencies } from "../../Components/XsdDependencies";
@@ -36,18 +37,20 @@ import {
   workflowFamilyId,
   activityWorkspaceLink,
 } from "../../workflows/workflowEngine";
-import { requireRunManifest, governedRunStatus, pipelineRunLink } from "../../workflows/runTracking";
+import { governedRunStatus, pipelineRunLink } from "../../workflows/runTracking";
 import useMountedRef from "../../hooks/useMountedRef";
 import useImportTaskTracking from "./hooks/useImportTaskTracking";
 import ImportLoadReview from "./ImportLoadReview";
-import { selectSourceWorkflow, governedSourceProfile, importJobState, getFileExtensionFromName, getWorkflowNote, isOntologySourceFile, isResumablePersistedJob, isTerminalPipelineStatus, requiresOntologyMetadataCapture, serializeFileForPersistence } from "../../workflows/importPresentation";
+import { stageGovernedChangeSource } from "../../workflows/governedChangeSource";
+import { governedSourceProfile, importJobState, getFileExtensionFromName, getWorkflowNote, isOntologySourceFile, isResumablePersistedJob, isTerminalPipelineStatus, requiresOntologyMetadataCapture, serializeFileForPersistence } from "../../workflows/importPresentation";
 import { UI_COLORS as C } from "../../styles/uiTokens";
 
 const IMPORT_JOBS_STORAGE_KEY = 'depo.import.jobs.v2';
 const IMPORT_ONTOLOGIES_CACHE_KEY = 'depo.import.ontologies.v1';
 const PRIMARY_WORKFLOW_IDS = new Set(ingestionFamilyIds);
 
-export default function ImportWorkspace({initialWorkflow=null}) {
+export default function ImportWorkspace({initialWorkflow=null, changeId=null, onChangeSubmitted=null}) {
+  const intakeChangeId = changeId || new URLSearchParams(window.location.hash.split('?')[1] || '').get('change_id');
   const [files, setFiles] = useState([]);
   const [pipelineStatus, setPipelineStatus] = useState({});
   const [error, setError] = useState(null);
@@ -58,8 +61,6 @@ export default function ImportWorkspace({initialWorkflow=null}) {
   const previewData = confirmingImport ? previewsByTask[confirmingImport] : null;
   const [preCheck, setPreCheck] = useState(null); // { loading, ready, checks, reason }
   const ingestionWriteToken = '';
-  const executionToken = '';
-  const [publishOntology, setPublishOntology] = useState(true);
   const [publicationPanels, setPublicationPanels] = useState({});
   const [xsdDependencies, setXsdDependencies] = useState([]);
   const [xsdDependencyPaths, setXsdDependencyPaths] = useState('');
@@ -617,25 +618,12 @@ export default function ImportWorkspace({initialWorkflow=null}) {
       return;
     }
 
-    const sourceOnly = file.fileType === 'xsd' && file.generationType === 'as_is';
-    const shouldPublish = !sourceOnly && publishOntology && ['xsd', 'xmi', 'exp', 'express', 'ontology', 'owl', 'rdf', 'ttl'].includes(file.fileType);
     const folderBundle = xsdFolderBundlesRef.current.get(file.fileObj);
     const selectedDependencies = folderBundle?.files || [];
-    const selectedPaths = folderBundle?.paths || '';
-    const hasXsdDependencies = !sourceOnly && file.fileType === 'xsd' && selectedDependencies.length > 0;
-    if (hasXsdDependencies && file.generationType !== 'owl') {
-      setError('Companion XSD conversion requires OWL generation. Reopen ontology details and choose OWL.');
-      return;
-    }
-    const useEngineeringWorkflow = shouldPublish || hasXsdDependencies || (file.generationType === 'as_is' && ['ontology', 'owl', 'rdf', 'ttl'].includes(file.fileType));
-    if (shouldPublish && !['owl', 'as_is'].includes(file.generationType)) {
-      setError('Graph publication supports OWL or existing RDF. Reopen ontology details and choose OWL, or disable publication to retain the selected SHACL/Both generation mode.');
-      return;
-    }
+    const hasXsdDependencies = file.fileType === 'xsd' && selectedDependencies.length > 0;
     const controller = new AbortController();
     ontologyRegistrationsRef.current.add(fileId);
     importRequestControllersRef.current.add(controller);
-    let requestSubmitted = false;
     try {
       setStartedFiles(prev => new Set([...prev, fileId]));
       setPipelineStatus(prev => ({
@@ -646,99 +634,53 @@ export default function ImportWorkspace({initialWorkflow=null}) {
           backendStage: 'upload',
           progress: 15,
           status: 'processing',
-          message: `Converting '${file.name}', then registering '${file.ontologyName}'${shouldPublish ? ' and publishing after governance checks' : ''}. Waiting for the backend result.`,
+          message: 'Preparing source...',
           startedAt: new Date().toISOString(),
           error: false,
         }
       }));
 
-      let uploadData;
-      if (useEngineeringWorkflow) {
-        const form = new FormData();
-        form.append('file', folderBundle?.root || file.fileObj);
-        if (hasXsdDependencies) appendXsdDependencies(form, folderBundle?.root || file.fileObj, selectedDependencies, selectedPaths);
-        form.append('ontology_name', file.ontologyName);
-        form.append('prefix', file.prefix);
-        form.append('description', file.description || '');
-        form.append('publish', String(shouldPublish));
-        form.append('include_conversion', 'false');
-        requestSubmitted = true;
-        uploadData = await apiClient.post(buildSemanticServiceUrl('ingestion', '/api/v1/engineering-workflows'), form, {
-          headers: { Authorization: `Bearer ${ingestionWriteToken.trim() || getCredentialProfile('INGESTION_WRITE_TOKEN')}` }, timeout: 3660000, signal: controller.signal,
-        });
-        if (shouldPublish && !['approval_required', 'publication_queued'].includes(uploadData.data.status) && (uploadData.data.status !== 'published' || !uploadData.data.graph_publication)) {
-          if (['policy_blocked', 'quality_blocked'].includes(uploadData.data.status)) {
-            const rejection = new Error(uploadData.data.message || 'Governance checks blocked publication.');
-            rejection.response = { status: 200, data: uploadData.data };
-            throw rejection;
-          }
-          throw new Error(uploadData.data.message || 'Policy or quality checks blocked graph publication.');
-        }
-        if (!shouldPublish && (uploadData.data.status !== 'registered' || !uploadData.data.ontology_registration?.ontology_id)) {
-          throw new Error('Ontology registration was not confirmed.');
-        }
-      } else {
-        requestSubmitted = true;
-        uploadData = await API_METHODS.ontology.upload(sourceOnly ? (folderBundle?.root || file.fileObj) : file.fileObj, {
-        ontologyName: file.ontologyName,
-        prefix: file.prefix,
-        description: file.description || '',
-        generationType: file.generationType,
-        schemaType: file.schemaType || 'schema',
-        fileType: file.fileType,
-      }, ingestionWriteToken || getCredentialProfile('INGESTION_WRITE_TOKEN'), { signal: controller.signal,
-        ...(sourceOnly && folderBundle?.files?.length ? { dependencies: folderBundle.files, dependencyPaths: folderBundle.paths.split(/\r?\n/).filter(Boolean) } : {}) });
+      const options = {
+        headers: { Authorization: `Bearer ${getCredentialProfile('INGESTION_WRITE_TOKEN')}` },
+        timeout: getImportTimeoutMs(), signal: controller.signal,
+      };
+      let change = pipelineStatus[fileId]?.importChange;
+      if (!change) {
+        const draft = new FormData();
+        draft.append('filename', (folderBundle?.root || file.fileObj).name);
+        const { data } = await apiClient.post(buildSemanticServiceUrl('ingestion', '/api/v1/import/changes'), draft, options);
+        change = data;
+        if (!change?.task_id) throw new Error('Could not start the ontology change.');
       }
-      if (controller.signal.aborted) return;
-      const responseBody = uploadData.data || uploadData;
-      const publicationConfirmed = shouldPublish && responseBody.status === 'published';
-      const publicationQueued = responseBody.status === 'publication_queued';
-      if (publicationQueued) setPublicationPanels(previous => ({ ...previous, [fileId]: true }));
-      const uploadDataBody = useEngineeringWorkflow ? {
-        ...responseBody.ontology_registration,
-        task_id: responseBody.ontology_registration.ontology_id,
-      } : responseBody;
-
-      setFiles(prev => prev.map(f => (
-        f.fileId === fileId
-          ? {
-              ...f,
-              taskId: uploadDataBody.task_id,
-              ontologyId: uploadDataBody.ontology_id,
-              sourceNamespace: uploadDataBody.source_namespace || uploadDataBody.target_namespace || '',
-              baseUri: uploadDataBody.base_uri || '',
-            }
-          : f
-      )));
+      setPipelineStatus(prev => ({ ...prev, [fileId]: { ...prev[fileId], importChange: change } }));
+      const taskId = change.task_id;
+      if (!change.staged) {
+        const form = new FormData();
+        form.append('change_id', taskId);
+        form.append('file', folderBundle?.root || file.fileObj);
+        if (hasXsdDependencies) appendXsdDependencies(form, folderBundle?.root || file.fileObj, selectedDependencies, folderBundle.paths);
+        form.append('ontology_name', file.ontologyName);
+        form.append('generation_type', file.generationType);
+        form.append('schema_type', file.schemaType || 'schema');
+        form.append('prefix', file.prefix || '');
+        form.append('description', file.description || '');
+        const { data } = await apiClient.post(buildSemanticServiceUrl('ingestion', '/api/v1/engineering-workflows'), form, options);
+        if (data?.task_id !== taskId || data.status !== 'staged') throw new Error('Could not confirm the retained schema set.');
+        change = { ...change, staged: true, schema: true, request_number: data.request_number || change.request_number };
+        setPipelineStatus(prev => ({ ...prev, [fileId]: { ...prev[fileId], importChange: change } }));
+      }
+      const { data } = await apiClient.post(
+        buildSemanticServiceUrl('ingestion', `/api/v1/import/${encodeURIComponent(taskId)}/change/submit`), {}, options,
+      );
+      if (data?.task_id !== taskId || !data.change_request) throw new Error('Could not confirm the submitted change.');
       setPipelineStatus(prev => ({
-        ...prev,
-        [fileId]: {
-          ...(prev[fileId] || {}),
-          taskId: uploadDataBody.task_id,
-          stage: 'verify',
-          backendStage: 'verify',
-          progress: 100,
-          status: 'completed',
-          committed: publicationConfirmed,
-          registered: true,
-          published: publicationConfirmed,
-          approvalRequired: responseBody.status === 'approval_required',
-          message: publicationConfirmed ? `Ontology '${file.ontologyName}' published to knowledge graph` : ['approval_required', 'publication_queued'].includes(responseBody.status) ? responseBody.message : `Ontology '${file.ontologyName}' registered; graph publication has not run.`,
-          stats: {
-            entities_found: publicationConfirmed ? responseBody.graph_publication.resources : uploadDataBody.nodes_merged ?? null,
-            relationships_found: publicationConfirmed ? responseBody.graph_publication.relationships : null,
-          },
-          error: false,
-          completedAt: new Date().toLocaleTimeString(),
-        }
+        ...prev, [fileId]: { ...prev[fileId], importChange: { ...change, submitted: true },
+          stage: 'validate', status: 'awaiting_review', progress: 100, message: 'Awaiting CR review' },
       }));
-      window.dispatchEvent(new CustomEvent('depo:ontologies-changed'));
-      loadOntologyOptions({ forceLive: true });
-      setError(null);
+      setStartedFiles(prev => { const next = new Set(prev); next.delete(fileId); return next; });
     } catch (err) {
       if (controller.signal.aborted) return;
       const backendDetail = err?.response?.data?.detail;
-      const outcomeUnknown = requestSubmitted && (!err?.response || err.response.status >= 500);
       const detail = withApiRequestId(Array.isArray(backendDetail)
         ? backendDetail.map(item => `${Array.isArray(item.loc) ? item.loc.join('.') : 'Upload'}: ${item.msg || 'Invalid value'}`).join('; ')
         : typeof backendDetail === 'string' ? backendDetail
@@ -752,11 +694,8 @@ export default function ImportWorkspace({initialWorkflow=null}) {
           stage: 'error',
           backendStage: 'error',
           progress: 0,
-          status: outcomeUnknown ? 'outcome_unknown' : 'failed',
-          outcomeUnknown,
-          message: outcomeUnknown
-            ? `Registration or publication outcome is unverified. Check the ontology and graph publication before retrying with the same source and metadata. ${String(detail)}`
-            : String(detail),
+          status: 'failed',
+          message: String(detail),
           error: true,
         }
       }));
@@ -800,140 +739,59 @@ export default function ImportWorkspace({initialWorkflow=null}) {
     };
   };
 
-  const startDocumentPipeline = async (file) => {
-    const workflow = workflowOptions.find(w => w.id === (file.workflowId || selectedWorkflow)) || resolveWorkflow(file.workflowId || selectedWorkflow);
-    if (workflow?.status !== 'available') {
-      setError(`${getWorkflowDisplayName(file.workflowId || selectedWorkflow)} is not connected to backend services yet.`);
-      return;
-    }
-
+  const startDocumentPipeline = async file => {
+    const token = getCredentialProfile('INGESTION_WRITE_TOKEN');
+    if (!token) { setError('Connect ingestion write access in Admin.'); return; }
     const fileId = file.fileId;
     if (ontologyRegistrationsRef.current.has(fileId)) return;
     const controller = new AbortController();
     ontologyRegistrationsRef.current.add(fileId);
     importRequestControllersRef.current.add(controller);
-    let retainedTaskId = '';
+    const options = {
+      headers: { Authorization: `Bearer ${token}` }, timeout: getImportTimeoutMs(), signal: controller.signal,
+    };
     try {
       setStartedFiles(prev => new Set([...prev, fileId]));
-      setPipelineStatus(prev => ({
-        ...prev,
-        [fileId]: {
-          stage: 'upload',
-          backendStage: 'upload',
-          progress: 5,
-          status: 'processing',
-          message: 'Uploading document to unstructured pipeline...',
-          lastUpdatedAt: new Date().toISOString(),
-        },
-      }));
-
-      if (!(ingestionWriteToken.trim() || getCredentialProfile('INGESTION_WRITE_TOKEN'))) throw new Error('Enter INGESTION_WRITE_TOKEN before submitting a document job.');
-      const submissionResponse = await API_METHODS.document.submitJob([file.fileObj], {}, ingestionWriteToken.trim() || getCredentialProfile('INGESTION_WRITE_TOKEN'), { signal: controller.signal });
-      if (controller.signal.aborted) return;
-      const submission = submissionResponse.data || submissionResponse;
-      const taskId = submission?.task_id;
-      retainedTaskId = taskId;
-      if (!taskId) throw new Error('Document service did not return a task ID.');
-      setPipelineStatus(prev => ({
-        ...prev,
-        [fileId]: {
-          ...(prev[fileId] || {}),
-          taskId,
-          stage: submission.stage || 'queued',
-          backendStage: submission.stage || 'queued',
-          progress: Number(submission.progress || 5),
-          status: 'processing',
-          message: 'Document retained; background processing started.',
-          lastUpdatedAt: new Date().toISOString(),
-        },
-      }));
-
-      let job = submission;
-      const deadline = Date.now() + getImportTimeoutMs();
-      while (!['completed', 'partial', 'failed', 'cancelled'].includes(job?.status)) {
-        if (Date.now() >= deadline) throw new Error('Document processing timed out while waiting for job completion.');
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        if (controller.signal.aborted) return;
-        const statusResponse = await API_METHODS.document.getJob(taskId, { signal: controller.signal });
-        if (controller.signal.aborted) return;
-        job = statusResponse.data || statusResponse;
-        const jobSnapshot = job;
-        setPipelineStatus(prev => {
-          const previousStatus = prev[fileId] || {};
-          const nextStatus = {
-            ...previousStatus,
-            taskId,
-            stage: jobSnapshot.stage || 'processing',
-            backendStage: jobSnapshot.stage || 'processing',
-            progress: Number(jobSnapshot.progress || 0),
-            status: 'processing',
-            message: jobSnapshot?.stage_detail?.file
-              ? `${jobSnapshot.stage || 'Processing'}: ${jobSnapshot.stage_detail.file}`
-              : `Document job: ${jobSnapshot.stage || 'processing'}`,
-            lastUpdatedAt: new Date().toISOString(),
-          };
-          return {
-            ...prev,
-            [fileId]: nextStatus,
-          };
-        });
+      setPipelineStatus(prev => ({ ...prev, [fileId]: { ...prev[fileId], stage: 'upload', status: 'processing',
+        progress: 0, error: false, message: 'Preparing document' } }));
+      let change = pipelineStatus[fileId]?.importChange;
+      if (!change) {
+        const draft = new FormData();
+        draft.append('filename', file.fileObj.name);
+        const { data } = await apiClient.post(buildSemanticServiceUrl('ingestion', '/api/v1/import/changes'), draft, options);
+        change = data;
+        if (!change?.task_id) throw new Error('Could not start the document change.');
+        setPipelineStatus(prev => ({ ...prev, [fileId]: { ...prev[fileId], importChange: change } }));
       }
-      const result = job?.result || job;
-      const summary = result?.summary || {};
-      const processedDocuments = result?.processed_documents ?? result?.documents_processed ?? summary.successfully_processed ?? 0;
-      const failedDocuments = result?.failed_documents ?? summary.failed_processing ?? 0;
-      const totalChunks = result?.chunks_created ?? result?.total_chunks ?? (result?.results || []).reduce((sum, item) => sum + Number(item?.chunks_created || 0), 0);
-      const resultStatus = job?.status === 'cancelled' || job?.status === 'failed' || failedDocuments > 0 || job?.status === 'partial'
-        ? 'failed'
-        : 'completed';
-      setPipelineStatus(prev => ({
-        ...prev,
-        [fileId]: {
-          ...(prev[fileId] || {}),
-          stage: 'verify',
-          backendStage: 'indexed',
-          progress: resultStatus === 'failed' ? 0 : 100,
-          status: resultStatus,
-          message: job?.error || result?.message || (resultStatus === 'failed' ? 'Document processing did not complete successfully. Inspect the retained job report.' : 'Document retained and indexed for GraphRAG search.'),
-          error: resultStatus === 'failed',
-          stats: {
-            entities_found: processedDocuments,
-            relationships_found: totalChunks,
-          },
-          result,
-          completedAt: new Date().toLocaleTimeString(),
-          completedAtIso: new Date().toISOString(),
-          lastUpdatedAt: new Date().toISOString(),
-        },
-      }));
+      if (!change.staged) {
+        const source = new FormData();
+        source.append('files', file.fileObj);
+        source.append('change_id', change.task_id);
+        const { data } = await apiClient.post(buildSemanticServiceUrl('ingestion', '/api/v1/documents/jobs'), source, options);
+        if (data?.task_id !== change.task_id || data.status !== 'staged') throw new Error('Could not confirm the staged document.');
+        change = { ...change, staged: true, document: true, request_number: data.request_number || change.request_number };
+        setPipelineStatus(prev => ({ ...prev, [fileId]: { ...prev[fileId], importChange: change } }));
+      }
+      const { data } = await apiClient.post(
+        buildSemanticServiceUrl('ingestion', `/api/v1/import/${encodeURIComponent(change.task_id)}/change/submit`), {}, options,
+      );
+      if (data?.task_id !== change.task_id || !data.change_request) throw new Error('Could not confirm the submitted change.');
+      setPipelineStatus(prev => ({ ...prev, [fileId]: { ...prev[fileId], importChange: { ...change, submitted: true },
+        stage: 'validate', status: 'awaiting_review', progress: 100, message: 'Awaiting CR review' } }));
       setError(null);
-    } catch (err) {
+    } catch (error) {
       if (controller.signal.aborted) return;
-      const detail = err?.response?.data?.detail || err?.response?.data?.error || err.message;
-      setPipelineStatus(prev => ({
-        ...prev,
-        [fileId]: {
-          ...(prev[fileId] || {}),
-          stage: 'error',
-          backendStage: 'error',
-          progress: 0,
-          status: retainedTaskId ? 'outcome_unknown' : 'failed',
-          outcomeUnknown: Boolean(retainedTaskId),
-          message: retainedTaskId ? `Document job ${retainedTaskId} remains retained. Its outcome is unverified; inspect the job before resubmitting. ${String(detail)}` : String(detail),
-          error: true,
-        },
-      }));
-      setStartedFiles(prev => {
-        const next = new Set(prev);
-        next.delete(fileId);
-        return next;
-      });
-      setError(`Error processing document: ${detail}`);
+      const detail = error?.response?.data?.detail;
+      const message = typeof detail === 'string' ? detail : error.message;
+      setPipelineStatus(prev => ({ ...prev, [fileId]: { ...prev[fileId], stage: 'error', status: 'failed', message, error: true } }));
+      setError(message);
     } finally {
+      setStartedFiles(prev => { const next = new Set(prev); next.delete(fileId); return next; });
       ontologyRegistrationsRef.current.delete(fileId);
       importRequestControllersRef.current.delete(controller);
     }
   };
+
   const startImport = async (file) => {
     const workflow = workflowOptions.find(w => w.id === (file.workflowId || selectedWorkflow)) || resolveWorkflow(file.workflowId || selectedWorkflow);
     if (workflow?.status !== 'available') {
@@ -943,63 +801,66 @@ export default function ImportWorkspace({initialWorkflow=null}) {
 
     const fileId = file.fileId;
     const governedProfile = workflow?.id === 'instance.import' ? governedSourceProfile(file.name, file.sourceProfile) : null;
-    const uploadToken = (governedProfile ? executionToken : ingestionWriteToken).trim() || getCredentialProfile(governedProfile ? 'DATA_JOB_EXECUTION_TOKEN' : 'INGESTION_WRITE_TOKEN');
+    if (intakeChangeId && workflow?.id !== 'instance.import') {
+      setError('This change accepts one instance source file.');
+      return;
+    }
+    const uploadToken = getCredentialProfile('INGESTION_WRITE_TOKEN');
     if (!uploadToken) {
-      setError(`Enter ${governedProfile ? 'DATA_JOB_EXECUTION_TOKEN' : 'INGESTION_WRITE_TOKEN'} in Admin / Service credentials before starting.`);
+      setError('Connect ingestion write access in Admin before starting.');
       return;
     }
 
     try {
       const formData = new FormData();
       formData.append('file', file.fileObj);
+      const requestOptions = {
+        headers: { Authorization: `Bearer ${uploadToken}` },
+        timeout: getImportTimeoutMs(),
+      };
+      let change = pipelineStatus[fileId]?.importChange;
+      if (intakeChangeId && change?.task_id !== intakeChangeId) change = { task_id: intakeChangeId };
+      setStartedFiles(prev => new Set([...prev, fileId]));
+      setPipelineStatus(prev => ({
+        ...prev, [fileId]: { ...prev[fileId], stage: 'upload', progress: 0, error: false, message: 'Preparing source...' },
+      }));
+      if (!change) {
+        const changeForm = new FormData();
+        changeForm.append('filename', file.fileObj.name);
+        const response = await apiClient.post(
+          buildSemanticServiceUrl('ingestion', '/api/v1/import/changes'), changeForm, requestOptions,
+        );
+        change = response.data;
+        if (!change?.task_id) throw new Error('Could not start the import Change Request.');
+      }
+      setPipelineStatus(prev => ({ ...prev, [fileId]: { ...prev[fileId], importChange: change } }));
 
-      // Instance standards use the governed ingestion boundary. It retains the
-      // source artifact, invokes the approved common data job, and returns a
-      // durable run id for Data Flow. Schema/unprofiled files continue through
-      // the existing tracked workflow, where an explicit profile is required.
       if (governedProfile) {
-        const standard=governedProfile.profile==='ap242-step-mbd'?'ap242':governedProfile.profile;
-        const definitions=await dataPipelineAPI.definitions({timeout:15000});
-        const approved=selectSourceWorkflow(definitions.data?.definitions,standard);
-        formData.append('job_id',approved.job_id);formData.append('job_version',approved.version);
-        formData.append('profile', governedProfile.profile);
-        formData.append('source_system', governedProfile.sourceSystem);
-        setStartedFiles(prev => new Set([...prev, fileId]));
-        setPipelineStatus(prev => ({ ...prev, [fileId]: { stage: 'upload', progress: 5, message: 'Retaining governed source artifact...' } }));
-        const response = await apiClient.post(buildUrl(API.import.governed), formData, {
-          headers: { Authorization: `Bearer ${uploadToken}` }, timeout: getImportTimeoutMs(),
-        });
-        const result = response.data || response;
-        const run = requireRunManifest(result);
+        const taskId = change.task_id;
+        if (!change.staged) {
+          const staged = await stageGovernedChangeSource(taskId, formData, governedProfile, requestOptions);
+          change = { ...change, request_number: staged.request_number, staged: true };
+          setPipelineStatus(prev => ({ ...prev, [fileId]: { ...prev[fileId], importChange: change } }));
+        }
+        const { data: submitted } = await apiClient.post(
+          buildSemanticServiceUrl('ingestion', `/api/v1/import/${encodeURIComponent(taskId)}/change/submit`), {}, requestOptions,
+        );
+        if (submitted?.task_id !== taskId || submitted.change_request?.state !== 'submitted') {
+          throw new Error('Check the retained request in Change Control.');
+        }
         setPipelineStatus(prev => ({
-          ...prev,
-          [fileId]: {
-            // A governed data-job run is deliberately not a legacy import
-            // task. Keeping it out of taskId prevents preview/commit/export
-            // controls from invoking the legacy direct-to-graph endpoints.
-            ...(prev[fileId] || {}), ...governedRunStatus(run),
-            stats: {...result.source_summary, ...governedRunStatus(run).stats}, sourceStandard: result.standard, sourceArtifactId: result.source_artifact_id,
-          },
+          ...prev, [fileId]: { ...prev[fileId], importChange: { ...change, governed: true, submitted: true },
+            stage: 'validate', status: 'awaiting_review', progress: 100, message: 'Awaiting CR review' },
         }));
-        setStartedFiles(prev => {
-          const next = new Set(prev); next.delete(fileId); return next;
-        });
+        onChangeSubmitted?.();
+        setStartedFiles(prev => { const next = new Set(prev); next.delete(fileId); return next; });
         return;
       }
 
       const policy = getAlignmentPolicy(file.name);
-      let ontologyToUse = getOntologyForFile(file.name);
-
-      if (policy.isStep) {
-        ontologyToUse = policy.forcedMapping;
-      }
-
-      setStartedFiles(prev => new Set([...prev, fileId]));
-      setPipelineStatus(prev => ({ ...prev, [fileId]: { stage: 'upload', progress: 0, message: 'Uploading...' } }));
-
-      if (ontologyToUse) {
-        formData.append('ontology_id', ontologyToUse);
-      }
+      const ontologyToUse = policy.isStep ? policy.forcedMapping : getOntologyForFile(file.name);
+      if (ontologyToUse) formData.append('ontology_id', ontologyToUse);
+      formData.append('change_id', change.task_id);
 
       const uploadData = await apiClient.post(API.import.upload, formData, {
         headers: { Authorization: `Bearer ${uploadToken}` },
@@ -1140,7 +1001,7 @@ export default function ImportWorkspace({initialWorkflow=null}) {
     if (!file.fileObj || startedFiles.has(file.fileId) || ontologyRegistrationsRef.current.has(file.fileId)) return false;
     if ((file.workflowId || selectedWorkflow) !== selectedWorkflow) return false;
     const status = pipelineStatus[file.fileId] || {};
-    if (status.outcomeUnknown || status.registered || ['completed', 'processing', 'running'].includes(status.status)) return false;
+    if (status.outcomeUnknown || status.registered || status.importChange?.submitted || ['completed', 'processing', 'running'].includes(status.status)) return false;
     if (selectedWorkflow === 'ontology.create') return !file.pendingMetadata;
     if (selectedWorkflow === 'instance.import') return !getAlignmentPolicy(file.name).isDirectOntology;
     if (selectedWorkflow === 'document.unstructured') return inferFileTypeFromExtension(file.name) === 'document';
@@ -1179,9 +1040,14 @@ export default function ImportWorkspace({initialWorkflow=null}) {
     if(!token){setError('Connect import approval access in Admin.');return;}
     try {
       const {data}=await apiClient.post(buildSemanticServiceUrl('ingestion',`/api/v1/import/${encodeURIComponent(taskId)}/change/submit`),{}, {headers:{Authorization:`Bearer ${token}`}});
+      if (data?.task_id === taskId && data?.change_request?.state === 'submitted') onChangeSubmitted?.();
       if(data?.preview_id!==taskId||data.task_id!==taskId)throw new Error('Import request outcome is unverified. Inspect Change Control.');
       setConfirmingImport(null);
-      window.location.hash=`#/change-control?source=import_changes&view=requests&record_source=import_changes&record=${encodeURIComponent(taskId)}`;
+      setPipelineStatus(previous => Object.fromEntries(Object.entries(previous).map(([id, status]) => [
+        id, status.taskId === taskId ? { ...status, importChange: { ...status.importChange,
+          task_id: taskId, request_number: data.change_request?.request_number, submitted: true },
+          message: 'Awaiting CR review' } : status,
+      ])));
     } catch(error) {setError(withApiRequestId('Import request was not confirmed. Retry to retrieve the same retained request.',error));}
   };
 
@@ -1456,16 +1322,12 @@ export default function ImportWorkspace({initialWorkflow=null}) {
 
   return (
     <div className={selectedWorkflow === 'instance.link' ? 'import-link-page' : undefined} style={{ background: C.bg, minHeight: '100%', padding: 0, boxSizing: 'border-box' }}>
-      {selectedWorkflow === 'ontology.create' && <fieldset style={{ marginBottom: '12px', color: C.textPrimary }}>
-        <legend>Workflow access</legend>
-        <p>Manage and validate keys in <a href="#/admin">Admin / Service credentials</a> before starting uploads or jobs.</p>
-        <label><input type="checkbox" checked={publishOntology} onChange={event => setPublishOntology(event.target.checked)} /> Register XSD/XMI or OWL/RDF/TTL and request knowledge graph publication after review and approval</label>
-        <p>{publishOntology ? 'Create ontology registers a draft. Expand Review, approve and publish this ontology to knowledge graph beneath its imported row: Submit for review, Approve ontology, then Publish to knowledge graph. Already approved ontologies can publish after policy and quality checks. SHACL/Both generation is available in register-only mode. Publication is confirmed only by a graph receipt.' : 'Register only: the source is retained, but knowledge graph is not updated. Enable publication above to create the graph projection.'} For a restored failed job, remove the row and select the original source file again.</p>
-      </fieldset>}
+      {intakeChangeId && !changeId && <nav aria-label="Import change navigation">
+        <a className="depo-button depo-button--secondary" href={`#/change-control?record_source=import_changes&record=${encodeURIComponent(intakeChangeId)}`}>Back to change</a>
+      </nav>}
       {/* Ontology Metadata Form Modal */}
       {showMetadataForm && (
         <OntologyMetadataForm
-          publicationMode={publishOntology}
           sourceFormat={files.find(file=>file.fileId===pendingMetadataFileId)?.sourceFormat}
           selectedFile={pendingFileForMetadata}
           onSubmit={handleMetadataSubmit}
@@ -1490,7 +1352,7 @@ export default function ImportWorkspace({initialWorkflow=null}) {
             setPendingFileForMetadata(null);
             setPendingMetadataFileId('');
           }}
-          initialValues={metadataFormPrefill}
+          initialValues={{ ...metadataFormPrefill, generationType: metadataFormPrefill?.generationType || 'owl' }}
           isLoading={isMetadataLoading}
           formTitle="Ontology Metadata"
           ontologyNamePlaceholder="e.g., Product Model"
@@ -2275,7 +2137,7 @@ export default function ImportWorkspace({initialWorkflow=null}) {
                           whiteSpace: 'normal',
                           overflowWrap: 'anywhere',
                         }}>
-                          {typeof status.message==='string' ? status.message.replace(/\bNeo4j\b/gi,'knowledge graph') : 'Persisted job monitor'}{status.dataJobRunId && <a href={pipelineRunLink(status.dataJobRunId)}> View run</a>}{file.persisted && !file.fileObj && status.error ? ' Re-attach the source file to retry.' : ''}
+                          {typeof status.message==='string' ? status.message.replace(/\bNeo4j\b/gi,'knowledge graph') : 'Persisted job monitor'}{!intakeChangeId && status.importChange?.request_number && <a href={`#/change-control?source=import_changes&record_source=import_changes&record=${encodeURIComponent(status.importChange.task_id)}`}> {status.importChange.request_number}</a>}{status.dataJobRunId && <a href={pipelineRunLink(status.dataJobRunId)}> View run</a>}{file.persisted && !file.fileObj && status.error ? ' Re-attach the source file to retry.' : ''}
                         </div>
                       )}
                       <details style={{ fontSize: '12px', marginTop: 4 }}>
@@ -2674,13 +2536,29 @@ export default function ImportWorkspace({initialWorkflow=null}) {
                       setDependencyTarget(file);
                     }}>Resolve XSD dependencies</button>
                   )}
-                  {file.workflowId === 'ontology.create' && status.registered && status.taskId && (
+                  {status.importChange?.submitted && <div style={{ gridColumn: '1 / -1' }}>
+                    <NativeChangeActions previewId={status.importChange.task_id} kind="import_changes" compact
+                      schemaImport={Boolean(status.importChange.schema)} governedImport={Boolean(status.importChange.governed)}
+                      documentImport={Boolean(status.importChange.document)}
+                      onChanged={result => {
+                        if (status.importChange.document && result.receipt?.status === 'completed') {
+                          setPipelineStatus(previous => ({ ...previous, [fileId]: { ...previous[fileId],
+                            status: 'completed', stage: 'verify', message: 'Document evidence retained' } }));
+                        }
+                        const ontologyId = result.receipt?.ontology_id;
+                        if (ontologyId) {
+                          setPipelineStatus(previous => ({ ...previous, [fileId]: { ...previous[fileId], ontologyId, registered: true, message: 'Ontology registered' } }));
+                          window.dispatchEvent(new CustomEvent('depo:ontologies-changed'));
+                        }
+                      }} />
+                  </div>}
+                  {file.workflowId === 'ontology.create' && status.registered && (status.ontologyId || status.taskId) && !(file.fileType === 'xsd' && file.generationType === 'as_is') && (
                     <details open={Boolean(publicationPanels[fileId])} style={{ gridColumn: '1 / -1', marginTop: 8 }} onToggle={event => {
                       const open = event.currentTarget.open;
                       setPublicationPanels(previous => ({ ...previous, [fileId]: open }));
                     }}>
-                      <summary>Review, approve and publish this ontology to knowledge graph</summary>
-                      {publicationPanels[fileId] && <OntologyPublicationPanel fromWorkflow ontologyId={file.ontologyId || status.taskId} onPublished={receipt => {
+                      <summary>Graph publication</summary>
+                      {publicationPanels[fileId] && <OntologyPublicationPanel fromWorkflow ontologyId={status.ontologyId || file.ontologyId || status.taskId} onPublished={receipt => {
                         setPipelineStatus(previous => ({ ...previous, [fileId]: {
                           ...previous[fileId], approvalRequired: false, published: true, committed: true,
                           message: `Ontology '${file.ontologyName}' published to knowledge graph`,

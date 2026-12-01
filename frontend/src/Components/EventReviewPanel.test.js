@@ -1,3 +1,4 @@
+import {setCredentialProfile} from '../services/serviceAuth';
 import React from 'react';
 import {render,screen,fireEvent,waitFor} from '@testing-library/react';
 import {vi} from 'vitest';
@@ -52,4 +53,25 @@ test('same-page event navigation rejects a missing record without retaining prev
  window.history.replaceState(null,'','#/data-flow?view=events&reconciliation_id=one');render(<EventReviewPanel onSelect={vi.fn()}/>);await screen.findByText('Passed for this retained partition');
  window.history.replaceState(null,'','#/data-flow?view=events&reconciliation_id=missing');fireEvent(window,new HashChangeEvent('hashchange'));
  expect(await screen.findByRole('alert')).toHaveTextContent('Event not found');expect(screen.queryByRole('link',{name:'Open Agent Control'})).toBeNull();
+});
+
+test('Request event processing opens the exact CR returned by the owner', async () => {
+  api.speedReview.mockResolvedValue({data:{reconciliation_id:'one',status:'ready_for_approved_publication',
+    advisory_only:true,record_digest:'retained-digest'}});
+  api.definitions.mockResolvedValue({data:{definitions:[{job_id:'validate',version:'1.0.0',
+    name:'Validate source',job_type:'validate-semantic-batch',lifecycle_state:'approved',enabled:true}]}});
+  api.prepareEventJob.mockResolvedValue({data:{preview_id:'event-change-1',change_request:{request_id:'event-change-1',state:'submitted'}}});
+  setCredentialProfile('DATA_JOB_EXECUTION_TOKEN','fixture-execution');
+  try {
+    render(<EventReviewPanel onSelect={vi.fn()}/>);
+    fireEvent.click(await screen.findByRole('button',{name:'Review',exact:true}));
+    await screen.findByRole('option',{name:'Validate source · 1.0.0'});
+    fireEvent.change(screen.getByRole('combobox',{name:'Processing workflow'}),{target:{value:'validate:1.0.0'}});
+    fireEvent.click(screen.getByRole('button',{name:'Request event processing'}));
+    await waitFor(()=>expect(window.location.hash).toContain('record_source=event_changes&record=event-change-1'));
+    expect(api.prepareEventJob).toHaveBeenCalledWith('one',{job_id:'validate',version:'1.0.0',
+      expected_digest:'retained-digest'},'fixture-execution',expect.any(Object));
+  } finally {
+    setCredentialProfile('DATA_JOB_EXECUTION_TOKEN','');
+  }
 });

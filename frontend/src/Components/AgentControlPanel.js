@@ -4,6 +4,43 @@ import { agenticClient } from '../services/agenticApi';
 import { buildSemanticServiceUrl } from '../config';
 import { getCredentialProfile } from '../services/serviceAuth';
 
+function PLMTaskPrompts() {
+  const [profile,setProfile] = useState(null);
+  const [busy,setBusy] = useState(false);
+  const [message,setMessage] = useState('');
+  const [error,setError] = useState('');
+  async function update(save) {
+    const key = getCredentialProfile('ADMIN_API_KEY');
+    setError('');
+    setMessage('');
+    if (!key) {setError('Connect Admin maintenance access to edit prompts.');return;}
+    const endpoint = buildSemanticServiceUrl('agentic','/api/v1/task-prompts/plm-decision');
+    const options = {headers:{'X-API-Key':key},timeout:15000};
+    setBusy(true);
+    try {
+      const {data} = save
+        ? await agenticClient.put(endpoint,{revision:profile.revision,task_prompt:profile.task_prompt,system_prompt:profile.system_prompt},options)
+        : await agenticClient.get(endpoint,options);
+      if (!Number.isInteger(data?.revision) || typeof data.task_prompt!=='string' || typeof data.system_prompt!=='string') throw new Error('Invalid prompt profile');
+      setProfile(data);
+      if (save) setMessage('Saved for new PLM decisions.');
+    } catch (failure) {
+      setError(failure?.response?.status===409 ? 'The prompt changed. Reload before saving.' : 'Prompt settings are unavailable.');
+    } finally {setBusy(false);}
+  }
+  return <details><summary>PLM decision prompts</summary>
+    <p>Graph Analyst</p>
+    <button type="button" disabled={busy} onClick={()=>update(false)}>{profile?'Reload prompts':'Load prompts'}</button>
+    {profile&&<form onSubmit={event=>{event.preventDefault();update(true);}}>
+      <label>Task prompt<textarea required maxLength={1500} value={profile.task_prompt} onChange={event=>setProfile({...profile,task_prompt:event.target.value})}/></label>
+      <label>Additional system instructions<textarea maxLength={1500} value={profile.system_prompt} onChange={event=>setProfile({...profile,system_prompt:event.target.value})}/></label>
+      <button type="submit" disabled={busy || !profile.task_prompt.trim()}>Save prompts</button>
+      <span> Revision {profile.revision}</span>
+    </form>}
+    {message&&<p role="status">{message}</p>}{error&&<p role="alert">{error}</p>}
+  </details>;
+}
+
 export default function AgentControlPanel() {
   const [runId, setRunId] = useState('');
   const [run, setRun] = useState(null);
@@ -153,6 +190,7 @@ export default function AgentControlPanel() {
   return <section className="depo-panel depo-workflow-controls" aria-label="Agent workflow controls">
     <div className="depo-panel__header"><h3>Agent workflow controls</h3></div>
     <div className="depo-panel__body">
+    <PLMTaskPrompts/>
     <IxButton disabled={llmBusy} onClick={async () => {
       llmRequest.current?.abort(); const controller = new AbortController(); llmRequest.current = controller;
       setLlmBusy(true); setLlmHealth(null); setLlmCapabilities(null); setLlmError('');

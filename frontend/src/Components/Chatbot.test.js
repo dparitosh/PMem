@@ -425,7 +425,7 @@ test('navigation restores only the selected page history without losing the conv
 
 test('completed graph answers focus retained identities in the selected scope', async () => {
  setCredentialProfile('GRAPH_READ_TOKEN','focus-fixture');
- const observed=vi.fn();window.addEventListener('nexus:companion-graph-evidence',observed);
+ const observed=vi.fn();window.addEventListener('eif:companion-graph-evidence',observed);
  let sent=false;
  global.fetch=vi.fn((_url,options={})=>{
   if(options.method!=='POST')return Promise.resolve({ok:true,headers:{get:()=>null},json:async()=>({queries:[]})});
@@ -438,5 +438,5 @@ test('completed graph answers focus retained identities in the selected scope', 
  fireEvent.click(screen.getByLabelText('Send chat question'));
  await waitFor(()=>expect(observed).toHaveBeenCalledTimes(1));
  expect(observed.mock.calls[0][0].detail).toEqual({ids:['part','req'],rootId:'part',ontologyId:'ontology-A',ontologyPrefix:'demo'});
- window.removeEventListener('nexus:companion-graph-evidence',observed);
+ window.removeEventListener('eif:companion-graph-evidence',observed);
 });
