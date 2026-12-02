@@ -188,7 +188,10 @@ async def test_clean_schema_endpoint_includes_metadata_clear():
     with patch('backend.routes.admin_routes.Neo4jSchemaCleaner') as mock_cleaner_class:
         # Ensure the module-level availability flag is True for the duration of this test
         with patch('backend.routes.admin_routes.SCHEMA_CLEANER_AVAILABLE', True):
-            with patch('backend.Services.ontology_upload_manager.OntologyUploadManager') as mock_upload_manager:
+            # Isolate every cleanup phase: this test must never touch the repository's
+            # real data/ontology_service mirrors, import stores, registry or TRS feed.
+            with patch('backend.Services.ontology_upload_manager.OntologyUploadManager') as mock_upload_manager,                     patch('backend.mesh_store.PostgresRegistry', return_value=MagicMock()),                     patch('backend.routes.admin_routes._reconcile_reset', return_value={'status': 'completed'}),                     patch('backend.eif_platform.import_cleanup.clear_import_workflows', return_value={'status': 'success', 'deleted_count': 0}),                     patch('backend.routes.admin_routes.OSLCTRSService'),                     patch('backend.eif_platform.maintenance.invalidate_shared_caches', return_value=True),                     patch('backend.eif_platform.ontology_cleanup.clear_ontology_registrations',
+                          return_value={'status': 'success', 'cleared': 5, 'failed': [], 'verification': {}}) as clear_registrations:
                 # Setup mocks
                 mock_cleaner = MagicMock()
                 mock_cleaner.reset_database.return_value = {
@@ -211,6 +214,7 @@ async def test_clean_schema_endpoint_includes_metadata_clear():
 
                 # Verify response includes metadata cleared count
                 mock_cleaner.reset_database.assert_called_once_with(recreate_indexes=False)
+                clear_registrations.assert_called_once_with()
                 assert response['metadata_cleared'] == 5
                 assert 'Metadata files cleared: 5' in response['message']
                 print("[PASS] clean_neo4j_schema endpoint includes metadata clearing")

@@ -31,6 +31,11 @@ def task_writer(function):
     return guarded
 
 
+
+def _temp_name() -> str:
+    """Short sibling temp name: keeps artifact paths under the Windows 260-character limit."""
+    return f".{os.getpid()}.{uuid.uuid4().hex[:12]}.tmp"
+
 class WorkflowArtifactService:
     ARTIFACT_ROOT = Path(
         os.getenv("WORKFLOW_ARTIFACT_ROOT")
@@ -116,7 +121,7 @@ class WorkflowArtifactService:
             path = cls.manifest_path(task_id)
             path.parent.mkdir(parents=True, exist_ok=True)
             manifest["updated_at"] = cls._now()
-            temp_path = path.with_name(f".{path.name}.{os.getpid()}.{uuid.uuid4().hex}.tmp")
+            temp_path = path.with_name(_temp_name())
             try:
                 with open(temp_path, "w", encoding="utf-8") as handle:
                     json.dump(manifest, handle, indent=2, ensure_ascii=True, default=str)
@@ -183,7 +188,7 @@ class WorkflowArtifactService:
         rel_path = Path(safe_category) / safe_name
         abs_path = cls.task_dir(task_id) / rel_path
         abs_path.parent.mkdir(parents=True, exist_ok=True)
-        temp_path = abs_path.with_name(f".{abs_path.name}.{os.getpid()}.{uuid.uuid4().hex}.tmp")
+        temp_path = abs_path.with_name(_temp_name())
         try:
             temp_path.write_bytes(content)
             os.replace(temp_path, abs_path)
@@ -213,7 +218,7 @@ class WorkflowArtifactService:
         rel_path = Path(safe_category) / safe_name
         abs_path = cls.task_dir(task_id) / rel_path
         abs_path.parent.mkdir(parents=True, exist_ok=True)
-        temp_path = abs_path.with_name(f".{abs_path.name}.{os.getpid()}.{uuid.uuid4().hex}.tmp")
+        temp_path = abs_path.with_name(_temp_name())
         try:
             with source.open("rb") as input_handle, temp_path.open("wb") as output_handle:
                 shutil.copyfileobj(input_handle, output_handle, length=1024 * 1024)
