@@ -37,8 +37,9 @@ def _pattern(path: str) -> re.Pattern:
 
 def alias_table(routes):
     """[(alias_regex, alias_path_format, original_path_format, methods)] excluding collisions."""
+    from .openapi_contract import effective_routes
     real = {}
-    for route in routes:
+    for route in effective_routes(routes):  # included routers are lazy in newer FastAPI
         path = getattr(route, 'path_format', None) or getattr(route, 'path', None)
         if path:
             real.setdefault(path, set()).update(getattr(route, 'methods', None) or set())

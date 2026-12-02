@@ -26,6 +26,15 @@ def build():
     def approvals_real():
         return {'route': 'noun'}
 
+    from fastapi import APIRouter
+    router = APIRouter(prefix='/api/v1/merges')
+
+    @router.post('/{pid}/apply')
+    def apply(pid: str):
+        return {'applied': pid}
+
+    app.include_router(router)
+
     @app.get('/api/v1/items')
     def items():
         return {'count': 5, 'items': [{'id': i, 'title': f't{i}', 'blob': 'x' * 50} for i in range(5)]}
@@ -46,6 +55,11 @@ class AliasTests(unittest.TestCase):
         self.assertEqual(client.post('/api/v1/ontologies/o1/publications').json(), {'published': 'o1'})
         self.assertEqual(client.post('/api/v1/ontologies/o2/publish').json(), {'published': 'o2'})
         self.assertEqual(calls, ['o1', 'o2'])
+
+    def test_alias_works_for_included_router(self):
+        app, _ = build()
+        self.assertEqual(TestClient(app).post('/api/v1/merges/p1/applications').json(), {'applied': 'p1'})
+        self.assertIn('/api/v1/merges/{pid}/applications', describe_aliases(app.openapi(), app.routes)['paths'])
 
     def test_existing_noun_route_is_not_shadowed(self):
         client = TestClient(build()[0])
