@@ -254,6 +254,8 @@ def create_service_app(
             renewal['security'] = [{'BearerKey': []}]
             renewal['x-eif-authorization'] = {'credential_profiles': ['GRAPH_READ_TOKEN'], 'resolution': 'explicit', 'browser_session_only': True}
         from .openapi_contract import describe_agent_contract
+        from .route_aliases import describe_aliases
+        describe_aliases(app.openapi_schema, app.routes)
         describe_agent_contract(app.openapi_schema)
         return app.openapi_schema
     app.openapi = compatible_openapi
@@ -266,6 +268,8 @@ def create_service_app(
     app.add_middleware(IdempotencyMiddleware)
     from .rate_limits import RateLimitMiddleware
     app.add_middleware(RateLimitMiddleware)
+    from .response_shaping import ResponseShapingMiddleware
+    app.add_middleware(ResponseShapingMiddleware)
     app.add_middleware(JsonBodyLimitMiddleware, max_bytes=JSON_BODY_LIMIT_BYTES)
     app.add_middleware(RequestIdMiddleware)
     app.add_middleware(
@@ -277,6 +281,8 @@ def create_service_app(
         expose_headers=["Content-Disposition", "X-Request-ID", "X-Session-ID", "X-Session-Expires-At", "X-EIF-Run-ID", "X-EIF-Run-Kind", "X-EIF-Cleanup-ID", "OData-Version", "Idempotent-Replayed", "Retry-After"],
     )
 
+    from .route_aliases import RouteAliasMiddleware
+    app.add_middleware(RouteAliasMiddleware, routes_provider=lambda: app.routes)
     from .authorization import graph_read_identity
 
     @app.get('/auth/credential-check', summary='Validate a workflow credential without executing a write')

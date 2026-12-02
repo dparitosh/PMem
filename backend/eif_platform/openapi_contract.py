@@ -287,8 +287,49 @@ STANDARD_ERRORS = {'400': 'Malformed request or invalid Idempotency-Key', '401':
                    '503': 'Dependency unavailable; retryable'}
 
 
+DESTRUCTIVE_SEGMENTS = {'reset-database', 'delete-data', 'clean-schema', 'reset-vanilla', 'clear-import-workflows',
+                        'database-resets', 'data-deletions', 'schema-cleanups', 'vanilla-resets', 'import-workflow-clearances'}
+HIGH_RISK_SEGMENTS = {'publish', 'publications', 'approve', 'approvals', 'apply', 'applications', 'apply-automatic',
+                      'automatic-applications', 'execute', 'executions', 'commit', 'commits', 'transition', 'transitions',
+                      'releases', 'change', 'decision', 'reject', 'rejections', 'submit', 'submissions'}
+
+
+def operation_risk(method: str, path: str) -> str:
+    segments = set(path.strip('/').split('/'))
+    if method == 'get':
+        return 'read'
+    if method == 'delete' or segments & DESTRUCTIVE_SEGMENTS:
+        return 'destructive'
+    if segments & HIGH_RISK_SEGMENTS:
+        return 'high'
+    return 'write'
+
+
+def generated_description(method: str, path: str, operation: dict, risk: str) -> str:
+    summary = (operation.get('summary') or path).rstrip('.')
+    resource = ' '.join(s for s in path.strip('/').split('/') if s not in {'api', 'v1'} and not s.startswith('{')) or path
+    params = [p.get('name') for p in operation.get('parameters', []) if isinstance(p, dict) and p.get('in') == 'path']
+    profiles = (operation.get('x-eif-authorization') or {}).get('credential_profiles') or []
+    lines = [f"{summary}."]
+    lines.append({'read': f"Reads {resource}; does not change data.",
+                  'write': f"Changes {resource}.",
+                  'high': f"Changes governed state ({resource}); call only when the user asked for this action.",
+                  'destructive': f"DESTRUCTIVE ({resource}): requires a person; agent-initiated calls are refused."}[risk])
+    if params:
+        lines.append('Path parameters: ' + ', '.join(params) + ' (use ids returned by list/read operations; never guess).')
+    if profiles:
+        lines.append('Credential profile: ' + ', '.join(profiles) + '.')
+    if method != 'get':
+        lines.append('Send an Idempotency-Key header so a retry after a timeout does not act twice.')
+    else:
+        lines.append('Large results: add eif_limit, eif_cursor and eif_fields to page and trim the response.')
+    lines.append('Errors are problem+json: branch on `code`, retry only when `retryable` is true.')
+    return ' '.join(lines)
+
+
 def describe_agent_contract(document: dict) -> dict:
-    """Document the shared error contract and Idempotency-Key on every operation."""
+    """Document the shared error contract, Idempotency-Key, paging and risk on every operation."""
+    from .response_shaping import OPENAPI_PARAMETERS
     schemas = document.setdefault('components', {}).setdefault('schemas', {})
     schemas['Problem'] = PROBLEM_SCHEMA
     ref = {'$ref': '#/components/schemas/Problem'}
@@ -302,6 +343,16 @@ def describe_agent_contract(document: dict) -> dict:
                     responses['422'] = {'description': text, 'content': {'application/problem+json': {'schema': ref}}}
                     continue
                 responses.setdefault(status, {'description': text, 'content': {'application/problem+json': {'schema': ref}}})
+            risk = operation_risk(method, path)
+            operation['x-eif-mutates'] = method != 'get'
+            operation['x-eif-risk'] = risk
+            if len((operation.get('description') or '').strip()) < 20:
+                operation['description'] = generated_description(method, path, operation, risk)
+                operation['x-eif-description-source'] = 'generated'
+            if method == 'get' and not path.rstrip('/').endswith('}'):
+                params = operation.setdefault('parameters', [])
+                names = {p.get('name') for p in params if isinstance(p, dict)}
+                params.extend(dict(p) for p in OPENAPI_PARAMETERS if p['name'] not in names)
             if method != 'get':
                 params = operation.setdefault('parameters', [])
                 if not any(isinstance(p, dict) and p.get('name', '').lower() == 'idempotency-key' for p in params):
