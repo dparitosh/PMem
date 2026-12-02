@@ -58,7 +58,8 @@ def _llm_environment() -> str:
             if line and not line.startswith("#") and "=" in line:
                 key, value = line.split("=", 1)
                 os.environ.setdefault(key, value)
-    provider = os.environ.get("COEM_LLM_PROVIDER", "anthropic")
+    # Follow the platform provider (USE_LLM, Ollama by default) unless overridden.
+    provider = (os.environ.get("COEM_LLM_PROVIDER") or os.environ.get("USE_LLM") or "ollama").strip().lower()
     if str(REPO) not in sys.path:
         sys.path.insert(0, str(REPO))
     return provider
@@ -86,6 +87,21 @@ def _prompt(text: str, vocab: dict[str, set[str]], categories: list[str]) -> tup
 async def _ask(provider: str, system: str, prompt: str) -> str:
     """Draft through the application's provider layer (same configuration, validation and response checks)."""
     import httpx
+    if provider == "ollama":
+        from backend.agentic_service.local_llm import settings
+        from backend.core.llm_runtime import load_ollama_interface
+        from backend.core.ollama_auth import ollama_generation_route
+        _, model, _, timeout, headers = settings()
+        endpoint, operation = ollama_generation_route()
+        runtime = await load_ollama_interface()
+        body = {"model": model, "stream": False, "options": {"temperature": 0, "num_predict": 1200}}
+        if operation == "generate":
+            body.update(system=system, prompt=prompt)
+        else:
+            body["messages"] = runtime.prompt_messages(system, prompt)
+        async with httpx.AsyncClient(timeout=timeout, trust_env=False) as client:
+            result = await runtime.OllamaRestRunnable(client=client, endpoint=endpoint, headers=headers).ainvoke(body)
+        return runtime.native_content(result, operation)
     from backend.core.llm_providers import post_cloud_chat
     async with httpx.AsyncClient(timeout=90, trust_env=False) as client:
         result = await post_cloud_chat(client, provider, {"system": system, "prompt": prompt, "options": {"num_predict": 1200}})
@@ -103,7 +119,8 @@ def draft(text: str) -> dict[str, Any]:
     raw = asyncio.run(_ask(provider, system, prompt))
     match = re.search(r"\{.*\}", raw, re.S)
     parsed = json.loads(match.group(0)) if match else {"error": "The model did not return JSON."}
-    model = os.environ.get("ANTHROPIC_MODEL", "") if provider == "anthropic" else provider
+    model = (os.environ.get("ANTHROPIC_MODEL", "") if provider == "anthropic"
+             else (os.environ.get("LLM_MODEL_NAME") or os.environ.get("OLLAMA_MODEL") or "") if provider == "ollama" else provider)
     return {"provider": provider, "model": model, "prompt_sha256": hashlib.sha256((system + prompt).encode()).hexdigest(),
             "raw_output": raw[:4000], "parsed": parsed}
 

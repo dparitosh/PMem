@@ -387,3 +387,33 @@ def test_viewer_governance_requires_verified_personal_key(monkeypatch):
     assert client.post("/api/rules/P-x/decision", json={"decision": "approve", "reason": "ok ok"}).status_code == 401
     assert client.post("/api/identity").status_code == 401
     assert client.get("/health").json()["status"] == "ok"
+
+
+def test_rule_drafting_uses_ollama_through_platform_runtime(monkeypatch):
+    """Customer environments run Ollama; drafting must not require a cloud provider."""
+    import asyncio
+    import types
+    from computer_oem_npi import governance
+    sent = {}
+
+    class Runnable:
+        def __init__(self, **kwargs): sent['endpoint'] = kwargs['endpoint']
+        async def ainvoke(self, body):
+            sent['body'] = body
+            return {'message': {'content': '{"swrl": "x"}'}}
+
+    runtime = types.SimpleNamespace(OllamaRestRunnable=Runnable,
+                                    prompt_messages=lambda system, user: [{'role': 'system', 'content': system}, {'role': 'user', 'content': user}],
+                                    native_content=lambda result, op: result['message']['content'])
+
+    async def load():
+        return runtime
+
+    monkeypatch.setattr('backend.core.llm_runtime.load_ollama_interface', load)
+    monkeypatch.setattr('backend.core.ollama_auth.ollama_generation_route', lambda: ('http://ollama.local/api/chat', 'chat'))
+    monkeypatch.setattr('backend.agentic_service.local_llm.settings', lambda: ('ollama', 'llama3:latest', 'http://ollama.local', 30, {}))
+    monkeypatch.delenv('COEM_LLM_PROVIDER', raising=False)
+    monkeypatch.setenv('USE_LLM', 'ollama')
+    assert governance._llm_environment() == 'ollama'
+    assert asyncio.run(governance._ask('ollama', 'sys', 'rule')) == '{"swrl": "x"}'
+    assert sent['body']['model'] == 'llama3:latest' and sent['body']['messages'][1]['content'] == 'rule'

@@ -49,7 +49,7 @@ Engines know only generic constraint types and rule engines: `attribute_equal`, 
   Logs and PID: `logs\computer-oem-npi\`. Health: `GET /health`. Register the same command with the customer's process supervisor for restart-on-failure; the script itself is not a Windows service manager.
 - **Network:** listens on loopback only (`COEM_HOST` overrides). Publish to users only through the customer's HTTPS gateway.
 - **Authentication:** configuration checks are read-only. Proposing a rule needs a personal project approval key with the `evidence_reviewer` role; approving or rejecting needs `decision_reviewer`. Keys are verified by the application's project approval roles (same keys as Change Control); the recorded author/approver is the verified member. Keys are held in browser memory only.
-- **Language model:** uses the application's provider configuration from `.env.local` (`COEM_LLM_PROVIDER`, default `anthropic`). The model only drafts; it cannot approve.
+- **Language model:** uses the application's provider configuration from `.env.local` (`COEM_LLM_PROVIDER`, default: the platform `USE_LLM`, which is `ollama` in customer environments). The model only drafts; it cannot approve.
 - **State:** rule governance store `data\computer-oem-npi\rule-governance.json` (override `COEM_GOVERNANCE`); include it in backups. Demo outputs default to `deliverables\computer-oem-npi\` (`COEM_OUT`).
 - **Licensed schemas:** set `COEM_JEP30_SCHEMA_DIR` to the customer's own JEP30 copy; schemas are never bundled.
 - **Ontology:** import `coem-demo-ontology.ttl` (or the customer's module ontology) through Import → Create ontology and publish it through Change Control; the mapping pack `data\ceim\mapping-packs\computer-oem.json` ships with the release.
