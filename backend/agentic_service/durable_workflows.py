@@ -8,6 +8,11 @@ from uuid import uuid4
 from .recovery import execution_payload, fingerprint, prepare_recovery
 
 
+
+def _submitting_principal():
+    from backend.eif_platform.trace_context import submitting_principal
+    return submitting_principal()
+
 def execution_mode():
     value = os.getenv('AGENTIC_EXECUTION_MODE', 'worker').strip().lower()
     if value not in {'process', 'worker'}:
@@ -100,6 +105,7 @@ async def enqueue(payload, request, recovery=None):
               'execution_id':uuid4().hex,'execution_payload':command,'workflow_definition':definition,
               'workflow_digest':fingerprint(definition),'approved_actor':actor,'credential_fingerprints':credentials,
               'transport_fingerprint':transport_snapshot(),
+              'on_behalf_of': (recovery or {}).get('on_behalf_of') or _submitting_principal(),
               'started_at': recovery['started_at'] if recovery else now.isoformat(), 'updated_at':now.isoformat(),
               'deadline_at':recovery['deadline_at'] if recovery else (now+timedelta(seconds=agent_run_timeout_seconds())).isoformat(),
               'traces': recovery['traces'] if recovery else []}

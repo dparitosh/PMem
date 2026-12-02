@@ -95,8 +95,14 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
         supplied_id = request.headers.get("X-Request-ID", "")
         request_id = supplied_id if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}", supplied_id) else str(uuid.uuid4())
         request.state.request_id = request_id
-        from .trace_context import from_headers, trace_scope
-        trace = from_headers(request.headers, request_id)
+        from .trace_context import from_headers, trace_scope, InvalidDelegation
+        try:
+            trace = from_headers(request.headers, request_id)
+        except InvalidDelegation as exc:
+            from .api_errors import problem
+            response = problem(request, 401, str(exc), code='DELEGATION_INVALID')
+            response.headers['X-Request-ID'] = request_id
+            return response
         request.state.initiator, request.state.agent_run = trace.initiator, trace.agent_run
         started = time.monotonic()
         try:

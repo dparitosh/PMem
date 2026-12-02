@@ -153,6 +153,8 @@ def verify_session(profile, token, current_digest, *, maintenance=False):
         raise HTTPException(403, f'Browser session lacks required scope: {profile}. Reconnect in Admin with the required access.')
     if record['profiles'][profile] != current_digest:
         raise HTTPException(403, 'Browser session scope is unavailable or credentials changed; reconnect in Admin')
+    from .trace_context import record_credential
+    record_credential(profile, token, record['actor'], sorted(record['profiles']))
     return record['actor']
 
 

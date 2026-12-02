@@ -1100,6 +1100,8 @@ async def _execute_workflow(payload: dict[str, Any], request: Request, recovery=
         record = {'owner': _workflow_owner(request, actor), 'run_id': run_id, 'telemetry_run_id': observation['run_id'], 'workflow_id': workflow['id'], 'request_id': request_id,
                   'status': 'running', 'started_at': _now(), 'updated_at': _now(),
                   'deadline_at': (datetime.now(timezone.utc) + timedelta(seconds=timeout)).isoformat(), 'traces': []}
+        from backend.eif_platform.trace_context import submitting_principal
+        record['on_behalf_of'] = submitting_principal()
         from .page_tasks import page_binding
         record.update(page_binding(record['owner'], payload.get('page_context')))
         from .recovery import execution_payload, fingerprint
@@ -1109,7 +1111,7 @@ async def _execute_workflow(payload: dict[str, Any], request: Request, recovery=
         if recovery:
             record.update(owner=recovery.get('owner', record['owner']), traces=recovery['traces'], deadline_at=recovery['deadline_at'], started_at=recovery['started_at'],
                           execution_mode=recovery.get('execution_mode','process'), credential_fingerprints=recovery.get('credential_fingerprints',{}), approved_actor=recovery.get('approved_actor',actor),
-                          transport_fingerprint=recovery.get('transport_fingerprint',''),
+                          transport_fingerprint=recovery.get('transport_fingerprint',''), on_behalf_of=recovery.get('on_behalf_of'),
                           reconciliations=recovery.get('reconciliations', []),
                           recovery_history=[*recovery.get('recovery_history', []), {'actor': actor, 'request_id': request_id, 'recovered_at': _now(), 'previous_telemetry_run_id': recovery.get('telemetry_run_id')}])
             timeout = (datetime.fromisoformat(record['deadline_at']) - datetime.now(timezone.utc)).total_seconds()
@@ -1150,7 +1152,7 @@ async def _execute_workflow(payload: dict[str, Any], request: Request, recovery=
                             record['updated_at'] = _now()
                             await _persist_workflow(record)
                         from backend.eif_platform.trace_context import agent_scope
-                        with agent_scope(run_id), operation_scope(OperationContext(run_id, record['deadline_at'], progress)):
+                        with agent_scope(run_id, record.get('on_behalf_of'), datetime.fromisoformat(record['deadline_at']).timestamp()), operation_scope(OperationContext(run_id, record['deadline_at'], progress)):
                             result = await _dispatch(command, execution_request)
                         if step['tool_id'] == 'pipeline.run' and isinstance(result.get('result'), dict) and result['result'].get('status') == 'queued':
                             child_id = (result['result'].get('run_manifest') or {}).get('run_id')

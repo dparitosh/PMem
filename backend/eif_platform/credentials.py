@@ -64,6 +64,8 @@ def verify_key(profile, supplied):
         raise HTTPException(403, f'Invalid or revoked {profile}')
     if expiry and expiry <= datetime.now(timezone.utc):
         raise HTTPException(401, 'API key has expired; contact the administrator')
+    from .trace_context import record_credential
+    record_credential(profile, supplied, actor)
     return actor
 
 

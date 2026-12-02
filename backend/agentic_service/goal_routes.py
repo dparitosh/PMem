@@ -28,6 +28,11 @@ PLM_EVIDENCE_TOOLS = {
 }
 
 
+
+def _submitting_principal():
+    from backend.eif_platform.trace_context import submitting_principal
+    return submitting_principal()
+
 def next_plm_evidence_action(record):
     # Required API reads are deterministic; the agent interprets their results.
     if not record['context'].get('plm_decision'):
@@ -244,7 +249,8 @@ async def _create_goal(agent_id, payload, request, *, prompt_profile=None):
               'contract_digest': engine.contract(agent, tools),
               'credential_fingerprints': grant, 'transport_fingerprint': transport_snapshot(),
               'memory_backend': 'postgresql', 'execution_mode': 'worker', 'read_only': True,
-              'provider': provider, 'model': model, 'model_contract': model_binding}
+              'provider': provider, 'model': model, 'model_contract': model_binding,
+              'on_behalf_of': _submitting_principal()}
     if prompt_profile is not None:
         record['task_prompt_profile'] = prompt_profile
     from .context_envelope import assemble
@@ -1097,7 +1103,7 @@ async def execute_candidate(record):
             raise HTTPException(403, 'Read goal authorization changed')
         from backend.eif_platform.operations import OperationContext, operation_scope
         from backend.eif_platform.trace_context import agent_scope
-        with agent_scope(claimed['run_id']), operation_scope(OperationContext(claimed['run_id'], claimed['deadline_at'])):
+        with agent_scope(claimed['run_id'], claimed.get('on_behalf_of'), datetime.fromisoformat(claimed['deadline_at']).timestamp()), operation_scope(OperationContext(claimed['run_id'], claimed['deadline_at'])):
             result = await routes._dispatch({'agent_id': claimed['agent_id'], 'tool_id': tool_id, 'inputs': inputs}, request)
         return result.get('result', {})
     async with execution_heartbeat(heartbeats, f"{claimed['run_id']}:{claimed['execution_id']}"):
