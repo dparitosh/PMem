@@ -15,6 +15,8 @@ from .automation import router as automation_router
 # Lifecycle resources and the default TRS store are PostgreSQL-backed. Keep
 # readiness aligned with the capabilities advertised by this service.
 app = create_service_app(title="EIF OSLC Service", version="1.0.0", dependencies=("postgres", "neo4j"))
+from .errors import install as _install_oslc_errors
+_install_oslc_errors(app)
 app.include_router(create_odata_catalog_router(
     service_name="EIFOSLC",
     capabilities=[

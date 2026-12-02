@@ -171,7 +171,11 @@ class OSLCQueryService:
     def _parse_condition(cls, token: str) -> OSLCCondition:
         match = re.match(r'^([A-Za-z_][A-Za-z0-9_:-]*)\s*(>=|<=|!=|>|<|=)\s*(.+)$', token)
         if match:
-            return OSLCCondition(cls._sanitize_property(match[1]), match[2], cls._parse_value(match[3]))
+            value = match[3].strip()
+            # A value cannot start with another comparison operator ("title==", "x=>5") unless it is a <URI>.
+            if re.match(r'^[=!<>]', value) and not re.match(r'^<[^<>\s]+>$', value):
+                raise OSLCQueryValidationError(f"Malformed oslc.where clause: {token}")
+            return OSLCCondition(cls._sanitize_property(match[1]), match[2], cls._parse_value(value))
         raise OSLCQueryValidationError(f"Unsupported oslc.where clause: {token}")
 
     @classmethod
