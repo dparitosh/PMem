@@ -1,8 +1,75 @@
 {
-  "id": "eif-mbse", "version": "0.1.0",
-  "api": {"entrypoint": "mbse_plugin.app:app", "openapi": "/openapi.json"},
+  "id": "eif-mbse",
+  "version": "0.1.0",
+  "api": {
+    "entrypoint": "mbse_plugin.app:app",
+    "openapi": "/openapi.json"
+  },
   "visualization": "/",
-  "tools": {"entrypoint": "mbse_plugin.registration:invoke", "registration": "mbse_plugin.registration:register", "discovery": "/tools"},
+  "tools": {
+    "entrypoint": "mbse_plugin.registration:invoke",
+    "registration": "mbse_plugin.registration:register",
+    "discovery": "/tools"
+  },
   "upstream": "EIF_INGESTION_URL",
-  "external_integrations": [{"id": "cameo-mdk", "status": "reference-only", "source": "https://github.com/Open-MBEE/exec-cameo-mdk"}]
+  "external_integrations": [
+    {
+      "id": "cameo-mdk",
+      "status": "reference-only",
+      "source": "https://github.com/Open-MBEE/exec-cameo-mdk"
+    }
+  ],
+  "agent_catalog": {
+    "service": {
+      "url_env": "MBSE_PLUGIN_URL",
+      "token_env": "MBSE_PLUGIN_TOKEN"
+    },
+    "tools": [
+      {
+        "id": "mbse.import",
+        "method": "POST",
+        "path": "/imports",
+        "mutates": true,
+        "description": "Submit a governed MBSE model import job"
+      },
+      {
+        "id": "mbse.visualize",
+        "method": "POST",
+        "path": "/visualization",
+        "mutates": false,
+        "description": "Project a model into a semantic graph view"
+      },
+      {
+        "id": "smw.template",
+        "method": "GET",
+        "path": "/teamcenter-smw/template",
+        "mutates": false,
+        "description": "Teamcenter/SMW mapping template"
+      },
+      {
+        "id": "smw.preview",
+        "method": "POST",
+        "path": "/teamcenter-smw/preview",
+        "mutates": false,
+        "description": "Preview a Teamcenter/SMW mapping without importing"
+      },
+      {
+        "id": "cameo.template",
+        "method": "GET",
+        "path": "/cameo-mdk/template",
+        "mutates": false,
+        "description": "Cameo MDK configuration template"
+      },
+      {
+        "id": "cameo.validate",
+        "method": "POST",
+        "path": "/cameo-mdk/validate",
+        "mutates": false,
+        "description": "Validate a Cameo MDK configuration"
+      }
+    ],
+    "agents": [
+      "agents/mbse_agent.yaml"
+    ]
+  }
 }

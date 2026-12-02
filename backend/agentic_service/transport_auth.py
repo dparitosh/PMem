@@ -45,6 +45,10 @@ def downstream_headers(request: Request, endpoint: str, *, graph_read=False, too
         if not bearer.lower().startswith('bearer ') or not bearer[7:].strip():
             raise HTTPException(503, 'The gateway must preserve the caller bearer token for downstream authorization')
         return {**gateway_headers, 'Authorization': bearer}
+    if mode == 'token' and tool and str(tool.get('service', '')).startswith('plugin:'):
+        # Plugins authenticate with their own configured token, never a platform credential.
+        from .plugin_catalog import auth_headers
+        return {**gateway_headers, **auth_headers(tool['service'])}
     if mode == 'token':
         if graph_read:
             # Caller has already passed graph_read_identity. Preserve its
@@ -81,6 +85,9 @@ def downstream_headers(request: Request, endpoint: str, *, graph_read=False, too
 def downstream_inputs(tool: dict, inputs: dict, actor: str | None) -> dict:
     result = {key: value for key, value in inputs.items() if key not in {'approval_token', 'approved_by'}}
     key = APPROVAL_TOKENS.get(tool['id'])
+    if tool.get('plugin'):
+        # Human approval is enforced by the plan gate; plugins take no platform approval token.
+        return result
     if tool.get('mutates') and not key:
         raise HTTPException(503, f"Mutating tool {tool['id']} has no downstream approval contract")
     if tool['id'] == 'ontology.merge.change.submit':

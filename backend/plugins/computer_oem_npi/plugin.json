@@ -1,15 +1,82 @@
 {
-  "id": "computer-oem-npi", "version": "1.0.0", "status": "demonstration",
+  "id": "computer-oem-npi",
+  "version": "1.0.0",
+  "status": "demonstration",
   "description": "Computer OEM NPI and Golden Configuration demonstration module. Module-owned ontology, rules, adapters and synthetic data.",
-  "ontology": {"tbox": "ontology/computer-oem-npi-v1.ttl", "shapes": "ontology/computer-oem-npi-v1-shapes.ttl",
-               "namespace": "https://depo.example.org/modules/computer-oem-npi/1.0/",
-               "data_namespace": "https://depo.example.org/modules/computer-oem-npi/data/"},
+  "api": {
+    "entrypoint": "computer_oem_npi.viewer:app",
+    "openapi": "/openapi.json"
+  },
+  "visualization": "/",
+  "tools": {
+    "entrypoint": "computer_oem_npi.registration:invoke",
+    "registration": "computer_oem_npi.registration:register"
+  },
+  "upstream": "COEM_VIEWER_URL",
+  "agent_catalog": {
+    "service": {
+      "url_env": "COEM_VIEWER_URL"
+    },
+    "tools": [
+      {
+        "id": "coem.model",
+        "method": "GET",
+        "path": "/api/model",
+        "mutates": false,
+        "description": "Platforms, options, constraints, Golden baselines, rules and gate policy"
+      },
+      {
+        "id": "coem.assess",
+        "method": "POST",
+        "path": "/api/assess",
+        "mutates": false,
+        "description": "Assess a configuration: feasibility, rule findings, gate recommendation and repairs (platform, selection, market, evaluation_date)"
+      },
+      {
+        "id": "coem.rules",
+        "method": "GET",
+        "path": "/api/rules",
+        "mutates": false,
+        "description": "Executed rule registry and governed rule proposals"
+      }
+    ],
+    "agents": [
+      "agents/coem_npi_agent.yaml"
+    ],
+    "human_only": [
+      "POST /api/rules/propose",
+      "POST /api/rules/{proposal_id}/decision"
+    ]
+  },
+  "ontology": {
+    "tbox": "ontology/computer-oem-npi-v1.ttl",
+    "shapes": "ontology/computer-oem-npi-v1-shapes.ttl",
+    "namespace": "https://depo.example.org/modules/computer-oem-npi/1.0/",
+    "data_namespace": "https://depo.example.org/modules/computer-oem-npi/data/"
+  },
   "ceim_mapping_pack": "data/ceim/mapping-packs/computer-oem.json",
   "rules": "rules/rule-registry.json",
-  "adapters": {"jep30": {"mapping": "adapters/jep30-mapping.json", "schema_setting": "COEM_JEP30_SCHEMA_DIR", "status": "structural profile + mapped subset"},
-               "ipc2581": {"status": "blocked: schema not acquired (automated download refused); provide a local copy"}},
-  "datasets": ["synthetic/portfolio.json", "synthetic/evidence-updates.json", "synthetic/jep30/supplier-beta-ssd-1t-partmodel.xml"],
-  "entrypoints": {"demo": "python -m computer_oem_npi.demo", "tests": "python -m pytest tests"},
-  "writes": ["deliverables/computer-oem-npi/ (outside backend/, so the backend release fingerprint is unaffected)"],
+  "adapters": {
+    "jep30": {
+      "mapping": "adapters/jep30-mapping.json",
+      "schema_setting": "COEM_JEP30_SCHEMA_DIR",
+      "status": "structural profile + mapped subset"
+    },
+    "ipc2581": {
+      "status": "blocked: schema not acquired (automated download refused); provide a local copy"
+    }
+  },
+  "datasets": [
+    "synthetic/portfolio.json",
+    "synthetic/evidence-updates.json",
+    "synthetic/jep30/supplier-beta-ssd-1t-partmodel.xml"
+  ],
+  "entrypoints": {
+    "demo": "python -m computer_oem_npi.demo",
+    "tests": "python -m pytest tests"
+  },
+  "writes": [
+    "deliverables/computer-oem-npi/ (outside backend/, so the backend release fingerprint is unaffected)"
+  ],
   "core_changes": "none"
 }

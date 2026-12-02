@@ -48,6 +48,15 @@ for tool in CATALOG['tools']:
             SCHEMAS[tool['id']] = input_schema(_OPENAPI[service], tool)
         except ValueError:
             pass  # Catalog drift (route absent); agents holding this tool still fail visibly.
+# MCP tools take their contract from the server's tools/list inputSchema (Semantica, captured).
+_MCP_SCHEMAS = {
+    'extract_entities': {'type': 'object', 'properties': {'text': {'type': 'string'}, 'method': {'type': 'string'}, 'model': {'type': 'string'}, 'language': {'type': 'string'}, 'confidence_threshold': {'type': 'number'}}, 'required': ['text']},
+    'extract_relations': {'type': 'object', 'properties': {'text': {'type': 'string'}, 'method': {'type': 'string'}, 'model': {'type': 'string'}, 'language': {'type': 'string'}}, 'required': ['text']},
+    'run_reasoning': {'type': 'object', 'properties': {'facts': {'type': 'array'}, 'rules': {'type': 'array'}}, 'required': ['facts', 'rules']},
+}
+for tool in CATALOG['tools']:
+    if tool.get('transport') == 'mcp' and tool['id'] not in SCHEMAS:
+        SCHEMAS[tool['id']] = _MCP_SCHEMAS[tool['name']]
 
 @pytest.fixture
 def capture(monkeypatch):

@@ -158,6 +158,9 @@ companion_job_store = PostgresRegistry("agentic_companion_jobs")
 _services = {"agentic": "AGENTIC_SERVICE_URL", "ontology": "ONTOLOGY_SERVICE_URL", "graph": "GRAPH_SERVICE_URL", "ingestion": "INGESTION_SERVICE_URL", "oslc": "OSLC_SERVICE_URL", "qif": "QIF_SERVICE_URL", "catalog": "DATA_CATALOG_URL", "data_products": "DATA_PRODUCT_SERVICE_URL", "ceim": "CEIM_SERVICE_URL", "data_pipeline": "DATA_PIPELINE_SERVICE_URL"}
 
 def _base(service: str) -> str:
+    if service.startswith('plugin:'):
+        from .plugin_catalog import base_url
+        return base_url(service)
     key = _services.get(service)
     value = os.getenv(key or "", "").rstrip("/") if key else ""
     if not value: raise ValueError(f"Service endpoint is not configured for {service}")

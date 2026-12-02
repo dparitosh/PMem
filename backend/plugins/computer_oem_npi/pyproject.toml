@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eif-computer-oem-npi"
+version = "1.0.0"
+description = "Computer OEM NPI and Golden Configuration module (demonstration)"
+requires-python = ">=3.11"
+dependencies = ["fastapi>=0.115,<1", "pydantic>=2,<3", "httpx>=0.27,<0.29", "uvicorn>=0.30,<1", "rdflib>=7,<8", "pyshacl>=0.26"]
+
+[project.entry-points."eif.plugins"]
+computer-oem-npi = "computer_oem_npi.registration:register"
+
+[tool.setuptools.data-files]
+"share/eif-computer-oem-npi" = ["plugin.json", "README.md"]
+"share/eif-computer-oem-npi/scripts" = ["scripts/manage-module.ps1"]
+"share/eif-computer-oem-npi/agents" = ["agents/coem_npi_agent.yaml"]
+"share/eif-computer-oem-npi/AgentsRegistry/CodedTools" = ["AgentsRegistry/CodedTools/coem_tools.py"]
+
+[tool.setuptools.package-data]
+computer_oem_npi = ["*.html"]
+
+[tool.setuptools.packages.find]
+include = ["computer_oem_npi*"]

@@ -3,6 +3,11 @@ import re
 SERVICES = {'agentic', 'ontology', 'graph', 'ingestion', 'oslc', 'qif', 'catalog', 'data_products', 'ceim', 'data_pipeline'}
 
 
+def _plugin_services():
+    from .plugin_catalog import services
+    return set(services())
+
+
 def validate_catalog(data):
     if not isinstance(data, dict):
         raise ValueError('Catalog must be an object')
@@ -25,7 +30,7 @@ def validate_catalog(data):
         if type(tool.get('mutates')) is not bool:
             raise ValueError(f'Tool mutates must be a boolean: {tool["id"]}')
         if tool.get('transport') == 'openapi':
-            if tool.get('service') not in SERVICES or tool.get('method') not in {'GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'}:
+            if tool.get('service') not in SERVICES | _plugin_services() or tool.get('method') not in {'GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'}:
                 raise ValueError(f'Invalid HTTP tool: {tool["id"]}')
             if not isinstance(tool.get('path'), str) or not tool['path'].startswith('/'):
                 raise ValueError(f'Invalid tool path: {tool["id"]}')
