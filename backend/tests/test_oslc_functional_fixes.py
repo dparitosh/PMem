@@ -23,7 +23,7 @@ def test_exact_version_scope_legacy_fallback_is_only_unversioned():
 def test_resource_links_bind_the_ontology_version():
     a=resource_uri('https://host',{'uri':'urn:part:1','ontology_id':'a'},'old')
     b=resource_uri('https://host',{'uri':'urn:part:1','ontology_id':'b'},'new')
-    assert a!=b and a.endswith('?ontology_id=a')
+    assert a!=b and a=='https://host/oslc/ontologies/a/resources/uri%3Aurn%3Apart%3A1' and '?' not in a
     assert a==resource_uri('https://host',{'uri':'urn:part:1','ontology_id':'a'},'recreated')
 
 

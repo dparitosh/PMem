@@ -78,3 +78,23 @@ def test_malformed_where_is_rejected():
         OSLCQueryService._parse_condition('dcterms:title==')
     assert OSLCQueryService._parse_condition('dcterms:title="Bearing"').operator == '='
     assert OSLCQueryService._parse_condition('oslc_cm:relatedChangeRequest=<https://eif-dt.example/cr/1>').operator == '='
+
+
+def test_canonical_uri_forms_and_legacy_mapping():
+    from backend.oslc_service.identity import canonical_path, resource_uri, split_resource_uri
+    uri = resource_uri('https://eif-dt.example', {'uri': 'urn:part:1', 'ontology_id': 'v1'}, 'x')
+    assert uri == 'https://eif-dt.example/oslc/ontologies/v1/resources/uri%3Aurn%3Apart%3A1'
+    assert split_resource_uri(uri) == ('uri:urn:part:1', 'v1')
+    legacy = 'https://eif-dt.example/oslc/resources/uri%3Aurn%3Apart%3A1?ontology_id=v1'
+    assert split_resource_uri(legacy) == ('uri:urn:part:1', 'v1')
+    assert canonical_path('/oslc/resources/uri%3Aurn%3Apart%3A1', 'ontology_id=v1') == '/oslc/ontologies/v1/resources/uri%3Aurn%3Apart%3A1'
+    assert canonical_path('/oslc/trs/base', 'offset=5') == '/oslc/trs/base?offset=5'
+    assert split_resource_uri('https://eif-dt.example/oslc/trs/base') == (None, None)
+
+
+def test_reporting_keys_match_across_uri_forms_and_old_feeds_rebuild_once():
+    from backend.data_pipeline_service import reporting_store, reporting_trs
+    old = 'http://p/oslc/resources/r?ontology_id=v1'
+    new = 'http://p/oslc/ontologies/v1/resources/r'
+    assert reporting_store.resource_key(old) == reporting_store.resource_key(new)
+    assert reporting_trs.begin({}, 'x')['uri_scheme'] == reporting_trs.URI_SCHEME

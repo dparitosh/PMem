@@ -60,7 +60,7 @@ def test_deletion_consumption_does_not_fetch_the_removed_resource(monkeypatch):
     from backend.data_pipeline_service import reporting_trs as consumer
     from types import SimpleNamespace
     from unittest.mock import Mock
-    state={'phase':'events','trs_after':1,'active_generation':'approved-report'}
+    state={'phase':'events','trs_after':1,'active_generation':'approved-report','uri_scheme':consumer.URI_SCHEME}
     uri='https://provider/oslc/resources/part?ontology_id=v1';resource=Mock(side_effect=AssertionError('Deleted resource must not be fetched'))
     provider=SimpleNamespace(resource=resource,changes=lambda after:{'events':[{'order':2,'event_type':'Deletion','resource_uri':uri}],'head_order':2})
     calls=[]

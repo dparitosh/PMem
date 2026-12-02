@@ -19,11 +19,11 @@ class LocalProvider:
 
     def resource(self,uri,definition):
         from backend.Services.oslc_service import OSLCService
-        parsed=urlsplit(uri);prefix='/oslc/resources/'
-        ids=parse_qs(parsed.query).get('ontology_id',[])
+        from backend.oslc_service.identity import split_resource_uri
+        reference,ontology=split_resource_uri(uri)
         # Exact version scope excludes unversioned legacy records and control resources.
-        if not parsed.path.startswith(prefix) or len(ids)!=1 or ids[0] not in definition['ontology_ids']:return None
-        value=OSLCService.get_resource(unquote(parsed.path[len(prefix):]),ontology_id=ids[0])
+        if reference is None or not ontology or ontology not in definition['ontology_ids']:return None
+        value=OSLCService.get_resource(reference,ontology_id=ontology)
         if value is None:raise RuntimeError('Changed resource is unavailable; checkpoint was not advanced')
         return store.normalise(uri,json.loads(json.dumps(value,default=str,allow_nan=False)),definition)
 
@@ -38,8 +38,12 @@ def next_cursor(link):
     return {'snapshot_id':identifier,'offset':offset}
 
 
+# Bump when the provider's resource URI form changes; feeds then rebuild once.
+URI_SCHEME=2
+
+
 def begin(state,reason):
-    return {**state,'phase':'base','building_generation':uuid.uuid4().hex,'members':[],
+    return {**state,'uri_scheme':URI_SCHEME,'phase':'base','building_generation':uuid.uuid4().hex,'members':[],
             'base_cursor':None,'next_cursor':None,'base_started':False,'member_offset':0,
             'base_cutoff':None,'base_stream_id':None,'freshness':'refreshing','rebase_reason':reason,'last_error':None}
 
@@ -89,6 +93,8 @@ def _events_step(identifier,state,definition,provider,deadline):
     if not isinstance(events,list) or len(events)>100 or type(head) is not int:raise ValueError('Invalid TRS changelog')
     if page.get('rebase_required') or head<after or page.get('stream_id')!=state.get('stream_id'):
         return store.commit(identifier,expected,begin(state,'TRS retention gap or provider reset'),[])
+    if state.get('active_generation') and state.get('uri_scheme')!=URI_SCHEME:
+        return store.commit(identifier,expected,begin(state,'OSLC resource URIs changed to the canonical form; rebuilding'),[])
     if not events and head>after:raise ValueError('TRS changelog did not supply its pending events')
     changes=[];order=after
     for event in events:

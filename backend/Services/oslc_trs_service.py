@@ -187,7 +187,8 @@ class OSLCTRSService:
             return '/oslc/trs/base'
         if not path.startswith('/oslc/') and path != '/oslc':
             raise ValueError(f'TRS events must reference an OSLC resource: {raw}')
-        return f'{path}{query}'
+        from backend.oslc_service.identity import canonical_path
+        return canonical_path(path, query)
 
     @classmethod
     def _external_resource_uri(cls, resource_uri: str) -> str:

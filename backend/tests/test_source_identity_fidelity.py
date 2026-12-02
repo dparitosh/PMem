@@ -90,7 +90,7 @@ class GoldenIdentityRegressionTests(unittest.TestCase):
   from backend.oslc_service.identity import resource_uri
   properties={'iri':'urn:part:000886','ontology_id':'baseline-A'}
   self.assertEqual(resource_uri('https://nexus',properties,'old'),resource_uri('https://nexus',properties,'new'))
-  self.assertIn('ontology_id=baseline-A',resource_uri('https://nexus',properties,'new'))
+  self.assertIn('/oslc/ontologies/baseline-A/resources/',resource_uri('https://nexus',properties,'new'))
 
 
 class RealMotorGoldenIdentityTests(unittest.TestCase):

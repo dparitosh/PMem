@@ -12,8 +12,10 @@ def registry():return PostgresRegistry('reporting_replica')
 def now():return datetime.now(timezone.utc).isoformat()
 def digest(value):return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',',':')).encode()).hexdigest()
 def resource_key(uri):
+    from backend.oslc_service.identity import canonical_path
     parsed=urlsplit(uri)
-    return hashlib.sha256((parsed.path+('?' + parsed.query if parsed.query else '')).encode()).hexdigest()
+    # Old ?ontology_id= and canonical path URIs of the same resource share one key.
+    return hashlib.sha256(canonical_path(parsed.path,parsed.query).encode()).hexdigest()
 
 
 def validate_definition(value):

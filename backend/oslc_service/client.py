@@ -34,7 +34,8 @@ class OSLCClient:
                 raise ValueError('Remote continuation parameters exceed limits')
         else:
             params = {key: value for key, value in (params or {}).items() if key in allowed}
-        headers = {"Accept": "application/json"}
+        from .rdf_payload import ACCEPT
+        headers = {"Accept": ACCEPT, "OSLC-Core-Version": "2.0"}
         if self.token: headers["Authorization"] = f"Bearer {self.token}"
         from backend.eif_platform.network import gateway_subscription_headers
         endpoint = f"{self.base_url}/{path.lstrip('/')}"
@@ -45,7 +46,13 @@ class OSLCClient:
         response = peer_response('GET', endpoint, params=params, headers=headers, budget=min(self.timeout,budget) if budget is not None else self.timeout,
                                  response_limit=limit)
         response.raise_for_status()
-        result = response.json()
+        content_type = response.headers.get('content-type', '')
+        if content_type.split(';', 1)[0].strip().lower() in {'application/json', ''}:
+            result = response.json()
+        else:
+            # Standard providers answer in RDF; convert to the shape discovery and sync expect.
+            from .rdf_payload import to_payload
+            result = to_payload(response.content, content_type, str(response.request.url) if response.request else endpoint)
         if not isinstance(result, dict): raise ValueError('Remote OSLC response must be an object')
         return result
 

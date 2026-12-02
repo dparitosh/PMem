@@ -100,6 +100,14 @@ def query_resources(resource_type: str, request: Request,
         raise HTTPException(status_code=503, detail="OSLC operation unavailable; inspect the OSLC service log using the request ID.") from exc
 
 
+@router.get("/ontologies/{ontology_id}/resources/{element_id:path}", dependencies=[Depends(graph_read_identity)],
+            responses=REPRESENTATION_RESPONSES, summary="Read an OSLC resource by its canonical URI")
+def get_ontology_resource(ontology_id: str, element_id: str, request: Request, include_links: bool = Query(default=True)):
+    if len(ontology_id) > 200:
+        raise HTTPException(422, "ontology_id is too long")
+    return get_resource(element_id, request, include_links, ontology_id)
+
+
 @router.get("/resources/{element_id:path}", dependencies=[Depends(graph_read_identity)], responses=REPRESENTATION_RESPONSES)
 def get_resource(element_id: str, request: Request, include_links: bool = Query(default=True), ontology_id: str | None = Query(default=None, max_length=200)):
     if not OSLCService.is_enabled():
@@ -113,7 +121,11 @@ def get_resource(element_id: str, request: Request, include_links: bool = Query(
     if not include_links:
         payload = dict(payload)
         payload.pop("outgoingLinks", None)
-    return represent(payload, request)
+    response = represent(payload, request)
+    if payload.get("uri") and request.url.path.startswith("/oslc/resources/") and ontology_id:
+        # Earlier ?ontology_id= links still resolve; point clients at the canonical URI.
+        response.headers["Link"] = f'<{payload["uri"]}>; rel="canonical"'
+    return response
 
 
 @router.get("/trs", dependencies=[Depends(graph_read_identity)], responses=REPRESENTATION_RESPONSES)
