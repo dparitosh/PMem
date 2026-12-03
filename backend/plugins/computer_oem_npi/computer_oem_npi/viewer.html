@@ -148,7 +148,7 @@ async function loadRules(){
  $('proposals').innerHTML=R.proposals.length?R.proposals.map(p=>`<div class="fix" data-p="${p.id}">
   <div class="row"><b>${p.id}</b><span class="chip ${p.status==='approved'?'PASS':p.status==='awaiting_approval'?'UNKNOWN':'FAIL'}">${p.status}</span>${p.rule_id?`<b>${p.rule_id}</b>`:''}<span class="muted">${esc(p.author)} · ${p.created_at}</span></div>
   <div><i>“${esc(p.nl_text)}”</i></div>
-  <div class="muted">Drafted by ${esc(p.llm.model||p.llm.provider)} (proposal only) · prompt ${p.llm.prompt_sha256.slice(0,12)}</div>
+  <div class="muted">Drafted by the AI agent (proposal only) · prompt ${p.llm.prompt_sha256.slice(0,12)}</div>
   ${p.swrl?`<div class="param" style="margin:6px 0">${swrlHtml(p.swrl)}</div>`:''}
   <div>Validation: ${p.validation.length?'<span class="violation">'+p.validation.map(esc).join('; ')+'</span>':'<span class="chip PASS">vocabulary · DL-safe · syntax OK</span>'}</div>
   ${p.dry_run?`<div>Dry run on ${p.dry_run.scope.join(', ')}: ${p.dry_run.inferred_count} fact(s), ${p.dry_run.new_count} new<div class="param">${p.dry_run.sample.map(esc).join('<br>')}</div></div>`:''}
