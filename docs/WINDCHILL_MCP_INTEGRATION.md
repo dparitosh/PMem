@@ -13,6 +13,46 @@ Azure APIM  /windchill-mcp   (validate-jwt, identity pass-through, quota, size a
 Windchill MCP server (Windchill VM)  ──►  Windchill REST services / vault
 ```
 
+## 0. What the Windchill team does in their system
+
+Windchill stays the system of record. EIF only reads from it and, after a person approves in Windchill, writes one outcome back. The Windchill team **installs nothing from EIF** and **configures no EIF URL, webhook or token** in Windchill.
+
+### 0.1 Checklist for the Windchill administrator
+
+| # | Task | Where | Done when |
+|---|---|---|---|
+| 1 | Create a **service account** (or enable OAuth on-behalf-of) that can read change objects, parts, BOMs, documents and approvals. Give it write access **only** to the field or object that stores the EIF outcome | Windchill: Participants, Policy Administration (ACLs) | The account can open a PR/CR/CN and its affected parts, but cannot edit parts or change state |
+| 2 | Decide which change types and contexts EIF may see (for example `ProblemReport`, `ChangeRequest`, `ChangeNotice` in product X) | Windchill contexts and ACLs | List of types and products agreed with EIF |
+| 3 | Make sure the **REST services** are enabled (Windchill REST Services / WRS, OData domains `ChangeMgmt`, `ProdMgmt`, `DocMgmt`) | Windchill server | `GET /Windchill/servlet/odata/ChangeMgmt/ChangeRequests` answers for the service account |
+| 4 | Install and run the **MCP server** on the Windchill VM, exposing the 8 tools in section 2.3 on top of those REST services. If MCP is not possible, expose the OSLC/REST resources in section 6 instead | Windchill VM | The tool list returns `list_changes` … `record_outcome` |
+| 5 | Add **one place to store the EIF outcome** on the change: an IBA (soft attribute) such as `EIF_OUTCOME_ID` and `EIF_OUTCOME_DIGEST`, or an attached document | Type and Attribute Management | Attribute visible on the change notice type |
+| 6 | Keep the **approval inside the Windchill workflow**: the CCB / change admin approves the corrective action as a normal workflow task. `get_approval` returns that task's approver, decision, time and the approved iteration | Workflow template of the change notice | A test change shows approver and decision through `get_approval` |
+| 7 | Make writes safe: `record_outcome` must reject the call if the change iteration differs from `expected_iteration`, and return the same receipt for a repeated `idempotency_key` | MCP server | Two identical calls create one receipt |
+| 8 | Large files: return a **short-lived download link** (`get_content_link`), never file bytes in the tool response | MCP server / vault | Link expires after a few minutes |
+| 9 | Give EIF a **test context** with 2–3 sample changes (PR → CR → CN with affected parts and a BOM) | Windchill test or staging server | EIF contract tests pass against it |
+| 10 | Answer the questions in section 7 | — | Answers sent to the EIF team |
+
+### 0.2 Checklist for the Azure / network team
+
+| # | Task | Done when |
+|---|---|---|
+| 1 | Publish the MCP server through APIM as `/windchill-mcp` with the policies in section 1.4 | EIF hosts reach it; other hosts get 403 |
+| 2 | Register an Entra app for the audience `api://windchill-mcp` and allow EIF's app on-behalf-of | Token for a test user is accepted by APIM |
+| 3 | Issue an APIM subscription key for EIF and hand it to the EIF administrator (not by email in plain text) | Key stored in EIF Admin → Service credentials |
+
+### 0.3 What the Windchill team hands to EIF
+
+- MCP endpoint URL through APIM (or the OSLC base URL).
+- OAuth audience and tenant, and the APIM subscription key (secure channel).
+- The change types, contexts and the name of the outcome attribute.
+- A test context with sample changes.
+
+### 0.4 What Windchill users see day to day
+
+- Changes are created, reviewed and approved in Windchill exactly as today.
+- After the CCB approves in Windchill, the EIF outcome (receipt ID and digest) appears in the outcome attribute of the change notice.
+- Nothing in Windchill depends on EIF being up. If EIF is down, Windchill works normally and EIF catches up on the next poll.
+
 ## 1. Where the Windchill MCP endpoint is configured in EIF
 
 Configuration is per environment. Leaving `WINDCHILL_MCP_ENABLED` unset or false disables the integration without code changes.
