@@ -37,6 +37,7 @@ const AdminPage = lazyPage('admin', () => import('../pages/AdminPage'));
 const WhereUsedPage = lazyPage('whereused', () => import('../pages/WhereUsedPage'));
 const RequirementsPage = lazyPage('requirements', () => import('../pages/RequirementsPage'));
 const QifPage = lazyPage('qif', () => import('../pages/QifPage'));
+const ChangeImpactPage = lazyPage('change-impact', () => import('../pages/ChangeImpactPage'));
 const GoldenConfigPage = lazyPage('golden-config', () => import('../pages/GoldenConfigPage'));
 
 export const pageRegistry = {
@@ -55,6 +56,7 @@ export const pageRegistry = {
   requirements: { component: RequirementsPage, props: ({ onNavigate }) => ({ onNavigate }) },
   qif: { component: QifPage },
   'golden-config': { component: GoldenConfigPage },
+  'change-impact': { component: ChangeImpactPage, props: ({ onNavigate }) => ({ onNavigate }) },
   whereused: { component: WhereUsedPage, props: ({ graphProps, data }) => ({ ...graphProps, data }) },
   recommendations: { component: RecommendationsPage, props: ({ onNavigate }) => ({ setActiveTab: onNavigate }) },
   'graph-analytics': {component: GraphAnalyticsPage},

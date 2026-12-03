@@ -486,3 +486,32 @@ Establish the baseline before claiming any savings.
 4. CCB authority, site calendars, costing policy, effectivity granularity, freshness thresholds.
 5. Supplier data access and licensing for supplier-risk feeds.
 6. Initial `CI_MAX_OPTIMALITY_GAP` and evidence freshness values.
+
+## 17. Implementation status
+
+**Phase 1 (read-only intake and resolution) is implemented on synthetic data.**
+- **Module code:** `backend/plugins/computer_oem_npi/computer_oem_npi/change.py`.
+- **Data:** `backend/plugins/computer_oem_npi/synthetic/change-and-supply.json` holds the PLM change order, the two sites and the ERP/MES supply and demand.
+- **API:** `/api/v1/change-intelligence` on the agentic service, with these resources:
+  - `change-orders`
+  - `risk-events` (deduplicated intake)
+  - `analysis-runs`
+  - `analysis-runs/{id}/impact`
+- **Page:** Decision intelligence › Change Impact, with two tabs: change order launch and supplier risk event inbox.
+- **Setting:** `CI_ENABLED=false` hides the API and page in an environment.
+
+**Exit criterion, met:**
+- ECO-NB14-0031 and notice SN-2026-0412 resolve to versioned affected items, where-used, Golden baselines to reassess, and each site's weekly supply and demand around a site-local cutover.
+
+**How the balance is calculated:**
+- Quality-held stock and unconfirmed orders are excluded.
+- WIP that has already issued the part is not counted again.
+- A missing MES feed is reported as Unknown, and the run is marked incomplete.
+
+**Not yet built:**
+- Live PLM, ERP and MES adapters (Phase 0 audit).
+- Rules R01–R11 and risk dimensions (Phase 2).
+- Solver and cost ledger (Phase 3).
+- Agents and CCB (Phase 4).
+- Write-back (Phase 5).
+- Records are kept in a JSON state file, not yet the `ci_*` PostgreSQL tables.

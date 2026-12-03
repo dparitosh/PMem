@@ -1,0 +1,70 @@
+{
+  "dataset": {
+    "id": "coem-synthetic-change-and-supply",
+    "version": "1.0.0",
+    "evidence_mode": "synthetic",
+    "applies_to": "coem-synthetic-portfolio",
+    "notice": "Synthetic PLM change orders and ERP/MES site supply and demand for the change intelligence Phase 1 demonstration. Read-only: nothing here is written back to any source system.",
+    "sources": {
+      "change_orders": "PLM (synthetic)",
+      "inventory": "ERP inventory (synthetic)",
+      "purchase_orders": "ERP purchasing (synthetic)",
+      "wip": "MES work orders (synthetic)",
+      "demand": "ERP MRP gross requirements, already exploded to component level (synthetic)"
+    },
+    "as_of": "2026-12-03"
+  },
+  "sites": [
+    {"id": "SITE-AUS", "name": "Austin final assembly (synthetic)", "time_zone": "America/Chicago", "organization": "ORG-NA"},
+    {"id": "SITE-PEN", "name": "Penang final assembly (synthetic)", "time_zone": "Asia/Kuala_Lumpur", "organization": "ORG-APAC"}
+  ],
+  "change_orders": [
+    {
+      "id": "ECO-NB14-0031",
+      "uri": "https://plm.eif-dt.example/change/ECO-NB14-0031",
+      "title": "Replace discontinued 1 TB NVMe SSD and update UEFI firmware",
+      "state": "In review",
+      "reason": "Supplier Beta discontinuation of the 1 TB NVMe SSD, revision A",
+      "triggered_by": ["SN-2026-0412"],
+      "organization": "ORG-NA",
+      "created": "2026-11-26",
+      "affected_items": [
+        {"id": "AI-1", "change_type": "replace", "old": {"definition": "ssd-1t", "revision": "A"}, "new": {"definition": "ssd-1t-c", "revision": "A"},
+         "disposition_hint": "Use up old stock before cutover; no rework",
+         "effectivity": [{"site": "SITE-AUS", "from": "2027-01-18"}, {"site": "SITE-PEN", "from": "2027-02-01"}]},
+        {"id": "AI-2", "change_type": "revise", "old": {"definition": "bios-nb14", "revision": "1.4.0"}, "new": {"definition": "bios-nb14-150", "revision": "1.5.0"},
+         "disposition_hint": "Firmware image; flashed at assembly, not stocked",
+         "effectivity": [{"site": "SITE-AUS", "from": "2027-01-18"}, {"site": "SITE-PEN", "from": "2027-02-01"}]}
+      ]
+    }
+  ],
+  "not_stocked_classes": ["BIOS", "EmbeddedControllerFirmware", "BMCFirmware", "OSImage"],
+  "buckets": {"length_days": 7, "start": "2026-12-07", "count": 12},
+  "supply": [
+    {"site": "SITE-AUS", "definition": "ssd-1t", "revision": "A", "uom": "EA",
+     "on_hand": 1400, "quality_hold": 60,
+     "purchase_orders": [{"id": "PO-AUS-77120", "line": 1, "quantity": 800, "due": "2026-12-21", "status": "confirmed"},
+                         {"id": "PO-AUS-77188", "line": 1, "quantity": 600, "due": "2027-01-11", "status": "confirmed"},
+                         {"id": "PO-AUS-77231", "line": 1, "quantity": 500, "due": "2027-02-08", "status": "confirmed", "cancellable_until": "2027-01-04"}],
+     "wip": [{"work_order": "WO-AUS-5512", "quantity": 120, "completes": "2026-12-09", "consumes_component": true}]},
+    {"site": "SITE-AUS", "definition": "ssd-1t-c", "revision": "A", "uom": "EA",
+     "on_hand": 0, "quality_hold": 0,
+     "purchase_orders": [{"id": "PO-AUS-78002", "line": 1, "quantity": 900, "due": "2027-01-18", "status": "confirmed"},
+                         {"id": "PO-AUS-78003", "line": 1, "quantity": 900, "due": "2027-02-08", "status": "requested"}],
+     "wip": []},
+    {"site": "SITE-PEN", "definition": "ssd-1t", "revision": "A", "uom": "EA",
+     "on_hand": 2100, "quality_hold": 0,
+     "purchase_orders": [{"id": "PO-PEN-31044", "line": 2, "quantity": 1000, "due": "2027-01-04", "status": "confirmed"}],
+     "wip": null},
+    {"site": "SITE-PEN", "definition": "ssd-1t-c", "revision": "A", "uom": "EA",
+     "on_hand": 0, "quality_hold": 0,
+     "purchase_orders": [{"id": "PO-PEN-31102", "line": 1, "quantity": 1200, "due": "2027-01-25", "status": "confirmed"}],
+     "wip": []}
+  ],
+  "demand": [
+    {"site": "SITE-AUS", "definition": "ssd-1t", "uom": "EA", "note": "1 TB storage demand for Aster 14 and Halden R2 boot drives, before revision split",
+     "weekly": [420, 420, 300, 420, 440, 440, 460, 460, 460, 480, 480, 480]},
+    {"site": "SITE-PEN", "definition": "ssd-1t", "uom": "EA", "note": "1 TB storage demand for Aster 14, before revision split",
+     "weekly": [380, 380, 260, 380, 400, 400, 400, 420, 420, 420, 440, 440]}
+  ]
+}

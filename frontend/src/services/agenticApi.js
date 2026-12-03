@@ -66,6 +66,15 @@ export const agenticAPI = {
   recoverWorkflow: (id, identity, options = {}) => agenticClient.post(agenticUrl(`/api/v1/workflow-runs/${encodeURIComponent(id)}/recover`), identity, options),
   reconcileWorkflowReceipt: (id, identity, options = {}) => agenticClient.post(agenticUrl(`/api/v1/workflow-runs/${encodeURIComponent(id)}/reconcile-receipt`), identity, options),
   getRun: (id, kind = 'workflow', options = {}) => agenticClient.get(agenticUrl(`/api/v1/${kind === 'dt' ? 'integrations/dt-requirements-design/runs' : kind === 'workflow' ? 'workflow-runs' : 'runs'}/${encodeURIComponent(id)}`), options),
+  changeIntelligence: {
+    changeOrders: (options = {}) => agenticClient.get(agenticUrl('/api/v1/change-intelligence/change-orders'), options),
+    riskEvents: (options = {}) => agenticClient.get(agenticUrl('/api/v1/change-intelligence/risk-events'), options),
+    riskEvent: (id, sites = [], options = {}) => agenticClient.get(agenticUrl(`/api/v1/change-intelligence/risk-events/${encodeURIComponent(id)}`), { ...options, params: { sites }, paramsSerializer: { indexes: null } }),
+    recordRiskEvent: (body) => agenticClient.post(agenticUrl('/api/v1/change-intelligence/risk-events'), body),
+    startRun: (body) => agenticClient.post(agenticUrl('/api/v1/change-intelligence/analysis-runs'), body),
+    runs: (options = {}) => agenticClient.get(agenticUrl('/api/v1/change-intelligence/analysis-runs'), options),
+    runImpact: (id, options = {}) => agenticClient.get(agenticUrl(`/api/v1/change-intelligence/analysis-runs/${encodeURIComponent(id)}/impact`), options),
+  },
   goldenConfig: {
     status: (options = {}) => agenticClient.get(agenticUrl('/api/v1/golden-config/status'), options),
     model: (options = {}) => agenticClient.get(agenticUrl('/api/v1/golden-config/model'), options),

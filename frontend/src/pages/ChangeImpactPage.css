@@ -1,0 +1,24 @@
+.change-impact h4{margin:0 0 8px;font-size:15px}
+.change-impact__result{display:grid;gap:8px}
+.change-impact__result p{margin:0}
+.change-impact__complete{color:var(--ui-success,#176b45);font-weight:600}
+.change-impact__incomplete{padding:10px 12px;border-radius:4px;background:var(--ui-warning-soft,#fff3d6);color:var(--ui-warning-text,#8a5a00)}
+.change-impact__incomplete ul{margin:6px 0 0;padding-left:18px}
+.change-impact__warning{padding:6px 10px;border-left:3px solid var(--ui-warning,#8a5a00);background:var(--ui-warning-soft,#fff3d6);color:var(--ui-warning-text,#8a5a00)}
+.change-impact__item{display:grid;gap:8px;padding:12px 0;border-top:1px solid var(--ui-border,#d5dde6)}
+.change-impact__versions{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.change-impact__versions>span{font-size:20px;color:var(--ui-text-soft,#5a6b7d)}
+.change-impact__version{display:grid;gap:2px;min-width:220px;padding:8px 12px;border:1px solid var(--ui-border,#d5dde6);border-radius:4px;font-size:14px}
+.change-impact__sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px}
+.change-impact__site{display:grid;gap:8px;padding:12px;border:1px solid var(--ui-border,#d5dde6);border-radius:4px}
+.change-impact__site header{display:grid;gap:2px}
+.change-impact__facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;margin:0}
+.change-impact__facts dt{font-size:12px;color:var(--ui-text-soft,#5a6b7d)}
+.change-impact__facts dd{margin:2px 0 0;font-size:14px;font-weight:600}
+.change-impact__balance td.is-short{color:var(--ui-danger,#b42318);font-weight:600}
+.change-impact__balance tr.is-cutover td{background:var(--ui-primary-soft,#e6f0f8)}
+.change-impact .is-selected td{background:var(--ui-primary-soft,#e6f0f8)}
+.change-impact__link{border:0;background:none;padding:0 8px 0 0;color:var(--ui-primary,#005a9c);font-size:14px;font-weight:600;text-decoration:underline;cursor:pointer}
+.change-impact__site-filter{grid-row:auto}
+.change-impact__summary{margin-top:12px!important}
+@media (max-width:720px){.change-impact__facts{grid-template-columns:1fr}.change-impact__sites{grid-template-columns:1fr}}
