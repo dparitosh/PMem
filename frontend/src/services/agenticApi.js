@@ -89,6 +89,10 @@ export const agenticAPI = {
     investigations: (options = {}) => agenticClient.get(agenticUrl('/api/v1/change-intelligence/investigations'), options),
     investigation: (id, options = {}) => agenticClient.get(agenticUrl(`/api/v1/change-intelligence/investigations/${encodeURIComponent(id)}`), options),
     recommendInvestigation: id => agenticClient.post(agenticUrl(`/api/v1/change-intelligence/investigations/${encodeURIComponent(id)}/recommendation`), {}),
+    mappingProfiles: (options = {}) => agenticClient.get(agenticUrl('/api/v1/change-intelligence/mapping-profiles'), options),
+    suggestMapping: ai => agenticClient.post(agenticUrl('/api/v1/change-intelligence/mapping-profiles/suggestions'), {}, { params: { ai } }),
+    proposeMapping: body => agenticClient.post(agenticUrl('/api/v1/change-intelligence/mapping-profiles'), body),
+    decideMapping: (id, body, approvalKey) => agenticClient.post(agenticUrl(`/api/v1/change-intelligence/mapping-profiles/${encodeURIComponent(id)}/decision`), body, { headers: { 'X-Approval-Key': approvalKey } }),
     ccbDecision: (id, body, approvalKey) => agenticClient.post(agenticUrl(`/api/v1/change-intelligence/scenarios/${encodeURIComponent(id)}/approvals`), body, { headers: { 'X-Approval-Key': approvalKey } }),
   },
   goldenConfig: {

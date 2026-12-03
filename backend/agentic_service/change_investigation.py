@@ -70,7 +70,10 @@ def scenario() -> dict[str, Any]:
 class Graph:
     def __init__(self, data):
         self.records, self.links, self.as_of = data['records'], data['links'], data['as_of']
-        rename = _env_json('CI_INVESTIGATION_PREDICATES')
+        from . import change_profile  # noqa: PLC0415
+        self.profile = change_profile.active()  # the data steward's approved mapping, when one exists
+        rename = {**_env_json('CI_INVESTIGATION_PREDICATES'), **((self.profile or {}).get('predicates') or {})}
+        self.checks = {**_env_json('CI_INVESTIGATION_CHECKS'), **((self.profile or {}).get('checks') or {})}
         self.p = {name: rename.get(name, name) for name in PREDICATES}
 
     def out(self, source, role):
@@ -121,8 +124,8 @@ def _version(record):
     return {'definition': record['id'], 'name': record['label'], 'revision': record.get('revision') or '—', 'class': record['class'], 'sources': []}
 
 
-def _check_property(validation, requirement):
-    mapped = _env_json('CI_INVESTIGATION_CHECKS').get(requirement['id'])
+def _check_property(validation, requirement, checks=None):
+    mapped = (checks or {}).get(requirement['id']) or _env_json('CI_INVESTIGATION_CHECKS').get(requirement['id'])
     if mapped:
         return mapped
     unit = (requirement.get('unit') or '').strip().lower()
@@ -155,7 +158,7 @@ def options(g, investigation, impacted) -> list[dict[str, Any]]:
         checks = []
         for req_id in requirements:
             req = g.rec(req_id)
-            prop = _check_property(validation, req) if validation else None
+            prop = _check_property(validation, req, g.checks) if validation else None
             measured, limit = _num(validation.get(prop)) if prop else None, _num(req.get('limit'))
             ok = None if measured is None or limit is None else (measured <= limit if req.get('operator', '<=') in ('<=', '<') else measured >= limit)
             checks.append({'requirement': req_id, 'title': req['label'], 'operator': req.get('operator'), 'limit': limit, 'unit': req.get('unit'),
@@ -257,7 +260,8 @@ def resolve(change_id: str) -> dict[str, Any]:
         item['affected_baselines'] = [{'baseline': configuration['id'], 'revision': configuration.get('revision') or g.rec(next(iter(tops), '')).get('revision', '—')}] if configuration else []
     evidence_ids = set(g.out(investigation.get('id'), 'hasEvidence') + g.out(investigation.get('id'), 'comparedWith'))
     evidence_ids |= {m for e in list(evidence_ids) for m in g.into(g.one(g.out(e, 'belongsToLot')) or '', 'belongsToLot')}
-    return {'scenario': 'investigation',
+    profile = g.profile and {'id': g.profile['id'], 'version': g.profile['version'], 'decided_by': g.profile.get('decided_by'), 'hash': g.profile['hash']}
+    return {'scenario': 'investigation', 'mapping_profile': profile,
             'change_order': {'id': change_id, 'title': change['label'], 'state': change.get('status', 'Open'),
                              'organization': g.rec(next(iter(tops), '')).get('label', ''), 'created': g.as_of, 'reason': investigation.get('finding', '')},
             'triggered_by': [{'id': investigation['id'], 'kind': investigation.get('documentType', 'Investigation')}] if investigation else [],

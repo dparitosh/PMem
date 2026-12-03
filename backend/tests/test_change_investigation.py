@@ -65,3 +65,38 @@ def test_routes_with_model_unavailable(monkeypatch):
     assert client.get('/api/v1/change-intelligence/investigations/NOPE').status_code == 404
     response = client.post('/api/v1/change-intelligence/investigations/CHG-INV-031/recommendation').json()
     assert response['accepted'] is False and response['final'] == 'OPT-B'
+
+
+def test_mapping_profile_suggest_propose_approve_and_use(tmp_path, monkeypatch):
+    from backend.agentic_service import change_profile as cp
+    monkeypatch.setenv('CI_PROFILE_STORE', str(tmp_path / 'profiles.json'))
+    ns = 'https://example.org/other/'
+    record = lambda rid, cls, **props: {'id': rid, 'label': rid, 'classes': [ns + cls], 'properties': {ns + k: {'value': v} for k, v in props.items()}}
+    link = lambda a, p, b: {'from': a, 'predicate': ns + p, 'to': b}
+    scenario = {'assessment_date': '2027-01-01', 'records': [
+        record('CN-9', 'Change'), record('VALVE-1', 'Part'), record('PUMP-1', 'Product'), record('CASE-9', 'Document'),
+        record('FIX-1', 'Document', estimatedIncrementalCost='5'), record('T-1', 'Test', pressure='12', pressure_unit='bar'),
+        record('REQ-P', 'Requirement', limit='10', operator='>=', unit='bar')],
+        'links': [link('CN-9', 'affects', 'VALVE-1'), link('PUMP-1', 'hasComponent', 'VALVE-1'), link('PUMP-1', 'hasRequirement', 'REQ-P'),
+                  link('CASE-9', 'hasOption', 'FIX-1'), link('FIX-1', 'validatedBy', 'T-1')]}
+    path = tmp_path / 'scenario.json'
+    path.write_text(json.dumps(scenario), encoding='utf-8')
+    monkeypatch.setenv('CI_INVESTIGATION_SCENARIO', str(path))
+    monkeypatch.delenv('CI_INVESTIGATION_PREDICATES', raising=False)
+    data = ci.scenario()
+    suggestion = cp.suggest(data['links'], data['records'])
+    assert suggestion['predicates']['impacts'] == 'affects' and suggestion['predicates']['considersAlternative'] == 'hasOption'
+    assert suggestion['predicates']['verifiedBy'] == 'validatedBy' and suggestion['predicates']['hasPart'] == 'hasComponent'
+    assert suggestion['checks'] == {'REQ-P': 'pressure'} and suggestion['basis']['impacts']['example'] == 'CN-9 → affects → VALVE-1'
+    assert ci.catalog()['change_orders'] == []  # without an approved profile the vocabulary is not understood
+    profile = cp.propose(suggestion['predicates'], suggestion['checks'], 'analyst', suggestion['basis'], 'mapping agent (rules)', 'scenario.json')
+    import pytest
+    with pytest.raises(ValueError):
+        cp.decide(profile['id'], True, 'Analyst', 'self approval')
+    cp.decide(profile['id'], True, 'Data Steward', 'Checked against the vocabulary')
+    assert ci.catalog()['change_orders'][0]['id'] == 'CN-9'
+    result = ci.resolve('CN-9')
+    assert result['mapping_profile']['id'] == profile['id'] and result['engine_choice'] == 'FIX-1'
+    second = cp.propose({'impacts': 'affects'}, {}, 'analyst', {}, 'graph analyst', 'scenario.json')
+    cp.decide(second['id'], True, 'Data Steward', 'narrower')
+    assert {p['id']: p['status'] for p in cp.profiles()}[profile['id']] == 'superseded'

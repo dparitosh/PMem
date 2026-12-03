@@ -5,6 +5,7 @@ import { ImpactPaths, RiskDimensions, RuleChecks, riskTally } from './ChangeAnal
 import ScenarioWorkbench from './ScenarioWorkbench';
 import ChangeWorkflow from './ChangeWorkflow';
 import { DecisionSummary, ImpactKpis, InvestigationSummary } from './ChangeDecision';
+import MappingProfilePanel from './MappingProfilePanel';
 import './GoldenConfigPage.css';
 import './ChangeImpactPage.css';
 
@@ -361,7 +362,7 @@ function AgentTab({ recommendation, busy, onAsk }) {
   </div>;
 }
 
-const INVESTIGATION_TABS = [['impact', 'Impact'], ['options', 'Options and requirements'], ['evidence', 'Evidence'], ['risk', 'Rules'], ['governance', 'Agents and governance']];
+const INVESTIGATION_TABS = [['impact', 'Impact'], ['options', 'Options and requirements'], ['evidence', 'Evidence'], ['risk', 'Rules'], ['governance', 'Agents and governance'], ['mapping', 'Mapping profile']];
 
 function InvestigationsView() {
   const [catalog, setCatalog] = useState(null);
@@ -404,6 +405,7 @@ function InvestigationsView() {
       </div>
     </section>
     {error && <p role="alert">{error}</p>}
+    {!catalog.change_orders.length && <section className="eif-panel" aria-label="Mapping profile"><h3>Map this vocabulary</h3><MappingProfilePanel onApproved={() => window.location.reload()} /></section>}
     {result && <section className="eif-panel change-impact__result" aria-live="polite">
       <InvestigationSummary result={result} recommendation={recommendation} />
       <ImpactKpis result={result} />
@@ -416,8 +418,9 @@ function InvestigationsView() {
         {tab === 'evidence' && <EvidenceTab result={result} />}
         {tab === 'risk' && <RuleChecks rules={result.rules} />}
         {tab === 'governance' && <AgentTab recommendation={recommendation} busy={busy} onAsk={() => ask(changeId)} />}
+        {tab === 'mapping' && <MappingProfilePanel onApproved={() => changeId && analyze()} />}
       </div>
-      <p className="eif-panel__meta">Analysis as of {result.as_of} ({result.evidence_mode} data). Read-only: nothing is written to PLM; the decision for CCB and any change object stay with engineering.</p>
+      <p className="eif-panel__meta">Analysis as of {result.as_of} ({result.evidence_mode} data) · mapping {result.mapping_profile ? `${result.mapping_profile.id} v${result.mapping_profile.version}, approved by ${result.mapping_profile.decided_by}` : 'built-in role names (no approved profile)'}. Read-only: nothing is written to PLM; the decision for CCB and any change object stay with engineering.</p>
     </section>}
   </>;
 }
