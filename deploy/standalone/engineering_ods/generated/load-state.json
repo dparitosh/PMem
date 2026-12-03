@@ -1,6 +1,0 @@
-{
-  "ontology_id": "engineering_memory_ods_df7f16993027472c",
-  "ontology_api": "http://127.0.0.1:8011/api/v1/ontologies",
-  "oslc_api": "http://127.0.0.1:8015/api/v1/change-control",
-  "artifact_sha256": "05687ef17c362e0e36a60ca846a3bda58edfe16c3a27367ba9b59d4baa04dc3a"
-}
