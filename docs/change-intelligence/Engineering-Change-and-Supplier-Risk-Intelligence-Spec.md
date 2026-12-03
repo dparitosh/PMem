@@ -1,6 +1,8 @@
 # Engineering Change and Supplier Risk Intelligence on EIF
 
-**Status:** Proposed specification, version 1.0, 2026-12-02. It combines two earlier drafts: OSLC change orchestration, and supplier risk assessment.
+**Status:** Version 1.1, 2026-12-03. Phases 1–5 are implemented on synthetic data and a sandbox PLM (see §17); live adapters are not yet built. It combines two earlier drafts: OSLC change orchestration, and supplier risk assessment.
+
+**Terminology:** in the OEM NPI scenario the user interface calls an ECO an **NPI change order**. This specification keeps "ECO" as the generic term; stored identifiers (such as `ECO-NB14-0031`) are unchanged.
 
 **Module id:** `change_intelligence`
 **API prefix:** `/api/v1/change-intelligence`
@@ -172,21 +174,24 @@ ORDER BY depth, impactedRevision SKIP $offset LIMIT $limit
 
 ## 6. Agent orchestration (EIF agentic service)
 
-| Agent | Responsibility | Typed output |
-|---|---|---|
-| Supervisor | Schedules bounded work, checkpoints and joins | Run manifest, next state |
-| Change | CM resource, affected items, revisions, linked changes | Change baseline |
-| Supplier intelligence | PCN/EOL/disruption intake and deduplication; supplier-site-part scope | Risk event, scope |
-| BOM impact | Where-used, substitutions, configurations | Impact paths and completeness |
-| Supply | Inventory, WIP, POs, subcontractor commitments | Time-phased supply and liability |
-| Demand | MRP, forecasts, firm orders, service demand | Demand buckets and assumptions |
-| Alternate sourcing | Qualified alternates and qualification gaps | Candidate sources |
-| Disposition | Approved material policies, rework capability | Feasible actions and constraints |
-| Scenario | Calls the solver | Ranked feasible scenarios |
-| Conflict | Overlapping ECOs and shared reservations | Conflicts and resolution proposals |
-| Finance | Calls the cost engine | Reconciled cost ledger |
-| Transition | Selected scenario and approved rules | Draft plan, role-assigned actions |
-| Verification | Evidence freshness, solver result, policy, completeness | Pass/fail findings |
+The table lists the target agents. **Implemented today** says how each runs in this release: seven workflow steps run as deterministic step functions in the agentic service, one AI agent recommends, and the remaining responsibilities are carried out inside the deterministic calculation services (§7).
+
+| Agent | Responsibility | Typed output | Implemented today |
+|---|---|---|---|
+| Supervisor | Schedules bounded work, checkpoints and joins | Run manifest, next state | Workflow step Intake |
+| Change | CM resource, affected items, revisions, linked changes | Change baseline | Workflow step Snapshot |
+| Supplier intelligence | PCN/EOL/disruption intake and deduplication; supplier-site-part scope | Risk event, scope | Workflow step RiskAssessment; risk-event intake API |
+| BOM impact | Where-used, substitutions, configurations | Impact paths and completeness | Workflow step ImpactAnalysis |
+| Supply | Inventory, WIP, POs, subcontractor commitments | Time-phased supply and liability | Inside the §7.1 balance |
+| Demand | MRP, forecasts, firm orders, service demand | Demand buckets and assumptions | Inside the §7.1 balance |
+| Alternate sourcing | Qualified alternates and qualification gaps | Candidate sources | Not yet built |
+| Disposition | Approved material policies, rework capability | Feasible actions and constraints | Inside the §7.2 solver |
+| Scenario | Calls the solver | Ranked feasible scenarios | Workflow step ScenarioSolve |
+| Conflict | Overlapping ECOs and shared reservations | Conflicts and resolution proposals | Workflow step ConflictReview |
+| Finance | Calls the cost engine | Reconciled cost ledger | Inside the §7.2 cost ledger |
+| Transition | Selected scenario and approved rules | Draft plan, role-assigned actions | Transition plan built at write-back (Phase 5) |
+| Verification | Evidence freshness, solver result, policy, completeness | Pass/fail findings | Workflow step Validation |
+| AI recommendation | Picks a solved scenario and gives cited reasons | Scenario id, cited reasons, accepted or not | `workflows/{id}/recommendation`, called at AnalystReview |
 
 **Run controls:**
 - Each run wraps tool calls in `agent_scope(run_id)`. Every downstream call is therefore tagged `X-EIF-Initiator: agent` and limited per run.
@@ -195,7 +200,7 @@ ORDER BY depth, impactedRevision SKIP $offset LIMIT $limit
 - Retrieved descriptions and supplier documents are untrusted data.
 - Iterations, tool calls, context, time and concurrency are bounded.
 - Transient reads are retried with backoff; persistent failures go to an analyst.
-- BOM, supply and demand collection run in parallel after identity resolution and are joined before solving.
+- Target design: BOM, supply and demand collection run in parallel after identity resolution and are joined before solving. **Current release:** the steps run one after another in one service; parallel collection comes with live adapters.
 - On a 16 GB host, run one small local model and one inference worker, and parallelize I/O.
 
 ```mermaid
@@ -224,6 +229,45 @@ stateDiagram-v2
 ```
 
 These internal states map onto the PLM lifecycle; they never overwrite it. Analysis approval, PLM release and ERP execution authorization are three separate gates.
+
+### 6.1 Event-to-decision sequence
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant SRC as Supplier notice / PLM change order
+    participant OSLC as OSLC and adapters
+    participant WF as Agent workflow
+    participant KG as Ontology + graph
+    participant CALC as Rules, balance, solver
+    participant AI as AI recommendation agent
+    actor AN as Analyst
+    actor CCB as Change board
+    SRC->>OSLC: Notice or change order
+    OSLC->>WF: Intake (deduplicated) and snapshot
+    WF->>KG: Where-used paths, golden baselines
+    WF->>CALC: Risk dimensions, rules R01–R11, scenarios
+    WF->>WF: Conflict review (bounded revisions), validation
+    WF->>AI: Numbered evidence pack
+    AI-->>WF: Scenario + cited reasons (gate checks both)
+    WF-->>AN: Decision summary at AnalystReview
+    AN->>CCB: Submit exact plan hash
+    CCB->>WF: Approve with personal key
+    WF->>OSLC: Write-back with If-Match, reread, reconcile
+```
+
+The AI agent never produces numbers that are used, never approves and never writes. If its pick is not a solved, submittable option or any reason lacks evidence, the engine's choice stands.
+
+### 6.2 Engineering investigations (quality issues)
+
+A quality investigation (for example the bearing overheating case) uses the same analysis without a supply calculation. It is shown under **Recommendations › Engineering investigation**.
+
+1. An adapter traverses the ontology from the change to impacted parts, the investigation, its options, tests and requirements.
+2. Each option is checked against each requirement with the same unit; the cheapest option that passes every requirement is the engine choice. Review rules B01–B07 apply.
+3. The AI recommendation agent proposes an option with cited reasons, gated as above.
+4. Which ontology relations play which role comes from a **mapping profile**: the mapping agent suggests it from the data, a graph analyst proposes it, and a data steward approves it with a personal key (the proposer cannot approve). Without an approved profile, built-in role names are used.
+
+API: `investigations`, `investigations/{id}`, `investigations/{id}/recommendation`, `mapping-profiles` (list, suggest, propose, decide).
 
 ## 7. Deterministic calculations
 
@@ -497,7 +541,7 @@ Establish the baseline before claiming any savings.
   - `risk-events` (deduplicated intake)
   - `analysis-runs`
   - `analysis-runs/{id}/impact`
-- **Page:** Decision intelligence › Change Impact, with two tabs: change order launch and supplier risk event inbox.
+- **Page:** Decision intelligence › Change Impact, with two tabs: NPI change orders and supplier risk events. Engineering investigations (§6.2) are under Decision intelligence › Recommendations.
 - **Setting:** `CI_ENABLED=false` hides the API and page in an environment.
 
 **Exit criterion, met:**
@@ -598,5 +642,6 @@ Establish the baseline before claiming any savings.
 **Not yet built:**
 - Live PLM, ERP and MES adapters, including OSLC write-back to a real provider (Phase 0 audit).
 - ERP and MES execution actions (cancellations, transfers, scrap): out of the MVP scope by §13.
-- Separate agent processes: the Phase 4 agents are deterministic step functions in one service.
+- Separate agent processes: the Phase 4 agents are deterministic step functions in one service, run one after another.
+- The Alternate sourcing agent.
 - Records are kept in a JSON state file, not yet the `ci_*` PostgreSQL tables.

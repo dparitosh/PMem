@@ -82,7 +82,7 @@ Expected: `True`, Python 3.12.x, Node v24.x or newer, npm 10.2 or newer. Portabl
 2. Choose **1 — Install / update / repair**.
 3. On first use, enter the PostgreSQL and Neo4j connections. Password entry is hidden. Remote Neo4j connections require verified TLS.
 4. Wait for setup to finish. It validates the release, configuration, prerequisites and artifact storage before stopping application processes. Existing deployments also receive read-only database upgrade checks before shutdown.
-5. Confirm **EIF Windows installation completed successfully**, then open the frontend URL reported by the installer. The default workstation address is `http://127.0.0.1:3000/`.
+5. Confirm **EIF Windows installation completed successfully**, then open the frontend URL reported by the installer. The default workstation address is `http://127.0.0.1:3000/`. The port comes from `EIF_FRONTEND_PORT` in root `.env.local`; an environment installed beside another copy may use a different port (for example 3100). Always use the URL the installer reports.
 
 Choose one method and wait for completion; do not run concurrent installers. From PowerShell, the equivalent setup command is:
 
@@ -157,6 +157,47 @@ prioritizes recent results; omitted or partial results are explicitly marked. A 
 asks for missing source fields and performs no write. Supply them and start a new investigation.
 Model summaries remain advisory: valid evidence references do not independently verify every claim.
 Shared service credentials represent one principal; use individual identities for person-specific history.
+
+### 3.1 Decision intelligence: change impact and engineering investigations
+
+These features are part of the OEM NPI module and run in the agentic service. They are on by default.
+
+**Settings** (root `.env.local`; the full list with comments is in `config/deployment.env.example`):
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `CI_ENABLED` | `true` | `false` hides Change Impact and its API in this environment. |
+| `CI_LLM_PROVIDER` | follows `USE_LLM` | Language model for the AI recommendation agent (Anthropic, OpenAI, Mistral, AOI or Ollama). Unset or unreachable: the engine's choice is used. |
+| `CI_WORKFLOW_MAX_RETRIES`, `CI_WORKFLOW_MAX_REVISIONS` | `3`, `2` | Bounds for agent retries and conflict revisions. |
+| `CI_MAX_OPTIMALITY_GAP` | `0.02` | Largest solver gap a plan may be submitted with. |
+| `CI_PROFILE_STORE` | `data/change-impact/profiles.json` | Approved mapping profiles for engineering investigations. Back it up with other durable data. |
+| `COEM_PLM_SANDBOX` | `data/computer-oem-npi/plm-sandbox.json` | Sandbox PLM used for write-back. No real PLM is written in this release. |
+| `COEM_VIEWER_URL` | `http://127.0.0.1:8190` | Rule viewer used by the plain-language rule engine. |
+
+**Rule viewer.** Start it separately from the release root; it is not started by Setup:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .ackend\plugins\computer_oem_npi\scripts\manage-module.ps1 -Action Start
+```
+
+Use `-Action Status` to check it and `-Action Stop` to stop it.
+
+**Personal approval keys.** Agents never approve. Create individual keys for the people who decide:
+
+- `decision_reviewer`: change board members who approve plans and write-back.
+- `evidence_reviewer`: data stewards who approve investigation mapping profiles.
+
+The person who proposes a mapping profile cannot approve it.
+
+**Acceptance checks:**
+
+1. **Decision intelligence › Change Impact › NPI change orders:** choose a change order and site, then **Analyze impact**. Expected: a decision summary, impact tiles and the AI agent's cited reasons (or "Not used" with the reason when no model is reachable).
+2. **Supplier risk events:** open a notice. Expected: an exposure summary, site exposure and supplier risk dimensions.
+3. **Recommendations › Engineering investigation:** choose an investigation, then **Analyze investigation**. Expected: a recommended option, an option chart and requirement checks.
+4. **Recommendations › Similar Parts** and **Process Context:** search a part, select the record, then **Analyse**. Expected: a summary, a chart and result tables.
+5. Optional: with a `decision_reviewer` key, submit and approve a plan; the sandbox write-back must report the change as released and reconciled.
+
+An empty investigation list means no investigation data is loaded or no mapping matches your vocabulary. Use **Mapping profile** on that screen to propose a mapping for steward approval.
 
 An **ontology upgrade review** notice means corrected drafts require review. It is not an installation error. Review `logs/installation/ontology-upgrade-v2/plan.json` through Ontology Junction lifecycle controls. Existing publications remain until reviewed replacements are published. Setup does not automatically approve mappings, replace active publications or relink existing instances.
 
