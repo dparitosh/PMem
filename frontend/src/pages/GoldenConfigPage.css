@@ -1,0 +1,41 @@
+.golden-config{display:grid;gap:16px}
+.golden-config .eif-panel{padding:16px}
+.golden-config h3{margin:0 0 12px;font-size:16px}
+.golden-config__tabs{display:flex;gap:4px;border-bottom:1px solid var(--ui-border,#d5dde6)}
+.golden-config__tabs button{height:40px;padding:0 16px;border:0;border-bottom:3px solid transparent;background:none;color:var(--ui-text-soft,#5a6b7d);font-size:14px;font-weight:600;cursor:pointer}
+.golden-config__tabs button.is-active{color:var(--ui-primary,#005a9c);border-bottom-color:var(--ui-primary,#005a9c)}
+.golden-config__row,.golden-config__domains{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px 16px;align-items:end}
+.golden-config .eif-field{display:grid;gap:4px;margin:0;font-size:13px;font-weight:600;color:var(--ui-text,#1f2933)}
+.golden-config .eif-field select,.golden-config .eif-field input,.golden-config .eif-field textarea{width:100%;font-weight:400}
+.golden-config .eif-field textarea{min-height:72px;padding:8px 10px;font-size:14px;border:1px solid var(--ui-border-strong,#9aa8b6);border-radius:4px;background:var(--ui-surface,#fff);color:var(--ui-text,#1f2933)}
+.golden-config__domain--multi{margin:0;padding:8px 12px;border:1px solid var(--ui-border,#d5dde6);border-radius:4px;display:grid;gap:6px;font-size:14px;grid-row:span 2}
+.golden-config__domain--multi legend{font-size:13px;font-weight:600;padding:0 4px}
+.golden-config__domain--multi label{display:flex;gap:8px;align-items:center}
+.golden-config__actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.golden-config__gate{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center}
+.golden-config__gate strong{display:block}.golden-config__gate p{display:block;margin:4px 0 0}
+.golden-config__gate-badge{display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:20px;font-weight:700;font-size:15px;background:var(--ui-surface-alt,#edf2f7);color:var(--ui-text,#1f2933)}
+.golden-config__gate-badge--go{background:var(--ui-success-soft,#e5f3eb);color:var(--ui-success,#176b45)}
+.golden-config__gate-badge--no_go{background:var(--ui-danger-soft,#fcebea);color:var(--ui-danger,#b42318)}
+.golden-config__gate-badge--conditional_go,.golden-config__gate-badge--insufficient_evidence{background:var(--ui-warning-soft,#fff3d6);color:var(--ui-warning-text,#8a5a00)}
+.golden-config__gate-facts{display:grid;gap:4px;font-size:13px;color:var(--ui-text-soft,#5a6b7d);text-align:right}
+.golden-config__stages{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:16px 0}
+.golden-config__outcome{display:inline-block;padding:2px 10px;border-radius:12px;font-size:13px;font-weight:600;background:var(--ui-surface-alt,#edf2f7);color:var(--ui-text,#1f2933)}
+.golden-config__outcome--pass{background:var(--ui-success-soft,#e5f3eb);color:var(--ui-success,#176b45)}
+.golden-config__outcome--fail{background:var(--ui-danger-soft,#fcebea);color:var(--ui-danger,#b42318)}
+.golden-config__outcome--unknown{background:var(--ui-warning-soft,#fff3d6);color:var(--ui-warning-text,#8a5a00)}
+.golden-config__repairs{margin:8px 0 16px}
+.golden-config__repair{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:8px 12px;border:1px solid var(--ui-border,#d5dde6);border-radius:4px;margin-bottom:8px}
+.golden-config__repair ul{margin:0;padding-left:18px}
+.golden-config__table-wrap{overflow-x:auto}
+.golden-config__table{width:100%;border-collapse:collapse;font-size:14px}
+.golden-config__table caption{text-align:left;font-weight:600;padding:8px 0}
+.golden-config__table th,.golden-config__table td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--ui-border,#d5dde6)}
+.golden-config__table th{background:var(--ui-surface-alt,#edf2f7);font-weight:600}
+.golden-config__rules{display:grid;gap:16px}
+.golden-config__propose{display:grid;gap:12px;justify-items:start}
+.golden-config__propose .eif-field{width:100%}
+.golden-config__proposals{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.golden-config__proposals li{padding:10px 12px;border:1px solid var(--ui-border,#d5dde6);border-radius:4px}
+.golden-config__proposals p{margin:6px 0 0}
+@media (max-width:720px){.golden-config__gate{grid-template-columns:1fr}.golden-config__gate-facts{text-align:left}}

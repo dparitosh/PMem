@@ -27,7 +27,7 @@ test('business navigation follows the requested order and owns each destination 
  expect(groups['Decision intelligence']).toContain('whereused');
  expect(groups['Administer']).toContain('change-control');
  expect(groups['Ontology Junction']).toEqual(['ontology','registry','catalog','data-products','data-quality']);
- expect(groups['Model Explore']).toEqual(['graph','modeling','requirements','qif']);
+ expect(groups['Model Explore']).toEqual(['graph','modeling','requirements','qif','golden-config']);
  expect(groups['Administer']).toContain('code-audit');
  const ids=navigationGroups.flatMap(group=>group.items.map(item=>item.id));
  expect(new Set(ids).size).toBe(ids.length);

@@ -67,3 +67,5 @@ app.include_router(goal_router)
 
 from .page_tasks import router as page_tasks_router
 app.include_router(page_tasks_router)
+from .golden_config_routes import router as golden_config_router
+app.include_router(golden_config_router)
