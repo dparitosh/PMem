@@ -1,7 +1,7 @@
 export const UI_COLORS = {
-  primary: '#005a9c',
+  primary: 'var(--ui-primary, #005a9c)',
   primaryText: 'var(--ui-primary, #005a9c)',
-  primaryDark: '#003f73',
+  primaryDark: 'var(--ui-primary-dark, #003f73)',
   primaryLight: 'var(--ui-primary-soft, #e8f1fc)',
   primaryHover: '#0066cc',
   orange: '#ff6900',

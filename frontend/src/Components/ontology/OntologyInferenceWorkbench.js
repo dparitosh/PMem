@@ -140,7 +140,7 @@ export default function OntologyInferenceWorkbench(props) {
           ))}
           {inferenceResult && <ResultProvenance mode="graph" policy={inferenceResult.decision_policy} />}
           <div style={{ border: `1px solid ${C.border}`, borderRadius: '8px', overflow: 'hidden', background: C.surface }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '150px 1fr 130px 1fr 90px', gap: 0, background: C.primary, color: '#fff', fontSize: '12px', fontWeight: 800 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '150px 1fr 130px 1fr 90px', gap: 0, background: C.primary, color: 'var(--ui-on-primary, #fff)', fontSize: '12px', fontWeight: 800 }}>
               {['Rule', 'Subject', 'Predicate', 'Object', 'Support'].map((header) => <div key={header} style={{ padding: '9px 10px' }}>{header}</div>)}
             </div>
             {(inferenceResult?.inferences || [])

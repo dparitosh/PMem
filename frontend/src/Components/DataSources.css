@@ -5,7 +5,7 @@
 .admin-data-sources :is(input,select,button){box-sizing:border-box;font:inherit;font-size:14px;border-width:1px;border-style:solid;border-radius:6px}
 .admin-data-sources :is(input,select){display:block;min-width:0;width:100%;height:var(--source-control-height);padding:0 12px;border-color:var(--ui-border,#bacbd7);color:var(--ui-text,#203444);background:var(--ui-surface,#fff)}
 .admin-data-sources button:not(.source-type-option){min-height:var(--source-control-height);padding:10px 16px;line-height:22px;border-color:var(--ui-accent,#007c9f);background:var(--ui-surface,#fff);color:var(--ui-accent,#007c9f);font-weight:600;cursor:pointer}
-.admin-data-sources button.data-source-primary{background:var(--ui-accent,#007c9f);color:#fff}
+.admin-data-sources button.data-source-primary{background:var(--ui-accent,#007c9f);color: var(--ui-on-primary, #fff)}
 .admin-data-sources button:disabled{opacity:.55;cursor:not-allowed}
 .admin-data-sources :is(input,select,button,summary,a):focus-visible{outline:2px solid var(--ui-accent,#007c9f);outline-offset:3px}
 .admin-data-sources label{font-size:14px;font-weight:600;line-height:20px;color:var(--ui-text,#203444)}

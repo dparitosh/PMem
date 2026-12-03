@@ -16,7 +16,7 @@
 .code-network__toolbar ix-button::part(button) { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; font-weight: 600; }
 .code-network__toolbar ix-button[disabled] { opacity: .55; }
 .code-network__live { display: inline-flex; align-items: center; gap: 6px; color: #34495e; font-size: 13px; }
-.code-network__mode { display: inline-flex; align-items: center; gap: 6px; color: #34495e; font-size: 13px; }
+.code-network__mode { display: inline-flex; align-items: center; gap: 6px; color: var(--ui-text, #34495e); font-size: 13px; }
 .code-network__mode ix-select { min-width: 175px; }
 .code-network__search { min-width: 260px; display: flex; align-items: center; gap: 8px; border: 1px solid #c8d5e1; border-radius: 8px; padding: 7px 10px; background: #fff; }
 .code-network__search ix-input { width: 100%; --ix-input-border: 0; }

@@ -93,7 +93,7 @@
 .home-panel-heading a {font-size:12px;}
 .home-panel nav {display:flex;gap:5px;flex-wrap:wrap;}
 .home-panel nav button {font-size:12px;border:1px solid var(--theme-color-weak-bdr,#ddd);border-radius:18px;padding:4px 9px;background:transparent;color:inherit;}
-.home-panel nav button[aria-pressed=true] {background:var(--ui-primary,#005a9c);color:#fff;}
+.home-panel nav button[aria-pressed=true] {background:var(--ui-primary,#005a9c);color: var(--ui-on-primary, #fff);}
 .home-panel-footer {display:flex;justify-content:space-between;gap:12px;font-size:12px;line-height:1.6;flex-wrap:wrap;}
 .home-memory-column {display:grid;gap:18px;}
 .home-record-list {padding:0;margin:10px 0 0;list-style:none;}

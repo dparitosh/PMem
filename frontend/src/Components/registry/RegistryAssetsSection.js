@@ -37,10 +37,10 @@ function statusLabel(value) {
 
 function statusTone(value) {
   const key = String(value || '').toLowerCase();
-  if (['approved', 'published', 'available'].includes(key)) return '#147d72';
-  if (['deprecated', 'rejected'].includes(key)) return '#b54708';
-  if (key === 'retired') return '#52606d';
-  return '#8a5a00';
+  if (['approved', 'published', 'available'].includes(key)) return 'var(--ui-success, #147d72)';
+  if (['deprecated', 'rejected'].includes(key)) return 'var(--ui-danger, #b54708)';
+  if (key === 'retired') return 'var(--ui-muted, #52606d)';
+  return 'var(--ui-warning, #8a5a00)';
 }
 
 function GovernedAssetsTable({ assets, onTransition, transitioningAssetIds }) {
@@ -52,8 +52,8 @@ function GovernedAssetsTable({ assets, onTransition, transitioningAssetIds }) {
           const action = LIFECYCLE_ACTIONS[String(asset.lifecycle_status || 'draft').toLowerCase()];
           const transitioning = transitioningAssetIds.has(asset.asset_id);
           return <tr key={asset.asset_id}>
-            <td><strong>{asset.name}</strong><small style={{ display: 'block', color: '#697586' }}>{asset.definition || asset.asset_id}</small></td>
-            <td>{asset.asset_type}<small style={{ display: 'block', color: '#697586' }}>{asset.domain || 'No domain'}</small></td><td>{asset.owner || '—'} / {asset.steward || '—'}</td><td>{asset.version}</td>
+            <td><strong>{asset.name}</strong><small style={{ display: 'block', color: 'var(--ui-muted, #697586)' }}>{asset.definition || asset.asset_id}</small></td>
+            <td>{asset.asset_type}<small style={{ display: 'block', color: 'var(--ui-muted, #697586)' }}>{asset.domain || 'No domain'}</small></td><td>{asset.owner || '—'} / {asset.steward || '—'}</td><td>{asset.version}</td>
             <td><span style={{ color: statusTone(asset.lifecycle_status), fontWeight: 700 }}>{statusLabel(asset.lifecycle_status)}</span></td>
             <td>{action ? <button type="button" className="eif-button eif-button--secondary" disabled={transitioning} onClick={() => onTransition(asset, action)}>{transitioning ? 'Updating...' : action.label}</button> : <span className="eif-panel__meta">No action</span>}</td>
           </tr>;

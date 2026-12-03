@@ -11,7 +11,7 @@
   height: 28px;
   border-radius: 2px;
   background: var(--theme-color-primary, #005f9e);
-  color: #ffffff;
+  color: var(--ui-on-primary, #fff);
   font-weight: 700;
 }
 
@@ -24,7 +24,7 @@
 .eif-api-access__input:focus-visible { outline: 2px solid var(--theme-color-primary, #005f9e); outline-offset: 1px; }
 .eif-api-access__actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
 .eif-api-access__actions button { min-height: 36px; padding: 6px 12px; color: inherit; background: transparent; border: 1px solid var(--theme-color-weak-bdr, #7b8794); cursor: pointer; }
-.eif-api-access__actions button[type='submit'] { color: #fff; background: var(--theme-color-primary, #005f9e); border-color: var(--theme-color-primary, #005f9e); }
+.eif-api-access__actions button[type='submit'] { color: var(--ui-on-primary, #fff); background: var(--theme-color-primary, #005f9e); border-color: var(--theme-color-primary, #005f9e); }
 .eif-api-access__actions button:disabled { opacity: 0.55; cursor: not-allowed; }
 .eif-ix-page { height: 100%; max-height:100%; flex:1 1 0; display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; isolation: isolate; z-index: 0; }
 /* Keep page-local sticky controls below the Companion, and reserve its desktop space. */
@@ -198,7 +198,7 @@ html[data-ix-color-schema='dark'] .eif-table tbody tr:hover { background: rgba(7
   place-items: center;
   flex: 0 0 auto;
   background: var(--theme-color-primary, #005f9e);
-  color: #ffffff;
+  color: var(--ui-on-primary, #fff);
   font-size: 18px;
   font-weight: 900;
   box-shadow: none;
@@ -271,7 +271,7 @@ html[data-ix-color-schema='dark'] .eif-table tbody tr:hover { background: rgba(7
 .eif-rail__button:hover,
 .eif-rail__button.is-active {
   background: var(--theme-color-primary, #005f9e);
-  color: #ffffff;
+  color: var(--ui-on-primary, #fff);
   border-color: transparent;
   box-shadow: none;
 }
@@ -279,7 +279,7 @@ html[data-ix-color-schema='dark'] .eif-table tbody tr:hover { background: rgba(7
 .eif-rail__button:hover::part(button),
 .eif-rail__button.is-active::part(button) {
   background: var(--theme-color-primary, #005f9e);
-  color: #ffffff;
+  color: var(--ui-on-primary, #fff);
   border-color: transparent;
   box-shadow: none;
 }
@@ -570,7 +570,7 @@ html[data-ix-color-schema='dark'] .eif-table tbody tr:hover { background: rgba(7
   border: 1px solid var(--eif-blue-700, #123b67);
   border-radius: 7px;
   background: var(--eif-blue-700, #123b67);
-  color: #fff;
+  color: var(--ui-on-primary, #fff);
   font: inherit;
   font-size: 12px;
   font-weight: 800;
@@ -752,7 +752,8 @@ html[data-ix-color-schema='dark'] .eif-table tbody tr:hover { background: rgba(7
   gap: 14px;
 }
 
-.ag-theme-quartz {
+.ag-theme-quartz,
+.ag-theme-quartz.eif-data-grid {
   --ag-background-color: var(--ui-surface);
   --ag-foreground-color: var(--eif-slate-900);
   --ag-border-color: rgba(139, 160, 184, 0.16);

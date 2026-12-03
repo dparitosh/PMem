@@ -174,7 +174,7 @@ function GraphFilters({
               border: 'none',
               borderRadius: 6,
               background: theme.primary,
-              color: '#fff',
+              color: 'var(--ui-on-primary, #fff)',
               fontSize: 12,
               fontWeight: 700,
               cursor: searchLoading ? 'not-allowed' : 'pointer',
@@ -321,7 +321,7 @@ function GraphFilters({
         type="button"
         onClick={onReset}
         title="Reset graph"
-        style={{ padding: '5px 10px', border: 'none', borderRadius: '6px', backgroundColor: theme.primary, color: '#fff', fontSize: '12px', fontWeight: 700, cursor: 'pointer', transition: 'all .2s ease', opacity: (graphSearchActive || selectedOntology !== 'ALL' || graphViewMode !== 'ontology') ? 1 : 0.78, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+        style={{ padding: '5px 10px', border: 'none', borderRadius: '6px', backgroundColor: theme.primary, color: 'var(--ui-on-primary, #fff)', fontSize: '12px', fontWeight: 700, cursor: 'pointer', transition: 'all .2s ease', opacity: (graphSearchActive || selectedOntology !== 'ALL' || graphViewMode !== 'ontology') ? 1 : 0.78, display: 'inline-flex', alignItems: 'center', gap: 6 }}
       >
         <RefreshCcw size={13} strokeWidth={2.4} />
         Reset
@@ -329,7 +329,7 @@ function GraphFilters({
       <button
         type="button"
         onClick={onToggleChat}
-        style={{ padding: '5px 10px', border: 'none', borderRadius: '6px', backgroundColor: theme.primary, color: '#fff', fontSize: '12px', fontWeight: 700, cursor: 'pointer', transition: 'all .2s ease', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+        style={{ padding: '5px 10px', border: 'none', borderRadius: '6px', backgroundColor: theme.primary, color: 'var(--ui-on-primary, #fff)', fontSize: '12px', fontWeight: 700, cursor: 'pointer', transition: 'all .2s ease', display: 'inline-flex', alignItems: 'center', gap: 6 }}
         title={showChat ? 'Hide chat assistant' : 'Show chat assistant'}
       >
         <MessageSquare size={13} strokeWidth={2.4} />

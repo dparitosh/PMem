@@ -980,7 +980,7 @@
   min-height: 40px;
   border: 1px solid var(--ui-primary);
   background: var(--ui-primary);
-  color: #fff;
+  color: var(--ui-on-primary, #fff);
   border-radius: 8px;
   padding: 0 14px;
   font-weight: 900;

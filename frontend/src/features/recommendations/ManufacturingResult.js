@@ -129,7 +129,7 @@ const ManufacturingResult = ({ data }) => {
               {Object.entries(summary.by_type).map(([type, procs]) => (
                 <div key={type} style={{
                   padding: '12px 18px', borderRadius: '8px',
-                  background: C.primaryLight, border: `1px solid ${C.primary}20`, minWidth: '130px',
+                  background: C.primaryLight, border: '1px solid var(--ui-border, #d9e2ec)', minWidth: '130px',
                 }}>
                   <div style={{ fontSize: '13px', fontWeight: 700, color: C.primaryText }}>{type}</div>
                   <div style={{ fontSize: '22px', fontWeight: 700, color: C.textPrimary, margin: '4px 0' }}>{procs.length}</div>

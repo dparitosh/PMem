@@ -21,6 +21,8 @@ import { verifyStoredAccess, ACCESS_VERIFICATION_MS } from '../services/readAcce
 import './AppShell.css';
 
 const THEME_STORAGE_KEY = 'eif.colorSchema';
+// Pages that render their own h1; the shell adds one for every other page.
+const PAGES_WITH_OWN_H1 = new Set(['home', 'data-flow']);
 const EXPIRED_ACCESS_MESSAGE = 'API session expired. Use Reconnect access to restore registered scopes.';
 
 function initialColorSchema() {
@@ -242,7 +244,7 @@ export default function AppShell({
             <WorkspaceBreadcrumbs page={activePage} label={unrecognized ? 'Workspace not found' : pageLabel(activePage)} />
             {/* The visible IX header renders its title outside the document outline;
                 this h1 carries the page heading for assistive technology. */}
-            {(activePage !== 'home' || unrecognized) && <h1 className="eif-visually-hidden">{currentTitle}</h1>}
+            {(!PAGES_WITH_OWN_H1.has(activePage) || unrecognized) && <h1 className="eif-visually-hidden">{currentTitle}</h1>}
             <IxContentHeader
               aria-hidden="true"
               headerTitle={currentTitle}

@@ -189,3 +189,27 @@ code {
 [data-ix-color-schema="light"] {
   --theme-color-soft-text: #5a6b7d;
 }
+
+/* Dark theme: tokens some components read with light fallbacks, plus components that
+   set light-only colours. Light theme values are unchanged. */
+html[data-ix-color-schema='dark'] {
+  --theme-color-std-background: var(--ui-page);
+  --ui-background: var(--ui-surface-alt);
+  --ui-accent: var(--ui-primary);
+}
+html[data-ix-color-schema='dark'] .home-panel,
+html[data-ix-color-schema='dark'] .home-task-cards > a,
+html[data-ix-color-schema='dark'] .code-network__toolbar {
+  background: var(--ui-surface);
+  border-color: var(--ui-border);
+  color: var(--ui-text);
+}
+html[data-ix-color-schema='dark'] .quality-status,
+html[data-ix-color-schema='dark'] .data-journey__number { color: var(--ui-text); }
+html[data-ix-color-schema='dark'] .data-journey [aria-current] .data-journey__number { color: var(--ui-on-primary); }
+html[data-ix-color-schema='dark'] .graph-slice-chip { background: var(--ui-surface); color: var(--ui-text); }
+html[data-ix-color-schema='dark'] .graph-slice-chip[aria-pressed='true'] { background: var(--ui-primary-soft); }
+html[data-ix-color-schema='dark'] .validation-list .valid { color: var(--ui-success); background: var(--ui-success-soft); }
+a.eif-button, a.eif-button:visited { color: var(--ui-on-primary, #fff); }
+html[data-ix-color-schema='dark'] caption { color: var(--ui-muted); }
+html[data-ix-color-schema='dark'] .ontology-browser-table-tabs button { color: var(--ui-primary); }

@@ -13,7 +13,7 @@ export function exportCSV(rows, headers, filename) {
 export const TH = (extra = {}) => ({
   padding: '9px 14px',
   background: C.primary,
-  color: '#fff',
+  color: 'var(--ui-on-primary, #fff)',
   fontWeight: 700,
   fontSize: '12px',
   textTransform: 'uppercase',

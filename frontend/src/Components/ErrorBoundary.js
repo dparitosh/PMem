@@ -117,7 +117,7 @@ class ErrorBoundary extends React.Component {
                 style={{
                   padding: '10px 24px',
                   backgroundColor: '#005a9c',
-                  color: 'white',
+                  color: 'var(--ui-on-primary, #fff)',
                   border: 'none',
                   borderRadius: '6px',
                   cursor: 'pointer',

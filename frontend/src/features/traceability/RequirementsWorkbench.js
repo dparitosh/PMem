@@ -101,7 +101,7 @@ export default function RequirementsWorkbench({ filter = "", onNavigate }) {
             {['all', 'ReqIF', 'PLMXML', 'MBSE', 'OSLC', 'ALM', 'Unstructured', 'Graph'].map((source) => <option key={source} value={source}>{source === 'all' ? 'All graph sources' : source}</option>)}
           </select>
           <button type="button" onClick={loadGraphRequirements} disabled={graphLoading} style={{ padding: '7px 12px', borderRadius: '6px', border: `1px solid ${C.borderDark}`, background: C.surface, color: C.primaryDark, fontSize: '12px', fontWeight: 800, cursor: graphLoading ? 'wait' : 'pointer' }}>{graphLoading ? 'Loading graph' : 'Refresh graph'}</button>
-          <button type="button" onClick={openImport} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '7px 12px', borderRadius: '6px', border: `1px solid ${C.primary}`, background: C.primary, color: '#fff', fontSize: '12px', fontWeight: 800, cursor: 'pointer' }}>
+          <button type="button" onClick={openImport} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '7px 12px', borderRadius: '6px', border: `1px solid ${C.primary}`, background: C.primary, color: 'var(--ui-on-primary, #fff)', fontSize: '12px', fontWeight: 800, cursor: 'pointer' }}>
             <Upload size={13} /> Open Import
           </button>
           <button type="button" onClick={exportRows} disabled={visibleRequirements.length === 0} style={{ padding: '7px 12px', borderRadius: '6px', border: `1px solid ${C.borderDark}`, background: visibleRequirements.length ? C.surface : C.bg, color: visibleRequirements.length ? C.primaryDark : C.textMuted, fontSize: '12px', fontWeight: 800, cursor: visibleRequirements.length ? 'pointer' : 'not-allowed' }}><Download size={13} /> CSV</button>
@@ -120,7 +120,7 @@ export default function RequirementsWorkbench({ filter = "", onNavigate }) {
               <div key={label} style={{ padding: '6px 10px', borderRadius: '999px', border: `1px solid ${C.border}`, background: C.bg, fontSize: '12px', fontWeight: 800, color: C.textPrimary }}>{label}: {value}</div>
             ))}
           </div>
-          <div style={{ padding: '8px 10px', borderRadius: '6px', background: '#EEF7FF', border: `1px solid ${C.border}`, fontSize: '12px', color: C.textPrimary }}>
+          <div style={{ padding: '8px 10px', borderRadius: '6px', background: 'var(--ui-primary-soft, #EEF7FF)', border: `1px solid ${C.border}`, fontSize: '12px', color: C.textPrimary }}>
             Source: knowledge graph loaded through the Import pipeline. Use Import for ReqIF/PLMXML/MBSE/OSLC/ALM/unstructured ingestion, then review normalized requirements here.
           </div>
           <div style={{ border: `1px solid ${C.border}`, borderRadius: '8px', overflow: 'auto', maxHeight: '360px' }}>

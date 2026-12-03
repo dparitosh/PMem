@@ -150,7 +150,7 @@ ix-application .nav-tabs .nav-link:hover {
 
 ix-application .nav-tabs .nav-link.active {
   background-color: var(--ui-primary, #005a9c) !important;
-  color: white !important;
+  color: var(--ui-on-primary, #fff) !important;
   border-color: var(--ui-primary, #005a9c) !important;
 }
 
@@ -202,13 +202,13 @@ ix-application .pagination .page-link {
 ix-application .pagination .page-link:hover {
   background-color: var(--ui-primary, #005a9c);
   border-color: var(--ui-primary, #005a9c);
-  color: white;
+  color: var(--ui-on-primary, #fff);
 }
 
 ix-application .pagination .page-item.active .page-link {
   background-color: var(--ui-primary, #005a9c);
   border-color: var(--ui-primary, #005a9c);
-  color: white;
+  color: var(--ui-on-primary, #fff);
 }
 
 ix-application .pagination .page-item.disabled .page-link {

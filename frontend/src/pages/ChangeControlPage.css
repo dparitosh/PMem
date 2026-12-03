@@ -13,7 +13,7 @@
 .change-control__commands fieldset{max-height:20rem;overflow:auto;border:1px solid var(--ui-border,#d9e2ec);padding:12px}.change-control__commands summary{cursor:pointer;min-height:44px;display:list-item;align-content:center;font-weight:600}.change-control__commands li{margin-block:12px}.change-control__commands code{overflow-wrap:anywhere}.change-control__commands button{min-height:44px}.change-control__commands input:not([type=checkbox]),.change-control__commands select{box-sizing:border-box;min-height:44px;width:100%;padding:8px;border:1px solid var(--ui-border,#d9e2ec);border-radius:4px;background:var(--ui-surface,#fff);color:inherit}
 
 .change-control__views{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 12px}
-.change-control__views button[aria-pressed=true]{background:var(--ui-primary,#005a9c);color:#fff;border-color:var(--ui-primary,#005a9c)}
+.change-control__views button[aria-pressed=true]{background:var(--ui-primary,#005a9c);color: var(--ui-on-primary, #fff);border-color:var(--ui-primary,#005a9c)}
 .change-control__reference{font-size:12px;font-weight:600;white-space:nowrap}
 .change-control td strong{font-size:14px;overflow-wrap:anywhere}
 .change-control small{font-size:12px}

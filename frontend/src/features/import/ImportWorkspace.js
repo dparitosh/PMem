@@ -1656,7 +1656,7 @@ export default function ImportWorkspace({initialWorkflow=null, changeId=null, on
                     <div style={{
                       fontSize: '12px',
                       fontWeight: '700',
-                      color: '#fff',
+                      color: 'var(--ui-on-primary, #fff)',
                       background: C.primary,
                       borderRadius: '8px',
                       padding: '1px 6px',
@@ -1730,7 +1730,7 @@ export default function ImportWorkspace({initialWorkflow=null, changeId=null, on
                         style={{
                           padding: '2px 8px',
                           background: C.primary,
-                          color: '#fff',
+                          color: 'var(--ui-on-primary, #fff)',
                           border: 'none',
                           borderRadius: '2px',
                           fontSize: '12px',
@@ -2074,7 +2074,7 @@ export default function ImportWorkspace({initialWorkflow=null, changeId=null, on
               style={{
                 padding: '5px 10px',
                 background: C.primary,
-                color: '#fff',
+                color: 'var(--ui-on-primary, #fff)',
                 border: 'none',
                 borderRadius: '3px',
                 fontSize: '12px',

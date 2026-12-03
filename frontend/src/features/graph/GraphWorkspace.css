@@ -520,7 +520,7 @@ body.with-fixed-header .eif-shell #cloud-container { padding-top: 8vh; }
   color: var(--ui-text);
   cursor: pointer;
 }
-.graph-focus-bar button[aria-pressed="true"] { background: var(--ui-primary); color: #fff; border-color: var(--ui-primary); }
+.graph-focus-bar button[aria-pressed="true"] { background: var(--ui-primary); color: var(--ui-on-primary, #fff); border-color: var(--ui-primary); }
 .graph-focus-bar button:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
 
 .graph-slice-bar { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 0 0 8px; font-size: 12px; }

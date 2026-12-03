@@ -3,7 +3,7 @@
 .semantic-workspace > header > button { flex-shrink:0; white-space:nowrap; }
 .semantic-steps,.semantic-model-tabs { display:flex; gap:8px; margin:16px 0; flex-wrap:wrap; }
 .semantic-steps button { display:flex; align-items:center; gap:10px; flex:1; min-width:160px; text-align:left; }
-.semantic-steps button[aria-current=step],.semantic-model-tabs button[aria-pressed=true] { background:var(--ui-primary,#006c91); color:#fff; }
+.semantic-steps button[aria-current=step],.semantic-model-tabs button[aria-pressed=true] { background:var(--ui-primary,#006c91); color: var(--ui-on-primary, #fff); }
 .semantic-steps span { border:1px solid currentColor; width:24px; height:24px; display:grid; place-items:center; border-radius:50%; flex-shrink:0; }
 .semantic-step { min-height:280px; padding:12px 0; }
 .semantic-workspace [hidden] { display:none!important; }

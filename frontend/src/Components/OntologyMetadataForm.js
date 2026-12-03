@@ -199,7 +199,7 @@ export default function OntologyMetadataForm({
         {/* Header */}
         <div style={{
           background: C.primary,
-          color: 'white',
+          color: 'var(--ui-on-primary, #fff)',
           padding: '20px',
           fontWeight: 700,
           fontSize: '16px',
@@ -512,7 +512,7 @@ export default function OntologyMetadataForm({
                 border: 'none',
                 borderRadius: '4px',
                 background: C.primary,
-                color: 'white',
+                color: 'var(--ui-on-primary, #fff)',
                 fontSize: '13px',
                 fontWeight: 700,
                 cursor: isLoading ? 'not-allowed' : 'pointer',

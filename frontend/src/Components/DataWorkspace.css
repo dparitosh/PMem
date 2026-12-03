@@ -3,7 +3,7 @@
 .data-journey a:hover {border-color:var(--ui-primary,#005a9c);}
 .data-journey a[aria-current="step"] {border-color:var(--ui-primary,#005a9c);background:var(--ui-selected,#e9f5f8);}
 .data-journey__number {display:grid;place-items:center;flex:0 0 28px;height:28px;border-radius:50%;background:var(--ui-background,#eef2f6);font-weight:700;}
-.data-journey [aria-current] .data-journey__number {background:var(--ui-primary,#005a9c);color:white;}
+.data-journey [aria-current] .data-journey__number {background:var(--ui-primary,#005a9c);color: var(--ui-on-primary, #fff);}
 .data-journey strong {display:block;font-size:14px;}.data-journey small {display:block;font-size:12px;margin-top:3px;color:var(--ui-muted,#5b6d7e);line-height:1.4;}
 .data-workspace__tabs {display:flex;gap:4px;border-bottom:1px solid var(--ui-border,#d9e2ec);flex-wrap:wrap;}
 .data-workspace__tabs button {font:inherit;font-weight:600;padding:13px 18px;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--ui-muted,#526679);cursor:pointer;}
