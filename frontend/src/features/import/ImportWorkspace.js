@@ -1399,7 +1399,7 @@ export default function ImportWorkspace({initialWorkflow=null, changeId=null, on
                 style={{
                   border: `1px solid ${isActive ? C.primary : C.border}`,
                   background: isActive ? C.primary : C.bg,
-                  color: isActive ? '#fff' : C.textPrimary,
+                  color: isActive ? 'var(--ui-on-primary, #fff)' : C.textPrimary,
                   borderRadius: '4px',
                   padding: '5px 8px',
                   cursor: 'pointer',
@@ -1418,8 +1418,8 @@ export default function ImportWorkspace({initialWorkflow=null, changeId=null, on
                   <span style={{
                     fontSize: '12px',
                     fontWeight: '800',
-                    color: isActive ? '#fff' : C.primary,
-                    background: isActive ? 'rgba(255,255,255,0.16)' : '#FFFFFF',
+                    color: isActive ? 'var(--ui-on-primary, #fff)' : C.primary,
+                    background: isActive ? 'rgba(255,255,255,0.16)' : 'var(--ui-surface, #FFFFFF)',
                     border: `1px solid ${isActive ? 'rgba(255,255,255,0.26)' : C.primaryLight}`,
                     borderRadius: '999px',
                     padding: '1px 5px',
@@ -1611,7 +1611,7 @@ export default function ImportWorkspace({initialWorkflow=null, changeId=null, on
                         if (idx === maxCurrentIdx) return C.orange; // current
                         return C.bg; // upcoming
                       })(),
-                      color: (idx <= maxCurrentIdx || isSelected) ? '#fff' : C.textPrimary,
+                      color: (idx <= maxCurrentIdx || isSelected) ? 'var(--ui-on-primary, #fff)' : C.textPrimary,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',

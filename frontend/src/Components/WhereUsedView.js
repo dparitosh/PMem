@@ -141,7 +141,7 @@ const WU = {
     borderStrong: '#BCCCDC',
     text: UI_COLORS.textPrimary,
     muted: '#52606D',
-    subtle: '#7B8794',
+    subtle: 'var(--ui-muted, #7B8794)',
     error: UI_COLORS.red,
 };
 

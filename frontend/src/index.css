@@ -210,6 +210,6 @@ html[data-ix-color-schema='dark'] .data-journey [aria-current] .data-journey__nu
 html[data-ix-color-schema='dark'] .graph-slice-chip { background: var(--ui-surface); color: var(--ui-text); }
 html[data-ix-color-schema='dark'] .graph-slice-chip[aria-pressed='true'] { background: var(--ui-primary-soft); }
 html[data-ix-color-schema='dark'] .validation-list .valid { color: var(--ui-success); background: var(--ui-success-soft); }
-a.eif-button, a.eif-button:visited { color: var(--ui-on-primary, #fff); }
+a.eif-button:not(.eif-button--secondary), a.eif-button:not(.eif-button--secondary):visited { color: var(--ui-on-primary, #fff); }
 html[data-ix-color-schema='dark'] caption { color: var(--ui-muted); }
 html[data-ix-color-schema='dark'] .ontology-browser-table-tabs button { color: var(--ui-primary); }

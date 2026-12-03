@@ -103,7 +103,7 @@ function GraphFilters({
               border: 'none',
               borderRadius: 6,
               background: viewModeState[mode.id] ? theme.primary : 'transparent',
-              color: viewModeState[mode.id] ? '#fff' : theme.inkSoft,
+              color: viewModeState[mode.id] ? 'var(--ui-on-primary, #fff)' : theme.inkSoft,
               cursor: 'pointer',
               padding: '0 8px',
               fontWeight: 800,
@@ -114,7 +114,7 @@ function GraphFilters({
             <mode.Icon
               size={16}
               strokeWidth={2.8}
-              color={viewModeState[mode.id] ? '#fff' : theme.inkSoft}
+              color={viewModeState[mode.id] ? 'var(--ui-on-primary, #fff)' : theme.inkSoft}
               className="graph-toolbar-icon"
               style={{ display: 'block', flex: '0 0 auto' }}
             />
