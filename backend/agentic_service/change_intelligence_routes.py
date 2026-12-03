@@ -9,6 +9,7 @@ CI_ENABLED=false turns the routes off for an environment.
 from __future__ import annotations
 
 import os
+import re
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
@@ -337,16 +338,18 @@ async def workflow_briefing(workflow_id: str, narrate: bool = False, _identity=D
         raise HTTPException(404, str(exc)) from exc
     if narrate and brief['claims']:
         from . import local_llm  # noqa: PLC0415
-        evidence = [{'id': e['id'], 'kind': e['kind'], 'ref': e['ref'], 'text': e['detail']} for e in brief['evidence']]
+        evidence = [{'source_id': e['id'], 'kind': e['kind'], 'ref': e['ref'], 'text': e['detail']} for e in brief['evidence']]
         question = ('Write a short briefing for a change control board from these claims only. End every sentence with the '
                     'evidence ids it rests on, in square brackets such as [E1]. Do not add facts.\n' +
                     '\n'.join(f"- {c['text']} {''.join(f'[{i}]' for i in c['evidence'])}" for c in brief['claims']))
         try:
             text = await local_llm.summarize(question, evidence)
             text = text if isinstance(text, str) else str((text or {}).get('answer') or (text or {}).get('text') or '')
+            text = re.sub(r'\[evidence:(E\d+)\]', lambda m: f'[{m.group(1)}]', text)  # the summarizer cites as [evidence:ID]
             problems = workflow.check_narrative(text, {e['id'] for e in brief['evidence']})
         except Exception as exc:  # offline LLM is a supported mode
-            text, problems = '', [f'The language model is unavailable ({type(exc).__name__}); the deterministic briefing is shown.']
+            detail = str(exc)[:160] if isinstance(exc, ValueError) else type(exc).__name__
+            text, problems = '', [f'The language model is unavailable ({detail}); the deterministic briefing is shown.']
         brief['narrative'] = ({'source': 'llm', 'text': text} if not problems else
                               {**brief['narrative'], 'llm_rejected': problems})
     return brief

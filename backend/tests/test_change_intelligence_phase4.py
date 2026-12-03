@@ -63,6 +63,7 @@ def test_state_machine_runs_with_checkpoints_and_bounded_conflict_revision(clien
     chosen = client.get(f"{BASE}/scenarios/{workflow['scenario']}").json()
     assert chosen['kind'] == 'fixed-date' and chosen['effectivity_by_site'] == {'SITE-AUS': '2027-01-18'}
     assert all(step['agent'] and 'completed_at' in step for step in workflow['steps'].values())
+    assert workflow['steps']['ScenarioSolve']['attempts'] == 1  # attempts count per pass, not across revisions
 
 
 def test_revision_limit_escalates_unresolved_conflict(client, wf, monkeypatch):
@@ -150,6 +151,12 @@ def test_llm_narrative_is_validated_and_offline_falls_back(client, wf, monkeypat
     monkeypatch.setattr(local_llm, 'summarize', cites)
     brief = client.get(url).json()
     assert brief['narrative'] == {'source': 'llm', 'text': 'The recommended plan cuts over at Austin on 18 January [E6]. Verification passed [E10].'}
+
+    async def platform_form(question, evidence, **_):
+        assert all(item['source_id'].startswith('E') for item in evidence)  # citable by the shared summarizer
+        return 'The plan cuts over at Austin on 18 January [evidence:E6]. Verification passed [evidence:E10].'
+    monkeypatch.setattr(local_llm, 'summarize', platform_form)
+    assert client.get(url).json()['narrative'] == {'source': 'llm', 'text': 'The plan cuts over at Austin on 18 January [E6]. Verification passed [E10].'}
 
 
 def test_check_narrative_rejects_uncited_sentences(wf):

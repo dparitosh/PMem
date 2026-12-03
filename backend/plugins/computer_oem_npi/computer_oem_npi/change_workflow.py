@@ -289,7 +289,9 @@ def advance(ds, workflow_id: str) -> dict[str, Any]:
             workflow["revisions"] += 1
             workflow["excluded"].append(workflow["steps"][step]["output"]["scenario"])
             for again in ("ScenarioSolve", "ConflictReview", "Validation"):
-                workflow["steps"].get(again, {}).pop("completed_at", None)
+                record = workflow["steps"].get(again, {})
+                record.pop("completed_at", None)
+                record["attempts"] = 0  # retries are bounded per pass; the revision count bounds the passes
             _transition(workflow, "ScenarioSolve", revision=workflow["revisions"], reason=workflow["steps"][step]["output"]["reason"])
             _put(workflow)
             continue
