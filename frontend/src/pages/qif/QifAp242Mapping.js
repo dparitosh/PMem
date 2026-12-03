@@ -67,9 +67,13 @@ export default function QifAp242Mapping() {
     } catch (failure) { if (!controller.signal.aborted) setError(apiErrorMessage(failure)); }
     finally { if (!controller.signal.aborted) setBusy(false); }
   };
-  const choices = (value, change, label) => <label>{label}<select aria-label={label} value={value} onChange={event => change(event.target.value)} style={{ display: 'block', width: '100%', background: 'var(--ui-surface)', color: 'var(--ui-text)', padding: 8 }}>
-    <option value="">Select registered ontology version</option>{ontologies.filter(item => { const text = `${item.label} ${item.prefix} ${item.namespace}`.toLowerCase(); return label.startsWith('QIF') ? text.includes('qif') : text.includes('ap242'); }).map(item => <option key={item.value} value={item.value} disabled={item.disabled}>{item.label} — {item.value}</option>)}
-  </select></label>;
+  const choices = (value, change, label) => {
+    const standard = label.startsWith('QIF') ? 'QIF' : 'AP242';
+    const items = ontologies.filter(item => `${item.label} ${item.prefix} ${item.namespace}`.toLowerCase().includes(standard.toLowerCase()));
+    return <label>{label}<select aria-label={label} value={value} onChange={event => change(event.target.value)} style={{ display: 'block', width: '100%', background: 'var(--ui-surface)', color: 'var(--ui-text)', padding: '0 8px' }}>
+      <option value="">{items.length ? 'Select registered ontology version' : `No ${standard} ontology registered yet`}</option>{items.map(item => <option key={item.value} value={item.value} title={item.value} disabled={item.disabled}>{item.label}</option>)}
+    </select>{!items.length && <small className="eif-panel__meta">Register the {standard} schema in Import to enable this choice.</small>}</label>;
+  };
   return <section className="eif-panel" style={{ marginTop: 16, padding: 16 }} aria-busy={busy}>
     <h3>QIF ↔ AP242 mapping and traceability</h3>
     <p>Select the exact registered versions. The mapping direction here is QIF inspection evidence to AP242 design context. Selection uses registry names/prefixes/namespaces to identify likely standards; verify the retained schema version. This inspector does not propose mapping candidates or convert files.</p>
