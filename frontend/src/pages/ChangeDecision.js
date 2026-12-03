@@ -6,7 +6,7 @@ const STAGES = [
   ['analysis', 'Impact analysis'],
   ['agents', 'Agent analysis'],
   ['recommendation', 'AI recommendation'],
-  ['ccb', 'CCB decision'],
+  ['ccb', 'Decision for CCB'],
   ['writeback', 'PLM write-back'],
 ];
 
@@ -62,7 +62,7 @@ export function DecisionSummary({ result, workflow, scenario }) {
     : state === 'Blocked' ? { tone: 'bad', text: 'Blocked: needs analyst action' }
       : state === 'Released' ? { tone: 'good', text: 'Released to PLM' }
         : state === 'Approved' ? { tone: 'good', text: 'Approved by the CCB' }
-          : state === 'CCBReview' ? { tone: 'warn', text: 'Awaiting CCB decision' }
+          : state === 'CCBReview' ? { tone: 'warn', text: 'Awaiting decision for CCB' }
             : validation && !validation.submittable ? { tone: 'bad', text: 'Recommended plan is not submittable' }
               : { tone: 'warn', text: 'Ready for analyst review and CCB submission' };
   const next = !workflow ? 'Run the agents to get a recommended plan.'

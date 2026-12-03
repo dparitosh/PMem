@@ -121,6 +121,6 @@ test('the AI agent recommends automatically at analyst review and shows its cite
   expect(await screen.findByText('Uses old stock before the competing change')).toBeInTheDocument();
   expect(api.recommend).toHaveBeenCalledWith('WF-1');
   expect(screen.getByText(/The agent chose SC-2 instead of the engine's SC-1/)).toBeInTheDocument();
-  expect(screen.getByText(/Model claude-sonnet-5-5 \(anthropic\)/)).toBeInTheDocument();
+  expect(screen.queryByText(/claude-sonnet/)).not.toBeInTheDocument();
   expect(screen.getByText('R07 data freshness is open')).toBeInTheDocument();
 });

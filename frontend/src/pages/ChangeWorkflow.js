@@ -12,10 +12,9 @@ const STATE_CLASS = { Released: 'pass', Approved: 'pass', Blocked: 'fail', CCBRe
 
 function AgentRecommendation({ record, onAsk, busy }) {
   if (!record) return <section className="change-impact__agent" aria-label="AI agent recommendation"><h4>AI agent recommendation</h4><p className="eif-panel__meta">{busy ? 'The recommendation agent is reviewing the evidence…' : 'Not requested yet.'}</p></section>;
-  const model = record.model?.name ? `${record.model.name} (${record.model.provider})` : record.model?.provider;
   return <section className="change-impact__agent" aria-label="AI agent recommendation">
     <h4>AI agent recommendation</h4>
-    <p className="eif-panel__meta">Model {model}. The agent reasons over the ontology impact, risk findings, conflicts and scenarios. Its choice is used only if it is a valid, submittable option and every reason cites evidence; costs and quantities always come from the calculation engine.</p>
+    <p className="eif-panel__meta">The agent reasons over the ontology impact, risk findings, conflicts and scenarios. Its choice is used only if it is a valid, submittable option and every reason cites evidence; costs and quantities always come from the calculation engine.</p>
     {record.accepted ? <p><span className="golden-config__outcome golden-config__outcome--pass">Accepted</span> {record.agrees_with_engine ? 'The agent agrees with the calculation engine.' : `The agent chose ${record.final} instead of the engine's ${record.engine_choice}.`}</p>
       : <div className="change-impact__warning">Agent proposal not used: {record.problems.join(' ')} The calculation engine's choice stands.</div>}
     {record.rationale.length > 0 && <ul className="change-impact__claims">{record.rationale.map(reason => <li key={reason.text}>{reason.text} {reason.evidence.map(id => <span key={id} className="change-impact__cite">[{id}]</span>)}</li>)}</ul>}
@@ -46,7 +45,7 @@ function Briefing({ workflowId, state }) {
     <div className="golden-config__actions">
       <button type="button" className="eif-button eif-button--secondary" disabled={busy} onClick={() => load(true)}>{busy ? 'Writing…' : 'Write summary with the language model'}</button>
     </div>
-    {brief.narrative.source === 'llm' && <p className="eif-panel__meta">Written by {brief.narrative.model?.name} ({brief.narrative.model?.provider}); every citation checked.</p>}
+    {brief.narrative.source === 'llm' && <p className="eif-panel__meta">Written by the AI agent; every citation checked.</p>}
     {brief.narrative.source === 'llm' && <blockquote className="change-impact__narrative">{brief.narrative.text}</blockquote>}
     {brief.narrative.llm_rejected && <div className="change-impact__warning">Language-model summary not used: {brief.narrative.llm_rejected.join(' ')}</div>}
   </section>;
