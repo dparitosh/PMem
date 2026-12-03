@@ -64,7 +64,7 @@ test('shows rule checks, impact paths and risk without a combined score', async 
   fireEvent.click(screen.getByRole('tab', { name: 'Risk and rules' }));
   expect(screen.getByText('Blocked')).toBeInTheDocument();
   expect(screen.getByText('ECO-R2-0007 also changes ssd-1t')).toBeInTheDocument();
-  expect(screen.getByRole('region', { name: 'Configuration and conflicts' })).toBeInTheDocument();
+  expect(screen.getByRole('rowheader', { name: 'Configuration and conflicts' })).toBeInTheDocument();
   expect(screen.getAllByText('medium (stale)').length).toBeGreaterThan(0);
   expect(screen.getByText('No evidence', { selector: 'span' })).toBeInTheDocument();
   expect(screen.getByText('4 weeks uncovered')).toBeInTheDocument();

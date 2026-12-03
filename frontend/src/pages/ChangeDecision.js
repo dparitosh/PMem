@@ -93,7 +93,7 @@ export function DecisionSummary({ result, workflow, scenario }) {
       <div className="ci-decision__card">
         <h4>AI agent</h4>
         {!rec ? <p className="eif-panel__meta">{workflow ? 'Waiting for the recommendation agent…' : 'Not run.'}</p> : <>
-          <p><span className={`ci-chip ci-chip--${rec.accepted ? 'pass' : 'unknown'}`}>{rec.accepted ? (rec.agrees_with_engine ? 'Agrees with the engine' : 'Changed the pick') : 'Not used'}</span> <span className="eif-panel__meta">{rec.model?.name || rec.model?.provider}</span></p>
+          <p><span className={`ci-chip ci-chip--${rec.accepted ? 'pass' : 'unknown'}`}>{rec.accepted ? (rec.agrees_with_engine ? 'Agrees with the engine' : 'Changed the pick') : 'Not used'}</span></p>
           <ul className="ci-reasons">{(rec.accepted ? rec.rationale : []).slice(0, 3).map(reason => <li key={reason.text}>{reason.text}</li>)}</ul>
           {!rec.accepted && <p className="eif-panel__meta">{rec.problems.join(' ')}</p>}
         </>}

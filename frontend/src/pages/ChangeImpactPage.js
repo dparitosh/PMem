@@ -21,74 +21,71 @@ function Completeness({ complete, missing }) {
   </div>;
 }
 
-function Version({ label, version }) {
-  return <div className="change-impact__version">
-    <span className="eif-panel__meta">{label}</span>
-    <strong>{version.name || version.definition}</strong>
-    <span>Revision {version.revision}{version.class ? ` · ${version.class}` : ''}</span>
-    {version.sources?.length > 0 && <span className="eif-panel__meta">Source: {version.sources.map(source => `${source.supplier} (${source.status})`).join(', ')}</span>}
-  </div>;
-}
-
-function SiteBalance({ entry }) {
-  const balance = entry.balance;
-  return <section className="change-impact__site" aria-label={`${entry.site} effectivity`}>
-    <header>
-      <strong>{balance?.site_name || entry.site}</strong>
-      <span className="eif-panel__meta">Cutover {entry.from} at 00:00 site time ({balance?.time_zone || 'time zone unknown'})</span>
-    </header>
-    {entry.note && <p className="eif-panel__meta">{entry.note}</p>}
-    {entry.missing && <p role="status">{entry.missing.join('; ')}</p>}
-    {balance && <>
-      <dl className="change-impact__facts">
-        <div><dt>Old revision left at cutover</dt><dd>{quantity(balance.old_revision_excess_at_cutover, balance.uom)}</dd></div>
-        <div><dt>Old revision shortage before cutover</dt><dd>{quantity(balance.old_revision_shortage_before_cutover === null ? null : Math.abs(balance.old_revision_shortage_before_cutover), balance.uom)}</dd></div>
-        <div><dt>New revision first short</dt><dd>{balance.complete ? (balance.new_revision_first_shortage_week ? `Week of ${balance.new_revision_first_shortage_week}` : 'Not within horizon') : 'Unknown'}</dd></div>
-        <div><dt>Old revision orders due after cutover</dt><dd>{balance.old_revision_orders_due_after_cutover.length ? balance.old_revision_orders_due_after_cutover.map(po => `${po.id} (${number(po.quantity)}, due ${po.due}${po.cancellable_until ? `, cancellable until ${po.cancellable_until}` : ''})`).join('; ') : 'None'}</dd></div>
-      </dl>
-      {balance.notes.map(note => <p key={note} className="eif-panel__meta">{note}</p>)}
-      <details>
-        <summary>Weekly balance</summary>
-        <div className="golden-config__table-wrap">
-          <table className="golden-config__table change-impact__balance">
-            <caption>Projected balance by week ({balance.uom})</caption>
-            <thead><tr><th scope="col">Week of</th><th scope="col">Old demand</th><th scope="col">Old receipts</th><th scope="col">Old balance</th><th scope="col">New demand</th><th scope="col">New receipts</th><th scope="col">New balance</th></tr></thead>
-            <tbody>{balance.buckets.map(row => <tr key={row.bucket_start} className={row.cutover_in_bucket ? 'is-cutover' : ''}>
-              <td>{row.bucket_start}{row.cutover_in_bucket ? ' (cutover)' : ''}</td>
-              <td>{number(row.old_demand)}</td><td>{number(row.old_receipts)}</td><td className={row.old_balance < 0 ? 'is-short' : ''}>{number(row.old_balance)}</td>
-              <td>{number(row.new_demand)}</td><td>{number(row.new_receipts)}</td><td className={row.new_balance < 0 ? 'is-short' : ''}>{number(row.new_balance)}</td>
-            </tr>)}</tbody>
-          </table>
-        </div>
-        {!balance.complete && <p className="eif-panel__meta">Balances above exclude the missing data and are not complete.</p>}
-      </details>
-    </>}
-  </section>;
-}
-
 function ImpactTab({ result }) {
+  const items = result.affected_items;
   return <div className="change-impact__result">
     <Completeness complete={result.complete} missing={result.missing} />
     {result.triggered_by?.length > 0 && <p>Triggered by {result.triggered_by.map(event => `${event.id} (${KIND_LABEL[event.kind] || event.kind})`).join(', ')}</p>}
-    {result.affected_items.map(item => <article key={item.id} className="change-impact__item">
-      <h4>{item.id} · {item.change_type === 'replace' ? 'Replace part' : 'Revise part'}</h4>
-      <div className="change-impact__versions"><Version label="From" version={item.old} /><span aria-hidden="true">→</span><Version label="To" version={item.new} /></div>
-      {item.warnings.map(warning => <p key={warning} className="change-impact__warning">{warning}</p>)}
-      <dl className="change-impact__facts">
-        <div><dt>Used in</dt><dd>{item.where_used.length ? item.where_used.map(use => `${use.platform} (${use.option} ×${use.quantity})`).join(', ') : 'No released platform'}</dd></div>
-        <div><dt>Golden baselines to reassess</dt><dd>{item.affected_baselines.length ? item.affected_baselines.map(b => `${b.baseline} rev ${b.revision}`).join(', ') : 'None'}</dd></div>
-      </dl>
-      <ImpactPaths graph={item.graph_impact} title="Where the old revision is used (ontology paths)" />
-      {item.disposition_hint && <p className="eif-panel__meta">Disposition note from the change: {item.disposition_hint}</p>}
-    </article>)}
+    <div className="golden-config__table-wrap"><table className="golden-config__table ci-table">
+      <caption>Affected items</caption>
+      <thead><tr><th scope="col">Item</th><th scope="col">Change</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Used in</th><th scope="col">Golden baselines to reassess</th><th scope="col">Structure paths</th><th scope="col">Warnings</th></tr></thead>
+      <tbody>{items.map(item => <tr key={item.id}>
+        <th scope="row">{item.id}</th>
+        <td>{item.change_type === 'replace' ? 'Replace part' : 'Revise part'}</td>
+        <td><VersionCell version={item.old} /></td>
+        <td><VersionCell version={item.new} /></td>
+        <td>{item.where_used.length ? item.where_used.map(use => `${use.platform} (${use.option} ×${use.quantity})`).join(', ') : 'No released platform'}</td>
+        <td>{item.affected_baselines.length ? item.affected_baselines.map(b => `${b.baseline} rev ${b.revision}`).join(', ') : 'None'}</td>
+        <td>{item.graph_impact ? item.graph_impact.total : '—'}</td>
+        <td>{item.warnings.length ? item.warnings.map(warning => <p key={warning} className="change-impact__warning">{warning}</p>) : '—'}{item.disposition_hint && <p className="eif-panel__meta">Disposition note: {item.disposition_hint}</p>}</td>
+      </tr>)}</tbody>
+    </table></div>
+    {items.map(item => <ImpactPaths key={item.id} graph={item.graph_impact} title={`${item.id}: where the old revision is used (ontology paths)`} />)}
   </div>;
 }
 
+function VersionCell({ version }) {
+  return <><strong>{version.name || version.definition}</strong><br /><span>Rev {version.revision}{version.class ? ` · ${version.class}` : ''}</span>
+    {version.sources?.length > 0 && <><br /><span className="eif-panel__meta">Source: {version.sources.map(source => `${source.supplier} (${source.status})`).join(', ')}</span></>}</>;
+}
+
 function SupplyTab({ result }) {
-  return <div className="change-impact__result">{result.affected_items.map(item => <article key={item.id} className="change-impact__item">
-    <h4>{item.id} · {item.old.name || item.old.definition} rev {item.old.revision} → {item.new.definition} rev {item.new.revision}</h4>
-    <div className="change-impact__sites">{item.effectivity.map(entry => <SiteBalance key={entry.site} entry={entry} />)}</div>
-  </article>)}</div>;
+  const rows = result.affected_items.flatMap(item => item.effectivity.map(entry => ({ item, entry })));
+  return <div className="change-impact__result">
+    <div className="golden-config__table-wrap"><table className="golden-config__table ci-table">
+      <caption>Effectivity and supply by site</caption>
+      <thead><tr><th scope="col">Item</th><th scope="col">Site</th><th scope="col">Cutover (site time)</th><th scope="col">Old revision left at cutover</th><th scope="col">Old revision shortage before cutover</th><th scope="col">New revision first short</th><th scope="col">Old revision orders due after cutover</th><th scope="col">Notes</th></tr></thead>
+      <tbody>{rows.map(({ item, entry }) => { const balance = entry.balance; return <tr key={item.id + entry.site}>
+        <th scope="row">{item.id}<br /><span className="eif-panel__meta">{item.old.name || item.old.definition} rev {item.old.revision} → {item.new.definition} rev {item.new.revision}</span></th>
+        <td>{balance?.site_name || entry.site}</td>
+        <td>{entry.from}<br /><span className="eif-panel__meta">{balance?.time_zone || 'time zone unknown'}</span></td>
+        <td>{balance ? quantity(balance.old_revision_excess_at_cutover, balance.uom) : 'Unknown'}</td>
+        <td>{balance ? quantity(balance.old_revision_shortage_before_cutover === null ? null : Math.abs(balance.old_revision_shortage_before_cutover), balance.uom) : 'Unknown'}</td>
+        <td>{balance ? (balance.complete ? (balance.new_revision_first_shortage_week ? `Week of ${balance.new_revision_first_shortage_week}` : 'Not within horizon') : 'Unknown') : 'Unknown'}</td>
+        <td>{balance?.old_revision_orders_due_after_cutover.length ? balance.old_revision_orders_due_after_cutover.map(po => `${po.id} (${number(po.quantity)}, due ${po.due}${po.cancellable_until ? `, cancellable until ${po.cancellable_until}` : ''})`).join('; ') : 'None'}</td>
+        <td>{[entry.note, ...(entry.missing || []), ...(balance?.notes || [])].filter(Boolean).join(' ') || '—'}</td>
+      </tr>; })}</tbody>
+    </table></div>
+    {rows.filter(({ entry }) => entry.balance).map(({ item, entry }) => <WeeklyBalance key={item.id + entry.site} label={`${item.id} · ${entry.balance.site_name || entry.site}`} balance={entry.balance} />)}
+  </div>;
+}
+
+function WeeklyBalance({ label, balance }) {
+  return <details className="ci-weekly">
+    <summary>Weekly balance: {label}</summary>
+    <div className="golden-config__table-wrap">
+      <table className="golden-config__table change-impact__balance">
+        <caption>Projected balance by week ({balance.uom})</caption>
+        <thead><tr><th scope="col">Week of</th><th scope="col">Old demand</th><th scope="col">Old receipts</th><th scope="col">Old balance</th><th scope="col">New demand</th><th scope="col">New receipts</th><th scope="col">New balance</th></tr></thead>
+        <tbody>{balance.buckets.map(row => <tr key={row.bucket_start} className={row.cutover_in_bucket ? 'is-cutover' : ''}>
+          <td>{row.bucket_start}{row.cutover_in_bucket ? ' (cutover)' : ''}</td>
+          <td>{number(row.old_demand)}</td><td>{number(row.old_receipts)}</td><td className={row.old_balance < 0 ? 'is-short' : ''}>{number(row.old_balance)}</td>
+          <td>{number(row.new_demand)}</td><td>{number(row.new_receipts)}</td><td className={row.new_balance < 0 ? 'is-short' : ''}>{number(row.new_balance)}</td>
+        </tr>)}</tbody>
+      </table>
+    </div>
+    {!balance.complete && <p className="eif-panel__meta">Balances above exclude the missing data and are not complete.</p>}
+  </details>;
 }
 
 function RiskTab({ result }) {
