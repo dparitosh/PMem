@@ -1,0 +1,309 @@
+"""Change impact for engineering-investigation scenarios (for example the IM-1500 rotor bearing case).
+
+Reuses the Change Impact contract of the OEM NPI module, so the same screen, decision summary, grouped
+rule checks and AI recommendation gate serve every scenario. Nothing here is specific to bearings: the
+scenario is read as records and typed links (the Engineering ODS ontology, the same data published to the
+knowledge graph and loadable into PLM through OSLC), and every role is found through ontology relations:
+
+  change --impacts--> affected objects        change --traceTo--> decision --basedOn--> investigation
+  investigation --considersAlternative--> option --verifiedBy--> validation, --proposedPart--> part
+  owner --hasRequirement--> requirement (limit, operator, unit)   option --derivedFrom--> past option
+  measurement --measuresCharacteristic--> characteristic (lowerLimit, upperLimit)
+  parent --hasPart / produces--> child (structure paths)   configuration --contains--> product revision
+
+A requirement is checked against the validation property that carries the same unit (``<property>_unit``),
+or an explicit mapping in CI_INVESTIGATION_CHECKS (JSON: {"REQ-ID": "property"}). Predicates can be renamed
+for another vocabulary with CI_INVESTIGATION_PREDICATES (JSON: {"impacts": "affects", ...}).
+It computes and never writes. Scenario values are synthetic demo data unless a customer source is configured.
+"""
+from __future__ import annotations
+
+import json
+import os
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+REPO = Path(__file__).resolve().parents[2]
+CATEGORY = {'scope': 'Scope and data quality', 'evidence': 'Investigation evidence', 'options': 'Corrective options',
+            'history': 'Organizational memory', 'approval': 'Approval and execution'}
+PREDICATES = ('impacts', 'traceTo', 'basedOn', 'recommendsAlternative', 'considersAlternative', 'verifiedBy', 'proposedPart',
+              'derivedFrom', 'hasRequirement', 'measuresCharacteristic', 'hasPart', 'produces', 'contains', 'belongsToLot',
+              'hasEvidence', 'comparedWith', 'appliesRule', 'recallsInvestigation')
+
+
+def _source() -> Path:
+    return Path(os.getenv('CI_INVESTIGATION_SCENARIO', REPO / 'deploy' / 'standalone' / 'engineering_ods' / 'scenario.json'))
+
+
+def _env_json(name: str) -> dict[str, str]:
+    try:
+        value = json.loads(os.getenv(name) or '{}')
+        return value if isinstance(value, dict) else {}
+    except ValueError:
+        return {}
+
+
+def _short(uri: str) -> str:
+    return uri.rsplit('/', 1)[-1].rsplit('#', 1)[-1]
+
+
+@lru_cache(maxsize=4)
+def _load(path: str, mtime: float) -> dict[str, Any]:
+    raw = json.loads(Path(path).read_text(encoding='utf-8'))
+    records = {}
+    for record in raw['records']:
+        props = {_short(k): v.get('value') if isinstance(v, dict) else v for k, v in record.get('properties', {}).items()}
+        records[record['id']] = {'id': record['id'], 'label': record['label'].replace('�', '-').replace('—', '-'),
+                                 'class': _short(record['classes'][0]), **props}
+    links = [(link['from'], _short(link['predicate']), link['to']) for link in raw['links']]
+    return {'records': records, 'links': links, 'as_of': raw.get('assessment_date')}
+
+
+def scenario() -> dict[str, Any]:
+    source = _source()
+    if not source.is_file():
+        raise LookupError('The investigation scenario data is not installed in this environment.')
+    return _load(str(source), source.stat().st_mtime)
+
+
+class Graph:
+    def __init__(self, data):
+        self.records, self.links, self.as_of = data['records'], data['links'], data['as_of']
+        rename = _env_json('CI_INVESTIGATION_PREDICATES')
+        self.p = {name: rename.get(name, name) for name in PREDICATES}
+
+    def out(self, source, role):
+        return [to for frm, pred, to in self.links if frm == source and pred == self.p[role]]
+
+    def into(self, target, role):
+        return [frm for frm, pred, to in self.links if to == target and pred == self.p[role]]
+
+    def one(self, ids):
+        return next(iter(ids), None)
+
+    def rec(self, rid):
+        return self.records.get(rid or '', {})
+
+
+def _num(value):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _is_false(value):
+    return value is False or str(value).lower() == 'false'
+
+
+def catalog() -> dict[str, Any]:
+    g = Graph(scenario())
+    changes = [g.rec(c) for c in {frm for frm, pred, _ in g.links if pred == g.p['impacts']}]
+    return {'change_orders': [{'id': c['id'], 'title': c['label'], 'state': c.get('status', 'Open')} for c in sorted(changes, key=lambda c: c['id'])], 'sites': []}
+
+
+def _paths(g, item_id):
+    """Upward structure paths through hasPart / produces; manufacturing resources (BOM lines) are skipped."""
+    paths, frontier = [], [[item_id]]
+    while frontier:
+        path = frontier.pop()
+        parents = [p for p in g.into(path[-1], 'hasPart') + g.out(path[-1], 'produces') if p not in path and g.rec(p).get('class') != 'Resource']
+        if parents:
+            frontier.extend(path + [p] for p in parents)
+        elif len(path) > 1:
+            paths.append(path)
+    steps = [[{'kind': 'part', 'id': n, 'name': g.rec(n).get('label', n), 'revision': g.rec(n).get('revision', '')} for n in path] for path in paths]
+    return {'total': len(steps), 'paths': steps, 'truncated': False, 'as_of': g.as_of, 'missing': []}
+
+
+def _version(record):
+    return {'definition': record['id'], 'name': record['label'], 'revision': record.get('revision') or '—', 'class': record['class'], 'sources': []}
+
+
+def _check_property(validation, requirement):
+    mapped = _env_json('CI_INVESTIGATION_CHECKS').get(requirement['id'])
+    if mapped:
+        return mapped
+    unit = (requirement.get('unit') or '').strip().lower()
+    return next((k[:-5] for k, v in validation.items() if k.endswith('_unit') and str(v).strip().lower() == unit and k[:-5] in validation), None)
+
+
+def _investigation(g, change_id):
+    decision = g.one(d for d in g.out(change_id, 'traceTo') if g.out(d, 'basedOn') or g.out(d, 'recommendsAlternative'))
+    investigation = g.one(g.out(decision, 'basedOn')) if decision else None
+    if not investigation:  # fall back to the record that considers the alternatives
+        investigation = g.one({frm for frm, pred, _ in g.links if pred == g.p['considersAlternative']})
+    return g.rec(decision), g.rec(investigation)
+
+
+def _requirements(g, items):
+    owners, seen = set(items), set()
+    for item in items:
+        owners.update(step['id'] for path in _paths(g, item)['paths'] for step in path)
+    for owner in owners:
+        seen.update(g.out(owner, 'hasRequirement'))
+    return sorted(seen)
+
+
+def options(g, investigation, impacted) -> list[dict[str, Any]]:
+    requirements = _requirements(g, impacted)
+    result = []
+    for option_id in g.out(investigation['id'], 'considersAlternative'):
+        option = g.rec(option_id)
+        validation = g.rec(g.one(g.out(option_id, 'verifiedBy')))
+        checks = []
+        for req_id in requirements:
+            req = g.rec(req_id)
+            prop = _check_property(validation, req) if validation else None
+            measured, limit = _num(validation.get(prop)) if prop else None, _num(req.get('limit'))
+            ok = None if measured is None or limit is None else (measured <= limit if req.get('operator', '<=') in ('<=', '<') else measured >= limit)
+            checks.append({'requirement': req_id, 'title': req['label'], 'operator': req.get('operator'), 'limit': limit, 'unit': req.get('unit'),
+                           'measured': measured, 'evidence': validation.get('id'), 'outcome': 'UNKNOWN' if ok is None else 'PASS' if ok else 'FAIL'})
+        past, proposed = g.one(g.out(option_id, 'derivedFrom')), g.one(g.out(option_id, 'proposedPart'))
+        result.append({'id': option_id, 'title': option['label'], 'description': option.get('description', ''),
+                       'cost': _num(option.get('estimatedIncrementalCost')), 'cost_unit': option.get('cost_unit'),
+                       'lead_time': _num(option.get('leadTime')), 'lead_time_unit': option.get('leadTime_unit'),
+                       'proposed_part': proposed and {'id': proposed, 'name': g.rec(proposed).get('label', proposed)},
+                       'validation': validation.get('id'), 'checks': checks,
+                       'passes': bool(checks) and all(c['outcome'] == 'PASS' for c in checks),
+                       'failed': [c['requirement'] for c in checks if c['outcome'] == 'FAIL'],
+                       'unknown': [c['requirement'] for c in checks if c['outcome'] == 'UNKNOWN'],
+                       'historical': past and {'id': past, 'status': g.rec(past).get('status'), 'title': g.rec(past).get('label')}})
+    return result
+
+
+def engine_choice(opts) -> str | None:
+    """Deterministic choice: the lowest-cost option that meets every requirement, then the shortest lead time."""
+    passing = [o for o in opts if o['passes']]
+    return min(passing, key=lambda o: (o['cost'] if o['cost'] is not None else 1e9, o['lead_time'] or 1e9))['id'] if passing else None
+
+
+def _rule(rule_id, category, outcome, statement, explanation, evidence=()):
+    return {'rule': rule_id, 'category': CATEGORY[category], 'outcome': outcome, 'statement': statement, 'explanation': explanation, 'evidence': list(evidence)}
+
+
+def _rules(g, change, investigation, decision, impacted, opts, engine, configuration):
+    measurements = [r for r in g.records.values() if r.get('measuredValue') is not None and g.out(r['id'], 'measuresCharacteristic')]
+    nonconforming = []
+    for m in measurements:
+        char = g.rec(g.one(g.out(m['id'], 'measuresCharacteristic')))
+        low, high, value = _num(char.get('lowerLimit')), _num(char.get('upperLimit')), _num(m['measuredValue'])
+        if None not in (low, high, value) and not low <= value <= high:
+            nonconforming.append((m, char))
+    compared = g.out(investigation.get('id'), 'comparedWith')
+    chosen = next((o for o in opts if o['id'] == engine), None)
+    recorded = g.one(g.out(decision.get('id'), 'recommendsAlternative'))
+    applied = [g.rec(r) for r in g.out(investigation.get('id'), 'appliesRule')]
+    history = [o['historical'] for o in opts if o['historical']]
+    rules = [
+        _rule('B01', 'scope', 'PASS' if impacted and configuration else 'UNKNOWN' if impacted else 'FAIL',
+              'The change resolves to impacted objects within a configuration baseline',
+              f"{len(impacted)} impacted object(s) resolved{' in configuration ' + configuration['id'] if configuration else '; no configuration baseline linked'}.", impacted),
+        _rule('B02', 'evidence', 'FAIL' if nonconforming else 'PASS' if measurements else 'UNKNOWN', 'Inspections must conform to the characteristic they measure',
+              ('; '.join(f"{m['id']} {m['measuredValue']} outside {c.get('lowerLimit')}–{c.get('upperLimit')} ({c['label']})" for m, c in nonconforming) + '. This is the defect the change corrects.')
+              if nonconforming else 'All linked inspections conform.' if measurements else 'No inspection evidence linked.',
+              [f"{m['id']}: {m['measuredValue']} (lot {g.one(g.out(m['id'], 'belongsToLot')) or '?'})" for m in measurements]),
+        _rule('B03', 'evidence', 'PASS' if compared else 'UNKNOWN', 'A comparison baseline separates cause from noise',
+              f"Compared with {', '.join(compared)}." if compared else 'No comparison baseline is linked.', compared),
+        _rule('B04', 'options', 'PASS' if chosen else 'FAIL', 'The recommended option meets every allocated requirement',
+              f"{chosen['id']} passes all {len(chosen['checks'])} requirement checks." if chosen else 'No option meets every requirement.',
+              [f"{o['id']}: fails {', '.join(o['failed'])}" for o in opts if o['failed']] + [f"{o['id']}: no evidence for {', '.join(o['unknown'])}" for o in opts if o['unknown']]),
+        _rule('B05', 'options', 'PASS' if chosen and recorded == chosen['id'] else 'UNKNOWN' if not recorded else 'FAIL',
+              '; '.join(r.get('rule') or r['label'] for r in applied) or 'The engineering decision record agrees with the evaluated option',
+              (f"The recorded decision {decision.get('id')} applies {', '.join(r['id'] for r in applied) or 'the review rules'} and selects {recorded}, "
+               f"{'the same option' if chosen and recorded == chosen['id'] else 'which differs from the evaluated option ' + (chosen['id'] if chosen else 'none')}.") if recorded else 'No engineering decision record is linked.',
+              [r['id'] for r in applied]),
+        _rule('B06', 'history', 'PASS' if history else 'UNKNOWN', 'Recalled cases are weighed but rechecked against current evidence',
+              f"{', '.join(g.out(investigation.get('id'), 'recallsInvestigation')) or 'Past cases'} recalled; {len(history)} past disposition(s) linked; every option is revalidated now."
+              if history else 'No past case is linked.', [f"{h['id']}: {h['status']}" for h in history]),
+        _rule('B07', 'approval', 'NOT_YET_APPLICABLE', 'Engineering approval is recorded before the change is implemented',
+              f"{change['id']} is {change.get('status', 'open')}{', ' + change['implementationStatus'].lower() if change.get('implementationStatus') else ''}; "
+              f"{'no engineering approval recorded' if _is_false(change.get('engineeringApproved')) else 'approval recorded'}.", []),
+    ]
+    counts = {k: sum(r['outcome'] == k for r in rules) for k in ('PASS', 'FAIL', 'UNKNOWN', 'NOT_YET_APPLICABLE')}
+    return {'rules': rules, 'counts': counts, 'release_recommendation': 'READY_FOR_SCENARIOS' if chosen else 'BLOCKED',
+            'note': 'B02 records the defect the change corrects and does not block the corrective decision. B07 applies once the decision is approved.'}
+
+
+def resolve(change_id: str) -> dict[str, Any]:
+    g = Graph(scenario())
+    change = g.rec(change_id)
+    impacted = g.out(change_id, 'impacts')
+    if not change or not impacted:
+        raise LookupError(f'Unknown change: {change_id}')
+    decision, investigation = _investigation(g, change_id)
+    opts = options(g, investigation, impacted) if investigation else []
+    engine = engine_choice(opts)
+    recorded = g.rec(g.one(g.out(decision.get('id'), 'recommendsAlternative')))
+    slots = {o['proposed_part']['id'] for o in opts if o['proposed_part']}
+    items, tops = [], set()
+    for item_id in impacted:
+        record = g.rec(item_id)
+        graph = _paths(g, item_id)
+        tops.update(path[-1]['id'] for path in graph['paths'])
+        replacement = g.rec(g.one(g.out(engine, 'proposedPart'))) if engine else {}
+        if item_id in slots and replacement and replacement['id'] != item_id:
+            change_type, new = 'replace', _version(replacement)
+        else:
+            change_type, new = 'revise', {**_version(record), 'name': f"{record['label']} (revised by the change)"}
+        items.append({'id': item_id, 'change_type': change_type, 'old': _version(record), 'new': new,
+                      'where_used': [{'platform': path[-1]['id'], 'option': path[1]['id'] if len(path) > 2 else path[-1]['id'], 'quantity': 1} for path in graph['paths']],
+                      'affected_baselines': [], 'graph_impact': graph,
+                      'warnings': ['Engineering approval is not recorded.'] if _is_false(record.get('engineeringApproved')) else [],
+                      'effectivity': [], 'risk': None, 'disposition_hint': None})
+    configuration = g.rec(g.one(c for top in tops for c in g.into(top, 'contains')))
+    for item in items:
+        item['affected_baselines'] = [{'baseline': configuration['id'], 'revision': configuration.get('revision') or g.rec(next(iter(tops), '')).get('revision', '—')}] if configuration else []
+    evidence_ids = set(g.out(investigation.get('id'), 'hasEvidence') + g.out(investigation.get('id'), 'comparedWith'))
+    evidence_ids |= {m for e in list(evidence_ids) for m in g.into(g.one(g.out(e, 'belongsToLot')) or '', 'belongsToLot')}
+    return {'scenario': 'investigation',
+            'change_order': {'id': change_id, 'title': change['label'], 'state': change.get('status', 'Open'),
+                             'organization': g.rec(next(iter(tops), '')).get('label', ''), 'created': g.as_of, 'reason': investigation.get('finding', '')},
+            'triggered_by': [{'id': investigation['id'], 'kind': investigation.get('documentType', 'Investigation')}] if investigation else [],
+            'complete': bool(investigation), 'missing': [] if investigation else ['No investigation is linked to the change.'], 'as_of': g.as_of,
+            'evidence_mode': 'synthetic', 'affected_items': items, 'options': opts, 'engine_choice': engine,
+            'recorded_decision': decision and {'id': decision['id'], 'option': recorded.get('id'), 'recommendation': decision.get('recommendation'),
+                                               'rationale': decision.get('rationale'), 'containment': decision.get('containment'), 'status': decision.get('status')},
+            'evidence': [{'id': r['id'], 'title': r['label'], 'class': r['class'], 'lot': g.one(g.out(r['id'], 'belongsToLot')),
+                          'value': r.get('measuredValue') or r.get('temperature'), 'result': r.get('result') or r.get('observation')}
+                         for r in (g.rec(e) for e in sorted(evidence_ids)) if r],
+            'rules': _rules(g, change, investigation, decision, impacted, opts, engine, configuration)}
+
+
+def recommendation_context(result: dict[str, Any]) -> dict[str, Any]:
+    """Numbered facts the AI agent must cite."""
+    evidence = []
+
+    def add(source, text):
+        evidence.append({'id': f'E{len(evidence) + 1}', 'source': source, 'text': text})
+    for option in result['options']:
+        add(option['id'], f"{option['title']}: {option['cost']} {option['cost_unit']}, lead time {option['lead_time']} {option['lead_time_unit']}.")
+        for check in option['checks']:
+            add(check['evidence'] or option['id'], f"{option['id']} {check['title']}: measured {check['measured']} {check['unit']} vs {check['operator']} {check['limit']} -> {check['outcome']}.")
+        if option['historical']:
+            add(option['historical']['id'], f"Past {option['historical']['title']}: {option['historical']['status']}.")
+    for rule in result['rules']['rules']:
+        add(rule['rule'], f"{rule['rule']} {rule['outcome']}: {rule['explanation']}")
+    return {'change': result['change_order'], 'options': [o['id'] for o in result['options']],
+            'options_failing_requirements': [o['id'] for o in result['options'] if not o['passes']], 'engine_choice': result['engine_choice'], 'evidence': evidence}
+
+
+def apply_recommendation(context, proposal, model, error) -> dict[str, Any]:
+    """Gate the agent's proposal: a listed option, one meeting every requirement when any does, every reason cited."""
+    problems, known = [], {e['id'] for e in context['evidence']}
+    pick = (proposal or {}).get('option')
+    rationale = [r for r in (proposal or {}).get('rationale', []) if isinstance(r, dict) and r.get('text')]
+    if error:
+        problems.append(error)
+    elif pick not in context['options']:
+        problems.append(f'The proposed option {pick!r} is not one of the considered options.')
+    elif pick in context['options_failing_requirements'] and context['engine_choice']:
+        problems.append(f'{pick} fails a requirement while {context["engine_choice"]} meets all of them.')
+    if not error and (not rationale or any(not r.get('evidence') or not set(r['evidence']) <= known for r in rationale)):
+        problems.append('Every reason must cite existing evidence ids.')
+    accepted = not problems
+    return {'accepted': accepted, 'problems': problems, 'proposed': pick, 'engine_choice': context['engine_choice'],
+            'final': pick if accepted else context['engine_choice'], 'agrees_with_engine': accepted and pick == context['engine_choice'],
+            'rationale': rationale if accepted else [], 'ccb_attention': [str(x) for x in (proposal or {}).get('ccb_attention', [])][:6] if accepted else [],
+            'model': model, 'evidence': context['evidence']}

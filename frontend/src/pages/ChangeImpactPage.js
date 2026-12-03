@@ -4,7 +4,7 @@ import { apiErrorMessage } from '../utils/apiErrorMessage';
 import { ImpactPaths, RiskDimensions, RuleChecks, riskTally } from './ChangeAnalysisPanels';
 import ScenarioWorkbench from './ScenarioWorkbench';
 import ChangeWorkflow from './ChangeWorkflow';
-import { DecisionSummary, ImpactKpis } from './ChangeDecision';
+import { DecisionSummary, ImpactKpis, InvestigationSummary } from './ChangeDecision';
 import './GoldenConfigPage.css';
 import './ChangeImpactPage.css';
 
@@ -318,6 +318,110 @@ function RiskEventsView({ onOpenChange }) {
   </>;
 }
 
+const outcomeClass = outcome => ({ PASS: 'pass', FAIL: 'fail' }[outcome] || 'unknown');
+
+function OptionsTab({ result, chosen }) {
+  const requirements = result.options[0]?.checks || [];
+  return <div className="golden-config__table-wrap"><table className="golden-config__table ci-table">
+    <caption>Corrective options validated against the allocated requirements</caption>
+    <thead><tr><th scope="col">Option</th><th scope="col">Cost</th><th scope="col">Lead time</th><th scope="col">Proposed part</th>
+      {requirements.map(req => <th key={req.requirement} scope="col">{req.title}<br /><span className="eif-panel__meta">{req.operator} {req.limit} {req.unit}</span></th>)}
+      <th scope="col">Past case</th><th scope="col">Result</th></tr></thead>
+    <tbody>{result.options.map(option => <tr key={option.id} className={option.id === chosen ? 'is-cutover' : ''}>
+      <th scope="row">{option.id}<br /><span className="eif-panel__meta">{option.title}</span></th>
+      <td>{option.cost} {option.cost_unit}</td><td>{option.lead_time} {option.lead_time_unit}</td>
+      <td>{option.proposed_part ? option.proposed_part.name : '—'}</td>
+      {option.checks.map(check => <td key={check.requirement}><span className={`golden-config__outcome golden-config__outcome--${outcomeClass(check.outcome)}`}>{check.measured ?? 'No evidence'}</span></td>)}
+      <td>{option.historical ? `${option.historical.id}: ${option.historical.status}` : '—'}</td>
+      <td><span className={`golden-config__outcome golden-config__outcome--${option.passes ? 'pass' : 'fail'}`}>{option.passes ? 'Meets all' : `Fails ${option.failed.length}`}</span>{option.id === chosen && <strong> · recommended</strong>}</td>
+    </tr>)}</tbody>
+  </table></div>;
+}
+
+function EvidenceTab({ result }) {
+  return <div className="golden-config__table-wrap"><table className="golden-config__table ci-table">
+    <caption>Investigation evidence</caption>
+    <thead><tr><th scope="col">Evidence</th><th scope="col">Type</th><th scope="col">Lot</th><th scope="col">Value</th><th scope="col">Result</th></tr></thead>
+    <tbody>{result.evidence.map(item => <tr key={item.id}><th scope="row">{item.id}<br /><span className="eif-panel__meta">{item.title}</span></th>
+      <td>{item.class}</td><td>{item.lot || '—'}</td><td>{item.value ?? '—'}</td><td>{item.result || '—'}</td></tr>)}</tbody>
+  </table></div>;
+}
+
+function AgentTab({ recommendation, busy, onAsk }) {
+  return <div className="change-impact__result">
+    <p className="eif-panel__meta">The agent reasons over the ontology impact, requirement checks, past cases and rule findings. Its pick is used only if it is a listed option that meets every requirement and every reason cites evidence.</p>
+    <button type="button" className="eif-button eif-button--secondary" disabled={busy} onClick={onAsk}>{busy ? 'Asking the AI agent…' : recommendation ? 'Ask the AI agent again' : 'Ask the AI agent'}</button>
+    {recommendation && <div className="golden-config__table-wrap"><table className="golden-config__table ci-table">
+      <caption>AI agent reasons ({recommendation.accepted ? `accepted: ${recommendation.final}` : 'not used'})</caption>
+      <thead><tr><th scope="col">Reason</th><th scope="col">Evidence</th></tr></thead>
+      <tbody>{recommendation.rationale.map(reason => <tr key={reason.text}><td>{reason.text}</td>
+        <td>{reason.evidence.map(id => { const item = recommendation.evidence.find(e => e.id === id); return <div key={id} className="eif-panel__meta">[{id}] {item ? item.text : ''}</div>; })}</td></tr>)}
+        {!recommendation.accepted && <tr><td colSpan={2}>{recommendation.problems.join(' ')}</td></tr>}</tbody>
+    </table></div>}
+  </div>;
+}
+
+const INVESTIGATION_TABS = [['impact', 'Impact'], ['options', 'Options and requirements'], ['evidence', 'Evidence'], ['risk', 'Rules'], ['governance', 'Agents and governance']];
+
+function InvestigationsView() {
+  const [catalog, setCatalog] = useState(null);
+  const [changeId, setChangeId] = useState('');
+  const [result, setResult] = useState(null);
+  const [recommendation, setRecommendation] = useState(null);
+  const [tab, setTab] = useState('impact');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    api.investigations({ signal: controller.signal }).then(response => { setCatalog(response.data); setChangeId(response.data.change_orders[0]?.id || ''); })
+      .catch(failure => { if (!controller.signal.aborted) setError(apiErrorMessage(failure)); });
+    return () => controller.abort();
+  }, []);
+  const ask = async id => {
+    setBusy(true);
+    try { setRecommendation((await api.recommendInvestigation(id)).data); } catch (failure) { setError(`AI agent: ${apiErrorMessage(failure)}`); }
+    setBusy(false);
+  };
+  const analyze = async () => {
+    setBusy(true); setError(''); setResult(null); setRecommendation(null);
+    try { setResult((await api.investigation(changeId)).data); } catch (failure) { setError(apiErrorMessage(failure)); setBusy(false); return; }
+    await ask(changeId);
+  };
+  if (!catalog) return error ? <p role="alert">{error}</p> : <p role="status">Loading engineering investigations…</p>;
+  const chosen = recommendation?.accepted ? recommendation.final : result?.engine_choice;
+  return <>
+    <section className="eif-panel ci-command">
+      <div className="golden-config__row ci-command__fields">
+        <label className="eif-field ci-field"><span>Engineering change</span>
+          <select value={changeId} onChange={event => { setChangeId(event.target.value); setResult(null); setRecommendation(null); }}>
+            {!catalog.change_orders.length && <option value="">No investigations available</option>}
+            {catalog.change_orders.map(change => <option key={change.id} value={change.id}>{change.id} · {change.title}</option>)}
+          </select></label>
+      </div>
+      <div className="golden-config__actions">
+        <button type="button" className="eif-button" disabled={busy || !changeId} onClick={analyze}>{busy ? 'Analyzing…' : 'Analyze impact'}</button>
+        <span className="eif-panel__meta">Traverses the ontology from the change to impacted parts, the investigation, its options and requirements, then asks the AI agent.</span>
+      </div>
+    </section>
+    {error && <p role="alert">{error}</p>}
+    {result && <section className="eif-panel change-impact__result" aria-live="polite">
+      <InvestigationSummary result={result} recommendation={recommendation} />
+      <ImpactKpis result={result} />
+      <div className="golden-config__tabs ci-tabs" role="tablist" aria-label="Analysis categories">
+        {INVESTIGATION_TABS.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'is-active' : ''} onClick={() => setTab(id)}>{label}</button>)}
+      </div>
+      <div role="tabpanel" aria-label={INVESTIGATION_TABS.find(([id]) => id === tab)[1]}>
+        {tab === 'impact' && <ImpactTab result={result} />}
+        {tab === 'options' && <OptionsTab result={result} chosen={chosen} />}
+        {tab === 'evidence' && <EvidenceTab result={result} />}
+        {tab === 'risk' && <RuleChecks rules={result.rules} />}
+        {tab === 'governance' && <AgentTab recommendation={recommendation} busy={busy} onAsk={() => ask(changeId)} />}
+      </div>
+      <p className="eif-panel__meta">Analysis as of {result.as_of} ({result.evidence_mode} data). Read-only: nothing is written to PLM; the decision for CCB and any change object stay with engineering.</p>
+    </section>}
+  </>;
+}
+
 export default function ChangeImpactPage() {
   const [view, setView] = useState('changes');
   const [catalog, setCatalog] = useState(null);
@@ -332,11 +436,11 @@ export default function ChangeImpactPage() {
   return <div className="golden-config change-impact">
     <p className="eif-panel__meta">Resolve an engineering change or a supplier notice to the affected part revisions, where they are used, the golden baselines to reassess and each site's supply and demand around cutover. Read-only: nothing is written back to PLM or ERP.</p>
     <div className="golden-config__tabs" role="tablist" aria-label="Change impact views">
-      {[['changes', 'NPI change orders'], ['events', 'Supplier risk events']].map(([id, label]) =>
+      {[['changes', 'NPI change orders'], ['events', 'Supplier risk events'], ['investigations', 'Engineering investigations']].map(([id, label]) =>
         <button key={id} type="button" role="tab" aria-selected={view === id} className={view === id ? 'is-active' : ''} onClick={() => setView(id)}>{label}</button>)}
     </div>
     {error && <p role="alert">{error}</p>}
-    {view === 'events' ? <RiskEventsView onOpenChange={openChange} />
+    {view === 'investigations' ? <InvestigationsView /> : view === 'events' ? <RiskEventsView onOpenChange={openChange} />
       : !catalog ? (!error && <p role="status">Loading NPI change orders…</p>) : <ChangeOrdersView catalog={catalog} focus={focus} />}
   </div>;
 }

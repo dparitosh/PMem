@@ -509,3 +509,51 @@ def plan_executions(workflow_id: str, _identity=Depends(graph_read_identity)):
         return writeback.executions(workflow_id)
     except LookupError as exc:
         raise HTTPException(404, str(exc)) from exc
+
+
+# ---------------------------------------------------------------- engineering investigations (any ontology-described scenario)
+
+def _investigations():
+    from . import change_investigation  # noqa: PLC0415
+    return change_investigation
+
+
+@router.get('/investigations')
+def investigations(_identity=Depends(graph_read_identity)):
+    try:
+        return _investigations().catalog()
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+@router.get('/investigations/{change_id}')
+def investigation(change_id: str, _identity=Depends(graph_read_identity)):
+    try:
+        return _investigations().resolve(change_id)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+@router.post('/investigations/{change_id}/recommendation')
+async def investigation_recommendation(change_id: str, _identity=Depends(graph_read_identity)):
+    """The GenAI agent weighs the corrective options; its pick is gated like the NPI recommendation."""
+    import json  # noqa: PLC0415
+    module = _investigations()
+    try:
+        context = module.recommendation_context(module.resolve(change_id))
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    system = ('You are the recommendation agent for an engineering corrective-action decision. Choose ONE option from options, '
+              'weighing requirement checks, cost, lead time, past cases and rule findings. Never pick an option listed in '
+              'options_failing_requirements when another option meets every requirement. Return only JSON: {"option": "<option id>", '
+              '"rationale": [{"text": "...", "evidence": ["E1"]}], "ccb_attention": ["..."]}. Give 3 to 6 one-sentence reasons, each citing evidence ids. '
+              'No text outside the JSON. ' + GROUNDING.replace('Call a change an "NPI change order" (keep identifiers such as ECO-NB14-0031 as they are); never use the term "ECO".', ''))
+    proposal, error, model = None, None, {'provider': llm_provider()}
+    try:
+        text, model = await llm_chat(system, json.dumps(context), int(os.getenv('CI_LLM_MAX_OUTPUT_TOKENS', '3000')))
+        proposal = _json_object(text)
+        if proposal is None:
+            error = 'The model did not return a JSON proposal.'
+    except Exception as exc:  # an unavailable model leaves the engine's choice in place
+        error = f'The language model ({llm_provider()}) is unavailable ({type(exc).__name__}).'
+    return module.apply_recommendation(context, proposal, model, error)

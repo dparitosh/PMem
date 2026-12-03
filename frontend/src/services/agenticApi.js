@@ -86,6 +86,9 @@ export const agenticAPI = {
     transfer: (id, idempotencyKey, approvalKey) => agenticClient.post(agenticUrl(`/api/v1/change-intelligence/transition-plans/${encodeURIComponent(id)}/transfers`), {}, { headers: { 'Idempotency-Key': idempotencyKey, 'X-Approval-Key': approvalKey } }),
     executions: id => agenticClient.get(agenticUrl(`/api/v1/change-intelligence/transition-plans/${encodeURIComponent(id)}/executions`)),
     recommend: id => agenticClient.post(agenticUrl(`/api/v1/change-intelligence/workflows/${encodeURIComponent(id)}/recommendation`), {}),
+    investigations: (options = {}) => agenticClient.get(agenticUrl('/api/v1/change-intelligence/investigations'), options),
+    investigation: (id, options = {}) => agenticClient.get(agenticUrl(`/api/v1/change-intelligence/investigations/${encodeURIComponent(id)}`), options),
+    recommendInvestigation: id => agenticClient.post(agenticUrl(`/api/v1/change-intelligence/investigations/${encodeURIComponent(id)}/recommendation`), {}),
     ccbDecision: (id, body, approvalKey) => agenticClient.post(agenticUrl(`/api/v1/change-intelligence/scenarios/${encodeURIComponent(id)}/approvals`), body, { headers: { 'X-Approval-Key': approvalKey } }),
   },
   goldenConfig: {

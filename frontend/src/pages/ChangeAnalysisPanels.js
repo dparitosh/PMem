@@ -20,8 +20,12 @@ export const RULE_GROUPS = [
 export function RuleChecks({ rules }) {
   if (!rules) return null;
   const byId = Object.fromEntries(rules.rules.map(rule => [rule.rule, rule]));
-  const grouped = RULE_GROUPS.map(([label, ids]) => [label, ids.map(id => byId[id]).filter(Boolean)]).filter(([, items]) => items.length);
-  const known = new Set(RULE_GROUPS.flatMap(([, ids]) => ids));
+  // Rules that carry their own category (any scenario) group by it; the NPI rules use RULE_GROUPS.
+  const categorized = rules.rules.filter(rule => rule.category);
+  const grouped = categorized.length
+    ? [...new Set(categorized.map(rule => rule.category))].map(label => [label, categorized.filter(rule => rule.category === label)])
+    : RULE_GROUPS.map(([label, ids]) => [label, ids.map(id => byId[id]).filter(Boolean)]).filter(([, items]) => items.length);
+  const known = new Set(categorized.length ? categorized.map(rule => rule.rule) : RULE_GROUPS.flatMap(([, ids]) => ids));
   const other = rules.rules.filter(rule => !known.has(rule.rule));
   if (other.length) grouped.push(['Other', other]);
   return <section className="change-impact__rules" aria-label="Rule checks">
@@ -30,7 +34,7 @@ export function RuleChecks({ rules }) {
         {RECOMMENDATION[rules.release_recommendation] || rules.release_recommendation}
       </span>
       <div>
-        <strong>Rule checks R01–R11</strong>
+        <strong>Rule checks {rules.rules[0]?.rule}–{rules.rules[rules.rules.length - 1]?.rule}</strong>
         <p className="change-impact__chips">
           <span className="ci-chip ci-chip--pass">{rules.counts.PASS} pass</span>
           <span className="ci-chip ci-chip--fail">{rules.counts.FAIL} fail</span>
