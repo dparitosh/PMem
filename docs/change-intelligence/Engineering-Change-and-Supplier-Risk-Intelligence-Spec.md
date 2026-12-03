@@ -573,6 +573,10 @@ Establish the baseline before claiming any savings.
   - Reject returns the workflow to AnalystReview.
   - R08: an override after approval voids it (the rule reports FAIL), and the workflow returns to AnalystReview.
   - The write-back check returns the run to Snapshot when the baseline changed after approval. Write-back itself is Phase 5; nothing is written.
+- **GenAI recommendation agent:** POST `workflows/{id}/recommendation`, called automatically at AnalystReview.
+  - The model (`CI_LLM_PROVIDER`, defaulting to `USE_LLM`; Anthropic, OpenAI, Mistral, AOI or Ollama through the platform's provider clients) sees only the cited evidence: snapshot, ontology impact (part class, where-used paths, platforms, golden baselines), risk findings, conflicts and the solved scenario options.
+  - It returns a scenario and cited reasons. The proposal is used only when the scenario is a solved option, not set aside by conflict review, submittable when another option is, and every reason cites existing evidence. Otherwise, or when the model is unavailable, the engine's choice stands and the reasons are recorded.
+  - Costs, quantities and dates always come from the calculation engine; the model never produces numbers that are used.
 - **Exit criterion, met:** durable resume, bounded retries, evidence citations and plan-hash invalidation tests pass (`backend/tests/test_change_intelligence_phase4.py`).
 
 **Phase 5 (sandbox write-back) is implemented against a sandbox PLM.**

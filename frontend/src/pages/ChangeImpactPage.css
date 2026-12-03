@@ -40,3 +40,4 @@
 .change-impact__narrative{margin:0;padding:8px 12px;border-left:3px solid var(--ui-primary,#005a9c);background:var(--ui-surface-alt,#edf2f7);font-size:14px}
 .change-impact__ccb code{word-break:break-all}
 .change-impact__transfer{display:grid;gap:12px}
+.change-impact__agent{display:grid;gap:10px;padding:12px;border:1px solid var(--ui-primary,#005a9c);border-radius:4px}

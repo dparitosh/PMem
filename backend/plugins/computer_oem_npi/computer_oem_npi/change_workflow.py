@@ -113,7 +113,9 @@ def _impact(ds, wf):
     result = run["result"]
     return {"run": run["id"], "complete": run["complete"], "missing": result["missing"][:20],
             "items": [{"id": i["id"], "old": f"{i['old'].get('definition')}@{i['old'].get('revision')}", "new": f"{i['new'].get('definition')}@{i['new'].get('revision')}",
-                       "where_used_total": (i.get("graph_impact") or {}).get("total"), "affected_baselines": len(i.get("affected_baselines") or [])}
+                       "where_used_total": (i.get("graph_impact") or {}).get("total"), "affected_baselines": len(i.get("affected_baselines") or []),
+                       "ontology_class": i["old"].get("class"), "name": i["old"].get("name"),
+                       "platforms": sorted((i.get("graph_impact") or {}).get("platforms") or [])[:10]}
                       for i in result["affected_items"]]}
 
 
@@ -431,6 +433,14 @@ def briefing(workflow_id: str) -> dict[str, Any]:
         e = cite("analysis_run", impact["run"], f"{len(impact['items'])} affected item(s); complete={impact['complete']}.")
         claims.append({"text": f"Impact analysis {impact['run']} resolved {len(impact['items'])} affected item(s)" +
                                ("." if impact["complete"] else f" with {len(impact['missing'])} missing input(s)."), "evidence": [e]})
+        for item in impact["items"]:
+            if item.get("where_used_total") is None:
+                continue
+            e = cite("ontology", f"{item['old']} -> {item['new']}",
+                     f"{item.get('name') or item['old']} is a {item.get('ontology_class') or 'part'} in the product ontology; used in {item['where_used_total']} "
+                     f"product structure path(s) across {', '.join(item.get('platforms') or []) or 'no platform'}; {item['affected_baselines']} golden baseline(s) to reassess.")
+            claims.append({"text": f"{item['old']} ({item.get('ontology_class') or 'part'}) is used in {item['where_used_total']} structure path(s); "
+                                   f"{item['affected_baselines']} golden baseline(s) need reassessment.", "evidence": [e]})
     if steps.get("RiskAssessment"):
         for finding in steps["RiskAssessment"]["findings"]:
             e = cite("rule", finding["rule"], finding["explanation"])
@@ -475,3 +485,59 @@ def check_narrative(text: str, evidence_ids: set[str]) -> list[str]:
             problems.append(f"Uncited sentence: {sentence[:80]}")
             break
     return problems
+
+
+# ---------------------------------------------------------------- GenAI recommendation agent
+
+def recommendation_context(workflow_id: str) -> dict[str, Any]:
+    """What the recommendation agent may see: the cited evidence and the scenario options, nothing else."""
+    brief = briefing(workflow_id)
+    workflow = get_workflow(workflow_id)
+    solve = workflow["steps"]["ScenarioSolve"]["output"]
+    return {"workflow": workflow_id, "change_order": workflow["change_order"], "evidence": brief["evidence"],
+            "options": solve["options"], "engine_choice": solve["recommended"],
+            "conflicts": workflow["steps"]["ConflictReview"]["output"]["conflicts"], "set_aside_by_conflict_review": workflow["excluded"],
+            "open_findings": workflow["steps"]["Validation"]["output"].get("open_findings", [])}
+
+
+def apply_recommendation(workflow_id: str, proposal: dict[str, Any] | None, model: dict[str, Any], error: str | None = None) -> dict[str, Any]:
+    """Gate the agent's proposal: a listed, submittable scenario, and every reason cites existing evidence."""
+    workflow = get_workflow(workflow_id)
+    if workflow["state"] != "AnalystReview":
+        raise ValueError(f"The workflow is in {workflow['state']}; the agent recommends only during analyst review.")
+    context = recommendation_context(workflow_id)
+    ids = {e["id"] for e in context["evidence"]}
+    options = {o["id"]: o for o in context["options"]}
+    problems = [error] if error else []
+    proposal = proposal if isinstance(proposal, dict) else {}
+    pick = proposal.get("scenario")
+    reasons = proposal.get("rationale") if isinstance(proposal.get("rationale"), list) else []
+    if not error:
+        if pick not in options:
+            problems.append(f"Proposed scenario {pick!r} is not one of the solved options.")
+        elif pick in workflow["excluded"]:
+            problems.append(f"Proposed scenario {pick} was set aside by conflict review: its cutover falls after a competing change order.")
+        elif options[pick]["blockers"] and any(not o["blockers"] for o in options.values()):
+            problems.append(f"Proposed scenario {pick} is not submittable ({'; '.join(options[pick]['blockers'])}) while a submittable one exists.")
+        if not reasons:
+            problems.append("The proposal gives no reasons.")
+        for reason in reasons:
+            cited = reason.get("evidence") if isinstance(reason, dict) else None
+            if not cited or not isinstance(cited, list):
+                problems.append(f"Uncited reason: {str(reason)[:80]}")
+            elif set(cited) - ids:
+                problems.append("Unknown evidence: " + ", ".join(sorted(set(cited) - ids)))
+    accepted = not problems
+    record = {"at": change._now(), "model": model, "accepted": accepted, "problems": problems,
+              "proposed": pick, "engine_choice": context["engine_choice"],
+              "agrees_with_engine": pick == context["engine_choice"],
+              "rationale": [{"text": str(r.get("text", ""))[:600], "evidence": [i for i in r.get("evidence", []) if i in ids]} for r in reasons if isinstance(r, dict)][:8],
+              "ccb_attention": [str(x)[:300] for x in (proposal.get("ccb_attention") or [])][:6] if isinstance(proposal.get("ccb_attention"), list) else []}
+    if accepted and pick != workflow["scenario"]:
+        record["previous"] = workflow["scenario"]
+        workflow["scenario"] = pick
+    record["final"] = workflow["scenario"]
+    workflow["agent_recommendation"] = record
+    _event(workflow, "agent_recommendation", accepted=accepted, proposed=pick, final=workflow["scenario"], model=model.get("name"))
+    _put(workflow)
+    return record

@@ -85,6 +85,7 @@ export const agenticAPI = {
     writeBackCheck: id => agenticClient.post(agenticUrl(`/api/v1/change-intelligence/workflows/${encodeURIComponent(id)}/write-back-check`), {}),
     transfer: (id, idempotencyKey, approvalKey) => agenticClient.post(agenticUrl(`/api/v1/change-intelligence/transition-plans/${encodeURIComponent(id)}/transfers`), {}, { headers: { 'Idempotency-Key': idempotencyKey, 'X-Approval-Key': approvalKey } }),
     executions: id => agenticClient.get(agenticUrl(`/api/v1/change-intelligence/transition-plans/${encodeURIComponent(id)}/executions`)),
+    recommend: id => agenticClient.post(agenticUrl(`/api/v1/change-intelligence/workflows/${encodeURIComponent(id)}/recommendation`), {}),
     ccbDecision: (id, body, approvalKey) => agenticClient.post(agenticUrl(`/api/v1/change-intelligence/scenarios/${encodeURIComponent(id)}/approvals`), body, { headers: { 'X-Approval-Key': approvalKey } }),
   },
   goldenConfig: {

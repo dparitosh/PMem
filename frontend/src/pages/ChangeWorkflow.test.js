@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 
 const api = vi.hoisted(() => ({ startWorkflow: vi.fn(), workflow: vi.fn(), resumeWorkflow: vi.fn(), briefing: vi.fn(), scenario: vi.fn(),
-  submitScenario: vi.fn(), ccbDecision: vi.fn(), writeBackCheck: vi.fn() }));
+  submitScenario: vi.fn(), ccbDecision: vi.fn(), writeBackCheck: vi.fn(), recommend: vi.fn() }));
 const key = vi.hoisted(() => ({ value: 'personal-key' }));
 vi.mock('../services/agenticApi', () => ({ agenticAPI: { changeIntelligence: api } }));
 vi.mock('../services/serviceAuth', () => ({ getCredentialProfile: () => key.value }));
@@ -19,7 +19,7 @@ const scenario = (submissions = []) => ({ id: 'SC-1', version: 1, effectivity_by
 const brief = { claims: [{ text: 'Recommended: fixed-date.', evidence: ['E1'] }], evidence: [{ id: 'E1', kind: 'scenario', ref: 'SC-1', detail: 'fixed-date' }],
   narrative: { source: 'deterministic', text: '' } };
 
-beforeEach(() => { vi.clearAllMocks(); key.value = 'personal-key'; api.briefing.mockResolvedValue({ data: brief }); });
+beforeEach(() => { vi.clearAllMocks(); key.value = 'personal-key'; api.briefing.mockResolvedValue({ data: brief }); api.recommend.mockResolvedValue({ data: {} }); });
 
 test('resumes a blocked workflow from its checkpoint', async () => {
   api.startWorkflow.mockResolvedValue({ data: flow({ state: 'Blocked', scenario: null, blocked: { step: 'ScenarioSolve', reason: 'Solver host lost' },
@@ -108,4 +108,19 @@ test('a partially failed write-back offers a retry with the same key', async () 
   fireEvent.click(screen.getByRole('button', { name: 'Retry write-back' }));
   await screen.findByText('Outcome unknown (reread on retry)');
   expect(api.transfer).toHaveBeenCalledWith('WF-1', 'xfer-original', 'personal-key');
+});
+
+test('the AI agent recommends automatically at analyst review and shows its cited reasons', async () => {
+  const recommendation = { accepted: true, agrees_with_engine: false, final: 'SC-2', engine_choice: 'SC-1', model: { provider: 'anthropic', name: 'claude-sonnet-5-5' },
+    problems: [], rationale: [{ text: 'Uses old stock before the competing change', evidence: ['E1'] }], ccb_attention: ['R07 data freshness is open'] };
+  api.startWorkflow.mockResolvedValue({ data: flow() });
+  api.workflow.mockResolvedValue({ data: flow({ scenario: 'SC-2', agent_recommendation: recommendation }) });
+  api.scenario.mockResolvedValue({ data: scenario() });
+  render(<ChangeWorkflow ecoId="ECO-1" sites={[]} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Run agent workflow' }));
+  expect(await screen.findByText('Uses old stock before the competing change')).toBeInTheDocument();
+  expect(api.recommend).toHaveBeenCalledWith('WF-1');
+  expect(screen.getByText(/The agent chose SC-2 instead of the engine's SC-1/)).toBeInTheDocument();
+  expect(screen.getByText(/Model claude-sonnet-5-5 \(anthropic\)/)).toBeInTheDocument();
+  expect(screen.getByText('R07 data freshness is open')).toBeInTheDocument();
 });

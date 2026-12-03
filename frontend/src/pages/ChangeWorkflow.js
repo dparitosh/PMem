@@ -10,6 +10,20 @@ const STEP_LABEL = { Intake: 'Intake', Snapshot: 'Snapshot', ImpactAnalysis: 'Im
 const STATE_LABEL = { AnalystReview: 'Analyst review', CCBReview: 'CCB review', Approved: 'Approved', WriteBack: 'Writing back', Released: 'Released', Blocked: 'Blocked', ...STEP_LABEL };
 const STATE_CLASS = { Released: 'pass', Approved: 'pass', Blocked: 'fail', CCBReview: 'unknown', AnalystReview: 'unknown' };
 
+function AgentRecommendation({ record, onAsk, busy }) {
+  if (!record) return <section className="change-impact__agent" aria-label="AI agent recommendation"><h4>AI agent recommendation</h4><p className="eif-panel__meta">{busy ? 'The recommendation agent is reviewing the evidence…' : 'Not requested yet.'}</p></section>;
+  const model = record.model?.name ? `${record.model.name} (${record.model.provider})` : record.model?.provider;
+  return <section className="change-impact__agent" aria-label="AI agent recommendation">
+    <h4>AI agent recommendation</h4>
+    <p className="eif-panel__meta">Model {model}. The agent reasons over the ontology impact, risk findings, conflicts and scenarios. Its choice is used only if it is a valid, submittable option and every reason cites evidence; costs and quantities always come from the calculation engine.</p>
+    {record.accepted ? <p><span className="golden-config__outcome golden-config__outcome--pass">Accepted</span> {record.agrees_with_engine ? 'The agent agrees with the calculation engine.' : `The agent chose ${record.final} instead of the engine's ${record.engine_choice}.`}</p>
+      : <div className="change-impact__warning">Agent proposal not used: {record.problems.join(' ')} The calculation engine's choice stands.</div>}
+    {record.rationale.length > 0 && <ul className="change-impact__claims">{record.rationale.map(reason => <li key={reason.text}>{reason.text} {reason.evidence.map(id => <span key={id} className="change-impact__cite">[{id}]</span>)}</li>)}</ul>}
+    {record.ccb_attention.length > 0 && <div><strong>For the CCB's attention</strong><ul className="change-impact__claims">{record.ccb_attention.map(item => <li key={item}>{item}</li>)}</ul></div>}
+    <div className="golden-config__actions"><button type="button" className="eif-button eif-button--secondary" disabled={busy} onClick={onAsk}>{busy ? 'Asking…' : 'Ask the agent again'}</button></div>
+  </section>;
+}
+
 function Briefing({ workflowId, state }) {
   const [brief, setBrief] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -32,6 +46,7 @@ function Briefing({ workflowId, state }) {
     <div className="golden-config__actions">
       <button type="button" className="eif-button eif-button--secondary" disabled={busy} onClick={() => load(true)}>{busy ? 'Writing…' : 'Write summary with the language model'}</button>
     </div>
+    {brief.narrative.source === 'llm' && <p className="eif-panel__meta">Written by {brief.narrative.model?.name} ({brief.narrative.model?.provider}); every citation checked.</p>}
     {brief.narrative.source === 'llm' && <blockquote className="change-impact__narrative">{brief.narrative.text}</blockquote>}
     {brief.narrative.llm_rejected && <div className="change-impact__warning">Language-model summary not used: {brief.narrative.llm_rejected.join(' ')}</div>}
   </section>;
@@ -131,6 +146,13 @@ export default function ChangeWorkflow({ ecoId, sites }) {
     try { setWorkflow((await action()).data); } catch (failure) { setError(apiErrorMessage(failure)); } finally { setBusy(false); }
   };
   const start = () => run(() => api.startWorkflow({ change_order: ecoId, sites }));
+  const [asking, setAsking] = useState(false);
+  const ask = useCallback(async id => {
+    setAsking(true);
+    try { await api.recommend(id); setWorkflow((await api.workflow(id)).data); } catch (failure) { setError(apiErrorMessage(failure)); } finally { setAsking(false); }
+  }, []);
+  const needsAgent = workflow?.state === 'AnalystReview' && !workflow.agent_recommendation;
+  useEffect(() => { if (needsAgent) ask(workflow.id); }, [needsAgent, workflow?.id, ask]);
   return <section className="eif-panel change-impact__workflow" aria-label="Agent workflow and CCB">
     <h3>Agent workflow and change control board</h3>
     <p className="eif-panel__meta">Agents run the analysis steps with checkpoints, bounded retries and a bounded conflict revision loop. They only read and calculate; approval is a CCB member's decision with a personal key, bound to the exact plan hash.</p>
@@ -153,6 +175,7 @@ export default function ChangeWorkflow({ ecoId, sites }) {
     </table></div>}
     {workflow?.revisions > 0 && <p className="eif-panel__meta">Conflict review revised the recommendation {workflow.revisions} of at most {workflow.limits.max_revisions} time(s).</p>}
     {workflow && workflow.state !== 'Blocked' && STEPS.every(step => workflow.steps[step]?.completed_at) && <Briefing workflowId={workflow.id} state={workflow.state} />}
+    {workflow?.scenario && ['AnalystReview', 'CCBReview', 'Approved'].includes(workflow.state) && <AgentRecommendation record={workflow.agent_recommendation} busy={asking} onAsk={() => ask(workflow.id)} />}
     {workflow?.scenario && ['AnalystReview', 'CCBReview', 'Approved'].includes(workflow.state) && <Review workflow={workflow} onChanged={setWorkflow} />}
     {workflow?.scenario && (['Approved', 'WriteBack', 'Released'].includes(workflow.state) || workflow.blocked?.step === 'WriteBack') && <Transfer workflow={workflow} onChanged={setWorkflow} />}
   </section>;

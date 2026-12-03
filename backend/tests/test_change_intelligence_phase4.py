@@ -128,35 +128,73 @@ def test_briefing_claims_all_cite_existing_evidence(client):
     assert any('ECO-R2-0007' in c['text'] for c in brief['claims'])
 
 
+def _model(monkeypatch, reply):
+    async def chat(system, prompt, max_tokens=1200):
+        if isinstance(reply, Exception):
+            raise reply
+        return (reply(prompt) if callable(reply) else reply), {'provider': 'anthropic', 'name': 'test-model'}
+    monkeypatch.setattr(routes, 'llm_chat', chat)
+
+
 def test_llm_narrative_is_validated_and_offline_falls_back(client, wf, monkeypatch):
-    from backend.agentic_service import local_llm
     workflow = _start(client)
     url = f"{BASE}/workflows/{workflow['id']}/briefing?narrate=true"
-
-    async def offline(question, evidence, **_):
-        raise ConnectionError('no model')
-    monkeypatch.setattr(local_llm, 'summarize', offline)
+    _model(monkeypatch, ConnectionError('no model'))
     brief = client.get(url).json()
     assert brief['narrative']['source'] == 'deterministic' and 'unavailable' in brief['narrative']['llm_rejected'][0]
-
-    async def invents(question, evidence, **_):
-        return 'The plan saves a million dollars [E99]. Everyone agrees.'
-    monkeypatch.setattr(local_llm, 'summarize', invents)
+    _model(monkeypatch, 'The plan saves a million dollars [E99]. Everyone agrees.')
     brief = client.get(url).json()
     assert brief['narrative']['source'] == 'deterministic'
     assert any('E99' in p for p in brief['narrative']['llm_rejected'])
-
-    async def cites(question, evidence, **_):
-        return 'The recommended plan cuts over at Austin on 18 January [E6]. Verification passed [E10].'
-    monkeypatch.setattr(local_llm, 'summarize', cites)
+    _model(monkeypatch, 'The recommended plan cuts over at Austin on 18 January [E6]. Verification passed [evidence:E10].')
     brief = client.get(url).json()
-    assert brief['narrative'] == {'source': 'llm', 'text': 'The recommended plan cuts over at Austin on 18 January [E6]. Verification passed [E10].'}
+    assert brief['narrative']['source'] == 'llm' and brief['narrative']['model']['name'] == 'test-model'
+    assert brief['narrative']['text'] == 'The recommended plan cuts over at Austin on 18 January [E6]. Verification passed [E10].'
 
-    async def platform_form(question, evidence, **_):
-        assert all(item['source_id'].startswith('E') for item in evidence)  # citable by the shared summarizer
-        return 'The plan cuts over at Austin on 18 January [evidence:E6]. Verification passed [evidence:E10].'
-    monkeypatch.setattr(local_llm, 'summarize', platform_form)
-    assert client.get(url).json()['narrative'] == {'source': 'llm', 'text': 'The plan cuts over at Austin on 18 January [E6]. Verification passed [E10].'}
+
+def test_briefing_carries_ontology_impact(client):
+    workflow = _start(client)
+    brief = client.get(f"{BASE}/workflows/{workflow['id']}/briefing").json()
+    ontology = [e for e in brief['evidence'] if e['kind'] == 'ontology']
+    assert ontology and 'product ontology' in ontology[0]['detail'] and 'structure path' in ontology[0]['detail']
+
+
+def _options(client, workflow_id):
+    import json as _json
+    return {o['kind']: o['id'] for o in client.get(f"{BASE}/workflows/{workflow_id}").json()['steps']['ScenarioSolve']['output']['options']}
+
+
+def test_recommendation_agent_is_gated(client, monkeypatch):
+    import json as _json
+    workflow = _start(client)
+    options = _options(client, workflow['id'])
+    url = f"{BASE}/workflows/{workflow['id']}/recommendation"
+    # Picks the scenario conflict review set aside: refused, engine choice stands.
+    _model(monkeypatch, _json.dumps({'scenario': options['optimized'], 'rationale': [{'text': 'Cheapest', 'evidence': ['E1']}]}))
+    refused = client.post(url).json()
+    assert refused['accepted'] is False and 'set aside by conflict review' in refused['problems'][0]
+    assert refused['final'] == workflow['scenario']
+    # Invented evidence: refused.
+    _model(monkeypatch, _json.dumps({'scenario': options['use-up'], 'rationale': [{'text': 'Uses stock', 'evidence': ['E77']}]}))
+    assert 'Unknown evidence: E77' in client.post(url).json()['problems']
+    # Model offline: engine choice stands, reason recorded.
+    _model(monkeypatch, ConnectionError('down'))
+    offline = client.post(url).json()
+    assert offline['accepted'] is False and 'unavailable' in offline['problems'][0]
+
+
+def test_recommendation_agent_choice_is_used_when_valid(client, monkeypatch):
+    import json as _json
+    workflow = _start(client)
+    options = _options(client, workflow['id'])
+    pick = options['use-up'] if options['use-up'] != workflow['scenario'] else options['fixed-date']
+    _model(monkeypatch, lambda prompt: 'Here is my proposal: ' + _json.dumps({'scenario': pick, 'rationale': [
+        {'text': 'Consumes old stock before cutover', 'evidence': ['E1', 'E2']}, {'text': 'Avoids the competing ECO date', 'evidence': ['E3']}],
+        'ccb_attention': ['R07 data freshness']}))
+    record = client.post(f"{BASE}/workflows/{workflow['id']}/recommendation").json()
+    assert record['accepted'] is True and record['final'] == pick and record['previous'] == workflow['scenario']
+    assert record['model'] == {'provider': 'anthropic', 'name': 'test-model'} and record['ccb_attention'] == ['R07 data freshness']
+    assert client.get(f"{BASE}/workflows/{workflow['id']}").json()['scenario'] == pick
 
 
 def test_check_narrative_rejects_uncited_sentences(wf):
