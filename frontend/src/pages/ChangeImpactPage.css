@@ -34,3 +34,8 @@
 .change-impact__override form{display:grid;gap:12px;margin-top:8px}
 .change-impact__ack{display:flex;gap:8px;align-items:center;font-size:14px}
 @media (max-width:720px){.change-impact__split{grid-template-columns:1fr}}
+.change-impact__workflow,.change-impact__review,.change-impact__briefing,.change-impact__ccb{display:grid;gap:12px}
+.change-impact__claims{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14px}
+.change-impact__cite{margin-left:2px;color:var(--ui-primary,#005a9c);font-size:12px;text-decoration:none;cursor:help}
+.change-impact__narrative{margin:0;padding:8px 12px;border-left:3px solid var(--ui-primary,#005a9c);background:var(--ui-surface-alt,#edf2f7);font-size:14px}
+.change-impact__ccb code{word-break:break-all}

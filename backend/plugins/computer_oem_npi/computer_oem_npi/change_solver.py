@@ -419,7 +419,7 @@ def override(ds, scenario_id: str, base_version: int, actor: str, reason: str, c
     statuses = [e["solver_status"] for e in entries]
     gaps = [Decimal(e["optimality_gap"]) for e in entries if e["optimality_gap"] is not None]
     record = {"version": current["version"] + 1, "actor": actor, "reason": reason, "at": change._now(), "changes": changes,
-              "validated": True, "recomputed": True, "invalidated_submissions": [s["plan_hash"] for s in current.get("submissions", []) if s["status"] == "submitted"]}
+              "validated": True, "recomputed": True, "invalidated_submissions": [s["plan_hash"] for s in current.get("submissions", []) if s["status"] in ("submitted", "approved")]}
     updated = {**current, "version": current["version"] + 1, "kind": "analyst-defined", "entries": entries,
                "solver_status": min(statuses, key=STATUS_ORDER.index), "optimality_gap": str(max(gaps)) if gaps else None,
                "cost_total": {**current["cost_total"], "amount": money(total) if known else None}, "cost_known": known,
@@ -427,7 +427,8 @@ def override(ds, scenario_id: str, base_version: int, actor: str, reason: str, c
                "violated_constraints": sorted({v for p in plans for v in p["violations"]}),
                "effectivity_by_site": {e["site"]: e["plan"]["cutover"] for e in entries if e["plan"]},
                "overrides": current.get("overrides", []) + [record],
-               "submissions": [{**s, "status": "invalidated"} if s["status"] == "submitted" else s for s in current.get("submissions", [])],
+               "submissions": [{**s, "status": "invalidated", "invalidated": {"at": change._now(), "reason": f"override to version {current['version'] + 1}"}}
+                               if s["status"] in ("submitted", "approved") else s for s in current.get("submissions", [])],
                "created_at": change._now(), "created_by": actor}
     updated["rules"] = scenario_rules(data, updated)
     _store(updated)

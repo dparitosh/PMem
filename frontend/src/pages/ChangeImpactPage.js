@@ -3,6 +3,7 @@ import { agenticAPI } from '../services/agenticApi';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
 import { ImpactPaths, RiskDimensions, RuleChecks } from './ChangeAnalysisPanels';
 import ScenarioWorkbench from './ScenarioWorkbench';
+import ChangeWorkflow from './ChangeWorkflow';
 import './GoldenConfigPage.css';
 import './ChangeImpactPage.css';
 
@@ -125,6 +126,7 @@ function ChangeOrdersView({ catalog, focus }) {
     {error && <p role="alert">{error}</p>}
     {result && <ChangeOrderResult result={result} />}
     {result && run && <ScenarioWorkbench key={run.id} runId={run.id} />}
+    {ecoId && <ChangeWorkflow key={`${ecoId}-${sites.join(',')}`} ecoId={ecoId} sites={sites} />}
   </>;
 }
 

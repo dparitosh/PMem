@@ -101,7 +101,7 @@ def test_override_is_validated_recomputed_and_invalidates_submission(client):
     assert v2['version'] == 2 and changed.headers['ETag'] == '"2"' and v2['kind'] == 'analyst-defined'
     assert Decimal(v2['cost_total']['amount']) == Decimal(fixed['cost_total']['amount']) + 300 * (Decimal('58.00') - Decimal('9.30'))
     assert v2['submissions'][0]['status'] == 'invalidated' and v2['overrides'][0]['actor'] == 'analyst-1'
-    assert {r['rule']: r['outcome'] for r in v2['rules']} == {'R02': 'PASS', 'R03': 'PASS', 'R06': 'PASS'}
+    assert {r['rule']: r['outcome'] for r in v2['rules']} == {'R02': 'PASS', 'R03': 'PASS', 'R06': 'PASS', 'R08': 'NOT_YET_APPLICABLE'}
     stale = client.post(f'{BASE}/scenarios/{sid}/overrides', json={'reason': 'Second change', 'changes': [{'site': 'SITE-AUS', 'cutover': '2027-01-25'}]}, headers={'If-Match': '1'})
     assert stale.status_code == 412
     resubmitted = client.post(f'{BASE}/scenarios/{sid}/submissions', json={}, headers={'If-Match': '2'}).json()

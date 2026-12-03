@@ -552,8 +552,31 @@ Establish the baseline before claiming any savings.
   - Submission needs `OPTIMAL`, or `FEASIBLE` with a gap ≤ `CI_MAX_OPTIMALITY_GAP` plus the analyst's acknowledgement. R02, R03 and R06 must pass and every cost must be known. It stores the §9 plan hash and canonical document.
 - **Exit criterion, met:** quantity conservation, cost reconciliation, infeasibility, gap acceptance and override tests pass (`backend/tests/test_change_intelligence_phase3.py`).
 
+**Phase 4 (agent workflow and CCB) is implemented on synthetic data.**
+- **Module code:** `computer_oem_npi/change_workflow.py`.
+- **API:**
+  - `workflows` (start, list), `workflows/{id}`, `workflows/{id}/resume`
+  - `workflows/{id}/briefing` (`narrate=true` asks the configured language model)
+  - `workflows/{id}/write-back-check`
+  - `scenarios/{id}/approvals` (CCB decision)
+- **Workflow:**
+  - Steps follow §6: Intake, Snapshot, ImpactAnalysis, RiskAssessment, ScenarioSolve, ConflictReview, Validation, then AnalystReview or Blocked. CCBReview and Approved follow from the scenario's submission and approval.
+  - Every step result is checkpointed before the next step starts. Resume continues at the first step without a checkpoint; completed steps are not re-run.
+  - Transient failures (timeouts, unavailable sources) are retried with exponential backoff, at most `CI_WORKFLOW_MAX_RETRIES` (default 3) times, then escalated to the analyst as Blocked.
+  - Conflict review finds other change orders that cut the same old part over at the same site. When this plan's cutover is later, it revises the recommendation, at most `CI_WORKFLOW_MAX_REVISIONS` (default 2) times; beyond that the conflict is unresolved and blocks submission.
+  - Steps run inside `agent_scope`, so any downstream call is marked agent-initiated.
+- **Briefing:** every claim cites evidence ids (snapshot, analysis run, rules, scenarios, change orders, validation). A language-model summary is used only when every sentence cites existing evidence; otherwise, or when the model is offline, the deterministic briefing is shown with the reason.
+- **CCB:**
+  - Decided with a personal key (`decision_reviewer`); agent-initiated calls are refused with 403.
+  - The decision must name the submitted plan hash. Approval recomputes the hash from current data and checks the snapshot fingerprint; any difference invalidates the submission and returns the workflow to Snapshot (409).
+  - Open analysis findings (FAIL or UNKNOWN rules) must be explicitly accepted and are recorded on the approval.
+  - Reject returns the workflow to AnalystReview.
+  - R08: an override after approval voids it (the rule reports FAIL), and the workflow returns to AnalystReview.
+  - The write-back check returns the run to Snapshot when the baseline changed after approval. Write-back itself is Phase 5; nothing is written.
+- **Exit criterion, met:** durable resume, bounded retries, evidence citations and plan-hash invalidation tests pass (`backend/tests/test_change_intelligence_phase4.py`).
+
 **Not yet built:**
 - Live PLM, ERP and MES adapters (Phase 0 audit).
-- Agents and CCB (Phase 4).
+- Separate agent processes: the Phase 4 agents are deterministic step functions in one service.
 - Write-back (Phase 5).
 - Records are kept in a JSON state file, not yet the `ci_*` PostgreSQL tables.

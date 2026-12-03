@@ -204,7 +204,8 @@ def _version(if_match: str | None) -> int:
 def _shown(scenario: dict, response: Response | None = None) -> dict:
     if response is not None:
         response.headers['ETag'] = f'"{scenario["version"]}"'
-    return scenario
+    from computer_oem_npi import change_workflow  # noqa: PLC0415
+    return {**scenario, 'rules': [r for r in scenario.get('rules', []) if r['rule'] != 'R08'] + [change_workflow.r08(scenario)]}
 
 
 @router.post('/analysis-runs/{run_id}/scenarios', status_code=201)
@@ -255,3 +256,128 @@ def submit_scenario(scenario_id: str, body: SubmissionRequest, if_match: str | N
         raise HTTPException(412, str(exc)) from exc
     except PermissionError as exc:
         raise HTTPException(409, str(exc)) from exc
+
+
+# ---------------------------------------------------------------- Phase 4: agent workflow and CCB
+
+class WorkflowRequest(BaseModel):
+    change_order: str = Field(pattern=ID)
+    sites: list[str] = Field(default_factory=list, max_length=20)
+    kinds: list[SCENARIO_KINDS] = Field(default_factory=lambda: ['fixed-date', 'use-up', 'optimized'], min_length=1, max_length=4)
+
+
+class CCBDecisionRequest(BaseModel):
+    decision: Literal['approve', 'reject']
+    plan_hash: str = Field(pattern=r'^[0-9a-f]{64}$')
+    reason: str = Field(min_length=3, max_length=600)
+    accept_findings: bool = False
+
+
+def _workflow():
+    ds, change, solver = _solver()
+    from computer_oem_npi import change_workflow  # noqa: PLC0415
+    return ds, change_workflow
+
+
+def _agent_call(x_eif_initiator: str | None) -> bool:
+    from backend.eif_platform import trace_context  # noqa: PLC0415
+    return (x_eif_initiator or '').strip().lower() == 'agent' or trace_context.current().initiator == 'agent'
+
+
+def _as_agent(run_id: str, call):
+    """Steps run as agent-initiated calls: anything they reach downstream is marked and refused by write routes."""
+    from backend.eif_platform.trace_context import agent_scope  # noqa: PLC0415
+    with agent_scope(run_id):
+        return call()
+
+
+@router.post('/workflows', status_code=201)
+def start_workflow(body: WorkflowRequest, identity=Depends(graph_read_identity)):
+    ds, workflow = _workflow()
+    try:
+        return _as_agent('change-workflow', lambda: workflow.start(ds, body.change_order, body.sites, _actor(identity), list(dict.fromkeys(body.kinds))))
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.get('/workflows')
+def workflows(limit: int = Query(default=20, ge=1, le=100), _identity=Depends(graph_read_identity)):
+    _, workflow = _workflow()
+    return {'items': workflow.list_workflows(limit)}
+
+
+@router.get('/workflows/{workflow_id}')
+def get_workflow(workflow_id: str, _identity=Depends(graph_read_identity)):
+    _, workflow = _workflow()
+    try:
+        return workflow.sync(workflow_id)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+@router.post('/workflows/{workflow_id}/resume')
+def resume_workflow(workflow_id: str, _identity=Depends(graph_read_identity)):
+    ds, workflow = _workflow()
+    try:
+        return _as_agent(workflow_id, lambda: workflow.advance(ds, workflow_id))
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+@router.get('/workflows/{workflow_id}/briefing')
+async def workflow_briefing(workflow_id: str, narrate: bool = False, _identity=Depends(graph_read_identity)):
+    """Deterministic, evidence-cited briefing. narrate=true asks the configured LLM for prose, kept only when every
+    sentence cites existing evidence; otherwise the deterministic text is returned with the reason."""
+    _, workflow = _workflow()
+    try:
+        brief = workflow.briefing(workflow_id)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    if narrate and brief['claims']:
+        from . import local_llm  # noqa: PLC0415
+        evidence = [{'id': e['id'], 'kind': e['kind'], 'ref': e['ref'], 'text': e['detail']} for e in brief['evidence']]
+        question = ('Write a short briefing for a change control board from these claims only. End every sentence with the '
+                    'evidence ids it rests on, in square brackets such as [E1]. Do not add facts.\n' +
+                    '\n'.join(f"- {c['text']} {''.join(f'[{i}]' for i in c['evidence'])}" for c in brief['claims']))
+        try:
+            text = await local_llm.summarize(question, evidence)
+            text = text if isinstance(text, str) else str((text or {}).get('answer') or (text or {}).get('text') or '')
+            problems = workflow.check_narrative(text, {e['id'] for e in brief['evidence']})
+        except Exception as exc:  # offline LLM is a supported mode
+            text, problems = '', [f'The language model is unavailable ({type(exc).__name__}); the deterministic briefing is shown.']
+        brief['narrative'] = ({'source': 'llm', 'text': text} if not problems else
+                              {**brief['narrative'], 'llm_rejected': problems})
+    return brief
+
+
+@router.post('/workflows/{workflow_id}/write-back-check')
+def write_back_check(workflow_id: str, _identity=Depends(graph_read_identity)):
+    ds, workflow = _workflow()
+    try:
+        return workflow.check_writeback(ds, workflow_id)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+
+@router.post('/scenarios/{scenario_id}/approvals', status_code=201)
+def ccb_decision(scenario_id: str, body: CCBDecisionRequest, x_approval_key: str | None = Header(default=None),
+                 x_eif_initiator: str | None = Header(default=None), _identity=Depends(graph_read_identity)):
+    """A CCB member's decision with a personal key (decision_reviewer). Binds the exact plan hash (R08)."""
+    ds, workflow = _workflow()
+    if _agent_call(x_eif_initiator):
+        raise HTTPException(403, 'Agents cannot approve or reject; a CCB member decides with a personal key.')
+    reviewer = _viewer().verified_member(x_approval_key, 'decision_reviewer')
+    try:
+        return workflow.decide(ds, scenario_id, body.decision, body.plan_hash, reviewer, body.reason, 'human', body.accept_findings)
+    except workflow.StaleBaseline as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(404 if 'Unknown' in str(exc) else 409, str(exc)) from exc
+    except PermissionError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc

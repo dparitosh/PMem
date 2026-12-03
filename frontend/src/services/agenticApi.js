@@ -78,6 +78,12 @@ export const agenticAPI = {
     scenario: (id, options = {}) => agenticClient.get(agenticUrl(`/api/v1/change-intelligence/scenarios/${encodeURIComponent(id)}`), options),
     overrideScenario: (id, version, body) => agenticClient.post(agenticUrl(`/api/v1/change-intelligence/scenarios/${encodeURIComponent(id)}/overrides`), body, { headers: { 'If-Match': `"${version}"` } }),
     submitScenario: (id, version, body = {}) => agenticClient.post(agenticUrl(`/api/v1/change-intelligence/scenarios/${encodeURIComponent(id)}/submissions`), body, { headers: { 'If-Match': `"${version}"` } }),
+    startWorkflow: body => agenticClient.post(agenticUrl('/api/v1/change-intelligence/workflows'), body),
+    workflow: id => agenticClient.get(agenticUrl(`/api/v1/change-intelligence/workflows/${encodeURIComponent(id)}`)),
+    resumeWorkflow: id => agenticClient.post(agenticUrl(`/api/v1/change-intelligence/workflows/${encodeURIComponent(id)}/resume`), {}),
+    briefing: (id, narrate = false) => agenticClient.get(agenticUrl(`/api/v1/change-intelligence/workflows/${encodeURIComponent(id)}/briefing`), { params: { narrate } }),
+    writeBackCheck: id => agenticClient.post(agenticUrl(`/api/v1/change-intelligence/workflows/${encodeURIComponent(id)}/write-back-check`), {}),
+    ccbDecision: (id, body, approvalKey) => agenticClient.post(agenticUrl(`/api/v1/change-intelligence/scenarios/${encodeURIComponent(id)}/approvals`), body, { headers: { 'X-Approval-Key': approvalKey } }),
   },
   goldenConfig: {
     status: (options = {}) => agenticClient.get(agenticUrl('/api/v1/golden-config/status'), options),
