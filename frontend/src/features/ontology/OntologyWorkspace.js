@@ -1,4 +1,5 @@
 import { approvalLabel } from '../../utils/ontologyRegistry';
+import { ontologyDisplayName } from '../../utils/ontologyName';
 import useRouteView from '../../app/useRouteView';
 const ONTOLOGY_VIEWS=['taxonomy','vocabulary','alignment','inference'];
 import SemanticSupport from "../../Components/SemanticSupport";
@@ -308,7 +309,7 @@ export default function OntologyWorkspace({onCompanionContextChange} = {}) {
       value: ont.ontology_id || ont.id,
       type: normalizeSourceFormat(ont.file_type || ont.type, ont.ontology_id || ont.id),
       ontologyKey: ont.prefix || '',
-      label: `${ont.prefix ? `[${ont.prefix}] ` : ''}${ont.label || ont.ontology_name || ont.name || ont.ontology_id}`
+      label: ontologyDisplayName(ont)
         + (ont.approval_status !== undefined ? ` · ${approvalLabel(ont.approval_status)}` : ''),
       approval_status: ont.approval_status,
       prefix: ont.prefix || '',
@@ -1061,8 +1062,8 @@ export default function OntologyWorkspace({onCompanionContextChange} = {}) {
                 <option value="">{mappingOptions.length === 0 ? 'No ontologies loaded' : 'Select ontology'}</option>
                 {selectedMapping && !mappingOptions.some(option => option.value === selectedMapping) && <option value={selectedMapping} disabled>Unavailable ontology ({selectedMapping})</option>}
                 {mappingOptions.map((o, idx) => (
-                  <option key={o.value || `mapping-${idx}`} value={o.value}>
-                    {o.label} - {o.value}{o.usageCount ? ` (used ${o.usageCount}x)` : ''}
+                  <option key={o.value || `mapping-${idx}`} value={o.value} title={o.value}>
+                    {o.label}{o.usageCount ? ` (used ${o.usageCount}x)` : ''}
                   </option>
                 ))}
               </select>

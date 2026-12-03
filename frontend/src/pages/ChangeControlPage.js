@@ -583,7 +583,7 @@ export default function ChangeControlPage(){
  const rows=state.records.filter(row=>view==='orders'?Boolean(row.order_number):view==='workflows'?!isRequest(row):isRequest(row)).filter(row=>[row.title,row.reference,row.request_number,row.order_number,row.subject,row.identifier,row.category,row.review_state,row.execution_state,row.delivery_state].some(value=>String(value||'').toLowerCase().includes(query.toLowerCase())));
  return <section className="change-control" aria-label="Change Control workspace">
   {returnTo && <nav aria-label="Mapping review navigation"><a href={returnTo}>← Return to mapping review</a></nav>}
-  {!expectedKey&&<header className="change-control__header"><div><h2>Change Control</h2></div><button type="button" className="eif-button" disabled={creating} onClick={startImportChange}>Start import change</button><button className="eif-button eif-button--secondary" disabled={state.loading} onClick={()=>setRevision(value=>value+1)}>Refresh changes</button></header>}
+  {!expectedKey&&<header className="change-control__header"><div /><button type="button" className="eif-button" disabled={creating} onClick={startImportChange}>Start import change</button><button className="eif-button eif-button--secondary" disabled={state.loading} onClick={()=>setRevision(value=>value+1)}>Refresh changes</button></header>}
   {creationError&&<p role="alert">{creationError}</p>}
   {!expectedKey&&<>
   <ApprovalMatrixSettings/>

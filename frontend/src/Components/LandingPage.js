@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useState, useEffect, useCallback, useRef } from 'react';
+import { ontologyDisplayName } from '../utils/ontologyName';
 import { graphApi } from '../services/graphApi';
 import ErrorBoundary from './ErrorBoundary';
 import './LandingPage.css';
@@ -243,7 +244,7 @@ export default function LandingPage({ setChatResults, onNavigate }) {
     </div></section>
     <div className="home-reference-grid">
       <section className="home-panel home-profile" aria-label="Graph profile"><div className="home-panel-heading"><h2>Graph profile</h2>{lastRefreshed&&<small>Updated {lastRefreshed.toLocaleTimeString()}</small>}</div><div role="region" aria-label="Graph profile metrics" tabIndex={0}>
-        <label className="ix-landing-page__scope">Ontology scope<select value={selectedOntology} onChange={event=>selectScope(event.target.value)}><option value="">All ontologies</option>{ontologies.map(o=>{const id=o.ontology_id||o.id;return id?<option key={id} value={id}>{o.label||o.ontology_name||o.name||id}</option>:null;})}</select></label>
+        <label className="ix-landing-page__scope">Ontology scope<select value={selectedOntology} onChange={event=>selectScope(event.target.value)}><option value="">All ontologies</option>{ontologies.map(o=>{const id=o.ontology_id||o.id;return id?<option key={id} value={id} title={id}>{ontologyDisplayName(o)||id}</option>:null;})}</select></label>
         {metricsError?<p role="alert">{metricsError}<button type="button" onClick={loadMetrics}>Retry graph metrics</button></p>:metricsLoading&&!metrics?<p role="status">Loading graph metrics…</p>:<GraphProfileMetrics metrics={metrics}/>}
       </div></section>
     </div>

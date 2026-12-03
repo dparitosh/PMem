@@ -213,3 +213,8 @@ html[data-ix-color-schema='dark'] .validation-list .valid { color: var(--ui-succ
 a.eif-button:not(.eif-button--secondary), a.eif-button:not(.eif-button--secondary):visited { color: var(--ui-on-primary, #fff); }
 html[data-ix-color-schema='dark'] caption { color: var(--ui-muted); }
 html[data-ix-color-schema='dark'] .ontology-browser-table-tabs button { color: var(--ui-primary); }
+
+/* Field standard: one height, text size and border for page inputs and selects so rows align. */
+.eif-ix-page__body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select):not(.ag-input-field-input):not(td *):not(.ag-root-wrapper *){min-height:40px;font-size:14px!important;border-width:1px;box-sizing:border-box}
+.eif-ix-page__body :is(.change-control__toolbar,.ontology-compact-selection,.graph-filters) :is(input,select,button,.eif-button){min-height:36px!important;height:36px}
+.eif-ix-page__body select{text-overflow:ellipsis}

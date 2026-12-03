@@ -8,13 +8,13 @@ beforeEach(()=>{vi.resetAllMocks();api.graphSnapshotSources.mockResolvedValue({d
 afterEach(cleanup);
 test('preselects the exact published ontology and follows source changes',async()=>{
  const {rerender}=render(<GraphSnapshotSource ontologyId="plant"/>);
- await screen.findByRole('option',{name:'Plant MBSE · plant'});
+ await screen.findByRole('option',{name:'Plant MBSE'});
  expect(screen.getByLabelText('Published graph')).toHaveValue('plant');
  expect(screen.getByText('Use a published graph as reporting data').parentElement).toHaveAttribute('open');
  rerender(<GraphSnapshotSource ontologyId="parts"/>);
  expect(screen.getByLabelText('Published graph')).toHaveValue('parts');expect(api.runDefinition).not.toHaveBeenCalled();
 });
 test('an unavailable publication cannot be submitted',async()=>{
- render(<GraphSnapshotSource ontologyId="missing"/>);await screen.findByRole('option',{name:'Plant MBSE · plant'});
+ render(<GraphSnapshotSource ontologyId="missing"/>);await screen.findByRole('option',{name:'Plant MBSE'});
  await waitFor(()=>expect(screen.getByRole('button',{name:'Create registered snapshot with worker'})).toBeDisabled());expect(api.runDefinition).not.toHaveBeenCalled();
 });

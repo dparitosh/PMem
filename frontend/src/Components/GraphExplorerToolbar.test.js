@@ -30,7 +30,7 @@ test('renders safely while ontology and STEP options are unavailable', () => {
 
   expect(screen.getByRole('combobox', { name: /select an ontology/i })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument();
-  expect(screen.getByRole('textbox',{name:'Search graph'})).toHaveAttribute('placeholder','Search nodes, relationships, keys or values...');
+  expect(screen.getByRole('textbox',{name:'Search graph'})).toHaveAttribute('placeholder','Search graph…');
   expect(screen.queryByText('Best Match')).not.toBeInTheDocument();
   expect(screen.queryByText('Many Matches')).not.toBeInTheDocument();
 });

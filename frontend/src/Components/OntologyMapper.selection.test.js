@@ -30,7 +30,7 @@ test('vocabulary timeout does not hide instance agents or the ontology merge wor
  state.mappings.mockRejectedValue(new Error('Vocabulary timed out'));
  state.taxonomy.mockResolvedValue({data:{nodes:[],edges:[]}});
  render(<OntologyMapper/>);
- await screen.findByRole('option',{name:/Target.*target-id/});
+ await screen.findAllByRole('option',{name:/Target/});
  fireEvent.click(screen.getByRole('tab',{name:'Semantic Bridge'}));
  expect(await screen.findByText(/Vocabulary loading failed/)).toBeVisible();
  expect(screen.getByText('Prepare mappings')).toBeVisible();
@@ -49,7 +49,7 @@ test('background merge shows mappings while validation holds approval and resume
  state.preview.mockResolvedValue({runId:'agent-1',result:{...plan,job_status:'queued'}});
  state.status.mockResolvedValue({data:plan});
  const view=render(<OntologyMapper/>);
- await screen.findByRole('option',{name:/Target.*target-id/});
+ await screen.findAllByRole('option',{name:/Target/});
  fireEvent.click(screen.getByRole('tab',{name:'Semantic Bridge'}));
  fireEvent.click(screen.getByRole('tab',{name:'Merge two ontologies'}));
  fireEvent.change(screen.getByRole('combobox',{name:'Source ontology'}),{target:{value:'source-id'}});
@@ -67,7 +67,7 @@ test('background merge shows mappings while validation holds approval and resume
  state.status.mockResolvedValue({data:plan});
  view.unmount();
  render(<OntologyMapper/>);
- await screen.findByRole('option',{name:/Target.*target-id/});
+ await screen.findAllByRole('option',{name:/Target/});
  fireEvent.click(screen.getByRole('tab',{name:'Semantic Bridge'}));
  fireEvent.click(screen.getByRole('tab',{name:'Merge two ontologies'}));
  fireEvent.change(screen.getByRole('combobox',{name:'Source ontology'}),{target:{value:'source-id'}});
@@ -91,8 +91,8 @@ test('active draft is retained alongside a published version with the same prefi
   state.taxonomy.mockResolvedValue({data:{nodes:[],edges:[]}});
   render(<OntologyMapper/>);
   await waitFor(()=>expect(screen.getByRole('combobox',{name:'Active ontology'})).toHaveValue('draft-id'));
-  expect(screen.getByRole('option',{name:/Draft.*draft-id/})).toBeInTheDocument();
-  expect(screen.getByRole('option',{name:/Published.*published-id/})).toBeInTheDocument();
+  expect(screen.getAllByRole('option',{name:/Draft/}).length).toBeGreaterThan(0);
+  expect(screen.getAllByRole('option',{name:/Published/}).length).toBeGreaterThan(0);
 });
 test('initial taxonomy loads a visible default without visiting vocabulary and respects clearing',async()=>{
   window.location.hash='#/ontology';state.rows=[{ontology_id:'published-id',prefix:'shared',label:'Published'}];
@@ -160,7 +160,7 @@ test('selected merge mappings keep the evidence visible but block stale-plan pub
  const plan={preview_id:'current-plan',background_validation:true,job_status:'completed',publish_recommended:true,conflicts:[],entity_suggestions:[candidate],changes:{entity_mappings:[]}};
  state.preview.mockResolvedValue({runId:'agent-current',result:plan});
  render(<OntologyMapper/>);
- await screen.findByRole('option',{name:/Target.*target-id/});
+ await screen.findAllByRole('option',{name:/Target/});
  fireEvent.click(screen.getByRole('tab',{name:'Semantic Bridge'}));
  fireEvent.click(screen.getByRole('tab',{name:'Merge two ontologies'}));
  fireEvent.change(screen.getByLabelText(/Reviewer name/),{target:{value:'steward'}});

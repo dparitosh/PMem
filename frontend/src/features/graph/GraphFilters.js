@@ -136,7 +136,7 @@ function GraphFilters({
           <input
             type="text"
             aria-label="Search graph"
-            placeholder="Search nodes, relationships, keys or values..."
+            placeholder="Search graph…"
             title="Search the selected graph scope by node, relationship, property name or value"
             maxLength={500}
             value={searchInput}
