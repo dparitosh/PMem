@@ -1,0 +1,32 @@
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix dec: <https://depo.example.org/ceim/decision/1.0/> .
+@prefix demo: <urn:eif:demo:co-2026-000012:> .
+@prefix qm: <http://open-services.net/ns/qm#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+demo:effectiveness a qm:TestResult,
+        dec:EffectivenessResult ;
+    rdfs:label "Demonstration: post-implementation effectiveness verdict" ;
+    dcterms:description "Authored EIF sandbox demonstration for CO-2026-000012. The timestamp and outcome represent simulated activity." ;
+    dec:applicableRevision <urn:eif:teamcenter:ecr-000011:1bb8d9eaa39800513d32eb42d15ce459fed13d071ad7cd78d9f3c973d854595d:id20> ;
+    dec:changeRequest <urn:eif:teamcenter:ecr-000011:1bb8d9eaa39800513d32eb42d15ce459fed13d071ad7cd78d9f3c973d854595d:id2> ;
+    dec:configuration <urn:eif:demo:ecr-000011:configuration> ;
+    dec:correctiveOrder <urn:eif:change-order:7f12dc7d-27ef-4994-9d50-c2f56706334d> ;
+    dec:effectivenessVerdict "effective" ;
+    dec:evidenceMode "demonstration" ;
+    dec:implementationRecord demo:work ;
+    dec:observedAt "2026-11-28T11:37:50.778195+00:00"^^xsd:dateTime ;
+    dec:option <urn:eif:demo:ecr-000011:optionA> .
+
+demo:work a dec:ActualWorkRecord ;
+    rdfs:label "Demonstration: bearing-seat and inspection updates" ;
+    dcterms:description "Authored EIF sandbox demonstration for CO-2026-000012. The timestamp and outcome represent simulated activity." ;
+    dec:applicableRevision <urn:eif:teamcenter:ecr-000011:1bb8d9eaa39800513d32eb42d15ce459fed13d071ad7cd78d9f3c973d854595d:id20> ;
+    dec:changeRequest <urn:eif:teamcenter:ecr-000011:1bb8d9eaa39800513d32eb42d15ce459fed13d071ad7cd78d9f3c973d854595d:id2> ;
+    dec:completedAt "2026-11-28T11:36:50.778195+00:00"^^xsd:dateTime ;
+    dec:configuration <urn:eif:demo:ecr-000011:configuration> ;
+    dec:correctiveOrder <urn:eif:change-order:7f12dc7d-27ef-4994-9d50-c2f56706334d> ;
+    dec:evidenceMode "demonstration" ;
+    dec:option <urn:eif:demo:ecr-000011:optionA> .
+

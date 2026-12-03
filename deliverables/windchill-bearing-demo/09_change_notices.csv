@@ -1,0 +1,2 @@
+number,name,typeName,description,category,priority,needDate,containerPath,folderPath,lifecycleState,EIF_SOURCE_ID,EIF_STATUS,EIF_DATA_ORIGIN
+CN-2026-031,Implement seat correction and C3 clearance (Option B),wt.change2.WTChangeOrder2,"Only B meets temperature, vibration, speed, envelope and lead-time constraints",Design Change,High,,/wt.inf.container.OrgContainer=Demo Organization/wt.pdmlink.PDMLinkProduct=IM-1500 Induction Motor,/Default/Change,OPEN,DEC-2026-031,Demo only: the scenario recommendation is not approved,Engineering ODS demo scenario (synthetic)

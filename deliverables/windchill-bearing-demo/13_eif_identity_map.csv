@@ -1,0 +1,47 @@
+eifSourceId,windchillType,number,version,view,scenarioLabel
+MTR-IM-1500-B,wt.part.WTPart,IM-1500,B,Design,IM-1500 induction motor revision B
+ASM-ROT-1500-B,wt.part.WTPart,ASM-ROT-1500,B,Design,Rotor bearing assembly revision B
+SHAFT-1500-B,wt.part.WTPart,SHAFT-1500,B,Design,Rotor shaft bearing seat revision B
+HOUS-1500-B,wt.part.WTPart,HOUS-1500,B,Design,Bearing housing revision B
+BRG-6206-CN-A,wt.part.WTPart,BRG-6206-CN,A,Design,6206 bearing CN clearance revision A
+BRG-6206-C3-B,wt.part.WTPart,BRG-6206-C3,B,Design,6206 bearing C3 clearance revision B
+BRG-6306-CN-A,wt.part.WTPart,BRG-6306-CN,A,Design,6306 larger bearing candidate
+CAD-SHAFT-B,wt.doc.WTDocument,CAD-SHAFT,B,,Rotor shaft CAD and PMI reference
+PMI-SEAT-B,wt.doc.WTDocument,PMI-SEAT,B,,Bearing seat dimensional requirement
+REQ-ENVELOPE-001,wt.doc.WTDocument,REQ-ENVELOPE-001,A,,Bearing envelope shall fit 62 mm housing
+REQ-SPEED-001,wt.doc.WTDocument,REQ-SPEED-001,A,,Continuous operating speed shall reach 1500 rpm
+REQ-TEMP-001,wt.doc.WTDocument,REQ-TEMP-001,A,,Bearing temperature shall not exceed 80 degC
+REQ-VIB-001,wt.doc.WTDocument,REQ-VIB-001,A,,Vibration shall not exceed 2.8 mm/s RMS
+MBSE-BEARING-SUPPORT-B,wt.doc.WTDocument,MBSE-BEARING-SUPPORT,B,,Bearing support operating context
+RULE-FIT-001,wt.doc.WTDocument,RULE-FIT-001,A,,Bearing-seat and clearance review rule
+OP-020-B,wt.doc.WTDocument,OP-020,B,,Finish grind bearing seat
+OP-030-B,wt.doc.WTDocument,OP-030,B,,Assemble bearing and record clearance
+QIF-117-001,wt.doc.WTDocument,QIF-117-001,A,,QIF-117-001 shaft-seat inspection
+QIF-118-001,wt.doc.WTDocument,QIF-118-001,A,,QIF-118-001 shaft-seat inspection
+TEST-117-THERMAL,wt.doc.WTDocument,TEST-117-THERMAL,A,,Lot 24-117 overheating and vibration
+TEST-118-THERMAL,wt.doc.WTDocument,TEST-118-THERMAL,A,,Comparison lot operating test
+VALIDATE-A,wt.doc.WTDocument,VALIDATE-A,A,,Option A controlled scenario test
+VALIDATE-B,wt.doc.WTDocument,VALIDATE-B,A,,Option B controlled scenario test
+VALIDATE-C,wt.doc.WTDocument,VALIDATE-C,A,,Option C controlled scenario test
+VALIDATE-D,wt.doc.WTDocument,VALIDATE-D,A,,Option D controlled scenario test
+OPT-A,wt.doc.WTDocument,OPT-A,A,,Option A - Upsize bearing
+OPT-B,wt.doc.WTDocument,OPT-B,A,,Option B - Correct seat and use reviewed C3 clearance
+OPT-C,wt.doc.WTDocument,OPT-C,A,,Option C - Reduce operating speed for containment
+OPT-D,wt.doc.WTDocument,OPT-D,A,,Option D - Use higher-temperature grease only
+DEC-2026-031,wt.doc.WTDocument,DEC-2026-031,A,,Recommend seat correction and reviewed C3 clearance
+LESSON-2026-031,wt.doc.WTDocument,LESSON-2026-031,A,,Pending bearing investigation lesson
+8D-2024-017,wt.doc.WTDocument,8D-2024-017,A,,Previous bearing-seat investigation
+8D-2024-017-OPT-A,wt.doc.WTDocument,8D-2024-017-OPT-A,A,,Past option A - Upsize bearing
+8D-2024-017-OPT-B,wt.doc.WTDocument,8D-2024-017-OPT-B,A,,Past option B - Correct seat and review clearance
+8D-2024-017-OPT-C,wt.doc.WTDocument,8D-2024-017-OPT-C,A,,Past option C - Reduce operating speed
+8D-2024-017-OPT-D,wt.doc.WTDocument,8D-2024-017-OPT-D,A,,Past option D - Use higher-temperature grease
+INV-2026-031,wt.change2.WTChangeIssue,PR-2026-031,,,Bearing overheating investigation
+CHG-INV-031,wt.change2.WTChangeRequest2,CR-2026-031,,,Bearing corrective-action package
+DEC-2026-031,wt.change2.WTChangeOrder2,CN-2026-031,,,Implements the recommended option (demo)
+CFG-IM1500-B,not loaded,,,,IM-1500 revision B investigation baseline (carried as attributes or links)
+CTX-INV-031,not loaded,,,,Active bearing investigation context (carried as attributes or links)
+GEO-SEAT-B,not loaded,,,,Cylindrical shaft bearing seat (carried as attributes or links)
+LOT-24-117,not loaded,,,,Bearing assembly lot 24-117 (carried as attributes or links)
+LOT-24-118,not loaded,,,,Comparison lot 24-118 (carried as attributes or links)
+MBOM-LINE-1,not loaded,,,,Rotor assembly manufacturing BOM line 1 (carried as attributes or links)
+MBOM-LINE-2,not loaded,,,,Rotor assembly manufacturing BOM line 2 (carried as attributes or links)

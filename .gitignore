@@ -193,3 +193,15 @@ docs/audits/**/*.html
 /deliverables/cxo-demos/*
 !/deliverables/cxo-demos/*.pptx
 /deliverables/cxo-demos/~$*
+
+# Synthetic demo data shared through source control.
+!/deliverables/windchill-bearing-demo/
+!/deliverables/Windchill-IM1500-Bearing-Demo-Load-Files.zip
+!/deliverables/computer-oem-npi/
+!/deliverables/coem_npi_module_v2.owl
+!/deliverables/*.ttl
+!/deliverables/Engineering-Intelligence-Fabric-Demo-Engineering-Data-Receipt.json
+!/deliverables/Engineering-Intelligence-Fabric-Demo-Media-Verification.json
+!/deliverables/Engineering-Intelligence-Fabric-Engineering-Success-Criteria.json
+!/deliverables/Engineering-Intelligence-Fabric-Engineering-Success-Results.json
+!/deliverables/NEXUS-Engineering-ODS-Toolkit-verification.json

@@ -1,0 +1,450 @@
+{
+  "entities": [
+    {
+      "id": "computer-oem:plt-nb14",
+      "ceim_type": "Product",
+      "properties": {
+        "external_id": "plt-nb14",
+        "name": "Aster 14 AI notebook",
+        "source_kind": "NotebookPlatform",
+        "revision": "C"
+      },
+      "provenance": {
+        "ceim_version": "0.1.0",
+        "mapping_pack": "computer-oem-npi",
+        "mapping_version": "1.0.0",
+        "mapping_digest": "sha256:aa1be418187b6298426e64c72af27f9bb2dcd6fca0ea1a9e8a0c7b4d4b30989d",
+        "source_standard": "computer-oem",
+        "source_type": "Platform",
+        "source_id": "plt-nb14",
+        "normalization": []
+      }
+    },
+    {
+      "id": "computer-oem:GC-NB14-US-r1",
+      "ceim_type": "Configuration",
+      "properties": {
+        "external_id": "GC-NB14-US-r1",
+        "name": "GC-NB14-US r1",
+        "status": "golden",
+        "content_hash": "sha256:7e483566ae33a17227c36f272be66ddf36b9cda55f3c2257d62922b60ca3369f",
+        "revision": "1"
+      },
+      "provenance": {
+        "ceim_version": "0.1.0",
+        "mapping_pack": "computer-oem-npi",
+        "mapping_version": "1.0.0",
+        "mapping_digest": "sha256:aa1be418187b6298426e64c72af27f9bb2dcd6fca0ea1a9e8a0c7b4d4b30989d",
+        "source_standard": "computer-oem",
+        "source_type": "ResolvedConfiguration",
+        "source_id": "GC-NB14-US-r1",
+        "normalization": []
+      }
+    },
+    {
+      "id": "computer-oem:bat-56-A",
+      "ceim_type": "Part",
+      "properties": {
+        "external_id": "bat-56-A",
+        "name": "56 Wh battery pack",
+        "source_kind": "Battery",
+        "revision": "A"
+      },
+      "provenance": {
+        "ceim_version": "0.1.0",
+        "mapping_pack": "computer-oem-npi",
+        "mapping_version": "1.0.0",
+        "mapping_digest": "sha256:aa1be418187b6298426e64c72af27f9bb2dcd6fca0ea1a9e8a0c7b4d4b30989d",
+        "source_standard": "computer-oem",
+        "source_type": "EngineeringDefinition",
+        "source_id": "bat-56-A",
+        "normalization": []
+      }
+    },
+    {
+      "id": "computer-oem:bios-nb14-1.4.0",
+      "ceim_type": "Part",
+      "properties": {
+        "external_id": "bios-nb14-1.4.0",
+        "name": "NB14 UEFI firmware",
+        "source_kind": "BIOS",
+        "revision": "1.4.0"
+      },
+      "provenance": {
+        "ceim_version": "0.1.0",
+        "mapping_pack": "computer-oem-npi",
+        "mapping_version": "1.0.0",
+        "mapping_digest": "sha256:aa1be418187b6298426e64c72af27f9bb2dcd6fca0ea1a9e8a0c7b4d4b30989d",
+        "source_standard": "computer-oem",
+        "source_type": "EngineeringDefinition",
+        "source_id": "bios-nb14-1.4.0",
+        "normalization": []
+      }
+    },
+    {
+      "id": "computer-oem:brd-nb14-C",
+      "ceim_type": "Assembly",
+      "properties": {
+        "external_id": "brd-nb14-C",
+        "name": "Notebook system board NB14",
+        "source_kind": "SystemBoard",
+        "revision": "C"
+      },
+      "provenance": {
+        "ceim_version": "0.1.0",
+        "mapping_pack": "computer-oem-npi",
+        "mapping_version": "1.0.0",
+        "mapping_digest": "sha256:aa1be418187b6298426e64c72af27f9bb2dcd6fca0ea1a9e8a0c7b4d4b30989d",
+        "source_standard": "computer-oem",
+        "source_type": "SystemBoard",
+        "source_id": "brd-nb14-C",
+        "normalization": []
+      }
+    },
+    {
+      "id": "computer-oem:chg-65-A",
+      "ceim_type": "Part",
+      "properties": {
+        "external_id": "chg-65-A",
+        "name": "65 W USB-C charger",
+        "source_kind": "PowerSupply",
+        "revision": "A"
+      },
+      "provenance": {
+        "ceim_version": "0.1.0",
+        "mapping_pack": "computer-oem-npi",
+        "mapping_version": "1.0.0",
+        "mapping_digest": "sha256:aa1be418187b6298426e64c72af27f9bb2dcd6fca0ea1a9e8a0c7b4d4b30989d",
+        "source_standard": "computer-oem",
+        "source_type": "EngineeringDefinition",
+        "source_id": "chg-65-A",
+        "normalization": []
+      }
+    },
+    {
+      "id": "computer-oem:dsp-fhd-B",
+      "ceim_type": "Part",
+      "properties": {
+        "external_id": "dsp-fhd-B",
+        "name": "14-inch FHD IPS panel",
+        "source_kind": "Display",
+        "revision": "B"
+      },
+      "provenance": {
+        "ceim_version": "0.1.0",
+        "mapping_pack": "computer-oem-npi",
+        "mapping_version": "1.0.0",
+        "mapping_digest": "sha256:aa1be418187b6298426e64c72af27f9bb2dcd6fca0ea1a9e8a0c7b4d4b30989d",
+        "source_standard": "computer-oem",
+        "source_type": "EngineeringDefinition",
+        "source_id": "dsp-fhd-B",
+        "normalization": []
+      }
+    },
+    {
+      "id": "computer-oem:ec-nb14-2.1.0",
+      "ceim_type": "Part",
+      "properties": {
+        "external_id": "ec-nb14-2.1.0",
+        "name": "NB14 embedded controller firmware",
+        "source_kind": "EmbeddedControllerFirmware",
+        "revision": "2.1.0"
+      },
+      "provenance": {
+        "ceim_version": "0.1.0",
+        "mapping_pack": "computer-oem-npi",
+        "mapping_version": "1.0.0",
+        "mapping_digest": "sha256:aa1be418187b6298426e64c72af27f9bb2dcd6fca0ea1a9e8a0c7b4d4b30989d",
+        "source_standard": "computer-oem",
+        "source_type": "EngineeringDefinition",
+        "source_id": "ec-nb14-2.1.0",
+        "normalization": []
+      }
+    },
+    {
+      "id": "computer-oem:mem-lp16-A",
+      "ceim_type": "Part",
+      "properties": {
+        "external_id": "mem-lp16-A",
+        "name": "LPDDR5X 16 GB on-package",
+        "source_kind": "Memory",
+        "revision": "A"
+      },
+      "provenance": {
+        "ceim_version": "0.1.0",
+        "mapping_pack": "computer-oem-npi",
+        "mapping_version": "1.0.0",
+        "mapping_digest": "sha256:aa1be418187b6298426e64c72af27f9bb2dcd6fca0ea1a9e8a0c7b4d4b30989d",
+        "source_standard": "computer-oem",
+        "source_type": "EngineeringDefinition",
+        "source_id": "mem-lp16-A",
+        "normalization": []
+      }
+    },
+    {
+      "id": "computer-oem:os-cl-en-25.1",
+      "ceim_type": "Part",
+      "properties": {
+        "external_id": "os-cl-en-25.1",
+        "name": "Client OS image, English",
+        "source_kind": "OSImage",
+        "revision": "25.1"
+      },
+      "provenance": {
+        "ceim_version": "0.1.0",
+        "mapping_pack": "computer-oem-npi",
+        "mapping_version": "1.0.0",
+        "mapping_digest": "sha256:aa1be418187b6298426e64c72af27f9bb2dcd6fca0ea1a9e8a0c7b4d4b30989d",
+        "source_standard": "computer-oem",
+        "source_type": "EngineeringDefinition",
+        "source_id": "os-cl-en-25.1",
+        "normalization": []
+      }
+    },
+    {
+      "id": "computer-oem:soc-a1-B",
+      "ceim_type": "Part",
+      "properties": {
+        "external_id": "soc-a1-B",
+        "name": "AI SoC A1 (soldered)",
+        "source_kind": "Processor",
+        "revision": "B"
+      },
+      "provenance": {
+        "ceim_version": "0.1.0",
+        "mapping_pack": "computer-oem-npi",
+        "mapping_version": "1.0.0",
+        "mapping_digest": "sha256:aa1be418187b6298426e64c72af27f9bb2dcd6fca0ea1a9e8a0c7b4d4b30989d",
+        "source_standard": "computer-oem",
+        "source_type": "EngineeringDefinition",
+        "source_id": "soc-a1-B",
+        "normalization": []
+      }
+    },
+    {
+      "id": "computer-oem:ssd-1t-A",
+      "ceim_type": "Part",
+      "properties": {
+        "external_id": "ssd-1t-A",
+        "name": "NVMe SSD 1 TB M.2 2280",
+        "source_kind": "Storage",
+        "revision": "A"
+      },
+      "provenance": {
+        "ceim_version": "0.1.0",
+        "mapping_pack": "computer-oem-npi",
+        "mapping_version": "1.0.0",
+        "mapping_digest": "sha256:aa1be418187b6298426e64c72af27f9bb2dcd6fca0ea1a9e8a0c7b4d4b30989d",
+        "source_standard": "computer-oem",
+        "source_type": "EngineeringDefinition",
+        "source_id": "ssd-1t-A",
+        "normalization": []
+      }
+    },
+    {
+      "id": "computer-oem:SN-2026-0412",
+      "ceim_type": "Change",
+      "properties": {
+        "external_id": "SN-2026-0412",
+        "name": "Discontinuation of NV1T revision A (synthetic)",
+        "source_kind": "DiscontinuationNotice",
+        "status": "active"
+      },
+      "provenance": {
+        "ceim_version": "0.1.0",
+        "mapping_pack": "computer-oem-npi",
+        "mapping_version": "1.0.0",
+        "mapping_digest": "sha256:aa1be418187b6298426e64c72af27f9bb2dcd6fca0ea1a9e8a0c7b4d4b30989d",
+        "source_standard": "computer-oem",
+        "source_type": "SupplierNotice",
+        "source_id": "SN-2026-0412",
+        "normalization": []
+      }
+    }
+  ],
+  "relationships": [
+    {
+      "source_id": "computer-oem:GC-NB14-US-r1",
+      "relationship": "HAS_PART",
+      "target_id": "computer-oem:bat-56-A",
+      "provenance": {
+        "ceim_version": "0.1.0",
+        "mapping_pack": "computer-oem-npi",
+        "mapping_version": "1.0.0",
+        "mapping_digest": "sha256:aa1be418187b6298426e64c72af27f9bb2dcd6fca0ea1a9e8a0c7b4d4b30989d",
+        "source_standard": "computer-oem",
+        "source_type": "ConfigurationSelects",
+        "source_key": "mapping:ConfigurationSelects",
+        "normalization": []
+      }
+    },
+    {
+      "source_id": "computer-oem:GC-NB14-US-r1",
+      "relationship": "HAS_PART",
+      "target_id": "computer-oem:bios-nb14-1.4.0",
+      "provenance": {
+        "ceim_version": "0.1.0",
+        "mapping_pack": "computer-oem-npi",
+        "mapping_version": "1.0.0",
+        "mapping_digest": "sha256:aa1be418187b6298426e64c72af27f9bb2dcd6fca0ea1a9e8a0c7b4d4b30989d",
+        "source_standard": "computer-oem",
+        "source_type": "ConfigurationSelects",
+        "source_key": "mapping:ConfigurationSelects",
+        "normalization": []
+      }
+    },
+    {
+      "source_id": "computer-oem:GC-NB14-US-r1",
+      "relationship": "HAS_PART",
+      "target_id": "computer-oem:brd-nb14-C",
+      "provenance": {
+        "ceim_version": "0.1.0",
+        "mapping_pack": "computer-oem-npi",
+        "mapping_version": "1.0.0",
+        "mapping_digest": "sha256:aa1be418187b6298426e64c72af27f9bb2dcd6fca0ea1a9e8a0c7b4d4b30989d",
+        "source_standard": "computer-oem",
+        "source_type": "ConfigurationSelects",
+        "source_key": "mapping:ConfigurationSelects",
+        "normalization": []
+      }
+    },
+    {
+      "source_id": "computer-oem:GC-NB14-US-r1",
+      "relationship": "HAS_PART",
+      "target_id": "computer-oem:chg-65-A",
+      "provenance": {
+        "ceim_version": "0.1.0",
+        "mapping_pack": "computer-oem-npi",
+        "mapping_version": "1.0.0",
+        "mapping_digest": "sha256:aa1be418187b6298426e64c72af27f9bb2dcd6fca0ea1a9e8a0c7b4d4b30989d",
+        "source_standard": "computer-oem",
+        "source_type": "ConfigurationSelects",
+        "source_key": "mapping:ConfigurationSelects",
+        "normalization": []
+      }
+    },
+    {
+      "source_id": "computer-oem:GC-NB14-US-r1",
+      "relationship": "HAS_PART",
+      "target_id": "computer-oem:dsp-fhd-B",
+      "provenance": {
+        "ceim_version": "0.1.0",
+        "mapping_pack": "computer-oem-npi",
+        "mapping_version": "1.0.0",
+        "mapping_digest": "sha256:aa1be418187b6298426e64c72af27f9bb2dcd6fca0ea1a9e8a0c7b4d4b30989d",
+        "source_standard": "computer-oem",
+        "source_type": "ConfigurationSelects",
+        "source_key": "mapping:ConfigurationSelects",
+        "normalization": []
+      }
+    },
+    {
+      "source_id": "computer-oem:GC-NB14-US-r1",
+      "relationship": "HAS_PART",
+      "target_id": "computer-oem:ec-nb14-2.1.0",
+      "provenance": {
+        "ceim_version": "0.1.0",
+        "mapping_pack": "computer-oem-npi",
+        "mapping_version": "1.0.0",
+        "mapping_digest": "sha256:aa1be418187b6298426e64c72af27f9bb2dcd6fca0ea1a9e8a0c7b4d4b30989d",
+        "source_standard": "computer-oem",
+        "source_type": "ConfigurationSelects",
+        "source_key": "mapping:ConfigurationSelects",
+        "normalization": []
+      }
+    },
+    {
+      "source_id": "computer-oem:GC-NB14-US-r1",
+      "relationship": "HAS_PART",
+      "target_id": "computer-oem:mem-lp16-A",
+      "provenance": {
+        "ceim_version": "0.1.0",
+        "mapping_pack": "computer-oem-npi",
+        "mapping_version": "1.0.0",
+        "mapping_digest": "sha256:aa1be418187b6298426e64c72af27f9bb2dcd6fca0ea1a9e8a0c7b4d4b30989d",
+        "source_standard": "computer-oem",
+        "source_type": "ConfigurationSelects",
+        "source_key": "mapping:ConfigurationSelects",
+        "normalization": []
+      }
+    },
+    {
+      "source_id": "computer-oem:GC-NB14-US-r1",
+      "relationship": "HAS_PART",
+      "target_id": "computer-oem:os-cl-en-25.1",
+      "provenance": {
+        "ceim_version": "0.1.0",
+        "mapping_pack": "computer-oem-npi",
+        "mapping_version": "1.0.0",
+        "mapping_digest": "sha256:aa1be418187b6298426e64c72af27f9bb2dcd6fca0ea1a9e8a0c7b4d4b30989d",
+        "source_standard": "computer-oem",
+        "source_type": "ConfigurationSelects",
+        "source_key": "mapping:ConfigurationSelects",
+        "normalization": []
+      }
+    },
+    {
+      "source_id": "computer-oem:GC-NB14-US-r1",
+      "relationship": "HAS_PART",
+      "target_id": "computer-oem:soc-a1-B",
+      "provenance": {
+        "ceim_version": "0.1.0",
+        "mapping_pack": "computer-oem-npi",
+        "mapping_version": "1.0.0",
+        "mapping_digest": "sha256:aa1be418187b6298426e64c72af27f9bb2dcd6fca0ea1a9e8a0c7b4d4b30989d",
+        "source_standard": "computer-oem",
+        "source_type": "ConfigurationSelects",
+        "source_key": "mapping:ConfigurationSelects",
+        "normalization": []
+      }
+    },
+    {
+      "source_id": "computer-oem:GC-NB14-US-r1",
+      "relationship": "HAS_PART",
+      "target_id": "computer-oem:ssd-1t-A",
+      "provenance": {
+        "ceim_version": "0.1.0",
+        "mapping_pack": "computer-oem-npi",
+        "mapping_version": "1.0.0",
+        "mapping_digest": "sha256:aa1be418187b6298426e64c72af27f9bb2dcd6fca0ea1a9e8a0c7b4d4b30989d",
+        "source_standard": "computer-oem",
+        "source_type": "ConfigurationSelects",
+        "source_key": "mapping:ConfigurationSelects",
+        "normalization": []
+      }
+    },
+    {
+      "source_id": "computer-oem:SN-2026-0412",
+      "relationship": "IMPACTS",
+      "target_id": "computer-oem:GC-NB14-US-r1",
+      "provenance": {
+        "ceim_version": "0.1.0",
+        "mapping_pack": "computer-oem-npi",
+        "mapping_version": "1.0.0",
+        "mapping_digest": "sha256:aa1be418187b6298426e64c72af27f9bb2dcd6fca0ea1a9e8a0c7b4d4b30989d",
+        "source_standard": "computer-oem",
+        "source_type": "NoticeImpacts",
+        "source_key": "mapping:NoticeImpacts",
+        "normalization": []
+      }
+    }
+  ],
+  "validation": {
+    "conforms": true,
+    "status": "conformant",
+    "report_text": "Validation Report\nConforms: True\n",
+    "report_graph": "@prefix sh: <http://www.w3.org/ns/shacl#> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n\n[] a sh:ValidationReport ;\n    sh:conforms true .\n\n",
+    "validation_engine": "pyshacl",
+    "shape_summary": {
+      "node_shapes": 2,
+      "property_shapes": 7,
+      "shape_nodes": 9
+    },
+    "result_count": 0,
+    "violation_count": 0,
+    "warning_count": 0,
+    "info_count": 0,
+    "ceim_version": "0.1.0",
+    "triple_count": 271
+  }
+}

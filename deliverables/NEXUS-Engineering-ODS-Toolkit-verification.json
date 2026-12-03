@@ -1,0 +1,23 @@
+{
+  "commit": "cee4ec1",
+  "branch": "qif-consistency-checks",
+  "qualification": "customer evaluation; broader backend regression and live customer acceptance remain open",
+  "archives": [
+    {
+      "archive": "NEXUS-Customer-Evaluation-20261120-cee4ec1.zip",
+      "sha256": "ddce2e27f6a42bf91d180510e9a7d1fbd431badda72994903717cbee36d3f479",
+      "bytes": 59697071,
+      "entries": 2785,
+      "crc_verified": true,
+      "media_and_runtime_state_excluded": true
+    },
+    {
+      "archive": "NEXUS-Engineering-ODS-Toolkit-20261120.zip",
+      "sha256": "885d8ad77f972af07bcf7558697c8ed698b60ff74e1e09fc948a9a03eb5bcfb9",
+      "bytes": 35414,
+      "entries": 13,
+      "crc_verified": true,
+      "media_and_runtime_state_excluded": true
+    }
+  ]
+}

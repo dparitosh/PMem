@@ -1,0 +1,13 @@
+fromNumber,fromType,toNumber,toType,linkType,EIF_LINK
+PR-2026-031,ProblemReport,CR-2026-031,ChangeRequest,FormalizedBy,INV-2026-031 -> CHG-INV-031
+CR-2026-031,ChangeRequest,CN-2026-031,ChangeNotice,AddressedBy,CHG-INV-031 traceTo DEC-2026-031
+CR-2026-031,ChangeRequest,DEC-2026-031,WTDocument,Reference,CHG-INV-031 traceTo DEC-2026-031
+PR-2026-031,ProblemReport,RULE-FIT-001,WTDocument,Reference,INV-2026-031 appliesRule RULE-FIT-001
+PR-2026-031,ProblemReport,TEST-118-THERMAL,WTDocument,Reference,INV-2026-031 comparedWith TEST-118-THERMAL
+PR-2026-031,ProblemReport,OPT-A,WTDocument,Reference,INV-2026-031 considersAlternative OPT-A
+PR-2026-031,ProblemReport,OPT-B,WTDocument,Reference,INV-2026-031 considersAlternative OPT-B
+PR-2026-031,ProblemReport,OPT-C,WTDocument,Reference,INV-2026-031 considersAlternative OPT-C
+PR-2026-031,ProblemReport,OPT-D,WTDocument,Reference,INV-2026-031 considersAlternative OPT-D
+PR-2026-031,ProblemReport,QIF-117-001,WTDocument,Reference,INV-2026-031 hasEvidence QIF-117-001
+PR-2026-031,ProblemReport,TEST-117-THERMAL,WTDocument,Reference,INV-2026-031 hasEvidence TEST-117-THERMAL
+PR-2026-031,ProblemReport,8D-2024-017,WTDocument,Reference,INV-2026-031 recallsInvestigation 8D-2024-017

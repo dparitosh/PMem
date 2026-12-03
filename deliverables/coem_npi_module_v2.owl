@@ -1,0 +1,2200 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rdf:RDF
+   xmlns:coem="https://depo.example.org/modules/computer-oem-npi/1.0/"
+   xmlns:dcterms="http://purl.org/dc/terms/"
+   xmlns:owl="http://www.w3.org/2002/07/owl#"
+   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/source-approval/soc-a1-B-sup-alpha">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:label>sup-alpha approved for soc-a1 rev B</rdfs:label>
+    <coem:approvalStatus>approved</coem:approvalStatus>
+    <coem:approvesDefinition rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/soc-a1-B"/>
+    <coem:approvesSupplier rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-alpha"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/SupplierNotice">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Supplier notice</rdfs:label>
+    <coem:ceimType>Change</coem:ceimType>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/hasOption">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:domain rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionDomain"/>
+    <rdfs:range rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/definesDomain">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:domain rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Platform"/>
+    <rdfs:range rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionDomain"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r2-QUAL01">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/QUAL01-1.0"/>
+    <coem:explanation>Qualification not established for this exact configuration: {'functional_integration': 'scope_mismatch', 'thermal_power': 'scope_mismatch', 'safety_emc_precheck': 'scope_mismatch'}</coem:explanation>
+    <coem:outcome>UNKNOWN</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/PowerSupply">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Power supply or charger</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/HardwareDefinition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/source-approval/chg-65-A-sup-delta">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:label>sup-delta approved for chg-65 rev A</rdfs:label>
+    <coem:approvalStatus>approved</coem:approvalStatus>
+    <coem:approvesDefinition rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/chg-65-A"/>
+    <coem:approvesSupplier rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-delta"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/Option">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Option</rdfs:label>
+    <rdfs:comment>One selectable alternative in a selection domain; references an engineering definition and a quantity.</rdfs:comment>
+    <coem:ceimType>Configuration</coem:ceimType>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/os-cl-jp-25.1">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/OSImage"/>
+    <rdfs:label>Client OS image, Japanese rev 25.1</rdfs:label>
+    <coem:revision>25.1</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/bios-nb14-1.4.0">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/BIOS"/>
+    <rdfs:label>NB14 UEFI firmware</rdfs:label>
+    <rdfs:label>NB14 UEFI firmware rev 1.4.0</rdfs:label>
+    <coem:revision>1.4.0</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/recommendation/GC-NB14-US-r1">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/LaunchRecommendation"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1"/>
+    <coem:explanation>Recommendation only. Release requires a separate authorized human approval.</coem:explanation>
+    <coem:recommendation>NO_GO</coem:recommendation>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/HardwareDefinition">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Hardware definition</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/EngineeringDefinition"/>
+    <owl:disjointWith rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/FirmwareDefinition"/>
+    <owl:disjointWith rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SoftwareDefinition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r1-SC01">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/SC01-1.0"/>
+    <coem:explanation>Every selected revision has an approved, effective source.</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/r2-cpu-s2x2">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>2 x Server CPU S2 64-core</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">2</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/cpu-s2-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/CandidateConfiguration"/>
+    <rdfs:label>GC-R2-US revision 2 (candidate)</rdfs:label>
+    <coem:contentHash rdf:datatype="http://www.w3.org/2001/XMLSchema#string">sha256:1ba63967f1b33a96c1ba205b9a95a372defa10d920778f423c35bc6592ee51c4</coem:contentHash>
+    <coem:evidenceMode>synthetic</coem:evidenceMode>
+    <coem:forMarket rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/market/mkt-us"/>
+    <coem:forPlatform rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/platform/plt-r2"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/bios-r2-2.3.1"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/bmc-r2-7.2.0"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/brd-r2-B"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/cpu-s1-A"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/nic-25-A"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/os-srv-24.2"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/psu-1100-A"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/rdimm-32-A"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-c-A"/>
+    <coem:hasFirmwareProfile rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/profile/GC-R2-US-r2-firmware"/>
+    <coem:hasHardwareProfile rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/profile/GC-R2-US-r2-hardware"/>
+    <coem:hasSoftwareProfile rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/profile/GC-R2-US-r2-software"/>
+    <coem:revision>2</coem:revision>
+    <coem:revisionOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-bios"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-bmc"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-board"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-boot-1t-c"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-cpu-s1x2"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-mem-16x32"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-nic-25"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-os"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-psu-1100"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/source-approval/dsp-oled-A-sup-gamma">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:label>sup-gamma approved for dsp-oled rev A</rdfs:label>
+    <coem:approvalStatus>approved</coem:approvalStatus>
+    <coem:approvesDefinition rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/dsp-oled-A"/>
+    <coem:approvesSupplier rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-gamma"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/bios-r2-2.3.1">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/BIOS"/>
+    <rdfs:label>R2 UEFI firmware</rdfs:label>
+    <rdfs:label>R2 UEFI firmware rev 2.3.1</rdfs:label>
+    <coem:revision>2.3.1</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/qualifies">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <owl:inverseOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/qualifiedBy"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/chg-65-A">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/PowerSupply"/>
+    <rdfs:label>65 W USB-C charger</rdfs:label>
+    <rdfs:label>65 W USB-C charger rev A</rdfs:label>
+    <coem:revision>A</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-r2-board">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionDomain"/>
+    <rdfs:label>Halden R2 2U server: System board (1..1)</rdfs:label>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-board"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r2-MKT01">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/MKT01-1.0"/>
+    <coem:explanation>No constraint for this rule is declared on the platform.</coem:explanation>
+    <coem:outcome>NOT_APPLICABLE</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Source approval</rdfs:label>
+    <rdfs:comment>Contextual record: a supplier is approved for one definition revision, with status and effectivity. A vendor list entry alone is not approval.</rdfs:comment>
+    <coem:ceimType>Document</coem:ceimType>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/GoldenConfiguration"/>
+    <rdfs:label>GC-R2-US revision 1 (golden)</rdfs:label>
+    <coem:contentHash rdf:datatype="http://www.w3.org/2001/XMLSchema#string">sha256:cc6492f72edde9e346d94901a1331053bc07fba25667bf6e07cad7979dbfd208</coem:contentHash>
+    <coem:evidenceMode>synthetic</coem:evidenceMode>
+    <coem:forMarket rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/market/mkt-us"/>
+    <coem:forPlatform rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/platform/plt-r2"/>
+    <coem:hasApproval rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/approval/APR-GC-R2-US-1"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/bios-r2-2.3.1"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/bmc-r2-7.2.0"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/brd-r2-B"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/cpu-s1-A"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/nic-25-A"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/os-srv-24.2"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/psu-1100-A"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/rdimm-32-A"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-A"/>
+    <coem:hasFirmwareProfile rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/profile/GC-R2-US-r1-firmware"/>
+    <coem:hasHardwareProfile rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/profile/GC-R2-US-r1-hardware"/>
+    <coem:hasSoftwareProfile rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/profile/GC-R2-US-r1-software"/>
+    <coem:qualifiedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/qualification/QR-R2-DVT-01"/>
+    <coem:qualifiedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/qualification/QR-R2-DVT-02"/>
+    <coem:revision>1</coem:revision>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-bios"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-bmc"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-board"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-boot-1t"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-cpu-s1x2"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-mem-16x32"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-nic-25"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-os"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-psu-1100"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/nb-chg-65">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>1 x 65 W USB-C charger</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/chg-65-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/selectsOption">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:domain rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/ResolvedConfiguration"/>
+    <rdfs:range rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r1-HW05">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/HW05-1.0"/>
+    <coem:explanation>1 declared constraint(s) hold.</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/source-approval/soc-a2-A-sup-alpha">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:label>sup-alpha approved for soc-a2 rev A</rdfs:label>
+    <coem:approvalStatus>approved</coem:approvalStatus>
+    <coem:approvesDefinition rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/soc-a2-A"/>
+    <coem:approvesSupplier rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-alpha"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-nb14-firmware">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionDomain"/>
+    <rdfs:label>Aster 14 AI notebook: Firmware (2..2)</rdfs:label>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-bios"/>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-ec"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-A">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Storage"/>
+    <rdfs:label>NVMe SSD 1 TB M.2 2280</rdfs:label>
+    <rdfs:label>NVMe SSD 1 TB M.2 2280 rev A</rdfs:label>
+    <coem:revision>A</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/nb-os-jp">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>1 x Client OS image, Japanese [mkt-jp]</rdfs:label>
+    <coem:forMarket rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/market/mkt-jp"/>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/os-cl-jp-25.1"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/nb-os-de">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>1 x Client OS image, German [mkt-de]</rdfs:label>
+    <coem:forMarket rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/market/mkt-de"/>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/os-cl-de-25.1"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r2-HW03">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/HW03-1.0"/>
+    <coem:explanation>Rule does not apply to NotebookPlatform.</coem:explanation>
+    <coem:outcome>NOT_APPLICABLE</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/qualification/QR-NB14-DVT-01">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Test"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/QualificationRecord"/>
+    <rdfs:label>QR-NB14-DVT-01 DVT functional_integration pass</rdfs:label>
+    <rdfs:label>QR-NB14-DVT-01 functional_integration pass</rdfs:label>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-bat-56"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-bios"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-board"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-chg-65"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-dsp-fhd"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-ec"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-mem-16"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-os-en"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-soc-a1"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-ssd-1t"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/CandidateConfiguration"/>
+    <rdfs:label>GC-NB14-US revision 2 (candidate)</rdfs:label>
+    <coem:contentHash rdf:datatype="http://www.w3.org/2001/XMLSchema#string">sha256:a49f27215808e6083fc31350d249d59c530f93784d5eeb70235f719bd158a880</coem:contentHash>
+    <coem:evidenceMode>synthetic</coem:evidenceMode>
+    <coem:forMarket rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/market/mkt-us"/>
+    <coem:forPlatform rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/platform/plt-nb14"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/bat-56-A"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/bios-nb14-1.4.0"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/brd-nb14-C"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/chg-65-A"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/dsp-fhd-B"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/ec-nb14-2.1.0"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/mem-lp16-A"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/os-cl-en-25.1"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/soc-a1-B"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-c-A"/>
+    <coem:hasFirmwareProfile rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/profile/GC-NB14-US-r2-firmware"/>
+    <coem:hasHardwareProfile rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/profile/GC-NB14-US-r2-hardware"/>
+    <coem:hasSoftwareProfile rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/profile/GC-NB14-US-r2-software"/>
+    <coem:revision>2</coem:revision>
+    <coem:revisionOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-bat-56"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-bios"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-board"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-chg-65"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-dsp-fhd"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-ec"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-mem-16"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-os-en"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-soc-a1"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-ssd-1t-c"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r1-MKT01">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/MKT01-1.0"/>
+    <coem:explanation>1 declared constraint(s) hold.</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r2-HW01">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/HW01-1.0"/>
+    <coem:explanation>1 declared constraint(s) hold.</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-nb14-memory">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionDomain"/>
+    <rdfs:label>Aster 14 AI notebook: Memory (1..1)</rdfs:label>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-mem-16"/>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-mem-32"/>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-mem-so16"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/nb-soc-a2">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>1 x AI SoC A2 performance (soldered)</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/soc-a2-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/Finding">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Rule finding</rdfs:label>
+    <coem:ceimType>Document</coem:ceimType>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-r2-memory">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionDomain"/>
+    <rdfs:label>Halden R2 2U server: Memory population (1..1)</rdfs:label>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-mem-16x32"/>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-mem-16x64"/>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-mem-32x64"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/forMarket">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:domain rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/ResolvedConfiguration"/>
+    <rdfs:range rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Market"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/forPlatform">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#FunctionalProperty"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:domain rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/ResolvedConfiguration"/>
+    <rdfs:range rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Platform"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/profile/GC-NB14-US-r1-hardware">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/HardwareProfile"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/bat-56-A"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/brd-nb14-C"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/chg-65-A"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/dsp-fhd-B"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/mem-lp16-A"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/soc-a1-B"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/constraint/nb-c-power">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Requirement"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionConstraint"/>
+    <rdfs:label>HW05: Sum of component power demand must not exceed the selected charger rating (illustrative steady-state check, no transient model).</rdfs:label>
+    <coem:constrainsPlatform rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/platform/plt-nb14"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/ApprovalRecord">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Approval record</rdfs:label>
+    <coem:ceimType>Document</coem:ceimType>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/profile/GC-NB14-US-r2-software">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SoftwareProfile"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/os-cl-en-25.1"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/quantity">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#integer"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/source-approval/bat-56-A-sup-delta">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:label>sup-delta approved for bat-56 rev A</rdfs:label>
+    <coem:approvalStatus>approved</coem:approvalStatus>
+    <coem:approvesDefinition rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/bat-56-A"/>
+    <coem:approvesSupplier rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-delta"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/GoldenConfiguration"/>
+    <rdfs:label>GC-NB14-US revision 1 (golden)</rdfs:label>
+    <coem:contentHash rdf:datatype="http://www.w3.org/2001/XMLSchema#string">sha256:7e483566ae33a17227c36f272be66ddf36b9cda55f3c2257d62922b60ca3369f</coem:contentHash>
+    <coem:evidenceMode>synthetic</coem:evidenceMode>
+    <coem:forMarket rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/market/mkt-us"/>
+    <coem:forPlatform rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/platform/plt-nb14"/>
+    <coem:hasApproval rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/approval/APR-GC-NB14-US-1"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/bat-56-A"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/bios-nb14-1.4.0"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/brd-nb14-C"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/chg-65-A"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/dsp-fhd-B"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/ec-nb14-2.1.0"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/mem-lp16-A"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/os-cl-en-25.1"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/soc-a1-B"/>
+    <coem:hasComponent rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-A"/>
+    <coem:hasFirmwareProfile rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/profile/GC-NB14-US-r1-firmware"/>
+    <coem:hasHardwareProfile rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/profile/GC-NB14-US-r1-hardware"/>
+    <coem:hasSoftwareProfile rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/profile/GC-NB14-US-r1-software"/>
+    <coem:qualifiedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/qualification/QR-NB14-DVT-01"/>
+    <coem:qualifiedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/qualification/QR-NB14-DVT-02"/>
+    <coem:qualifiedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/qualification/QR-NB14-DVT-03"/>
+    <coem:revision>1</coem:revision>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-bat-56"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-bios"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-board"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-chg-65"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-dsp-fhd"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-ec"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-mem-16"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-os-en"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-soc-a1"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-ssd-1t"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/r2-bmc">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>1 x R2 BMC firmware</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/bmc-r2-7.2.0"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/GateAssessment">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>NPI gate assessment</rdfs:label>
+    <coem:ceimType>Document</coem:ceimType>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/dsp-oled-A">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Display"/>
+    <rdfs:label>14-inch 2.8K OLED panel rev A</rdfs:label>
+    <coem:revision>A</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/nb-bat-72">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>1 x 72 Wh battery pack [mkt-us, mkt-de]</rdfs:label>
+    <coem:forMarket rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/market/mkt-de"/>
+    <coem:forMarket rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/market/mkt-us"/>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/bat-72-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r2-QUAL01">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/QUAL01-1.0"/>
+    <coem:explanation>Qualification not established for this exact configuration: {'functional_integration': 'scope_mismatch', 'thermal_power': 'scope_mismatch'}</coem:explanation>
+    <coem:outcome>UNKNOWN</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/DiscontinuationNotice">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Discontinuation notice</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SupplierNotice"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/profile/GC-R2-US-r1-firmware">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/FirmwareProfile"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/bios-r2-2.3.1"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/bmc-r2-7.2.0"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/soc-a1-B">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Processor"/>
+    <rdfs:label>AI SoC A1 (soldered)</rdfs:label>
+    <rdfs:label>AI SoC A1 (soldered) rev B</rdfs:label>
+    <coem:revision>B</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/source-approval/rdimm-64-A-sup-gamma">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:label>sup-gamma approved for rdimm-64 rev A</rdfs:label>
+    <coem:approvalStatus>approved</coem:approvalStatus>
+    <coem:approvesDefinition rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/rdimm-64-A"/>
+    <coem:approvesSupplier rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-gamma"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionConstraint">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Selection constraint</rdfs:label>
+    <coem:ceimType>Requirement</coem:ceimType>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/r2-cpu-s1x2">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>2 x Server CPU S1 32-core</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">2</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/cpu-s1-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/notice/SN-2026-0412">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Change"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/DiscontinuationNotice"/>
+    <rdfs:label>Discontinuation of NV1T revision A (synthetic)</rdfs:label>
+    <coem:affectsDefinition rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-A"/>
+    <coem:effectiveFrom rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2027-02-28</coem:effectiveFrom>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r1-HW07">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/HW07-1.0"/>
+    <coem:explanation>Rule does not apply to EnterpriseServer.</coem:explanation>
+    <coem:outcome>NOT_APPLICABLE</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r2-HW04">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/HW04-1.0"/>
+    <coem:explanation>1 declared constraint(s) hold.</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/rdimm-64-A">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Memory"/>
+    <rdfs:label>DDR5 RDIMM 64 GB rev A</rdfs:label>
+    <coem:revision>A</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/evaluatesRule">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:domain rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <rdfs:range rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/EngineeringRule"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r1-HW05">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/HW05-1.0"/>
+    <coem:explanation>1 declared constraint(s) hold.</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/ServerPlatform">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Server platform</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Platform"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/profile/GC-R2-US-r1-hardware">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/HardwareProfile"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/brd-r2-B"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/cpu-s1-A"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/nic-25-A"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/psu-1100-A"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/rdimm-32-A"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/profile/GC-R2-US-r1-software">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SoftwareProfile"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/os-srv-24.2"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-r2-storage">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionDomain"/>
+    <rdfs:label>Halden R2 2U server: Storage (1..2)</rdfs:label>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-boot-1t"/>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-boot-1t-c"/>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-nvme-x8"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r2-GC01">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/GC01-1.0"/>
+    <coem:explanation>Hash intact and SHACL shapes conform.</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r1-HW02">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/HW02-1.0"/>
+    <coem:explanation>1 declared constraint(s) hold.</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/platform/plt-nb14">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Product"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/NotebookPlatform"/>
+    <rdfs:label>Aster 14 AI notebook</rdfs:label>
+    <coem:definesDomain rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-nb14-battery"/>
+    <coem:definesDomain rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-nb14-board"/>
+    <coem:definesDomain rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-nb14-charger"/>
+    <coem:definesDomain rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-nb14-display"/>
+    <coem:definesDomain rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-nb14-firmware"/>
+    <coem:definesDomain rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-nb14-memory"/>
+    <coem:definesDomain rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-nb14-os"/>
+    <coem:definesDomain rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-nb14-soc"/>
+    <coem:definesDomain rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-nb14-storage"/>
+    <coem:revision>C</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/profileIncludes">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>profile includes</rdfs:label>
+    <rdfs:comment>Groups resolved components into hardware, firmware and software profiles. Not a composition relation.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/os-cl-en-25.1">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/OSImage"/>
+    <rdfs:label>Client OS image, English</rdfs:label>
+    <rdfs:label>Client OS image, English rev 25.1</rdfs:label>
+    <coem:revision>25.1</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/r2-board">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>1 x 2U server board R2</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/brd-r2-B"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/nb-soc-a1">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>1 x AI SoC A1 (soldered)</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/soc-a1-B"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r1-SC02">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/SC02-1.0"/>
+    <coem:explanation>Declarations present, in scope and valid.</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/source-approval/gpu-g1-A-sup-alpha">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:label>sup-alpha approved for gpu-g1 rev A</rdfs:label>
+    <coem:approvalStatus>approved</coem:approvalStatus>
+    <coem:approvesDefinition rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/gpu-g1-A"/>
+    <coem:approvesSupplier rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-alpha"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/rule/QUAL01-1.0">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Requirement"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/EngineeringRule"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/Memory">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Memory</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/HardwareDefinition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/r2-bios">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>1 x R2 UEFI firmware</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/bios-r2-2.3.1"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-r2-cpu">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionDomain"/>
+    <rdfs:label>Halden R2 2U server: Processors (2 sockets) (1..1)</rdfs:label>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-cpu-s1x2"/>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-cpu-s2x2"/>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-cpu-t1x2"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/nb-ec">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>1 x NB14 embedded controller firmware</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/ec-nb14-2.1.0"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/hasFinding">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:domain rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/GateAssessment"/>
+    <rdfs:range rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/hasSoftwareProfile">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:range rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SoftwareProfile"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r1-SC01">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/SC01-1.0"/>
+    <coem:explanation>Every selected revision has an approved, effective source.</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/GoldenConfiguration">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Golden configuration</rdfs:label>
+    <rdfs:comment>Immutable, approved, versioned engineering baseline. A change creates a new candidate revision; it never overwrites.</rdfs:comment>
+    <rdfs:subClassOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/ResolvedConfiguration"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r2-MKT01">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/MKT01-1.0"/>
+    <coem:explanation>1 declared constraint(s) hold.</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/source-approval/brd-r2-B-sup-delta">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:label>sup-delta approved for brd-r2 rev B</rdfs:label>
+    <coem:approvalStatus>approved</coem:approvalStatus>
+    <coem:approvesDefinition rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/brd-r2-B"/>
+    <coem:approvesSupplier rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-delta"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/profile/GC-R2-US-r2-firmware">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/FirmwareProfile"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/bios-r2-2.3.1"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/bmc-r2-7.2.0"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/EnterpriseServer">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Enterprise server platform</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/ServerPlatform"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/hasComponent">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>has component (resolved)</rdfs:label>
+    <rdfs:domain rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/ResolvedConfiguration"/>
+    <rdfs:range rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/EngineeringDefinition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/constraint/r2-c-lanes">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Requirement"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionConstraint"/>
+    <rdfs:label>HW03: PCIe lanes consumed by devices must not exceed lanes provided by the processors.</rdfs:label>
+    <coem:constrainsPlatform rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/platform/plt-r2"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/cpu-t1-A">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Processor"/>
+    <rdfs:label>Server CPU T1 (other socket) rev A</rdfs:label>
+    <coem:revision>A</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/revisionOf">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>Links a new candidate revision to the baseline it was derived from.</rdfs:comment>
+    <rdfs:domain rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/ResolvedConfiguration"/>
+    <rdfs:range rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/ResolvedConfiguration"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-nb14-storage">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionDomain"/>
+    <rdfs:label>Aster 14 AI notebook: Storage (1..1)</rdfs:label>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-ssd-1t"/>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-ssd-1t-c"/>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-ssd-512"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/r2-boot-1t-c">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>2 x NVMe SSD 1 TB M.2 2280 (alternate source)</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">2</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-c-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/source-approval/psu-1100-A-sup-delta">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:label>sup-delta approved for psu-1100 rev A</rdfs:label>
+    <coem:approvalStatus>approved</coem:approvalStatus>
+    <coem:approvesDefinition rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/psu-1100-A"/>
+    <coem:approvesSupplier rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-delta"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-512-A">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Storage"/>
+    <rdfs:label>NVMe SSD 512 GB M.2 2280 rev A</rdfs:label>
+    <coem:revision>A</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/ceimType">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#AnnotationProperty"/>
+    <rdfs:label>CEIM type</rdfs:label>
+    <rdfs:comment>Name of the shared CEIM entity type this module class is normalized to by the computer-oem mapping pack.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/rule/HW01-1.0">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Requirement"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/EngineeringRule"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/NotebookPlatform">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Notebook platform</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Platform"/>
+    <owl:disjointWith rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/ServerPlatform"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Ontology"/>
+    <rdfs:label>Computer OEM NPI and Golden Configuration (module ontology)</rdfs:label>
+    <dcterms:description>Portfolio, variability, engineering definitions, sourcing, market applicability, configuration states, qualification, change and NPI launch for notebooks, desktops, workstations and servers. Demonstration scope; synthetic data only.</dcterms:description>
+    <owl:versionIRI rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0.0"/>
+    <owl:versionInfo>1.0.0</owl:versionInfo>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/outcome">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:comment>PASS, FAIL, UNKNOWN, NOT_APPLICABLE or EXCEPTION.</rdfs:comment>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/psu-1600-A">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/PowerSupply"/>
+    <rdfs:label>1600 W PSU rev A</rdfs:label>
+    <coem:revision>A</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r2-HW07">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/HW07-1.0"/>
+    <coem:explanation>Rule does not apply to EnterpriseServer.</coem:explanation>
+    <coem:outcome>NOT_APPLICABLE</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r1-HW07">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/HW07-1.0"/>
+    <coem:explanation>1 declared constraint(s) hold.</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/qualification/QR-NB14-DVT-02">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Test"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/QualificationRecord"/>
+    <rdfs:label>QR-NB14-DVT-02 DVT thermal_power pass</rdfs:label>
+    <rdfs:label>QR-NB14-DVT-02 thermal_power pass</rdfs:label>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-bat-56"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-bios"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-board"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-chg-65"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-dsp-fhd"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-ec"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-mem-16"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-os-en"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-soc-a1"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-ssd-1t"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/qualification/QR-R2-DVT-01">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Test"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/QualificationRecord"/>
+    <rdfs:label>QR-R2-DVT-01 DVT functional_integration pass</rdfs:label>
+    <rdfs:label>QR-R2-DVT-01 functional_integration pass</rdfs:label>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-bios"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-bmc"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-board"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-boot-1t"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-cpu-s1x2"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-mem-16x32"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-nic-25"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-os"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-psu-1100"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/nb-mem-16">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>1 x LPDDR5X 16 GB on-package</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/mem-lp16-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-c-A">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Storage"/>
+    <rdfs:label>NVMe SSD 1 TB M.2 2280 (alternate source)</rdfs:label>
+    <rdfs:label>NVMe SSD 1 TB M.2 2280 (alternate source) rev A</rdfs:label>
+    <coem:revision>A</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/nb-bios">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>1 x NB14 UEFI firmware</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/bios-nb14-1.4.0"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/SoftwareDefinition">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Software definition</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/EngineeringDefinition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/r2-gpu-x4">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>4 x PCIe accelerator G1</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">4</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/gpu-g1-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:nodeID="n9330bf7ea58b4dff8c9361af7265d92db7">
+    <rdf:first rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/affectsDefinition"/>
+    <rdf:rest rdf:nodeID="n9330bf7ea58b4dff8c9361af7265d92db8"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/source-approval/cpu-s2-A-sup-alpha">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:label>sup-alpha approved for cpu-s2 rev A</rdfs:label>
+    <coem:approvalStatus>approved</coem:approvalStatus>
+    <coem:approvesDefinition rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/cpu-s2-A"/>
+    <coem:approvesSupplier rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-alpha"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionDomain">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Selection domain</rdfs:label>
+    <rdfs:comment>A choice point on a platform with a cardinality (mandatory, optional, exclusive or multiple).</rdfs:comment>
+    <coem:ceimType>Configuration</coem:ceimType>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/ProductChangeNotice">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Product change notice</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SupplierNotice"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/source-approval/rdimm-32-A-sup-gamma">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:label>sup-gamma approved for rdimm-32 rev A</rdfs:label>
+    <coem:approvalStatus>approved</coem:approvalStatus>
+    <coem:approvesDefinition rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/rdimm-32-A"/>
+    <coem:approvesSupplier rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-gamma"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/profile/GC-NB14-US-r2-hardware">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/HardwareProfile"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/bat-56-A"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/brd-nb14-C"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/chg-65-A"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/dsp-fhd-B"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/mem-lp16-A"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/soc-a1-B"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-c-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/recommendation/GC-NB14-US-r2">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/LaunchRecommendation"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2"/>
+    <coem:explanation>Recommendation only. Release requires a separate authorized human approval.</coem:explanation>
+    <coem:recommendation>INSUFFICIENT_EVIDENCE</coem:recommendation>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/constraint/nb-c-market">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Requirement"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionConstraint"/>
+    <rdfs:label>MKT01: Market-restricted options are only selectable for their listed markets.</rdfs:label>
+    <coem:constrainsPlatform rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/platform/plt-nb14"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/source-approval/mem-lp32-A-sup-alpha">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:label>sup-alpha approved for mem-lp32 rev A</rdfs:label>
+    <coem:approvalStatus>approved</coem:approvalStatus>
+    <coem:approvesDefinition rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/mem-lp32-A"/>
+    <coem:approvesSupplier rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-alpha"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/r2-mem-16x32">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>16 x DDR5 RDIMM 32 GB</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">16</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/rdimm-32-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/revision">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/os-srv-24.2">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/OSImage"/>
+    <rdfs:label>Server OS image</rdfs:label>
+    <rdfs:label>Server OS image rev 24.2</rdfs:label>
+    <coem:revision>24.2</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/r2-nvme-x8">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>8 x NVMe U.2 3.84 TB</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">8</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/nvme-u2-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r2-HW05">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/HW05-1.0"/>
+    <coem:explanation>1 declared constraint(s) hold.</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r2-HW05">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/HW05-1.0"/>
+    <coem:explanation>1 declared constraint(s) hold.</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/source-approval/mem-lp16-A-sup-alpha">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:label>sup-alpha approved for mem-lp16 rev A</rdfs:label>
+    <coem:approvalStatus>approved</coem:approvalStatus>
+    <coem:approvesDefinition rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/mem-lp16-A"/>
+    <coem:approvesSupplier rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-alpha"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/constrainsPlatform">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:domain rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionConstraint"/>
+    <rdfs:range rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Platform"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/brd-nb14-C">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Assembly"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SystemBoard"/>
+    <rdfs:label>Notebook system board NB14</rdfs:label>
+    <rdfs:label>Notebook system board NB14 rev C</rdfs:label>
+    <coem:revision>C</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/constraint/r2-c-power">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Requirement"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionConstraint"/>
+    <rdfs:label>HW05: With redundant supplies, demand must fit within one supply's rating (N+1); illustrative steady-state check.</rdfs:label>
+    <coem:constrainsPlatform rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/platform/plt-r2"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r2-SC01">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/SC01-1.0"/>
+    <coem:explanation>Source approval pending: ['ssd-1t-c@A']</coem:explanation>
+    <coem:outcome>UNKNOWN</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/GPUAcceleratedConfiguration">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>GPU accelerated configuration</rdfs:label>
+    <owl:equivalentClass rdf:nodeID="n9330bf7ea58b4dff8c9361af7265d92db1"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r2-GC01">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/GC01-1.0"/>
+    <coem:explanation>Hash intact and SHACL shapes conform.</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/brd-r2-B">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Assembly"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SystemBoard"/>
+    <rdfs:label>2U server board R2</rdfs:label>
+    <rdfs:label>2U server board R2 rev B</rdfs:label>
+    <coem:revision>B</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/Storage">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Storage device</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/HardwareDefinition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/nb-dsp-fhd">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>1 x 14-inch FHD IPS panel</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/dsp-fhd-B"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-nb14-charger">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionDomain"/>
+    <rdfs:label>Aster 14 AI notebook: Charger (1..1)</rdfs:label>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-chg-100"/>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-chg-65"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/constraint/r2-c-socket">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Requirement"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionConstraint"/>
+    <rdfs:label>HW01: CPU socket must match the system board socket.</rdfs:label>
+    <coem:constrainsPlatform rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/platform/plt-r2"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/profile/GC-R2-US-r2-hardware">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/HardwareProfile"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/brd-r2-B"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/cpu-s1-A"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/nic-25-A"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/psu-1100-A"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/rdimm-32-A"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-c-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/requiresReassessment">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:domain rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SupplierNotice"/>
+    <rdfs:range rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/QualificationRecord"/>
+    <owl:propertyChainAxiom rdf:nodeID="n9330bf7ea58b4dff8c9361af7265d92db5"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/platform/plt-r2">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Product"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/EnterpriseServer"/>
+    <rdfs:label>Halden R2 2U server</rdfs:label>
+    <coem:definesDomain rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-r2-accelerator"/>
+    <coem:definesDomain rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-r2-board"/>
+    <coem:definesDomain rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-r2-cpu"/>
+    <coem:definesDomain rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-r2-firmware"/>
+    <coem:definesDomain rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-r2-memory"/>
+    <coem:definesDomain rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-r2-network"/>
+    <coem:definesDomain rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-r2-os"/>
+    <coem:definesDomain rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-r2-psu"/>
+    <coem:definesDomain rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-r2-storage"/>
+    <coem:revision>B</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/source-approval/dsp-fhd-B-sup-gamma">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:label>sup-gamma approved for dsp-fhd rev B</rdfs:label>
+    <coem:approvalStatus>approved</coem:approvalStatus>
+    <coem:approvesDefinition rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/dsp-fhd-B"/>
+    <coem:approvesSupplier rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-gamma"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/constraint/nb-c-memtype">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Requirement"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionConstraint"/>
+    <rdfs:label>HW02: Soldered SoC memory controller and memory technology must match.</rdfs:label>
+    <coem:constrainsPlatform rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/platform/plt-nb14"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r2-SC04">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/SC04-1.0"/>
+    <coem:explanation>No active supplier notice affects the selected revisions.</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r1-GC01">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/GC01-1.0"/>
+    <coem:explanation>Hash intact and SHACL shapes conform.</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r1-QUAL01">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/QUAL01-1.0"/>
+    <coem:explanation>All required test types passed on this exact scope: ['functional_integration', 'safety_emc_precheck', 'thermal_power']</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/Platform">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Platform</rdfs:label>
+    <rdfs:comment>A revisioned hardware platform that defines selection domains and capacities.</rdfs:comment>
+    <coem:ceimType>Product</coem:ceimType>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/r2-mem-16x64">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>16 x DDR5 RDIMM 64 GB</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">16</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/rdimm-64-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/nb-mem-so16">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>1 x DDR5 SODIMM 16 GB</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/mem-so16-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:nodeID="n9330bf7ea58b4dff8c9361af7265d92db2">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Restriction"/>
+    <owl:onProperty rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/hasComponent"/>
+    <owl:someValuesFrom rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/GPU"/>
+  </rdf:Description>
+  <rdf:Description rdf:nodeID="n9330bf7ea58b4dff8c9361af7265d92db1">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <owl:intersectionOf rdf:nodeID="n9330bf7ea58b4dff8c9361af7265d92db3"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/source-approval/mem-so16-A-sup-gamma">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:label>sup-gamma approved for mem-so16 rev A</rdfs:label>
+    <coem:approvalStatus>approved</coem:approvalStatus>
+    <coem:approvesDefinition rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/mem-so16-A"/>
+    <coem:approvesSupplier rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-gamma"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-nb14-display">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionDomain"/>
+    <rdfs:label>Aster 14 AI notebook: Display (1..1)</rdfs:label>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-dsp-fhd"/>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-dsp-oled"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/nb-mem-32">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>1 x LPDDR5X 32 GB on-package</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/mem-lp32-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/source-approval/psu-1600-A-sup-delta">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:label>sup-delta approved for psu-1600 rev A</rdfs:label>
+    <coem:approvalStatus>approved</coem:approvalStatus>
+    <coem:approvesDefinition rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/psu-1600-A"/>
+    <coem:approvesSupplier rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-delta"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r1-HW01">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/HW01-1.0"/>
+    <coem:explanation>Rule does not apply to NotebookPlatform.</coem:explanation>
+    <coem:outcome>NOT_APPLICABLE</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/nb-os-en">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>1 x Client OS image, English [mkt-us]</rdfs:label>
+    <coem:forMarket rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/market/mkt-us"/>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/os-cl-en-25.1"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/gpu-g1-A">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/GPU"/>
+    <rdfs:label>PCIe accelerator G1 rev A</rdfs:label>
+    <coem:revision>A</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/bmc-r2-7.2.0">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/BMCFirmware"/>
+    <rdfs:label>R2 BMC firmware</rdfs:label>
+    <rdfs:label>R2 BMC firmware rev 7.2.0</rdfs:label>
+    <coem:revision>7.2.0</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r2-HW07">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/HW07-1.0"/>
+    <coem:explanation>1 declared constraint(s) hold.</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/recommendation">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:comment>GO, CONDITIONAL_GO, HOLD, NO_GO or INSUFFICIENT_EVIDENCE.</rdfs:comment>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r2-HW03">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/HW03-1.0"/>
+    <coem:explanation>1 declared constraint(s) hold.</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/EngineeringDefinition">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Engineering definition</rdfs:label>
+    <rdfs:comment>A revisioned design definition (hardware, firmware or software). Distinct from an occurrence, an offering or a manufactured asset.</rdfs:comment>
+    <coem:ceimType>Part</coem:ceimType>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r2-HW04">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/HW04-1.0"/>
+    <coem:explanation>Rule does not apply to NotebookPlatform.</coem:explanation>
+    <coem:outcome>NOT_APPLICABLE</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/rdimm-32-A">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Memory"/>
+    <rdfs:label>DDR5 RDIMM 32 GB</rdfs:label>
+    <rdfs:label>DDR5 RDIMM 32 GB rev A</rdfs:label>
+    <coem:revision>A</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/source-approval/chg-100-A-sup-delta">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:label>sup-delta approved for chg-100 rev A</rdfs:label>
+    <coem:approvalStatus>approved</coem:approvalStatus>
+    <coem:approvesDefinition rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/chg-100-A"/>
+    <coem:approvesSupplier rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-delta"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-beta">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Resource"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Supplier"/>
+    <rdfs:label>Supplier Beta (synthetic)</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/ec-nb14-2.1.0">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/EmbeddedControllerFirmware"/>
+    <rdfs:label>NB14 embedded controller firmware</rdfs:label>
+    <rdfs:label>NB14 embedded controller firmware rev 2.1.0</rdfs:label>
+    <coem:revision>2.1.0</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/constraint/r2-c-boot">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Requirement"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionConstraint"/>
+    <rdfs:label>HW04: Illustrative platform policy: data NVMe population requires the mirrored boot pair.</rdfs:label>
+    <coem:constrainsPlatform rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/platform/plt-r2"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/ResolvedConfiguration">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Resolved configuration</rdfs:label>
+    <rdfs:comment>Exact selections, quantities and revisions for one platform and market. Kept distinct from permitted variability.</rdfs:comment>
+    <coem:ceimType>Configuration</coem:ceimType>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r2-HW02">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/HW02-1.0"/>
+    <coem:explanation>1 declared constraint(s) hold.</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r2-SC02">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/SC02-1.0"/>
+    <coem:explanation>Missing or out-of-scope declarations (not treated as compliant): ['ssd-1t-c@A']</coem:explanation>
+    <coem:outcome>UNKNOWN</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/rule/HW05-1.0">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Requirement"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/EngineeringRule"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-alpha">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Resource"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Supplier"/>
+    <rdfs:label>Supplier Alpha (synthetic)</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/evidenceMode">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:comment>synthetic for all data in this module.</rdfs:comment>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/QualificationRecord">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Qualification record</rdfs:label>
+    <coem:ceimType>Test</coem:ceimType>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/ObservedConfiguration">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Observed configuration</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/ResolvedConfiguration"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/BIOS">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>BIOS / UEFI firmware</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/FirmwareDefinition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/source-approval/nvme-u2-A-sup-beta">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:label>sup-beta approved for nvme-u2 rev A</rdfs:label>
+    <coem:approvalStatus>approved</coem:approvalStatus>
+    <coem:approvesDefinition rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/nvme-u2-A"/>
+    <coem:approvesSupplier rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-beta"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/LaunchRecommendation">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Launch recommendation</rdfs:label>
+    <rdfs:comment>Automated recommendation only. Release authorization is a separate human approval.</rdfs:comment>
+    <coem:ceimType>Document</coem:ceimType>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/bat-56-A">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Battery"/>
+    <rdfs:label>56 Wh battery pack</rdfs:label>
+    <rdfs:label>56 Wh battery pack rev A</rdfs:label>
+    <coem:revision>A</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/qualification/QR-R2-DVT-02">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Test"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/QualificationRecord"/>
+    <rdfs:label>QR-R2-DVT-02 DVT thermal_power pass</rdfs:label>
+    <rdfs:label>QR-R2-DVT-02 thermal_power pass</rdfs:label>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-bios"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-bmc"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-board"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-boot-1t"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-cpu-s1x2"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-mem-16x32"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-nic-25"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-os"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-psu-1100"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/r2-gpu-x2">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>2 x PCIe accelerator G1</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">2</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/gpu-g1-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/approval/APR-GC-NB14-US-1">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/ApprovalRecord"/>
+    <rdfs:label>Release authority (synthetic) 2026-10-20</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r1-SC04">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/SC04-1.0"/>
+    <coem:explanation>Active supplier notice requires change assessment: SN-2026-0412</coem:explanation>
+    <coem:outcome>FAIL</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/impactsConfiguration">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:comment>Candidate for change assessment. Does not revoke the historical approval.</rdfs:comment>
+    <rdfs:domain rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SupplierNotice"/>
+    <rdfs:range rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/ResolvedConfiguration"/>
+    <owl:propertyChainAxiom rdf:nodeID="n9330bf7ea58b4dff8c9361af7265d92db7"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/hasHardwareProfile">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:range rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/HardwareProfile"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/nb-dsp-oled">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>1 x 14-inch 2.8K OLED panel</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/dsp-oled-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r2-SC02">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/SC02-1.0"/>
+    <coem:explanation>Missing or out-of-scope declarations (not treated as compliant): ['brd-r2@B', 'ssd-1t-c@A', 'cpu-s1@A', 'rdimm-32@A', 'nic-25@A', 'psu-1100@A']</coem:explanation>
+    <coem:outcome>UNKNOWN</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/r2-psu-1100">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>2 x 1100 W PSU</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">2</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/psu-1100-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/Processor">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Processor or SoC</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/HardwareDefinition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/r2-mem-32x64">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>32 x DDR5 RDIMM 64 GB</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">32</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/rdimm-64-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r2-SC04">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/SC04-1.0"/>
+    <coem:explanation>No active supplier notice affects the selected revisions.</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r2-HW01">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/HW01-1.0"/>
+    <coem:explanation>Rule does not apply to NotebookPlatform.</coem:explanation>
+    <coem:outcome>NOT_APPLICABLE</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/GPU">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>GPU or accelerator</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/HardwareDefinition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r1-HW01">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/HW01-1.0"/>
+    <coem:explanation>1 declared constraint(s) hold.</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/realizedBy">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:domain rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:range rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/EngineeringDefinition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-r2-psu">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionDomain"/>
+    <rdfs:label>Halden R2 2U server: Power supplies (redundant pair) (1..1)</rdfs:label>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-psu-1100"/>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-psu-1600"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/nb-ssd-1t-c">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>1 x NVMe SSD 1 TB M.2 2280 (alternate source)</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-c-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r1-HW03">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/HW03-1.0"/>
+    <coem:explanation>1 declared constraint(s) hold.</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/market/mkt-de">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Resource"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Market"/>
+    <rdfs:label>Germany</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/source-approval/bat-72-A-sup-delta">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:label>sup-delta approved for bat-72 rev A</rdfs:label>
+    <coem:approvalStatus>approved</coem:approvalStatus>
+    <coem:approvesDefinition rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/bat-72-A"/>
+    <coem:approvesSupplier rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-delta"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/SoftwareProfile">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Software profile</rdfs:label>
+    <coem:ceimType>Configuration</coem:ceimType>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r1-QUAL01">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/QUAL01-1.0"/>
+    <coem:explanation>All required test types passed on this exact scope: ['functional_integration', 'thermal_power']</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r1-HW04">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/HW04-1.0"/>
+    <coem:explanation>1 declared constraint(s) hold.</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/bat-72-A">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Battery"/>
+    <rdfs:label>72 Wh battery pack rev A</rdfs:label>
+    <coem:revision>A</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/CandidateConfiguration">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Candidate configuration</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/ResolvedConfiguration"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/approval/APR-GC-R2-US-1">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/ApprovalRecord"/>
+    <rdfs:label>Release authority (synthetic) 2026-09-25</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-r2-accelerator">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionDomain"/>
+    <rdfs:label>Halden R2 2U server: Accelerators (0..1)</rdfs:label>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-gpu-x2"/>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-gpu-x4"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r2-SC01">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/SC01-1.0"/>
+    <coem:explanation>Source approval pending: ['ssd-1t-c@A']</coem:explanation>
+    <coem:outcome>UNKNOWN</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/affectsDefinition">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:domain rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SupplierNotice"/>
+    <rdfs:range rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/EngineeringDefinition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/source-approval/ssd-1t-c-A-sup-gamma">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:label>sup-gamma pending for ssd-1t-c rev A</rdfs:label>
+    <coem:approvalStatus>pending</coem:approvalStatus>
+    <coem:approvesDefinition rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-c-A"/>
+    <coem:approvesSupplier rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-gamma"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/approvesSupplier">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:domain rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:range rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Supplier"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/Market">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Market</rdfs:label>
+    <coem:ceimType>Resource</coem:ceimType>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/contentHash">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:comment>sha256 of the canonical resolved configuration; immutability check for Golden baselines.</rdfs:comment>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/nb-chg-100">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>1 x 100 W USB-C charger</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/chg-100-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/rule/SC01-1.0">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Requirement"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/EngineeringRule"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r2-HW02">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/HW02-1.0"/>
+    <coem:explanation>1 declared constraint(s) hold.</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/psu-1100-A">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/PowerSupply"/>
+    <rdfs:label>1100 W PSU</rdfs:label>
+    <rdfs:label>1100 W PSU rev A</rdfs:label>
+    <coem:revision>A</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/mem-lp32-A">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Memory"/>
+    <rdfs:label>LPDDR5X 32 GB on-package rev A</rdfs:label>
+    <coem:revision>A</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/cpu-s2-A">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Processor"/>
+    <rdfs:label>Server CPU S2 64-core rev A</rdfs:label>
+    <coem:revision>A</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-nb14-battery">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionDomain"/>
+    <rdfs:label>Aster 14 AI notebook: Battery (1..1)</rdfs:label>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-bat-56"/>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-bat-72"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/source-approval/ssd-512-A-sup-beta">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:label>sup-beta approved for ssd-512 rev A</rdfs:label>
+    <coem:approvalStatus>approved</coem:approvalStatus>
+    <coem:approvesDefinition rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-512-A"/>
+    <coem:approvesSupplier rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-beta"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/os-cl-de-25.1">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/OSImage"/>
+    <rdfs:label>Client OS image, German rev 25.1</rdfs:label>
+    <coem:revision>25.1</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/FirmwareDefinition">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Firmware definition</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/EngineeringDefinition"/>
+    <owl:disjointWith rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SoftwareDefinition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/constraint/r2-c-memtype">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Requirement"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionConstraint"/>
+    <rdfs:label>HW02: Memory technology must match the CPU memory controller.</rdfs:label>
+    <coem:constrainsPlatform rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/platform/plt-r2"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/rule/HW03-1.0">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Requirement"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/EngineeringRule"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/Battery">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Battery</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/HardwareDefinition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r1-HW03">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/HW03-1.0"/>
+    <coem:explanation>Rule does not apply to NotebookPlatform.</coem:explanation>
+    <coem:outcome>NOT_APPLICABLE</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/recommendation/GC-R2-US-r2">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/LaunchRecommendation"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2"/>
+    <coem:explanation>Recommendation only. Release requires a separate authorized human approval.</coem:explanation>
+    <coem:recommendation>INSUFFICIENT_EVIDENCE</coem:recommendation>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/r2-boot-1t">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>2 x NVMe SSD 1 TB M.2 2280</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">2</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/qualification/QR-NB14-DVT-03">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Test"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/QualificationRecord"/>
+    <rdfs:label>QR-NB14-DVT-03 DVT safety_emc_precheck pass</rdfs:label>
+    <rdfs:label>QR-NB14-DVT-03 safety_emc_precheck pass</rdfs:label>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-bat-56"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-bios"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-board"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-chg-65"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-dsp-fhd"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-ec"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-mem-16"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-os-en"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-soc-a1"/>
+    <coem:selectsOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-ssd-1t"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/source-approval/ssd-1t-A-sup-beta">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:label>sup-beta approved for ssd-1t rev A</rdfs:label>
+    <coem:approvalStatus>approved</coem:approvalStatus>
+    <coem:approvesDefinition rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-A"/>
+    <coem:approvesSupplier rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-beta"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r1-GC01">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/GC01-1.0"/>
+    <coem:explanation>Hash intact and SHACL shapes conform.</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/Supplier">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Supplier</rdfs:label>
+    <coem:ceimType>Resource</coem:ceimType>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/MaterialDeclaration">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Material declaration</rdfs:label>
+    <coem:ceimType>Document</coem:ceimType>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/nic-25-A">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/NetworkAdapter"/>
+    <rdfs:label>Dual-port 25 GbE adapter</rdfs:label>
+    <rdfs:label>Dual-port 25 GbE adapter rev A</rdfs:label>
+    <coem:revision>A</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/profile/GC-NB14-US-r2-firmware">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/FirmwareProfile"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/bios-nb14-1.4.0"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/ec-nb14-2.1.0"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/rule/MKT01-1.0">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Requirement"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/EngineeringRule"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/r2-nic-25">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>1 x Dual-port 25 GbE adapter</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/nic-25-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/SystemBoard">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>System board</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/HardwareDefinition"/>
+    <coem:ceimType>Assembly</coem:ceimType>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/BMCFirmware">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>BMC firmware</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/FirmwareDefinition"/>
+  </rdf:Description>
+  <rdf:Description rdf:nodeID="n9330bf7ea58b4dff8c9361af7265d92db3">
+    <rdf:first rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/ResolvedConfiguration"/>
+    <rdf:rest rdf:nodeID="n9330bf7ea58b4dff8c9361af7265d92db4"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/mem-lp16-A">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Memory"/>
+    <rdfs:label>LPDDR5X 16 GB on-package</rdfs:label>
+    <rdfs:label>LPDDR5X 16 GB on-package rev A</rdfs:label>
+    <coem:revision>A</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/HardwareProfile">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Hardware profile</rdfs:label>
+    <coem:ceimType>Configuration</coem:ceimType>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/source-approval/cpu-t1-A-sup-alpha">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:label>sup-alpha approved for cpu-t1 rev A</rdfs:label>
+    <coem:approvalStatus>approved</coem:approvalStatus>
+    <coem:approvesDefinition rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/cpu-t1-A"/>
+    <coem:approvesSupplier rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-alpha"/>
+  </rdf:Description>
+  <rdf:Description rdf:nodeID="n9330bf7ea58b4dff8c9361af7265d92db4">
+    <rdf:first rdf:nodeID="n9330bf7ea58b4dff8c9361af7265d92db2"/>
+    <rdf:rest rdf:resource="http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/rule/HW04-1.0">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Requirement"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/EngineeringRule"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/rule/SC04-1.0">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Requirement"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/EngineeringRule"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/cpu-s1-A">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Processor"/>
+    <rdfs:label>Server CPU S1 32-core</rdfs:label>
+    <rdfs:label>Server CPU S1 32-core rev A</rdfs:label>
+    <coem:revision>A</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/market/mkt-jp">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Resource"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Market"/>
+    <rdfs:label>Japan</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/nb-board">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>1 x Notebook system board NB14</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/brd-nb14-C"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/soc-a2-A">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Processor"/>
+    <rdfs:label>AI SoC A2 performance (soldered) rev A</rdfs:label>
+    <coem:revision>A</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-r2-os">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionDomain"/>
+    <rdfs:label>Halden R2 2U server: OS image (1..1)</rdfs:label>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-os"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/source-approval/brd-nb14-C-sup-delta">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:label>sup-delta approved for brd-nb14 rev C</rdfs:label>
+    <coem:approvalStatus>approved</coem:approvalStatus>
+    <coem:approvesDefinition rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/brd-nb14-C"/>
+    <coem:approvesSupplier rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-delta"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/profile/GC-NB14-US-r1-firmware">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/FirmwareProfile"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/bios-nb14-1.4.0"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/ec-nb14-2.1.0"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/hasComponentInverse">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <owl:inverseOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/hasComponent"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/EngineeringRule">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Engineering rule</rdfs:label>
+    <coem:ceimType>Requirement</coem:ceimType>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/rule/GC01-1.0">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Requirement"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/EngineeringRule"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/OSImage">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Operating system image</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SoftwareDefinition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/DesktopPlatform">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Desktop or workstation platform</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Platform"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/market/mkt-us">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Resource"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Market"/>
+    <rdfs:label>United States</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r1-SC04">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/SC04-1.0"/>
+    <coem:explanation>Active supplier notice requires change assessment: SN-2026-0412</coem:explanation>
+    <coem:outcome>FAIL</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/nvme-u2-A">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Storage"/>
+    <rdfs:label>NVMe U.2 3.84 TB rev A</rdfs:label>
+    <coem:revision>A</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r1-HW02">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/HW02-1.0"/>
+    <coem:explanation>1 declared constraint(s) hold.</coem:explanation>
+    <coem:outcome>PASS</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/source-approval/nic-25-A-sup-gamma">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:label>sup-gamma approved for nic-25 rev A</rdfs:label>
+    <coem:approvalStatus>approved</coem:approvalStatus>
+    <coem:approvesDefinition rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/nic-25-A"/>
+    <coem:approvesSupplier rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-gamma"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/EmbeddedControllerFirmware">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Embedded controller firmware</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/FirmwareDefinition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r1-SC02">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/SC02-1.0"/>
+    <coem:explanation>Missing or out-of-scope declarations (not treated as compliant): ['brd-r2@B', 'cpu-s1@A', 'rdimm-32@A', 'nic-25@A', 'psu-1100@A']</coem:explanation>
+    <coem:outcome>UNKNOWN</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/approvalStatus">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/mem-so16-A">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Memory"/>
+    <rdfs:label>DDR5 SODIMM 16 GB rev A</rdfs:label>
+    <coem:revision>A</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/FirmwareProfile">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Firmware profile</rdfs:label>
+    <coem:ceimType>Configuration</coem:ceimType>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/r2-psu-1600">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>2 x 1600 W PSU</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">2</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/psu-1600-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/qualifiedBy">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:range rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/QualificationRecord"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-delta">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Resource"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Supplier"/>
+    <rdfs:label>Supplier Delta (synthetic)</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/r2-cpu-t1x2">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>2 x Server CPU T1 (other socket)</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">2</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/cpu-t1-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/effectiveTo">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#date"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-nb14-os">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionDomain"/>
+    <rdfs:label>Aster 14 AI notebook: Localized OS image (1..1)</rdfs:label>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-os-de"/>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-os-en"/>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-os-jp"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/source-approval/cpu-s1-A-sup-alpha">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:label>sup-alpha approved for cpu-s1 rev A</rdfs:label>
+    <coem:approvalStatus>approved</coem:approvalStatus>
+    <coem:approvesDefinition rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/cpu-s1-A"/>
+    <coem:approvesSupplier rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-alpha"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/constraint/nb-c-oled-charger">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Requirement"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionConstraint"/>
+    <rdfs:label>HW07: Illustrative platform policy: OLED variant ships with the 100 W charger.</rdfs:label>
+    <coem:constrainsPlatform rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/platform/plt-nb14"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-nb14-soc">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionDomain"/>
+    <rdfs:label>Aster 14 AI notebook: Processor (soldered SoC) (1..1)</rdfs:label>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-soc-a1"/>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-soc-a2"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/nb-ssd-1t">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>1 x NVMe SSD 1 TB M.2 2280</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r1-HW04">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/HW04-1.0"/>
+    <coem:explanation>Rule does not apply to NotebookPlatform.</coem:explanation>
+    <coem:outcome>NOT_APPLICABLE</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-nb14-board">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionDomain"/>
+    <rdfs:label>Aster 14 AI notebook: System board (1..1)</rdfs:label>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/nb-board"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-gamma">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Resource"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Supplier"/>
+    <rdfs:label>Supplier Gamma (synthetic)</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/dsp-fhd-B">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Display"/>
+    <rdfs:label>14-inch FHD IPS panel</rdfs:label>
+    <rdfs:label>14-inch FHD IPS panel rev B</rdfs:label>
+    <coem:revision>B</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/NetworkAdapter">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Network adapter</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/HardwareDefinition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r1-MKT01">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Finding"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1"/>
+    <coem:evaluatesRule rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/rule/MKT01-1.0"/>
+    <coem:explanation>No constraint for this rule is declared on the platform.</coem:explanation>
+    <coem:outcome>NOT_APPLICABLE</coem:outcome>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/definition/chg-100-A">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Part"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/PowerSupply"/>
+    <rdfs:label>100 W USB-C charger rev A</rdfs:label>
+    <coem:revision>A</coem:revision>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/nb-ssd-512">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>1 x NVMe SSD 512 GB M.2 2280</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-512-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/nb-bat-56">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>1 x 56 Wh battery pack</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/bat-56-A"/>
+  </rdf:Description>
+  <rdf:Description rdf:nodeID="n9330bf7ea58b4dff8c9361af7265d92db6">
+    <rdf:first rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/qualifiedBy"/>
+    <rdf:rest rdf:resource="http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-r2-firmware">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionDomain"/>
+    <rdfs:label>Halden R2 2U server: Firmware (2..2)</rdfs:label>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-bios"/>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-bmc"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/Display">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Display</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/HardwareDefinition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/option/r2-os">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/Option"/>
+    <rdfs:label>1 x Server OS image</rdfs:label>
+    <coem:quantity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</coem:quantity>
+    <coem:realizedBy rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/os-srv-24.2"/>
+  </rdf:Description>
+  <rdf:Description rdf:nodeID="n9330bf7ea58b4dff8c9361af7265d92db5">
+    <rdf:first rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/impactsConfiguration"/>
+    <rdf:rest rdf:nodeID="n9330bf7ea58b4dff8c9361af7265d92db6"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/recommendation/GC-R2-US-r1">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Document"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/LaunchRecommendation"/>
+    <coem:assessesConfiguration rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1"/>
+    <coem:explanation>Recommendation only. Release requires a separate authorized human approval.</coem:explanation>
+    <coem:recommendation>NO_GO</coem:recommendation>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/explanation">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/domain/plt-r2-network">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SelectionDomain"/>
+    <rdfs:label>Halden R2 2U server: Network (1..1)</rdfs:label>
+    <coem:hasOption rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/option/r2-nic-25"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/approvesDefinition">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:domain rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SourceApproval"/>
+    <rdfs:range rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/EngineeringDefinition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/rule/HW07-1.0">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Requirement"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/EngineeringRule"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/effectiveFrom">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#date"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/rule/HW02-1.0">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Requirement"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/EngineeringRule"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/profile/GC-NB14-US-r1-software">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SoftwareProfile"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/os-cl-en-25.1"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/hasFirmwareProfile">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:range rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/FirmwareProfile"/>
+  </rdf:Description>
+  <rdf:Description rdf:nodeID="n9330bf7ea58b4dff8c9361af7265d92db8">
+    <rdf:first rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/hasComponentInverse"/>
+    <rdf:rest rdf:resource="http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/rule/SC02-1.0">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Requirement"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/EngineeringRule"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/SecurityComponent">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Security component</rdfs:label>
+    <rdfs:subClassOf rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/HardwareDefinition"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/data/profile/GC-R2-US-r2-software">
+    <rdf:type rdf:resource="https://depo.example.org/ceim/0.1/Configuration"/>
+    <rdf:type rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/SoftwareProfile"/>
+    <coem:profileIncludes rdf:resource="https://depo.example.org/modules/computer-oem-npi/data/definition/os-srv-24.2"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/assessesConfiguration">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:range rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/ResolvedConfiguration"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/ProductFamily">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Product family</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://depo.example.org/modules/computer-oem-npi/1.0/hasApproval">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:range rdf:resource="https://depo.example.org/modules/computer-oem-npi/1.0/ApprovalRecord"/>
+  </rdf:Description>
+</rdf:RDF>

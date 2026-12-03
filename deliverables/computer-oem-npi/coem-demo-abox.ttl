@@ -1,0 +1,796 @@
+@prefix coem: <https://depo.example.org/modules/computer-oem-npi/1.0/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r1-GC01> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/GC01-1.0> ;
+    coem:explanation "Hash intact and SHACL shapes conform." ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r1-HW01> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/HW01-1.0> ;
+    coem:explanation "Rule does not apply to NotebookPlatform." ;
+    coem:outcome "NOT_APPLICABLE" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r1-HW02> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/HW02-1.0> ;
+    coem:explanation "1 declared constraint(s) hold." ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r1-HW03> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/HW03-1.0> ;
+    coem:explanation "Rule does not apply to NotebookPlatform." ;
+    coem:outcome "NOT_APPLICABLE" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r1-HW04> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/HW04-1.0> ;
+    coem:explanation "Rule does not apply to NotebookPlatform." ;
+    coem:outcome "NOT_APPLICABLE" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r1-HW05> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/HW05-1.0> ;
+    coem:explanation "1 declared constraint(s) hold." ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r1-HW07> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/HW07-1.0> ;
+    coem:explanation "1 declared constraint(s) hold." ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r1-MKT01> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/MKT01-1.0> ;
+    coem:explanation "1 declared constraint(s) hold." ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r1-QUAL01> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/QUAL01-1.0> ;
+    coem:explanation "All required test types passed on this exact scope: ['functional_integration', 'safety_emc_precheck', 'thermal_power']" ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r1-SC01> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/SC01-1.0> ;
+    coem:explanation "Every selected revision has an approved, effective source." ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r1-SC02> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/SC02-1.0> ;
+    coem:explanation "Declarations present, in scope and valid." ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r1-SC04> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/SC04-1.0> ;
+    coem:explanation "Active supplier notice requires change assessment: SN-2026-0412" ;
+    coem:outcome "FAIL" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r2-GC01> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/GC01-1.0> ;
+    coem:explanation "Hash intact and SHACL shapes conform." ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r2-HW01> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/HW01-1.0> ;
+    coem:explanation "Rule does not apply to NotebookPlatform." ;
+    coem:outcome "NOT_APPLICABLE" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r2-HW02> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/HW02-1.0> ;
+    coem:explanation "1 declared constraint(s) hold." ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r2-HW03> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/HW03-1.0> ;
+    coem:explanation "Rule does not apply to NotebookPlatform." ;
+    coem:outcome "NOT_APPLICABLE" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r2-HW04> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/HW04-1.0> ;
+    coem:explanation "Rule does not apply to NotebookPlatform." ;
+    coem:outcome "NOT_APPLICABLE" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r2-HW05> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/HW05-1.0> ;
+    coem:explanation "1 declared constraint(s) hold." ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r2-HW07> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/HW07-1.0> ;
+    coem:explanation "1 declared constraint(s) hold." ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r2-MKT01> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/MKT01-1.0> ;
+    coem:explanation "1 declared constraint(s) hold." ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r2-QUAL01> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/QUAL01-1.0> ;
+    coem:explanation "Qualification not established for this exact configuration: {'functional_integration': 'scope_mismatch', 'thermal_power': 'scope_mismatch', 'safety_emc_precheck': 'scope_mismatch'}" ;
+    coem:outcome "UNKNOWN" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r2-SC01> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/SC01-1.0> ;
+    coem:explanation "Source approval pending: ['ssd-1t-c@A']" ;
+    coem:outcome "UNKNOWN" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r2-SC02> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/SC02-1.0> ;
+    coem:explanation "Missing or out-of-scope declarations (not treated as compliant): ['ssd-1t-c@A']" ;
+    coem:outcome "UNKNOWN" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-NB14-US-r2-SC04> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/SC04-1.0> ;
+    coem:explanation "No active supplier notice affects the selected revisions." ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r1-GC01> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/GC01-1.0> ;
+    coem:explanation "Hash intact and SHACL shapes conform." ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r1-HW01> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/HW01-1.0> ;
+    coem:explanation "1 declared constraint(s) hold." ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r1-HW02> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/HW02-1.0> ;
+    coem:explanation "1 declared constraint(s) hold." ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r1-HW03> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/HW03-1.0> ;
+    coem:explanation "1 declared constraint(s) hold." ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r1-HW04> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/HW04-1.0> ;
+    coem:explanation "1 declared constraint(s) hold." ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r1-HW05> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/HW05-1.0> ;
+    coem:explanation "1 declared constraint(s) hold." ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r1-HW07> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/HW07-1.0> ;
+    coem:explanation "Rule does not apply to EnterpriseServer." ;
+    coem:outcome "NOT_APPLICABLE" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r1-MKT01> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/MKT01-1.0> ;
+    coem:explanation "No constraint for this rule is declared on the platform." ;
+    coem:outcome "NOT_APPLICABLE" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r1-QUAL01> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/QUAL01-1.0> ;
+    coem:explanation "All required test types passed on this exact scope: ['functional_integration', 'thermal_power']" ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r1-SC01> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/SC01-1.0> ;
+    coem:explanation "Every selected revision has an approved, effective source." ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r1-SC02> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/SC02-1.0> ;
+    coem:explanation "Missing or out-of-scope declarations (not treated as compliant): ['brd-r2@B', 'cpu-s1@A', 'rdimm-32@A', 'nic-25@A', 'psu-1100@A']" ;
+    coem:outcome "UNKNOWN" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r1-SC04> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/SC04-1.0> ;
+    coem:explanation "Active supplier notice requires change assessment: SN-2026-0412" ;
+    coem:outcome "FAIL" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r2-GC01> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/GC01-1.0> ;
+    coem:explanation "Hash intact and SHACL shapes conform." ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r2-HW01> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/HW01-1.0> ;
+    coem:explanation "1 declared constraint(s) hold." ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r2-HW02> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/HW02-1.0> ;
+    coem:explanation "1 declared constraint(s) hold." ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r2-HW03> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/HW03-1.0> ;
+    coem:explanation "1 declared constraint(s) hold." ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r2-HW04> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/HW04-1.0> ;
+    coem:explanation "1 declared constraint(s) hold." ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r2-HW05> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/HW05-1.0> ;
+    coem:explanation "1 declared constraint(s) hold." ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r2-HW07> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/HW07-1.0> ;
+    coem:explanation "Rule does not apply to EnterpriseServer." ;
+    coem:outcome "NOT_APPLICABLE" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r2-MKT01> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/MKT01-1.0> ;
+    coem:explanation "No constraint for this rule is declared on the platform." ;
+    coem:outcome "NOT_APPLICABLE" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r2-QUAL01> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/QUAL01-1.0> ;
+    coem:explanation "Qualification not established for this exact configuration: {'functional_integration': 'scope_mismatch', 'thermal_power': 'scope_mismatch'}" ;
+    coem:outcome "UNKNOWN" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r2-SC01> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/SC01-1.0> ;
+    coem:explanation "Source approval pending: ['ssd-1t-c@A']" ;
+    coem:outcome "UNKNOWN" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r2-SC02> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/SC02-1.0> ;
+    coem:explanation "Missing or out-of-scope declarations (not treated as compliant): ['brd-r2@B', 'ssd-1t-c@A', 'cpu-s1@A', 'rdimm-32@A', 'nic-25@A', 'psu-1100@A']" ;
+    coem:outcome "UNKNOWN" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/finding/GC-R2-US-r2-SC04> a coem:Finding ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2> ;
+    coem:evaluatesRule <https://depo.example.org/modules/computer-oem-npi/data/rule/SC04-1.0> ;
+    coem:explanation "No active supplier notice affects the selected revisions." ;
+    coem:outcome "PASS" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/notice/SN-2026-0412> a coem:DiscontinuationNotice ;
+    rdfs:label "Discontinuation of NV1T revision A (synthetic)" ;
+    coem:affectsDefinition <https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-A> ;
+    coem:effectiveFrom "2027-02-28"^^xsd:date .
+
+<https://depo.example.org/modules/computer-oem-npi/data/recommendation/GC-NB14-US-r1> a coem:LaunchRecommendation ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1> ;
+    coem:explanation "Recommendation only. Release requires a separate authorized human approval." ;
+    coem:recommendation "NO_GO" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/recommendation/GC-NB14-US-r2> a coem:LaunchRecommendation ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2> ;
+    coem:explanation "Recommendation only. Release requires a separate authorized human approval." ;
+    coem:recommendation "INSUFFICIENT_EVIDENCE" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/recommendation/GC-R2-US-r1> a coem:LaunchRecommendation ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1> ;
+    coem:explanation "Recommendation only. Release requires a separate authorized human approval." ;
+    coem:recommendation "NO_GO" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/recommendation/GC-R2-US-r2> a coem:LaunchRecommendation ;
+    coem:assessesConfiguration <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2> ;
+    coem:explanation "Recommendation only. Release requires a separate authorized human approval." ;
+    coem:recommendation "INSUFFICIENT_EVIDENCE" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/source-approval/bat-56-A-sup-delta> a coem:SourceApproval ;
+    coem:approvalStatus "approved" ;
+    coem:approvesDefinition <https://depo.example.org/modules/computer-oem-npi/data/definition/bat-56-A> ;
+    coem:approvesSupplier <https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-delta> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/source-approval/brd-nb14-C-sup-delta> a coem:SourceApproval ;
+    coem:approvalStatus "approved" ;
+    coem:approvesDefinition <https://depo.example.org/modules/computer-oem-npi/data/definition/brd-nb14-C> ;
+    coem:approvesSupplier <https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-delta> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/source-approval/brd-r2-B-sup-delta> a coem:SourceApproval ;
+    coem:approvalStatus "approved" ;
+    coem:approvesDefinition <https://depo.example.org/modules/computer-oem-npi/data/definition/brd-r2-B> ;
+    coem:approvesSupplier <https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-delta> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/source-approval/chg-65-A-sup-delta> a coem:SourceApproval ;
+    coem:approvalStatus "approved" ;
+    coem:approvesDefinition <https://depo.example.org/modules/computer-oem-npi/data/definition/chg-65-A> ;
+    coem:approvesSupplier <https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-delta> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/source-approval/cpu-s1-A-sup-alpha> a coem:SourceApproval ;
+    coem:approvalStatus "approved" ;
+    coem:approvesDefinition <https://depo.example.org/modules/computer-oem-npi/data/definition/cpu-s1-A> ;
+    coem:approvesSupplier <https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-alpha> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/source-approval/dsp-fhd-B-sup-gamma> a coem:SourceApproval ;
+    coem:approvalStatus "approved" ;
+    coem:approvesDefinition <https://depo.example.org/modules/computer-oem-npi/data/definition/dsp-fhd-B> ;
+    coem:approvesSupplier <https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-gamma> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/source-approval/mem-lp16-A-sup-alpha> a coem:SourceApproval ;
+    coem:approvalStatus "approved" ;
+    coem:approvesDefinition <https://depo.example.org/modules/computer-oem-npi/data/definition/mem-lp16-A> ;
+    coem:approvesSupplier <https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-alpha> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/source-approval/nic-25-A-sup-gamma> a coem:SourceApproval ;
+    coem:approvalStatus "approved" ;
+    coem:approvesDefinition <https://depo.example.org/modules/computer-oem-npi/data/definition/nic-25-A> ;
+    coem:approvesSupplier <https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-gamma> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/source-approval/psu-1100-A-sup-delta> a coem:SourceApproval ;
+    coem:approvalStatus "approved" ;
+    coem:approvesDefinition <https://depo.example.org/modules/computer-oem-npi/data/definition/psu-1100-A> ;
+    coem:approvesSupplier <https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-delta> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/source-approval/rdimm-32-A-sup-gamma> a coem:SourceApproval ;
+    coem:approvalStatus "approved" ;
+    coem:approvesDefinition <https://depo.example.org/modules/computer-oem-npi/data/definition/rdimm-32-A> ;
+    coem:approvesSupplier <https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-gamma> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/source-approval/soc-a1-B-sup-alpha> a coem:SourceApproval ;
+    coem:approvalStatus "approved" ;
+    coem:approvesDefinition <https://depo.example.org/modules/computer-oem-npi/data/definition/soc-a1-B> ;
+    coem:approvesSupplier <https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-alpha> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/source-approval/ssd-1t-A-sup-beta> a coem:SourceApproval ;
+    coem:approvalStatus "approved" ;
+    coem:approvesDefinition <https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-A> ;
+    coem:approvesSupplier <https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-beta> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/source-approval/ssd-1t-c-A-sup-gamma> a coem:SourceApproval ;
+    coem:approvalStatus "pending" ;
+    coem:approvesDefinition <https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-c-A> ;
+    coem:approvesSupplier <https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-gamma> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/approval/APR-GC-NB14-US-1> a coem:ApprovalRecord ;
+    rdfs:label "Release authority (synthetic) 2026-10-20" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/approval/APR-GC-R2-US-1> a coem:ApprovalRecord ;
+    rdfs:label "Release authority (synthetic) 2026-09-25" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/option/nb-ssd-1t> a coem:Option ;
+    coem:quantity 1 ;
+    coem:realizedBy <https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-A> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/option/nb-ssd-1t-c> a coem:Option ;
+    coem:quantity 1 ;
+    coem:realizedBy <https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-c-A> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/option/r2-boot-1t> a coem:Option ;
+    coem:quantity 2 ;
+    coem:realizedBy <https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-A> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/option/r2-boot-1t-c> a coem:Option ;
+    coem:quantity 2 ;
+    coem:realizedBy <https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-c-A> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/profile/GC-NB14-US-r1-firmware> a coem:FirmwareProfile ;
+    coem:profileIncludes <https://depo.example.org/modules/computer-oem-npi/data/definition/bios-nb14-1.4.0>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/ec-nb14-2.1.0> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/profile/GC-NB14-US-r1-hardware> a coem:HardwareProfile ;
+    coem:profileIncludes <https://depo.example.org/modules/computer-oem-npi/data/definition/bat-56-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/brd-nb14-C>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/chg-65-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/dsp-fhd-B>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/mem-lp16-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/soc-a1-B>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-A> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/profile/GC-NB14-US-r1-software> a coem:SoftwareProfile ;
+    coem:profileIncludes <https://depo.example.org/modules/computer-oem-npi/data/definition/os-cl-en-25.1> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/profile/GC-NB14-US-r2-firmware> a coem:FirmwareProfile ;
+    coem:profileIncludes <https://depo.example.org/modules/computer-oem-npi/data/definition/bios-nb14-1.4.0>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/ec-nb14-2.1.0> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/profile/GC-NB14-US-r2-hardware> a coem:HardwareProfile ;
+    coem:profileIncludes <https://depo.example.org/modules/computer-oem-npi/data/definition/bat-56-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/brd-nb14-C>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/chg-65-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/dsp-fhd-B>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/mem-lp16-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/soc-a1-B>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-c-A> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/profile/GC-NB14-US-r2-software> a coem:SoftwareProfile ;
+    coem:profileIncludes <https://depo.example.org/modules/computer-oem-npi/data/definition/os-cl-en-25.1> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/profile/GC-R2-US-r1-firmware> a coem:FirmwareProfile ;
+    coem:profileIncludes <https://depo.example.org/modules/computer-oem-npi/data/definition/bios-r2-2.3.1>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/bmc-r2-7.2.0> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/profile/GC-R2-US-r1-hardware> a coem:HardwareProfile ;
+    coem:profileIncludes <https://depo.example.org/modules/computer-oem-npi/data/definition/brd-r2-B>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/cpu-s1-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/nic-25-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/psu-1100-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/rdimm-32-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-A> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/profile/GC-R2-US-r1-software> a coem:SoftwareProfile ;
+    coem:profileIncludes <https://depo.example.org/modules/computer-oem-npi/data/definition/os-srv-24.2> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/profile/GC-R2-US-r2-firmware> a coem:FirmwareProfile ;
+    coem:profileIncludes <https://depo.example.org/modules/computer-oem-npi/data/definition/bios-r2-2.3.1>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/bmc-r2-7.2.0> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/profile/GC-R2-US-r2-hardware> a coem:HardwareProfile ;
+    coem:profileIncludes <https://depo.example.org/modules/computer-oem-npi/data/definition/brd-r2-B>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/cpu-s1-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/nic-25-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/psu-1100-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/rdimm-32-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-c-A> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/profile/GC-R2-US-r2-software> a coem:SoftwareProfile ;
+    coem:profileIncludes <https://depo.example.org/modules/computer-oem-npi/data/definition/os-srv-24.2> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/qualification/QR-NB14-DVT-01> a coem:QualificationRecord ;
+    rdfs:label "QR-NB14-DVT-01 functional_integration pass" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/qualification/QR-NB14-DVT-02> a coem:QualificationRecord ;
+    rdfs:label "QR-NB14-DVT-02 thermal_power pass" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/qualification/QR-NB14-DVT-03> a coem:QualificationRecord ;
+    rdfs:label "QR-NB14-DVT-03 safety_emc_precheck pass" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/qualification/QR-R2-DVT-01> a coem:QualificationRecord ;
+    rdfs:label "QR-R2-DVT-01 functional_integration pass" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/qualification/QR-R2-DVT-02> a coem:QualificationRecord ;
+    rdfs:label "QR-R2-DVT-02 thermal_power pass" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-beta> a coem:Supplier .
+
+<https://depo.example.org/modules/computer-oem-npi/data/option/nb-bat-56> a coem:Option ;
+    coem:quantity 1 ;
+    coem:realizedBy <https://depo.example.org/modules/computer-oem-npi/data/definition/bat-56-A> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/option/nb-bios> a coem:Option ;
+    coem:quantity 1 ;
+    coem:realizedBy <https://depo.example.org/modules/computer-oem-npi/data/definition/bios-nb14-1.4.0> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/option/nb-board> a coem:Option ;
+    coem:quantity 1 ;
+    coem:realizedBy <https://depo.example.org/modules/computer-oem-npi/data/definition/brd-nb14-C> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/option/nb-chg-65> a coem:Option ;
+    coem:quantity 1 ;
+    coem:realizedBy <https://depo.example.org/modules/computer-oem-npi/data/definition/chg-65-A> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/option/nb-dsp-fhd> a coem:Option ;
+    coem:quantity 1 ;
+    coem:realizedBy <https://depo.example.org/modules/computer-oem-npi/data/definition/dsp-fhd-B> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/option/nb-ec> a coem:Option ;
+    coem:quantity 1 ;
+    coem:realizedBy <https://depo.example.org/modules/computer-oem-npi/data/definition/ec-nb14-2.1.0> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/option/nb-mem-16> a coem:Option ;
+    coem:quantity 1 ;
+    coem:realizedBy <https://depo.example.org/modules/computer-oem-npi/data/definition/mem-lp16-A> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/option/nb-os-en> a coem:Option ;
+    coem:quantity 1 ;
+    coem:realizedBy <https://depo.example.org/modules/computer-oem-npi/data/definition/os-cl-en-25.1> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/option/nb-soc-a1> a coem:Option ;
+    coem:quantity 1 ;
+    coem:realizedBy <https://depo.example.org/modules/computer-oem-npi/data/definition/soc-a1-B> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/option/r2-bios> a coem:Option ;
+    coem:quantity 1 ;
+    coem:realizedBy <https://depo.example.org/modules/computer-oem-npi/data/definition/bios-r2-2.3.1> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/option/r2-bmc> a coem:Option ;
+    coem:quantity 1 ;
+    coem:realizedBy <https://depo.example.org/modules/computer-oem-npi/data/definition/bmc-r2-7.2.0> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/option/r2-board> a coem:Option ;
+    coem:quantity 1 ;
+    coem:realizedBy <https://depo.example.org/modules/computer-oem-npi/data/definition/brd-r2-B> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/option/r2-cpu-s1x2> a coem:Option ;
+    coem:quantity 2 ;
+    coem:realizedBy <https://depo.example.org/modules/computer-oem-npi/data/definition/cpu-s1-A> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/option/r2-mem-16x32> a coem:Option ;
+    coem:quantity 16 ;
+    coem:realizedBy <https://depo.example.org/modules/computer-oem-npi/data/definition/rdimm-32-A> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/option/r2-nic-25> a coem:Option ;
+    coem:quantity 1 ;
+    coem:realizedBy <https://depo.example.org/modules/computer-oem-npi/data/definition/nic-25-A> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/option/r2-os> a coem:Option ;
+    coem:quantity 1 ;
+    coem:realizedBy <https://depo.example.org/modules/computer-oem-npi/data/definition/os-srv-24.2> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/option/r2-psu-1100> a coem:Option ;
+    coem:quantity 2 ;
+    coem:realizedBy <https://depo.example.org/modules/computer-oem-npi/data/definition/psu-1100-A> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/platform/plt-nb14> a coem:NotebookPlatform ;
+    rdfs:label "Aster 14 AI notebook" ;
+    coem:revision "C" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/platform/plt-r2> a coem:EnterpriseServer ;
+    rdfs:label "Halden R2 2U server" ;
+    coem:revision "B" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-alpha> a coem:Supplier .
+
+<https://depo.example.org/modules/computer-oem-npi/data/market/mkt-us> a coem:Market .
+
+<https://depo.example.org/modules/computer-oem-npi/data/rule/GC01-1.0> a coem:EngineeringRule .
+
+<https://depo.example.org/modules/computer-oem-npi/data/rule/HW01-1.0> a coem:EngineeringRule .
+
+<https://depo.example.org/modules/computer-oem-npi/data/rule/HW02-1.0> a coem:EngineeringRule .
+
+<https://depo.example.org/modules/computer-oem-npi/data/rule/HW03-1.0> a coem:EngineeringRule .
+
+<https://depo.example.org/modules/computer-oem-npi/data/rule/HW04-1.0> a coem:EngineeringRule .
+
+<https://depo.example.org/modules/computer-oem-npi/data/rule/HW05-1.0> a coem:EngineeringRule .
+
+<https://depo.example.org/modules/computer-oem-npi/data/rule/HW07-1.0> a coem:EngineeringRule .
+
+<https://depo.example.org/modules/computer-oem-npi/data/rule/MKT01-1.0> a coem:EngineeringRule .
+
+<https://depo.example.org/modules/computer-oem-npi/data/rule/QUAL01-1.0> a coem:EngineeringRule .
+
+<https://depo.example.org/modules/computer-oem-npi/data/rule/SC01-1.0> a coem:EngineeringRule .
+
+<https://depo.example.org/modules/computer-oem-npi/data/rule/SC02-1.0> a coem:EngineeringRule .
+
+<https://depo.example.org/modules/computer-oem-npi/data/rule/SC04-1.0> a coem:EngineeringRule .
+
+<https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-gamma> a coem:Supplier .
+
+<https://depo.example.org/modules/computer-oem-npi/data/definition/bios-nb14-1.4.0> a coem:BIOS ;
+    rdfs:label "NB14 UEFI firmware" ;
+    coem:revision "1.4.0" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/definition/bios-r2-2.3.1> a coem:BIOS ;
+    rdfs:label "R2 UEFI firmware" ;
+    coem:revision "2.3.1" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/definition/bmc-r2-7.2.0> a coem:BMCFirmware ;
+    rdfs:label "R2 BMC firmware" ;
+    coem:revision "7.2.0" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/definition/ec-nb14-2.1.0> a coem:EmbeddedControllerFirmware ;
+    rdfs:label "NB14 embedded controller firmware" ;
+    coem:revision "2.1.0" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/definition/os-cl-en-25.1> a coem:OSImage ;
+    rdfs:label "Client OS image, English" ;
+    coem:revision "25.1" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/definition/os-srv-24.2> a coem:OSImage ;
+    rdfs:label "Server OS image" ;
+    coem:revision "24.2" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/supplier/sup-delta> a coem:Supplier .
+
+<https://depo.example.org/modules/computer-oem-npi/data/definition/bat-56-A> a coem:Battery ;
+    rdfs:label "56 Wh battery pack" ;
+    coem:revision "A" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/definition/brd-nb14-C> a coem:SystemBoard ;
+    rdfs:label "Notebook system board NB14" ;
+    coem:revision "C" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/definition/brd-r2-B> a coem:SystemBoard ;
+    rdfs:label "2U server board R2" ;
+    coem:revision "B" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/definition/chg-65-A> a coem:PowerSupply ;
+    rdfs:label "65 W USB-C charger" ;
+    coem:revision "A" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/definition/cpu-s1-A> a coem:Processor ;
+    rdfs:label "Server CPU S1 32-core" ;
+    coem:revision "A" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/definition/dsp-fhd-B> a coem:Display ;
+    rdfs:label "14-inch FHD IPS panel" ;
+    coem:revision "B" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/definition/mem-lp16-A> a coem:Memory ;
+    rdfs:label "LPDDR5X 16 GB on-package" ;
+    coem:revision "A" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/definition/nic-25-A> a coem:NetworkAdapter ;
+    rdfs:label "Dual-port 25 GbE adapter" ;
+    coem:revision "A" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/definition/psu-1100-A> a coem:PowerSupply ;
+    rdfs:label "1100 W PSU" ;
+    coem:revision "A" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/definition/rdimm-32-A> a coem:Memory ;
+    rdfs:label "DDR5 RDIMM 32 GB" ;
+    coem:revision "A" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/definition/soc-a1-B> a coem:Processor ;
+    rdfs:label "AI SoC A1 (soldered)" ;
+    coem:revision "B" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-c-A> a coem:Storage ;
+    rdfs:label "NVMe SSD 1 TB M.2 2280 (alternate source)" ;
+    coem:revision "A" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-A> a coem:Storage ;
+    rdfs:label "NVMe SSD 1 TB M.2 2280" ;
+    coem:revision "A" .
+
+<https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r2> a coem:CandidateConfiguration ;
+    rdfs:label "GC-NB14-US revision 2 (candidate)" ;
+    coem:contentHash "sha256:a49f27215808e6083fc31350d249d59c530f93784d5eeb70235f719bd158a880"^^xsd:string ;
+    coem:evidenceMode "synthetic" ;
+    coem:forMarket <https://depo.example.org/modules/computer-oem-npi/data/market/mkt-us> ;
+    coem:forPlatform <https://depo.example.org/modules/computer-oem-npi/data/platform/plt-nb14> ;
+    coem:hasComponent <https://depo.example.org/modules/computer-oem-npi/data/definition/bat-56-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/bios-nb14-1.4.0>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/brd-nb14-C>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/chg-65-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/dsp-fhd-B>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/ec-nb14-2.1.0>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/mem-lp16-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/os-cl-en-25.1>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/soc-a1-B>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-c-A> ;
+    coem:hasFirmwareProfile <https://depo.example.org/modules/computer-oem-npi/data/profile/GC-NB14-US-r2-firmware> ;
+    coem:hasHardwareProfile <https://depo.example.org/modules/computer-oem-npi/data/profile/GC-NB14-US-r2-hardware> ;
+    coem:hasSoftwareProfile <https://depo.example.org/modules/computer-oem-npi/data/profile/GC-NB14-US-r2-software> ;
+    coem:revision "2" ;
+    coem:revisionOf <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1> ;
+    coem:selectsOption <https://depo.example.org/modules/computer-oem-npi/data/option/nb-bat-56>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/nb-bios>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/nb-board>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/nb-chg-65>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/nb-dsp-fhd>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/nb-ec>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/nb-mem-16>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/nb-os-en>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/nb-soc-a1>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/nb-ssd-1t-c> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r2> a coem:CandidateConfiguration ;
+    rdfs:label "GC-R2-US revision 2 (candidate)" ;
+    coem:contentHash "sha256:1ba63967f1b33a96c1ba205b9a95a372defa10d920778f423c35bc6592ee51c4"^^xsd:string ;
+    coem:evidenceMode "synthetic" ;
+    coem:forMarket <https://depo.example.org/modules/computer-oem-npi/data/market/mkt-us> ;
+    coem:forPlatform <https://depo.example.org/modules/computer-oem-npi/data/platform/plt-r2> ;
+    coem:hasComponent <https://depo.example.org/modules/computer-oem-npi/data/definition/bios-r2-2.3.1>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/bmc-r2-7.2.0>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/brd-r2-B>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/cpu-s1-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/nic-25-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/os-srv-24.2>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/psu-1100-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/rdimm-32-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-c-A> ;
+    coem:hasFirmwareProfile <https://depo.example.org/modules/computer-oem-npi/data/profile/GC-R2-US-r2-firmware> ;
+    coem:hasHardwareProfile <https://depo.example.org/modules/computer-oem-npi/data/profile/GC-R2-US-r2-hardware> ;
+    coem:hasSoftwareProfile <https://depo.example.org/modules/computer-oem-npi/data/profile/GC-R2-US-r2-software> ;
+    coem:revision "2" ;
+    coem:revisionOf <https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1> ;
+    coem:selectsOption <https://depo.example.org/modules/computer-oem-npi/data/option/r2-bios>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/r2-bmc>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/r2-board>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/r2-boot-1t-c>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/r2-cpu-s1x2>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/r2-mem-16x32>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/r2-nic-25>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/r2-os>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/r2-psu-1100> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1> a coem:GoldenConfiguration ;
+    rdfs:label "GC-NB14-US revision 1 (golden)" ;
+    coem:contentHash "sha256:7e483566ae33a17227c36f272be66ddf36b9cda55f3c2257d62922b60ca3369f"^^xsd:string ;
+    coem:evidenceMode "synthetic" ;
+    coem:forMarket <https://depo.example.org/modules/computer-oem-npi/data/market/mkt-us> ;
+    coem:forPlatform <https://depo.example.org/modules/computer-oem-npi/data/platform/plt-nb14> ;
+    coem:hasApproval <https://depo.example.org/modules/computer-oem-npi/data/approval/APR-GC-NB14-US-1> ;
+    coem:hasComponent <https://depo.example.org/modules/computer-oem-npi/data/definition/bat-56-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/bios-nb14-1.4.0>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/brd-nb14-C>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/chg-65-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/dsp-fhd-B>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/ec-nb14-2.1.0>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/mem-lp16-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/os-cl-en-25.1>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/soc-a1-B>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-A> ;
+    coem:hasFirmwareProfile <https://depo.example.org/modules/computer-oem-npi/data/profile/GC-NB14-US-r1-firmware> ;
+    coem:hasHardwareProfile <https://depo.example.org/modules/computer-oem-npi/data/profile/GC-NB14-US-r1-hardware> ;
+    coem:hasSoftwareProfile <https://depo.example.org/modules/computer-oem-npi/data/profile/GC-NB14-US-r1-software> ;
+    coem:qualifiedBy <https://depo.example.org/modules/computer-oem-npi/data/qualification/QR-NB14-DVT-01>,
+        <https://depo.example.org/modules/computer-oem-npi/data/qualification/QR-NB14-DVT-02>,
+        <https://depo.example.org/modules/computer-oem-npi/data/qualification/QR-NB14-DVT-03> ;
+    coem:revision "1" ;
+    coem:selectsOption <https://depo.example.org/modules/computer-oem-npi/data/option/nb-bat-56>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/nb-bios>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/nb-board>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/nb-chg-65>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/nb-dsp-fhd>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/nb-ec>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/nb-mem-16>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/nb-os-en>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/nb-soc-a1>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/nb-ssd-1t> .
+
+<https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1> a coem:GoldenConfiguration ;
+    rdfs:label "GC-R2-US revision 1 (golden)" ;
+    coem:contentHash "sha256:cc6492f72edde9e346d94901a1331053bc07fba25667bf6e07cad7979dbfd208"^^xsd:string ;
+    coem:evidenceMode "synthetic" ;
+    coem:forMarket <https://depo.example.org/modules/computer-oem-npi/data/market/mkt-us> ;
+    coem:forPlatform <https://depo.example.org/modules/computer-oem-npi/data/platform/plt-r2> ;
+    coem:hasApproval <https://depo.example.org/modules/computer-oem-npi/data/approval/APR-GC-R2-US-1> ;
+    coem:hasComponent <https://depo.example.org/modules/computer-oem-npi/data/definition/bios-r2-2.3.1>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/bmc-r2-7.2.0>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/brd-r2-B>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/cpu-s1-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/nic-25-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/os-srv-24.2>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/psu-1100-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/rdimm-32-A>,
+        <https://depo.example.org/modules/computer-oem-npi/data/definition/ssd-1t-A> ;
+    coem:hasFirmwareProfile <https://depo.example.org/modules/computer-oem-npi/data/profile/GC-R2-US-r1-firmware> ;
+    coem:hasHardwareProfile <https://depo.example.org/modules/computer-oem-npi/data/profile/GC-R2-US-r1-hardware> ;
+    coem:hasSoftwareProfile <https://depo.example.org/modules/computer-oem-npi/data/profile/GC-R2-US-r1-software> ;
+    coem:qualifiedBy <https://depo.example.org/modules/computer-oem-npi/data/qualification/QR-R2-DVT-01>,
+        <https://depo.example.org/modules/computer-oem-npi/data/qualification/QR-R2-DVT-02> ;
+    coem:revision "1" ;
+    coem:selectsOption <https://depo.example.org/modules/computer-oem-npi/data/option/r2-bios>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/r2-bmc>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/r2-board>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/r2-boot-1t>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/r2-cpu-s1x2>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/r2-mem-16x32>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/r2-nic-25>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/r2-os>,
+        <https://depo.example.org/modules/computer-oem-npi/data/option/r2-psu-1100> .
+

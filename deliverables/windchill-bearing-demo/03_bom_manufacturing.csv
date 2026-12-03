@@ -1,0 +1,3 @@
+parentNumber,parentVersion,parentView,childNumber,quantity,unit,lineNumber,findNumber,EIF_LINK
+ASM-ROT-1500,B,Manufacturing,SHAFT-1500,1,ea,10,1,MBOM-LINE-1 (Rotor assembly manufacturing BOM line 1)
+ASM-ROT-1500,B,Manufacturing,BRG-6206-CN,1,ea,20,2,MBOM-LINE-2 (Rotor assembly manufacturing BOM line 2)

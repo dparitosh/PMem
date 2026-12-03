@@ -1,0 +1,24 @@
+fromDocument,toDocument,linkType,comment,EIF_LINK
+8D-2024-017,8D-2024-017-OPT-A,wt.doc.WTDocumentDependencyLink,considersAlternative,8D-2024-017 considersAlternative 8D-2024-017-OPT-A
+8D-2024-017,8D-2024-017-OPT-B,wt.doc.WTDocumentDependencyLink,considersAlternative,8D-2024-017 considersAlternative 8D-2024-017-OPT-B
+8D-2024-017,8D-2024-017-OPT-C,wt.doc.WTDocumentDependencyLink,considersAlternative,8D-2024-017 considersAlternative 8D-2024-017-OPT-C
+8D-2024-017,8D-2024-017-OPT-D,wt.doc.WTDocumentDependencyLink,considersAlternative,8D-2024-017 considersAlternative 8D-2024-017-OPT-D
+CAD-SHAFT,PMI-SEAT,wt.doc.WTDocumentDependencyLink,traceTo,CAD-SHAFT-B traceTo PMI-SEAT-B
+DEC-2026-031,OPT-B,wt.doc.WTDocumentDependencyLink,recommendsAlternative,DEC-2026-031 recommendsAlternative OPT-B
+LESSON-2026-031,DEC-2026-031,wt.doc.WTDocumentDependencyLink,derivedFrom,LESSON-2026-031 derivedFrom DEC-2026-031
+MBSE-BEARING-SUPPORT,REQ-ENVELOPE-001,wt.doc.WTDocumentDependencyLink,hasRequirement,MBSE-BEARING-SUPPORT-B hasRequirement REQ-ENVELOPE-001
+MBSE-BEARING-SUPPORT,REQ-SPEED-001,wt.doc.WTDocumentDependencyLink,hasRequirement,MBSE-BEARING-SUPPORT-B hasRequirement REQ-SPEED-001
+MBSE-BEARING-SUPPORT,REQ-TEMP-001,wt.doc.WTDocumentDependencyLink,hasRequirement,MBSE-BEARING-SUPPORT-B hasRequirement REQ-TEMP-001
+MBSE-BEARING-SUPPORT,REQ-VIB-001,wt.doc.WTDocumentDependencyLink,hasRequirement,MBSE-BEARING-SUPPORT-B hasRequirement REQ-VIB-001
+OPT-A,8D-2024-017-OPT-A,wt.doc.WTDocumentDependencyLink,derivedFrom,OPT-A derivedFrom 8D-2024-017-OPT-A
+OPT-A,VALIDATE-A,wt.doc.WTDocumentDependencyLink,verifiedBy,OPT-A verifiedBy VALIDATE-A
+OPT-B,8D-2024-017-OPT-B,wt.doc.WTDocumentDependencyLink,derivedFrom,OPT-B derivedFrom 8D-2024-017-OPT-B
+OPT-B,VALIDATE-B,wt.doc.WTDocumentDependencyLink,verifiedBy,OPT-B verifiedBy VALIDATE-B
+OPT-C,8D-2024-017-OPT-C,wt.doc.WTDocumentDependencyLink,derivedFrom,OPT-C derivedFrom 8D-2024-017-OPT-C
+OPT-C,VALIDATE-C,wt.doc.WTDocumentDependencyLink,verifiedBy,OPT-C verifiedBy VALIDATE-C
+OPT-D,8D-2024-017-OPT-D,wt.doc.WTDocumentDependencyLink,derivedFrom,OPT-D derivedFrom 8D-2024-017-OPT-D
+OPT-D,VALIDATE-D,wt.doc.WTDocumentDependencyLink,verifiedBy,OPT-D verifiedBy VALIDATE-D
+QIF-117-001,PMI-SEAT,wt.doc.WTDocumentDependencyLink,traceTo,QIF-117-001 traceTo PMI-SEAT-B
+QIF-117-001,PMI-SEAT,wt.doc.WTDocumentDependencyLink,measuresCharacteristic,QIF-117-001 measuresCharacteristic PMI-SEAT-B
+QIF-118-001,PMI-SEAT,wt.doc.WTDocumentDependencyLink,traceTo,QIF-118-001 traceTo PMI-SEAT-B
+QIF-118-001,PMI-SEAT,wt.doc.WTDocumentDependencyLink,measuresCharacteristic,QIF-118-001 measuresCharacteristic PMI-SEAT-B

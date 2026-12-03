@@ -1,0 +1,17 @@
+partNumber,partVersion,partView,documentNumber,linkType,EIF_LINK
+ASM-ROT-1500,B,Design,REQ-ENVELOPE-001,Describe,ASM-ROT-1500-B hasRequirement REQ-ENVELOPE-001
+ASM-ROT-1500,B,Design,REQ-SPEED-001,Describe,ASM-ROT-1500-B hasRequirement REQ-SPEED-001
+ASM-ROT-1500,B,Design,REQ-TEMP-001,Describe,ASM-ROT-1500-B hasRequirement REQ-TEMP-001
+ASM-ROT-1500,B,Design,REQ-VIB-001,Describe,ASM-ROT-1500-B hasRequirement REQ-VIB-001
+ASM-ROT-1500,B,Design,TEST-117-THERMAL,Reference,ASM-ROT-1500-B hasTestResult TEST-117-THERMAL
+ASM-ROT-1500,B,Design,MBSE-BEARING-SUPPORT,Describe,MBSE-BEARING-SUPPORT-B allocatedTo ASM-ROT-1500-B
+SHAFT-1500,B,Manufacturing,OP-020,Reference,OP-020-B produces SHAFT-1500-B
+ASM-ROT-1500,B,Manufacturing,OP-030,Reference,OP-030-B produces ASM-ROT-1500-B
+BRG-6306-CN,A,Design,OPT-A,Reference,OPT-A proposedPart BRG-6306-CN-A
+BRG-6206-C3,B,Design,OPT-B,Reference,OPT-B proposedPart BRG-6206-C3-B
+BRG-6206-CN,A,Design,OPT-C,Reference,OPT-C proposedPart BRG-6206-CN-A
+BRG-6206-CN,A,Design,OPT-D,Reference,OPT-D proposedPart BRG-6206-CN-A
+SHAFT-1500,B,Design,CAD-SHAFT,Describe,SHAFT-1500-B hasDocument CAD-SHAFT-B
+SHAFT-1500,B,Design,QIF-117-001,Reference,SHAFT-1500-B hasMeasurement QIF-117-001
+SHAFT-1500,B,Design,QIF-118-001,Reference,SHAFT-1500-B hasMeasurement QIF-118-001
+SHAFT-1500,B,Design,PMI-SEAT,Describe,SHAFT-1500-B hasPMI PMI-SEAT-B

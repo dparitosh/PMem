@@ -1,0 +1,179 @@
+{
+ "entities": [
+  {
+   "source_type": "Platform",
+   "source_id": "plt-nb14",
+   "attributes": {
+    "name": "Aster 14 AI notebook",
+    "kind": "NotebookPlatform",
+    "revision": "C"
+   }
+  },
+  {
+   "source_type": "ResolvedConfiguration",
+   "source_id": "GC-NB14-US-r1",
+   "attributes": {
+    "name": "GC-NB14-US r1",
+    "status": "golden",
+    "content_hash": "sha256:7e483566ae33a17227c36f272be66ddf36b9cda55f3c2257d62922b60ca3369f",
+    "revision": "1"
+   }
+  },
+  {
+   "source_type": "EngineeringDefinition",
+   "source_id": "bat-56-A",
+   "attributes": {
+    "name": "56 Wh battery pack",
+    "kind": "Battery",
+    "revision": "A"
+   }
+  },
+  {
+   "source_type": "EngineeringDefinition",
+   "source_id": "bios-nb14-1.4.0",
+   "attributes": {
+    "name": "NB14 UEFI firmware",
+    "kind": "BIOS",
+    "revision": "1.4.0"
+   }
+  },
+  {
+   "source_type": "SystemBoard",
+   "source_id": "brd-nb14-C",
+   "attributes": {
+    "name": "Notebook system board NB14",
+    "kind": "SystemBoard",
+    "revision": "C"
+   }
+  },
+  {
+   "source_type": "EngineeringDefinition",
+   "source_id": "chg-65-A",
+   "attributes": {
+    "name": "65 W USB-C charger",
+    "kind": "PowerSupply",
+    "revision": "A"
+   }
+  },
+  {
+   "source_type": "EngineeringDefinition",
+   "source_id": "dsp-fhd-B",
+   "attributes": {
+    "name": "14-inch FHD IPS panel",
+    "kind": "Display",
+    "revision": "B"
+   }
+  },
+  {
+   "source_type": "EngineeringDefinition",
+   "source_id": "ec-nb14-2.1.0",
+   "attributes": {
+    "name": "NB14 embedded controller firmware",
+    "kind": "EmbeddedControllerFirmware",
+    "revision": "2.1.0"
+   }
+  },
+  {
+   "source_type": "EngineeringDefinition",
+   "source_id": "mem-lp16-A",
+   "attributes": {
+    "name": "LPDDR5X 16 GB on-package",
+    "kind": "Memory",
+    "revision": "A"
+   }
+  },
+  {
+   "source_type": "EngineeringDefinition",
+   "source_id": "os-cl-en-25.1",
+   "attributes": {
+    "name": "Client OS image, English",
+    "kind": "OSImage",
+    "revision": "25.1"
+   }
+  },
+  {
+   "source_type": "EngineeringDefinition",
+   "source_id": "soc-a1-B",
+   "attributes": {
+    "name": "AI SoC A1 (soldered)",
+    "kind": "Processor",
+    "revision": "B"
+   }
+  },
+  {
+   "source_type": "EngineeringDefinition",
+   "source_id": "ssd-1t-A",
+   "attributes": {
+    "name": "NVMe SSD 1 TB M.2 2280",
+    "kind": "Storage",
+    "revision": "A"
+   }
+  },
+  {
+   "source_type": "SupplierNotice",
+   "source_id": "SN-2026-0412",
+   "attributes": {
+    "name": "Discontinuation of NV1T revision A (synthetic)",
+    "notice_kind": "DiscontinuationNotice",
+    "status": "active"
+   }
+  }
+ ],
+ "relationships": [
+  {
+   "source_type": "ConfigurationSelects",
+   "source_id": "GC-NB14-US-r1",
+   "target_id": "bat-56-A"
+  },
+  {
+   "source_type": "ConfigurationSelects",
+   "source_id": "GC-NB14-US-r1",
+   "target_id": "bios-nb14-1.4.0"
+  },
+  {
+   "source_type": "ConfigurationSelects",
+   "source_id": "GC-NB14-US-r1",
+   "target_id": "brd-nb14-C"
+  },
+  {
+   "source_type": "ConfigurationSelects",
+   "source_id": "GC-NB14-US-r1",
+   "target_id": "chg-65-A"
+  },
+  {
+   "source_type": "ConfigurationSelects",
+   "source_id": "GC-NB14-US-r1",
+   "target_id": "dsp-fhd-B"
+  },
+  {
+   "source_type": "ConfigurationSelects",
+   "source_id": "GC-NB14-US-r1",
+   "target_id": "ec-nb14-2.1.0"
+  },
+  {
+   "source_type": "ConfigurationSelects",
+   "source_id": "GC-NB14-US-r1",
+   "target_id": "mem-lp16-A"
+  },
+  {
+   "source_type": "ConfigurationSelects",
+   "source_id": "GC-NB14-US-r1",
+   "target_id": "os-cl-en-25.1"
+  },
+  {
+   "source_type": "ConfigurationSelects",
+   "source_id": "GC-NB14-US-r1",
+   "target_id": "soc-a1-B"
+  },
+  {
+   "source_type": "ConfigurationSelects",
+   "source_id": "GC-NB14-US-r1",
+   "target_id": "ssd-1t-A"
+  },
+  {
+   "source_type": "NoticeImpacts",
+   "source_id": "SN-2026-0412",
+   "target_id": "GC-NB14-US-r1"
+  }
+ ]
+}

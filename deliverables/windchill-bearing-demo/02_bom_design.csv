@@ -1,0 +1,5 @@
+parentNumber,parentVersion,parentView,childNumber,quantity,unit,lineNumber,findNumber,EIF_LINK
+ASM-ROT-1500,B,Design,BRG-6206-CN,1,ea,10,1,ASM-ROT-1500-B hasPart BRG-6206-CN-A
+ASM-ROT-1500,B,Design,HOUS-1500,1,ea,20,2,ASM-ROT-1500-B hasPart HOUS-1500-B
+ASM-ROT-1500,B,Design,SHAFT-1500,1,ea,30,3,ASM-ROT-1500-B hasPart SHAFT-1500-B
+IM-1500,B,Design,ASM-ROT-1500,1,ea,10,1,MTR-IM-1500-B hasPart ASM-ROT-1500-B

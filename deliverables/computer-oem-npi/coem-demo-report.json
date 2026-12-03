@@ -1,0 +1,782 @@
+{
+  "dataset": {
+    "id": "coem-synthetic-portfolio",
+    "version": "1.0.0",
+    "evidence_mode": "synthetic",
+    "notice": "Original synthetic data for demonstration. Not an actual OEM BOM, supplier record, qualification result or policy."
+  },
+  "evaluation_date": "2026-11-30",
+  "steps": [
+    {
+      "step": "jep30_ingestion",
+      "notice_source": "JEP30 PartModel",
+      "adapter": {
+        "id": "coem-jep30-adapter",
+        "version": "1.0.0"
+      },
+      "instance": {
+        "file": "supplier-beta-ssd-1t-partmodel.xml",
+        "sha256": "3056456c16c1367a7cef1e2d9a17b4e453cf4599989072b7ba27c5c734e9447a"
+      },
+      "structural_check": {
+        "unknown_paths": [],
+        "conforms_to_profile": true,
+        "note": "Paths checked against the schema profile; XSD 1.1 assertions and remote imports not validated."
+      },
+      "loss_report": {
+        "unmapped_values": [
+          "/PartModel/ManufacturerPartNumber-Array/ManufacturerPartNumbers/ID",
+          "/PartModel/ManufacturerPartNumber-Array/ManufacturerPartNumbers/OrderablePartNumber/PartIdentifiers/OrderableSKU",
+          "/PartModel/PartDataChangedTimestamp",
+          "/PartModel/SupplyChainSection/SupplyChain-Array/AlternativePart-Array/AlternativePart/AlternativeManufacturerPartNumber/EffectiveDateCode",
+          "/PartModel/SupplyChainSection/SupplyChain-Array/AlternativePart-Array/AlternativePart/AlternativeManufacturerPartNumber/ID",
+          "/PartModel/SupplyChainSection/SupplyChain-Array/AlternativePart-Array/AlternativePart/AlternativeManufacturerPartNumber/PartIdentifiers/OrderableSKU",
+          "/PartModel/SupplyChainSection/SupplyChain-Array/AlternativePart-Array/AlternativePart/AlternativeManufacturerPartNumberSeries/ID",
+          "/PartModel/SupplyChainSection/SupplyChain-Array/ProductDiscontinuance/Comments"
+        ]
+      },
+      "module_records": {
+        "notices": [
+          {
+            "id": "SN-2026-0412",
+            "kind": "DiscontinuationNotice",
+            "supplier": "sup-beta",
+            "definition": "ssd-1t",
+            "revision": "A",
+            "effective_from": "2027-02-28",
+            "last_time_buy": "2027-02-28",
+            "status": "active",
+            "summary": "Discontinuation of NV1T revision A (synthetic)",
+            "provenance": {
+              "source": "JEP30",
+              "record": "PDN-BETA-2026-0412",
+              "path": "/PartModel/SupplyChainSection/SupplyChain-Array/ProductDiscontinuance"
+            }
+          }
+        ],
+        "alternative_assertions": [
+          {
+            "part_number": "SYN-GAMMA-NV1T-A",
+            "definition": "ssd-1t-c",
+            "supplier": "sup-gamma",
+            "status": "source assertion (not an OEM approval)",
+            "provenance": {
+              "source": "JEP30",
+              "record": "ALT-0412-1"
+            }
+          }
+        ],
+        "unresolved": []
+      },
+      "schema": {
+        "edition": "JEP30-10v10-0-0",
+        "profiled_paths": 30560,
+        "unresolved_imports": [
+          "http://std.iec.ch/iec62474",
+          "http://www.accellera.org/XMLSchema/IPXACT/1685-2022",
+          "http://www.w3.org/1998/Math/MathML",
+          "http://www.w3.org/2000/09/xmldsig#"
+        ],
+        "counts": {
+          "global_elements": 10,
+          "types": 3644,
+          "groups": 56
+        }
+      }
+    },
+    {
+      "step": "feasible_space",
+      "platform": "plt-nb14",
+      "feasible_by_market": {
+        "mkt-us": 72,
+        "mkt-de": 72,
+        "mkt-jp": 36
+      }
+    },
+    {
+      "step": "feasible_space",
+      "platform": "plt-r2",
+      "feasible_by_market": {
+        "mkt-us": 88,
+        "mkt-de": 88,
+        "mkt-jp": 88
+      }
+    },
+    {
+      "step": "infeasible_explained",
+      "platform": "plt-nb14",
+      "market": "mkt-jp",
+      "selection": [
+        "nb-board",
+        "nb-soc-a1",
+        "nb-mem-so16",
+        "nb-dsp-oled",
+        "nb-bat-72",
+        "nb-chg-65",
+        "nb-ssd-1t",
+        "nb-bios",
+        "nb-ec",
+        "nb-os-jp"
+      ],
+      "feasible": false,
+      "violations": [
+        {
+          "constraint": "nb-c-memtype",
+          "rule": "HW02",
+          "explanation": "Soldered SoC memory controller and memory technology must match.",
+          "message": "memory_type differs: {'nb-soc-a1': 'LPDDR5X', 'nb-mem-so16': 'DDR5'}",
+          "options": [
+            "nb-mem-so16",
+            "nb-soc-a1"
+          ]
+        },
+        {
+          "constraint": "nb-c-oled-charger",
+          "rule": "HW07",
+          "explanation": "Illustrative platform policy: OLED variant ships with the 100 W charger.",
+          "message": "nb-dsp-oled requires one of ['nb-chg-100']",
+          "options": [
+            "nb-dsp-oled"
+          ]
+        },
+        {
+          "constraint": "nb-c-market",
+          "rule": "MKT01",
+          "explanation": "Market-restricted options are only selectable for their listed markets.",
+          "message": "nb-bat-72 is not available for mkt-jp",
+          "options": [
+            "nb-bat-72"
+          ]
+        }
+      ]
+    },
+    {
+      "step": "infeasible_explained",
+      "platform": "plt-r2",
+      "market": "mkt-us",
+      "selection": [
+        "r2-board",
+        "r2-cpu-s2x2",
+        "r2-mem-32x64",
+        "r2-gpu-x4",
+        "r2-nic-25",
+        "r2-boot-1t",
+        "r2-nvme-x8",
+        "r2-psu-1100",
+        "r2-bios",
+        "r2-bmc",
+        "r2-os"
+      ],
+      "feasible": false,
+      "violations": [
+        {
+          "constraint": "r2-c-power",
+          "rule": "HW05",
+          "explanation": "With redundant supplies, demand must fit within one supply's rating (N+1); illustrative steady-state check.",
+          "message": "power_w: demand 2395 exceeds supply 1100",
+          "observed": {
+            "demand": 2395,
+            "supply": 1100
+          }
+        }
+      ]
+    },
+    {
+      "step": "golden_assessment",
+      "baseline": "GC-NB14-US",
+      "revision": 1,
+      "content_hash": "sha256:7e483566ae33a17227c36f272be66ddf36b9cda55f3c2257d62922b60ca3369f",
+      "recommendation": {
+        "gate": "npi-release-gate",
+        "gate_version": "1.0",
+        "stage": "Release/launch",
+        "recommendation": "NO_GO",
+        "blockers": [
+          "SC04"
+        ],
+        "insufficient_evidence": [],
+        "advisory": [],
+        "authorization": "Recommendation only. Release requires a separate authorized human approval."
+      },
+      "findings": [
+        {
+          "rule": "HW01",
+          "outcome": "NOT_APPLICABLE",
+          "explanation": "Rule does not apply to NotebookPlatform."
+        },
+        {
+          "rule": "HW02",
+          "outcome": "PASS",
+          "explanation": "1 declared constraint(s) hold."
+        },
+        {
+          "rule": "HW03",
+          "outcome": "NOT_APPLICABLE",
+          "explanation": "Rule does not apply to NotebookPlatform."
+        },
+        {
+          "rule": "HW04",
+          "outcome": "NOT_APPLICABLE",
+          "explanation": "Rule does not apply to NotebookPlatform."
+        },
+        {
+          "rule": "HW05",
+          "outcome": "PASS",
+          "explanation": "1 declared constraint(s) hold."
+        },
+        {
+          "rule": "HW07",
+          "outcome": "PASS",
+          "explanation": "1 declared constraint(s) hold."
+        },
+        {
+          "rule": "MKT01",
+          "outcome": "PASS",
+          "explanation": "1 declared constraint(s) hold."
+        },
+        {
+          "rule": "SC01",
+          "outcome": "PASS",
+          "explanation": "Every selected revision has an approved, effective source."
+        },
+        {
+          "rule": "SC02",
+          "outcome": "PASS",
+          "explanation": "Declarations present, in scope and valid."
+        },
+        {
+          "rule": "SC04",
+          "outcome": "FAIL",
+          "explanation": "Active supplier notice requires change assessment: SN-2026-0412"
+        },
+        {
+          "rule": "QUAL01",
+          "outcome": "PASS",
+          "explanation": "All required test types passed on this exact scope: ['functional_integration', 'safety_emc_precheck', 'thermal_power']"
+        },
+        {
+          "rule": "GC01",
+          "outcome": "PASS",
+          "explanation": "Hash intact and SHACL shapes conform."
+        }
+      ]
+    },
+    {
+      "step": "golden_assessment",
+      "baseline": "GC-R2-US",
+      "revision": 1,
+      "content_hash": "sha256:cc6492f72edde9e346d94901a1331053bc07fba25667bf6e07cad7979dbfd208",
+      "recommendation": {
+        "gate": "npi-release-gate",
+        "gate_version": "1.0",
+        "stage": "Release/launch",
+        "recommendation": "NO_GO",
+        "blockers": [
+          "SC04"
+        ],
+        "insufficient_evidence": [],
+        "advisory": [
+          "SC02"
+        ],
+        "authorization": "Recommendation only. Release requires a separate authorized human approval."
+      },
+      "findings": [
+        {
+          "rule": "HW01",
+          "outcome": "PASS",
+          "explanation": "1 declared constraint(s) hold."
+        },
+        {
+          "rule": "HW02",
+          "outcome": "PASS",
+          "explanation": "1 declared constraint(s) hold."
+        },
+        {
+          "rule": "HW03",
+          "outcome": "PASS",
+          "explanation": "1 declared constraint(s) hold."
+        },
+        {
+          "rule": "HW04",
+          "outcome": "PASS",
+          "explanation": "1 declared constraint(s) hold."
+        },
+        {
+          "rule": "HW05",
+          "outcome": "PASS",
+          "explanation": "1 declared constraint(s) hold."
+        },
+        {
+          "rule": "HW07",
+          "outcome": "NOT_APPLICABLE",
+          "explanation": "Rule does not apply to EnterpriseServer."
+        },
+        {
+          "rule": "MKT01",
+          "outcome": "NOT_APPLICABLE",
+          "explanation": "No constraint for this rule is declared on the platform."
+        },
+        {
+          "rule": "SC01",
+          "outcome": "PASS",
+          "explanation": "Every selected revision has an approved, effective source."
+        },
+        {
+          "rule": "SC02",
+          "outcome": "UNKNOWN",
+          "explanation": "Missing or out-of-scope declarations (not treated as compliant): ['brd-r2@B', 'cpu-s1@A', 'rdimm-32@A', 'nic-25@A', 'psu-1100@A']"
+        },
+        {
+          "rule": "SC04",
+          "outcome": "FAIL",
+          "explanation": "Active supplier notice requires change assessment: SN-2026-0412"
+        },
+        {
+          "rule": "QUAL01",
+          "outcome": "PASS",
+          "explanation": "All required test types passed on this exact scope: ['functional_integration', 'thermal_power']"
+        },
+        {
+          "rule": "GC01",
+          "outcome": "PASS",
+          "explanation": "Hash intact and SHACL shapes conform."
+        }
+      ]
+    },
+    {
+      "step": "observed_drift",
+      "observed": "OBS-R2-0001",
+      "baseline": "GC-R2-US",
+      "comparison": [
+        {
+          "definition": "bios-r2",
+          "expected": "2.3.1",
+          "observed": "2.2.0",
+          "status": "nonconformant"
+        },
+        {
+          "definition": "bmc-r2",
+          "expected": "7.2.0",
+          "observed": "7.2.0",
+          "status": "conformant"
+        },
+        {
+          "definition": "brd-r2",
+          "expected": "B",
+          "observed": "B",
+          "status": "conformant"
+        },
+        {
+          "definition": "ssd-1t",
+          "expected": "A",
+          "observed": "A",
+          "status": "conformant"
+        },
+        {
+          "definition": "cpu-s1",
+          "expected": "A",
+          "observed": "A",
+          "status": "conformant"
+        },
+        {
+          "definition": "rdimm-32",
+          "expected": "A",
+          "observed": "A",
+          "status": "conformant"
+        },
+        {
+          "definition": "nic-25",
+          "expected": "A",
+          "observed": "A",
+          "status": "conformant"
+        },
+        {
+          "definition": "os-srv",
+          "expected": "24.2",
+          "observed": "24.2",
+          "status": "conformant"
+        },
+        {
+          "definition": "psu-1100",
+          "expected": "A",
+          "observed": "A",
+          "status": "conformant"
+        }
+      ]
+    },
+    {
+      "step": "notice_impact",
+      "notice": {
+        "id": "SN-2026-0412",
+        "kind": "DiscontinuationNotice",
+        "supplier": "sup-beta",
+        "definition": "ssd-1t",
+        "revision": "A",
+        "effective_from": "2027-02-28",
+        "last_time_buy": "2027-02-28",
+        "status": "active",
+        "summary": "Discontinuation of NV1T revision A (synthetic)",
+        "provenance": {
+          "source": "JEP30",
+          "record": "PDN-BETA-2026-0412",
+          "path": "/PartModel/SupplyChainSection/SupplyChain-Array/ProductDiscontinuance"
+        }
+      },
+      "where_used": [
+        {
+          "platform": "plt-nb14",
+          "domain": "storage",
+          "option": "nb-ssd-1t",
+          "quantity": 1
+        },
+        {
+          "platform": "plt-r2",
+          "domain": "storage",
+          "option": "r2-boot-1t",
+          "quantity": 2
+        }
+      ],
+      "affected_baselines": [
+        {
+          "baseline": "GC-NB14-US",
+          "revision": 1,
+          "content_hash": "sha256:7e483566ae33a17227c36f272be66ddf36b9cda55f3c2257d62922b60ca3369f",
+          "baseline_status": "golden (unchanged; requires change assessment)",
+          "affected_options": [
+            "nb-ssd-1t"
+          ],
+          "qualifications_to_reassess": [
+            "QR-NB14-DVT-01",
+            "QR-NB14-DVT-02",
+            "QR-NB14-DVT-03"
+          ],
+          "alternatives": [
+            {
+              "replace": "nb-ssd-1t",
+              "with": "nb-ssd-1t-c",
+              "definition": "ssd-1t-c",
+              "same_definition_class": true,
+              "feasible": true,
+              "violations": [],
+              "candidate_revision": 2,
+              "candidate_hash": "sha256:a49f27215808e6083fc31350d249d59c530f93784d5eeb70235f719bd158a880",
+              "recommendation": "INSUFFICIENT_EVIDENCE",
+              "open_items": {
+                "SC01": "UNKNOWN",
+                "SC02": "UNKNOWN",
+                "QUAL01": "UNKNOWN"
+              }
+            },
+            {
+              "replace": "nb-ssd-1t",
+              "with": "nb-ssd-512",
+              "definition": "ssd-512",
+              "same_definition_class": true,
+              "feasible": true,
+              "violations": [],
+              "candidate_revision": 2,
+              "candidate_hash": "sha256:710a0812f1d58645b457f0ca9fa5074eeb4f39d23dca78948ec7cc58de316839",
+              "recommendation": "INSUFFICIENT_EVIDENCE",
+              "open_items": {
+                "SC02": "UNKNOWN",
+                "QUAL01": "UNKNOWN"
+              }
+            }
+          ]
+        },
+        {
+          "baseline": "GC-R2-US",
+          "revision": 1,
+          "content_hash": "sha256:cc6492f72edde9e346d94901a1331053bc07fba25667bf6e07cad7979dbfd208",
+          "baseline_status": "golden (unchanged; requires change assessment)",
+          "affected_options": [
+            "r2-boot-1t"
+          ],
+          "qualifications_to_reassess": [
+            "QR-R2-DVT-01",
+            "QR-R2-DVT-02"
+          ],
+          "alternatives": [
+            {
+              "replace": "r2-boot-1t",
+              "with": "r2-boot-1t-c",
+              "definition": "ssd-1t-c",
+              "same_definition_class": true,
+              "feasible": true,
+              "violations": [],
+              "candidate_revision": 2,
+              "candidate_hash": "sha256:1ba63967f1b33a96c1ba205b9a95a372defa10d920778f423c35bc6592ee51c4",
+              "recommendation": "INSUFFICIENT_EVIDENCE",
+              "open_items": {
+                "SC01": "UNKNOWN",
+                "SC02": "UNKNOWN",
+                "QUAL01": "UNKNOWN"
+              }
+            },
+            {
+              "replace": "r2-boot-1t",
+              "with": "r2-nvme-x8",
+              "definition": "nvme-u2",
+              "same_definition_class": true,
+              "feasible": false,
+              "violations": [
+                {
+                  "constraint": "r2-c-boot",
+                  "rule": "HW04",
+                  "explanation": "Illustrative platform policy: data NVMe population requires the mirrored boot pair.",
+                  "message": "r2-nvme-x8 requires one of ['r2-boot-1t', 'r2-boot-1t-c']",
+                  "options": [
+                    "r2-nvme-x8"
+                  ]
+                }
+              ],
+              "candidate_revision": 2,
+              "candidate_hash": "sha256:49591bbcbca566bdfc75e8abb31115db0a4996d3dc5c5cfeb917bcb190429b68",
+              "recommendation": "NO_GO",
+              "open_items": {
+                "HW04": "FAIL",
+                "SC02": "UNKNOWN",
+                "QUAL01": "UNKNOWN"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "step": "owl_change_propagation",
+      "inferred_impacts": [
+        [
+          "https://depo.example.org/modules/computer-oem-npi/data/notice/SN-2026-0412",
+          "https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-NB14-US-r1"
+        ],
+        [
+          "https://depo.example.org/modules/computer-oem-npi/data/notice/SN-2026-0412",
+          "https://depo.example.org/modules/computer-oem-npi/data/configuration/GC-R2-US-r1"
+        ]
+      ]
+    },
+    {
+      "step": "candidate_revision",
+      "baseline": "GC-NB14-US",
+      "from_revision": 1,
+      "candidate_revision": 2,
+      "replace": "nb-ssd-1t",
+      "with": "nb-ssd-1t-c",
+      "baseline_hash_unchanged": true,
+      "recommendation": {
+        "gate": "npi-release-gate",
+        "gate_version": "1.0",
+        "stage": "Release/launch",
+        "recommendation": "INSUFFICIENT_EVIDENCE",
+        "blockers": [],
+        "insufficient_evidence": [
+          "SC01",
+          "QUAL01"
+        ],
+        "advisory": [
+          "SC02"
+        ],
+        "authorization": "Recommendation only. Release requires a separate authorized human approval."
+      },
+      "open_items": {
+        "SC01": "Source approval pending: ['ssd-1t-c@A']",
+        "SC02": "Missing or out-of-scope declarations (not treated as compliant): ['ssd-1t-c@A']",
+        "QUAL01": "Qualification not established for this exact configuration: {'functional_integration': 'scope_mismatch', 'thermal_power': 'scope_mismatch', 'safety_emc_precheck': 'scope_mismatch'}"
+      }
+    },
+    {
+      "step": "candidate_revision",
+      "baseline": "GC-R2-US",
+      "from_revision": 1,
+      "candidate_revision": 2,
+      "replace": "r2-boot-1t",
+      "with": "r2-boot-1t-c",
+      "baseline_hash_unchanged": true,
+      "recommendation": {
+        "gate": "npi-release-gate",
+        "gate_version": "1.0",
+        "stage": "Release/launch",
+        "recommendation": "INSUFFICIENT_EVIDENCE",
+        "blockers": [],
+        "insufficient_evidence": [
+          "SC01",
+          "QUAL01"
+        ],
+        "advisory": [
+          "SC02"
+        ],
+        "authorization": "Recommendation only. Release requires a separate authorized human approval."
+      },
+      "open_items": {
+        "SC01": "Source approval pending: ['ssd-1t-c@A']",
+        "SC02": "Missing or out-of-scope declarations (not treated as compliant): ['brd-r2@B', 'ssd-1t-c@A', 'cpu-s1@A', 'rdimm-32@A', 'nic-25@A', 'psu-1100@A']",
+        "QUAL01": "Qualification not established for this exact configuration: {'functional_integration': 'scope_mismatch', 'thermal_power': 'scope_mismatch'}"
+      }
+    },
+    {
+      "step": "candidate_after_evidence",
+      "baseline": "GC-NB14-US",
+      "candidate_revision": 2,
+      "content_hash": "sha256:28720473db1ad548bf44a1faeaef28b17edb391d6a97f20010c61736e760e950",
+      "recommendation": {
+        "gate": "npi-release-gate",
+        "gate_version": "1.0",
+        "stage": "Release/launch",
+        "recommendation": "GO",
+        "blockers": [],
+        "insufficient_evidence": [],
+        "advisory": [],
+        "authorization": "Recommendation only. Release requires a separate authorized human approval."
+      },
+      "findings": [
+        {
+          "rule": "HW01",
+          "outcome": "NOT_APPLICABLE",
+          "explanation": "Rule does not apply to NotebookPlatform."
+        },
+        {
+          "rule": "HW02",
+          "outcome": "PASS",
+          "explanation": "1 declared constraint(s) hold."
+        },
+        {
+          "rule": "HW03",
+          "outcome": "NOT_APPLICABLE",
+          "explanation": "Rule does not apply to NotebookPlatform."
+        },
+        {
+          "rule": "HW04",
+          "outcome": "NOT_APPLICABLE",
+          "explanation": "Rule does not apply to NotebookPlatform."
+        },
+        {
+          "rule": "HW05",
+          "outcome": "PASS",
+          "explanation": "1 declared constraint(s) hold."
+        },
+        {
+          "rule": "HW07",
+          "outcome": "PASS",
+          "explanation": "1 declared constraint(s) hold."
+        },
+        {
+          "rule": "MKT01",
+          "outcome": "PASS",
+          "explanation": "1 declared constraint(s) hold."
+        },
+        {
+          "rule": "SC01",
+          "outcome": "PASS",
+          "explanation": "Every selected revision has an approved, effective source."
+        },
+        {
+          "rule": "SC02",
+          "outcome": "PASS",
+          "explanation": "Declarations present, in scope and valid."
+        },
+        {
+          "rule": "SC04",
+          "outcome": "PASS",
+          "explanation": "No active supplier notice affects the selected revisions."
+        },
+        {
+          "rule": "QUAL01",
+          "outcome": "PASS",
+          "explanation": "All required test types passed on this exact scope: ['functional_integration', 'safety_emc_precheck', 'thermal_power']"
+        },
+        {
+          "rule": "GC01",
+          "outcome": "PASS",
+          "explanation": "Hash intact and SHACL shapes conform."
+        }
+      ]
+    },
+    {
+      "step": "candidate_after_evidence",
+      "baseline": "GC-R2-US",
+      "candidate_revision": 2,
+      "content_hash": "sha256:725d8ee0efbca524f7b3dc82f29e2ec062327a3388fd9e67e4e9624672e76034",
+      "recommendation": {
+        "gate": "npi-release-gate",
+        "gate_version": "1.0",
+        "stage": "Release/launch",
+        "recommendation": "INSUFFICIENT_EVIDENCE",
+        "blockers": [],
+        "insufficient_evidence": [
+          "QUAL01"
+        ],
+        "advisory": [
+          "SC02"
+        ],
+        "authorization": "Recommendation only. Release requires a separate authorized human approval."
+      },
+      "findings": [
+        {
+          "rule": "HW01",
+          "outcome": "PASS",
+          "explanation": "1 declared constraint(s) hold."
+        },
+        {
+          "rule": "HW02",
+          "outcome": "PASS",
+          "explanation": "1 declared constraint(s) hold."
+        },
+        {
+          "rule": "HW03",
+          "outcome": "PASS",
+          "explanation": "1 declared constraint(s) hold."
+        },
+        {
+          "rule": "HW04",
+          "outcome": "PASS",
+          "explanation": "1 declared constraint(s) hold."
+        },
+        {
+          "rule": "HW05",
+          "outcome": "PASS",
+          "explanation": "1 declared constraint(s) hold."
+        },
+        {
+          "rule": "HW07",
+          "outcome": "NOT_APPLICABLE",
+          "explanation": "Rule does not apply to EnterpriseServer."
+        },
+        {
+          "rule": "MKT01",
+          "outcome": "NOT_APPLICABLE",
+          "explanation": "No constraint for this rule is declared on the platform."
+        },
+        {
+          "rule": "SC01",
+          "outcome": "PASS",
+          "explanation": "Every selected revision has an approved, effective source."
+        },
+        {
+          "rule": "SC02",
+          "outcome": "UNKNOWN",
+          "explanation": "Missing or out-of-scope declarations (not treated as compliant): ['brd-r2@B', 'cpu-s1@A', 'rdimm-32@A', 'nic-25@A', 'psu-1100@A']"
+        },
+        {
+          "rule": "SC04",
+          "outcome": "PASS",
+          "explanation": "No active supplier notice affects the selected revisions."
+        },
+        {
+          "rule": "QUAL01",
+          "outcome": "UNKNOWN",
+          "explanation": "Qualification not established for this exact configuration: {'functional_integration': 'scope_mismatch', 'thermal_power': 'scope_mismatch'}"
+        },
+        {
+          "rule": "GC01",
+          "outcome": "PASS",
+          "explanation": "Hash intact and SHACL shapes conform."
+        }
+      ]
+    }
+  ],
+  "shacl": {
+    "conforms": true,
+    "report": "Validation Report\nConforms: True\n"
+  }
+}

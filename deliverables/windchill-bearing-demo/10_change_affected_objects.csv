@@ -1,0 +1,11 @@
+changeNumber,changeType,role,objectType,objectNumber,objectVersion,objectView,description,EIF_LINK
+PR-2026-031,ProblemReport,Affected,WTPart,IM-1500,B,Design,Lot 24-117 overheating and vibration,INV-2026-031 evidence scope
+PR-2026-031,ProblemReport,Affected,WTPart,ASM-ROT-1500,B,Design,Lot 24-117 overheating and vibration,INV-2026-031 evidence scope
+PR-2026-031,ProblemReport,Affected,WTPart,SHAFT-1500,B,Design,Lot 24-117 overheating and vibration,INV-2026-031 evidence scope
+PR-2026-031,ProblemReport,Affected,WTPart,BRG-6206-CN,A,Design,Lot 24-117 overheating and vibration,INV-2026-031 evidence scope
+CR-2026-031,ChangeRequest,Affected,WTPart,BRG-6206-CN,A,Design,6206 bearing CN clearance revision A,CHG-INV-031 impacts BRG-6206-CN-A
+CR-2026-031,ChangeRequest,Affected,WTDocument,OP-020,B,,Finish grind bearing seat,CHG-INV-031 impacts OP-020-B
+CR-2026-031,ChangeRequest,Affected,WTPart,SHAFT-1500,B,Design,Rotor shaft bearing seat revision B,CHG-INV-031 impacts SHAFT-1500-B
+CN-2026-031,ChangeNotice,Affected,WTPart,SHAFT-1500,B,Design,Correct bearing seat machining,DEC-2026-031 recommends OPT-B
+CN-2026-031,ChangeNotice,Affected,WTPart,BRG-6206-CN,A,Design,Replaced by reviewed C3 clearance,OPT-B proposedPart BRG-6206-C3-B
+CN-2026-031,ChangeNotice,Resulting,WTPart,BRG-6206-C3,B,Design,Reviewed C3 clearance bearing,OPT-B proposedPart BRG-6206-C3-B
