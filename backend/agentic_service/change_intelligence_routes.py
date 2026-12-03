@@ -135,3 +135,22 @@ def run_impact(run_id: str, _identity=Depends(graph_read_identity)):
     except LookupError as exc:
         raise HTTPException(404, str(exc)) from exc
     return {'run': run_id, 'result_hash': record['result_hash'], 'complete': record['complete'], 'truncated': False, **record['result']}
+
+
+@router.get('/where-used')
+def where_used(definition: str = Query(pattern=ID), revision: str = Query(min_length=1, max_length=32),
+               as_of: str | None = Query(default=None, pattern=DATE), limit: int = Query(default=50, ge=1, le=200),
+               offset: int = Query(default=0, ge=0), _identity=Depends(graph_read_identity)):
+    ds, change = _module()
+    from computer_oem_npi import change_analysis  # noqa: PLC0415
+    data = change.load_data()
+    return change_analysis.where_used(ds, data, definition, revision, as_of or data['dataset']['as_of'], limit=limit, offset=offset)
+
+
+@router.get('/risk-assessments')
+def risk_assessment(definition: str = Query(pattern=ID), revision: str = Query(min_length=1, max_length=32),
+                    sites: list[str] = Query(default=[]), _identity=Depends(graph_read_identity)):
+    ds, change = _module()
+    from computer_oem_npi import change_analysis  # noqa: PLC0415
+    data = change.load_data()
+    return change_analysis.assess_risk(ds, data, change.list_events(ds), definition, revision, data['dataset']['as_of'], sites or None)

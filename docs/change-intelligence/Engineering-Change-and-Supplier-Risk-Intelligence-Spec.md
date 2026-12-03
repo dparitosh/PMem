@@ -508,9 +508,27 @@ Establish the baseline before claiming any savings.
 - WIP that has already issued the part is not counted again.
 - A missing MES feed is reported as Unknown, and the run is marked incomplete.
 
+**Phase 2 (graph impact, rules R01–R11, risk dimensions) is implemented on synthetic data.**
+- **Module code:** `computer_oem_npi/change_analysis.py`.
+- **API:** `where-used` and `risk-assessments`; rules and risk are also returned with each change order, supplier event and analysis run.
+- **Where-used:**
+  - Climbs effective BOM occurrences (keyed by occurrence id) to platform options and Golden baselines.
+  - Depth bound 8, effectivity filter (`as_of`), paging and a `truncated` flag. A truncated result is never complete.
+- **Rules:**
+  - Evaluated now: R01, R04, R05, R07, R10 and R11. R05 detects the overlapping ECO-R2-0007.
+  - Reported as later phase, never as pass: R02, R03, R06, R08 and R09.
+  - Any failing or unknown rule blocks the release recommendation.
+- **Risk:**
+  - All 13 dimensions are assessed per supplier, part and revision, each with confidence, evidence date and owner.
+  - Stale evidence is marked; missing evidence is "No evidence", not low. No combined score is published.
+  - Time to survive comes from the §7.1 balance and is compared with time to recover.
+  - A shared sub-tier part (the NAND package) is one exposure across every component built from it.
+- **Exit criterion, met:**
+  - Where-used fixtures match the expected paths (`backend/tests/test_change_intelligence_phase2.py`).
+  - Missing data blocks completeness.
+
 **Not yet built:**
 - Live PLM, ERP and MES adapters (Phase 0 audit).
-- Rules R01–R11 and risk dimensions (Phase 2).
 - Solver and cost ledger (Phase 3).
 - Agents and CCB (Phase 4).
 - Write-back (Phase 5).

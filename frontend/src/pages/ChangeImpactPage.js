@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { agenticAPI } from '../services/agenticApi';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
+import { ImpactPaths, RiskDimensions, RuleChecks } from './ChangeAnalysisPanels';
 import './GoldenConfigPage.css';
 import './ChangeImpactPage.css';
 
@@ -69,14 +70,17 @@ function ChangeOrderResult({ result }) {
     <p className="eif-panel__meta">{eco.state} · {eco.organization} · created {eco.created}. {eco.reason}</p>
     {result.triggered_by?.length > 0 && <p>Triggered by {result.triggered_by.map(event => `${event.id} (${KIND_LABEL[event.kind] || event.kind})`).join(', ')}</p>}
     <Completeness complete={result.complete} missing={result.missing} />
+    <RuleChecks rules={result.rules} />
     {result.affected_items.map(item => <article key={item.id} className="change-impact__item">
       <h4>{item.id} · {item.change_type === 'replace' ? 'Replace part' : 'Revise part'}</h4>
       <div className="change-impact__versions"><Version label="From" version={item.old} /><span aria-hidden="true">→</span><Version label="To" version={item.new} /></div>
       {item.warnings.map(warning => <p key={warning} className="change-impact__warning">{warning}</p>)}
       <p><strong>Used in:</strong> {item.where_used.length ? item.where_used.map(use => `${use.platform} (${use.option} ×${use.quantity})`).join(', ') : 'No released platform'}</p>
       <p><strong>Golden baselines to reassess:</strong> {item.affected_baselines.length ? item.affected_baselines.map(b => `${b.baseline} rev ${b.revision}`).join(', ') : 'None'}</p>
+      <ImpactPaths graph={item.graph_impact} title="Where the old revision is used" />
       {item.disposition_hint && <p className="eif-panel__meta">Disposition note from the change: {item.disposition_hint}</p>}
       <div className="change-impact__sites">{item.effectivity.map(entry => <SiteBalance key={entry.site} entry={entry} />)}</div>
+      <RiskDimensions risk={item.risk} />
     </article>)}
     <p className="eif-panel__meta">Read-only analysis as of {result.as_of} ({result.evidence_mode} data). Nothing is written back to PLM or ERP.</p>
   </section>;
@@ -172,6 +176,8 @@ function RiskEventsView({ onOpenChange }) {
         {detail.event.summary && <p>{detail.event.summary}</p>}
         <Completeness complete={detail.complete} missing={detail.missing} />
         <p><strong>Used in:</strong> {detail.where_used.length ? detail.where_used.map(use => `${use.platform} (${use.option})`).join(', ') : 'No released platform'}</p>
+        {detail.affected_parts?.length > 0 && <p><strong>Components built from this part:</strong> {detail.affected_parts.map(part => `${part.definition} rev ${part.revision}`).join(', ')} (one shared exposure)</p>}
+        <ImpactPaths graph={detail.graph_impact} />
         <p><strong>Golden baselines affected:</strong> {detail.affected_baselines.length ? detail.affected_baselines.map(b => b.baseline).join(', ') : 'None'}</p>
         <p><strong>Change orders:</strong> {detail.change_orders.length ? detail.change_orders.map(change => <button key={change.id} type="button" className="change-impact__link" onClick={() => onOpenChange(change.id)}>{change.id} · {change.title}</button>) : 'None yet'}</p>
         {detail.site_exposure.length > 0 && <div className="golden-config__table-wrap"><table className="golden-config__table">
@@ -184,6 +190,7 @@ function RiskEventsView({ onOpenChange }) {
             <td>{number(row.old_revision_excess_at_cutover)}</td>
           </tr>)}</tbody>
         </table></div>}
+        <RiskDimensions risk={detail.risk} />
       </>}
     </section>}
     <section className="eif-panel">

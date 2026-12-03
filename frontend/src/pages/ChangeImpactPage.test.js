@@ -43,3 +43,23 @@ test('records a supplier notice and reports duplicates', async () => {
   expect(await screen.findByText('Already recorded as RE-1; no duplicate was created.')).toBeInTheDocument();
   expect(api.recordRiskEvent).toHaveBeenCalledWith({ kind: 'ProductChangeNotice', supplier: 'sup-delta', definition: 'bat-56', revision: 'A', effective_from: '2027-03-01' });
 });
+
+test('shows rule checks, impact paths and risk without a combined score', async () => {
+  const rules = { release_recommendation: 'BLOCKED', counts: { PASS: 1, FAIL: 1, UNKNOWN: 0, NOT_YET_APPLICABLE: 0 }, note: 'Later rules apply in Phase 3.',
+    rules: [{ rule: 'R01', outcome: 'PASS', statement: 'Resolved', explanation: 'ok', evidence: [] }, { rule: 'R05', outcome: 'FAIL', statement: 'Overlap', explanation: 'Overlapping change orders found', evidence: ['ECO-R2-0007 also changes ssd-1t'] }] };
+  const risk = { part: { id: 'ssd-1t-c', revision: 'A', name: 'SSD alt' }, score_note: 'No combined score is published.', combined_score: null,
+    assessments: [{ supplier: 'sup-gamma', dimensions: [{ dimension: 'delivery', level: 'medium', status: 'stale', confidence: 0.6, evidence_at: '2026-10-15', freshness_days: 30, basis: 'History' }, { dimension: 'compliance', level: null, status: 'no_evidence', basis: 'No evidence' }] }],
+    time_to_survive: [{ part: 'ssd-1t', site: 'SITE-AUS', weeks: 6, time_to_recover_weeks: 10, gap_weeks: 4, missing: [] }] };
+  const graph = { total: 1, truncated: false, as_of: '2026-12-03', missing: [], paths: [[{ kind: 'part', id: 'ssd-1t', revision: 'A', name: 'SSD 1 TB' }, { kind: 'platform_option', id: 'nb-ssd-1t', platform: 'plt-nb14' }, { kind: 'baseline', id: 'GC-NB14-US', revision: 1 }]] };
+  api.changeOrders.mockResolvedValue({ data: catalog });
+  api.startRun.mockResolvedValue({ data: { id: 'AR-2', created_at: 'now' } });
+  api.runImpact.mockResolvedValue({ data: { ...impact, rules, affected_items: [{ ...impact.affected_items[0], graph_impact: graph, risk }] } });
+  render(<ChangeImpactPage />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Analyze impact' }));
+  expect(await screen.findByText('Blocked')).toBeInTheDocument();
+  expect(screen.getByText('ECO-R2-0007 also changes ssd-1t')).toBeInTheDocument();
+  expect(screen.getByText('SSD 1 TB rev A → plt-nb14 · nb-ssd-1t → GC-NB14-US rev 1')).toBeInTheDocument();
+  expect(screen.getByText('medium (stale)')).toBeInTheDocument();
+  expect(screen.getByText('No evidence', { selector: 'span' })).toBeInTheDocument();
+  expect(screen.getByText('4 weeks uncovered')).toBeInTheDocument();
+});

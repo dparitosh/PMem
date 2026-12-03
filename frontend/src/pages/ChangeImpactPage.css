@@ -22,3 +22,8 @@
 .change-impact__site-filter{grid-row:auto}
 .change-impact__summary{margin-top:12px!important}
 @media (max-width:720px){.change-impact__facts{grid-template-columns:1fr}.change-impact__sites{grid-template-columns:1fr}}
+.change-impact__rules,.change-impact__risk{display:grid;gap:8px}
+.change-impact__evidence{margin:4px 0 0;padding-left:18px;font-size:13px}
+.change-impact__paths ol{margin:6px 0 0;padding-left:22px;font-size:14px;display:grid;gap:4px}
+.change-impact__risk td.is-short{color:var(--ui-danger,#b42318);font-weight:600}
+.golden-config__outcome--not_applicable{background:var(--ui-surface-alt,#edf2f7);color:var(--ui-text-soft,#5a6b7d)}

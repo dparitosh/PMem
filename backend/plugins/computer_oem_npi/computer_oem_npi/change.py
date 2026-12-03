@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from . import change_analysis as analysis
 from . import impact
 from .model import MODULE_ROOT, Dataset
 
@@ -64,6 +65,7 @@ def event_key(event: dict[str, Any]) -> str:
 
 def list_events(ds: Dataset) -> list[dict[str, Any]]:
     known = [{**n, "source": "portfolio", "key": event_key(n), "received_at": None} for n in ds.raw.get("notices", [])]
+    known += [{**n, "source": "change-data", "key": event_key(n), "received_at": None} for n in load_data().get("notices", [])]
     seen = {e["key"] for e in known}
     return known + [e for e in _state()["events"] if e["key"] not in seen]
 
@@ -76,8 +78,7 @@ def ingest_event(ds: Dataset, event: dict[str, Any], received_by: str) -> tuple[
     existing = next((e for e in list_events(ds) if e["key"] == key), None)
     if existing:
         return existing, False
-    definition = ds.definitions.get(event.get("definition", ""))
-    resolved = bool(definition) and definition.get("revision") == event.get("revision")
+    resolved = analysis.part_info(ds, load_data(), event.get("definition", ""), event.get("revision", "")) is not None
     record = {"id": "RE-" + uuid.uuid4().hex[:8], "key": key, "source": "intake", "received_at": _now(), "received_by": received_by,
               **{k: event.get(k) for k in ("kind", "supplier", "definition", "revision", "effective_from", "last_time_buy", "summary")},
               "status": "active" if resolved else "unresolved",
@@ -216,14 +217,20 @@ def resolve_eco(ds: Dataset, eco_id: str, sites: list[str] | None = None) -> dic
             warnings.append("The new revision has no approved source yet.")
         if not new["sources"] and stocked:
             warnings.append("The new revision has no source record.")
+        graph = analysis.where_used(ds, data, item["old"]["definition"], item["old"]["revision"], data["dataset"]["as_of"])
+        risk = analysis.assess_risk(ds, data, list_events(ds), item["new"]["definition"], item["new"]["revision"], data["dataset"]["as_of"],
+                                    [e["site"] for e in effectivity], exposed=(item["old"]["definition"], item["old"]["revision"])) if stocked else None
         items.append({"id": item["id"], "change_type": item["change_type"], "old": old, "new": new, "stocked": stocked,
+                      "graph_impact": graph, "risk": risk,
                       "disposition_hint": item.get("disposition_hint"), "where_used": used,
                       "affected_baselines": _baselines(ds, {u["option"] for u in used}), "effectivity": effectivity, "warnings": warnings})
     missing = [f"{i['id']} {e['site']}: {m}" for i in items for e in i["effectivity"] for m in (e.get("missing") or (e.get("balance") or {}).get("missing") or [])]
     triggers = [e for e in list_events(ds) if e.get("id") in set(eco.get("triggered_by", []))]
-    return {"kind": "change_order", "change_order": {k: eco[k] for k in ("id", "uri", "title", "state", "reason", "organization", "created")},
-            "triggered_by": triggers, "affected_items": items, "as_of": data["dataset"]["as_of"], "sources": data["dataset"]["sources"],
-            "evidence_mode": data["dataset"]["evidence_mode"], "complete": not missing, "missing": missing}
+    result = {"kind": "change_order", "change_order": {k: eco[k] for k in ("id", "uri", "title", "state", "reason", "organization", "created", "triggered_by")},
+              "triggered_by": triggers, "affected_items": items, "as_of": data["dataset"]["as_of"], "sources": data["dataset"]["sources"],
+              "evidence_mode": data["dataset"]["evidence_mode"], "complete": not missing, "missing": missing}
+    result["rules"] = analysis.evaluate_rules(ds, data, result, data["dataset"]["as_of"])
+    return result
 
 
 def resolve_event(ds: Dataset, event_id: str, sites: list[str] | None = None, evaluation_date: str | None = None) -> dict[str, Any]:
@@ -233,12 +240,17 @@ def resolve_event(ds: Dataset, event_id: str, sites: list[str] | None = None, ev
     if event.get("status") == "unresolved":
         return {"kind": "supplier_event", "event": event, "complete": False, "missing": [event["resolution"]], "affected_baselines": [], "where_used": [], "site_exposure": [], "change_orders": []}
     data = load_data()
+    graph = analysis.where_used(ds, data, event["definition"], event["revision"], data["dataset"]["as_of"])
     if event.get("source") == "portfolio":
         assessed = impact.assess_notice(ds, event_id, evaluation_date or data["dataset"]["as_of"])
         used, baselines = assessed["where_used"], assessed["affected_baselines"]
     else:
-        used = impact.where_used(ds, event["definition"], event["revision"])
-        baselines = _baselines(ds, {u["option"] for u in used})
+        options = {step["id"] for path in graph["paths"] for step in path if step["kind"] == "platform_option"}
+        used = [{"platform": step["platform"], "domain": step["domain"], "option": step["id"], "quantity": step["quantity"]}
+                for step in {s["id"]: s for path in graph["paths"] for s in path if s["kind"] == "platform_option"}.values()]
+        baselines = _baselines(ds, options)
+    risk = analysis.assess_risk(ds, data, list_events(ds), event["definition"], event["revision"], data["dataset"]["as_of"], sites)
+    affected_parts = sorted({(s["id"], s["revision"]) for path in graph["paths"] for s in path if s["kind"] == "part"} - {(event["definition"], event["revision"])})
     changes = [c for c in data["change_orders"] if event_id in c.get("triggered_by", [])]
     site_map = {s["id"]: s for s in data["sites"]}
     exposure, missing = [], []
@@ -259,7 +271,8 @@ def resolve_event(ds: Dataset, event_id: str, sites: list[str] | None = None, ev
                                  "complete": balance["complete"], "missing": balance["missing"]})
     if not changes:
         missing.append("No change order references this event yet; site exposure is not assessed.")
-    return {"kind": "supplier_event", "event": event, "where_used": used, "affected_baselines": baselines,
+    return {"kind": "supplier_event", "event": event, "where_used": used, "affected_baselines": baselines, "graph_impact": graph, "risk": risk,
+            "affected_parts": [{"definition": d, "revision": r} for d, r in affected_parts],
             "change_orders": [{"id": c["id"], "title": c["title"], "state": c["state"]} for c in changes],
             "site_exposure": exposure, "complete": not missing, "missing": missing}
 

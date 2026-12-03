@@ -1,7 +1,7 @@
 {
   "dataset": {
     "id": "coem-synthetic-change-and-supply",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "evidence_mode": "synthetic",
     "applies_to": "coem-synthetic-portfolio",
     "notice": "Synthetic PLM change orders and ERP/MES site supply and demand for the change intelligence Phase 1 demonstration. Read-only: nothing here is written back to any source system.",
@@ -10,13 +10,26 @@
       "inventory": "ERP inventory (synthetic)",
       "purchase_orders": "ERP purchasing (synthetic)",
       "wip": "MES work orders (synthetic)",
-      "demand": "ERP MRP gross requirements, already exploded to component level (synthetic)"
+      "demand": "ERP MRP gross requirements, already exploded to component level (synthetic)",
+      "bom": "PLM product structure, component and sub-tier level (synthetic)",
+      "supplier_responses": "Supplier portal (synthetic)",
+      "risk_evidence": "Supplier risk intelligence feed and procurement reviews (synthetic)"
     },
     "as_of": "2026-12-03"
   },
   "sites": [
-    {"id": "SITE-AUS", "name": "Austin final assembly (synthetic)", "time_zone": "America/Chicago", "organization": "ORG-NA"},
-    {"id": "SITE-PEN", "name": "Penang final assembly (synthetic)", "time_zone": "Asia/Kuala_Lumpur", "organization": "ORG-APAC"}
+    {
+      "id": "SITE-AUS",
+      "name": "Austin final assembly (synthetic)",
+      "time_zone": "America/Chicago",
+      "organization": "ORG-NA"
+    },
+    {
+      "id": "SITE-PEN",
+      "name": "Penang final assembly (synthetic)",
+      "time_zone": "Asia/Kuala_Lumpur",
+      "organization": "ORG-APAC"
+    }
   ],
   "change_orders": [
     {
@@ -25,46 +38,524 @@
       "title": "Replace discontinued 1 TB NVMe SSD and update UEFI firmware",
       "state": "In review",
       "reason": "Supplier Beta discontinuation of the 1 TB NVMe SSD, revision A",
-      "triggered_by": ["SN-2026-0412"],
+      "triggered_by": [
+        "SN-2026-0412"
+      ],
       "organization": "ORG-NA",
       "created": "2026-11-26",
       "affected_items": [
-        {"id": "AI-1", "change_type": "replace", "old": {"definition": "ssd-1t", "revision": "A"}, "new": {"definition": "ssd-1t-c", "revision": "A"},
-         "disposition_hint": "Use up old stock before cutover; no rework",
-         "effectivity": [{"site": "SITE-AUS", "from": "2027-01-18"}, {"site": "SITE-PEN", "from": "2027-02-01"}]},
-        {"id": "AI-2", "change_type": "revise", "old": {"definition": "bios-nb14", "revision": "1.4.0"}, "new": {"definition": "bios-nb14-150", "revision": "1.5.0"},
-         "disposition_hint": "Firmware image; flashed at assembly, not stocked",
-         "effectivity": [{"site": "SITE-AUS", "from": "2027-01-18"}, {"site": "SITE-PEN", "from": "2027-02-01"}]}
+        {
+          "id": "AI-1",
+          "change_type": "replace",
+          "old": {
+            "definition": "ssd-1t",
+            "revision": "A"
+          },
+          "new": {
+            "definition": "ssd-1t-c",
+            "revision": "A"
+          },
+          "disposition_hint": "Use up old stock before cutover; no rework",
+          "effectivity": [
+            {
+              "site": "SITE-AUS",
+              "from": "2027-01-18"
+            },
+            {
+              "site": "SITE-PEN",
+              "from": "2027-02-01"
+            }
+          ]
+        },
+        {
+          "id": "AI-2",
+          "change_type": "revise",
+          "old": {
+            "definition": "bios-nb14",
+            "revision": "1.4.0"
+          },
+          "new": {
+            "definition": "bios-nb14-150",
+            "revision": "1.5.0"
+          },
+          "disposition_hint": "Firmware image; flashed at assembly, not stocked",
+          "effectivity": [
+            {
+              "site": "SITE-AUS",
+              "from": "2027-01-18"
+            },
+            {
+              "site": "SITE-PEN",
+              "from": "2027-02-01"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ECO-R2-0007",
+      "uri": "https://plm.eif-dt.example/change/ECO-R2-0007",
+      "title": "Halden R2 boot drive change to alternate source",
+      "state": "Draft",
+      "reason": "Server program wants its own boot drive cutover ahead of volume ramp",
+      "triggered_by": [
+        "SN-2026-0412"
+      ],
+      "organization": "ORG-NA",
+      "created": "2026-11-30",
+      "affected_items": [
+        {
+          "id": "AI-1",
+          "change_type": "replace",
+          "old": {
+            "definition": "ssd-1t",
+            "revision": "A"
+          },
+          "new": {
+            "definition": "ssd-1t-c",
+            "revision": "A"
+          },
+          "disposition_hint": "Use up old stock",
+          "effectivity": [
+            {
+              "site": "SITE-AUS",
+              "from": "2027-02-01"
+            }
+          ]
+        }
       ]
     }
   ],
-  "not_stocked_classes": ["BIOS", "EmbeddedControllerFirmware", "BMCFirmware", "OSImage"],
-  "buckets": {"length_days": 7, "start": "2026-12-07", "count": 12},
+  "not_stocked_classes": [
+    "BIOS",
+    "EmbeddedControllerFirmware",
+    "BMCFirmware",
+    "OSImage"
+  ],
+  "buckets": {
+    "length_days": 7,
+    "start": "2026-12-07",
+    "count": 12
+  },
   "supply": [
-    {"site": "SITE-AUS", "definition": "ssd-1t", "revision": "A", "uom": "EA",
-     "on_hand": 1400, "quality_hold": 60,
-     "purchase_orders": [{"id": "PO-AUS-77120", "line": 1, "quantity": 800, "due": "2026-12-21", "status": "confirmed"},
-                         {"id": "PO-AUS-77188", "line": 1, "quantity": 600, "due": "2027-01-11", "status": "confirmed"},
-                         {"id": "PO-AUS-77231", "line": 1, "quantity": 500, "due": "2027-02-08", "status": "confirmed", "cancellable_until": "2027-01-04"}],
-     "wip": [{"work_order": "WO-AUS-5512", "quantity": 120, "completes": "2026-12-09", "consumes_component": true}]},
-    {"site": "SITE-AUS", "definition": "ssd-1t-c", "revision": "A", "uom": "EA",
-     "on_hand": 0, "quality_hold": 0,
-     "purchase_orders": [{"id": "PO-AUS-78002", "line": 1, "quantity": 900, "due": "2027-01-18", "status": "confirmed"},
-                         {"id": "PO-AUS-78003", "line": 1, "quantity": 900, "due": "2027-02-08", "status": "requested"}],
-     "wip": []},
-    {"site": "SITE-PEN", "definition": "ssd-1t", "revision": "A", "uom": "EA",
-     "on_hand": 2100, "quality_hold": 0,
-     "purchase_orders": [{"id": "PO-PEN-31044", "line": 2, "quantity": 1000, "due": "2027-01-04", "status": "confirmed"}],
-     "wip": null},
-    {"site": "SITE-PEN", "definition": "ssd-1t-c", "revision": "A", "uom": "EA",
-     "on_hand": 0, "quality_hold": 0,
-     "purchase_orders": [{"id": "PO-PEN-31102", "line": 1, "quantity": 1200, "due": "2027-01-25", "status": "confirmed"}],
-     "wip": []}
+    {
+      "site": "SITE-AUS",
+      "definition": "ssd-1t",
+      "revision": "A",
+      "uom": "EA",
+      "on_hand": 1400,
+      "quality_hold": 60,
+      "purchase_orders": [
+        {
+          "id": "PO-AUS-77120",
+          "line": 1,
+          "quantity": 800,
+          "due": "2026-12-21",
+          "status": "confirmed"
+        },
+        {
+          "id": "PO-AUS-77188",
+          "line": 1,
+          "quantity": 600,
+          "due": "2027-01-11",
+          "status": "confirmed"
+        },
+        {
+          "id": "PO-AUS-77231",
+          "line": 1,
+          "quantity": 500,
+          "due": "2027-02-08",
+          "status": "confirmed",
+          "cancellable_until": "2027-01-04"
+        }
+      ],
+      "wip": [
+        {
+          "work_order": "WO-AUS-5512",
+          "quantity": 120,
+          "completes": "2026-12-09",
+          "consumes_component": true
+        }
+      ]
+    },
+    {
+      "site": "SITE-AUS",
+      "definition": "ssd-1t-c",
+      "revision": "A",
+      "uom": "EA",
+      "on_hand": 0,
+      "quality_hold": 0,
+      "purchase_orders": [
+        {
+          "id": "PO-AUS-78002",
+          "line": 1,
+          "quantity": 900,
+          "due": "2027-01-18",
+          "status": "confirmed"
+        },
+        {
+          "id": "PO-AUS-78003",
+          "line": 1,
+          "quantity": 900,
+          "due": "2027-02-08",
+          "status": "requested"
+        }
+      ],
+      "wip": []
+    },
+    {
+      "site": "SITE-PEN",
+      "definition": "ssd-1t",
+      "revision": "A",
+      "uom": "EA",
+      "on_hand": 2100,
+      "quality_hold": 0,
+      "purchase_orders": [
+        {
+          "id": "PO-PEN-31044",
+          "line": 2,
+          "quantity": 1000,
+          "due": "2027-01-04",
+          "status": "confirmed"
+        }
+      ],
+      "wip": null
+    },
+    {
+      "site": "SITE-PEN",
+      "definition": "ssd-1t-c",
+      "revision": "A",
+      "uom": "EA",
+      "on_hand": 0,
+      "quality_hold": 0,
+      "purchase_orders": [
+        {
+          "id": "PO-PEN-31102",
+          "line": 1,
+          "quantity": 1200,
+          "due": "2027-01-25",
+          "status": "confirmed"
+        }
+      ],
+      "wip": []
+    }
   ],
   "demand": [
-    {"site": "SITE-AUS", "definition": "ssd-1t", "uom": "EA", "note": "1 TB storage demand for Aster 14 and Halden R2 boot drives, before revision split",
-     "weekly": [420, 420, 300, 420, 440, 440, 460, 460, 460, 480, 480, 480]},
-    {"site": "SITE-PEN", "definition": "ssd-1t", "uom": "EA", "note": "1 TB storage demand for Aster 14, before revision split",
-     "weekly": [380, 380, 260, 380, 400, 400, 400, 420, 420, 420, 440, 440]}
+    {
+      "site": "SITE-AUS",
+      "definition": "ssd-1t",
+      "uom": "EA",
+      "note": "1 TB storage demand for Aster 14 and Halden R2 boot drives, before revision split",
+      "weekly": [
+        420,
+        420,
+        300,
+        420,
+        440,
+        440,
+        460,
+        460,
+        460,
+        480,
+        480,
+        480
+      ]
+    },
+    {
+      "site": "SITE-PEN",
+      "definition": "ssd-1t",
+      "uom": "EA",
+      "note": "1 TB storage demand for Aster 14, before revision split",
+      "weekly": [
+        380,
+        380,
+        260,
+        380,
+        400,
+        400,
+        400,
+        420,
+        420,
+        420,
+        440,
+        440
+      ]
+    }
+  ],
+  "subtier_parts": [
+    {
+      "id": "nand-tlc-512",
+      "revision": "B",
+      "name": "512 Gb TLC NAND package",
+      "class": "MemoryDie",
+      "supplier": "sup-epsilon",
+      "supplier_site": "Fab Kaohsiung (synthetic)"
+    },
+    {
+      "id": "nand-tlc-256",
+      "revision": "A",
+      "name": "256 Gb TLC NAND package",
+      "class": "MemoryDie",
+      "supplier": "sup-epsilon",
+      "supplier_site": "Fab Kaohsiung (synthetic)"
+    },
+    {
+      "id": "ctl-x1",
+      "revision": "A",
+      "name": "NVMe controller X1",
+      "class": "Controller",
+      "supplier": "sup-beta",
+      "supplier_site": "Beta Hsinchu (synthetic)"
+    },
+    {
+      "id": "ctl-y2",
+      "revision": "A",
+      "name": "NVMe controller Y2",
+      "class": "Controller",
+      "supplier": "sup-gamma",
+      "supplier_site": "Gamma Suzhou (synthetic)"
+    }
+  ],
+  "bom_occurrences": [
+    {
+      "id": "OCC-101",
+      "parent": "ssd-1t",
+      "parent_revision": "A",
+      "child": "nand-tlc-512",
+      "child_revision": "B",
+      "quantity": 2,
+      "effective_from": "2025-06-01",
+      "effective_to": null
+    },
+    {
+      "id": "OCC-102",
+      "parent": "ssd-1t",
+      "parent_revision": "A",
+      "child": "ctl-x1",
+      "child_revision": "A",
+      "quantity": 1,
+      "effective_from": "2025-01-01",
+      "effective_to": null
+    },
+    {
+      "id": "OCC-103",
+      "parent": "ssd-1t",
+      "parent_revision": "A",
+      "child": "nand-tlc-256",
+      "child_revision": "A",
+      "quantity": 4,
+      "effective_from": "2025-01-01",
+      "effective_to": "2025-06-01"
+    },
+    {
+      "id": "OCC-201",
+      "parent": "ssd-1t-c",
+      "parent_revision": "A",
+      "child": "nand-tlc-512",
+      "child_revision": "B",
+      "quantity": 2,
+      "effective_from": "2026-10-01",
+      "effective_to": null
+    },
+    {
+      "id": "OCC-202",
+      "parent": "ssd-1t-c",
+      "parent_revision": "A",
+      "child": "ctl-y2",
+      "child_revision": "A",
+      "quantity": 1,
+      "effective_from": "2026-10-01",
+      "effective_to": null
+    },
+    {
+      "id": "OCC-301",
+      "parent": "ssd-512",
+      "parent_revision": "A",
+      "child": "nand-tlc-512",
+      "child_revision": "B",
+      "quantity": 1,
+      "effective_from": "2025-06-01",
+      "effective_to": null
+    }
+  ],
+  "notices": [
+    {
+      "id": "SN-2026-0499",
+      "kind": "SupplyDisruption",
+      "supplier": "sup-epsilon",
+      "definition": "nand-tlc-512",
+      "revision": "B",
+      "effective_from": "2026-12-10",
+      "last_time_buy": null,
+      "status": "active",
+      "summary": "Supplier Epsilon reports reduced output at its Kaohsiung fab for 512 Gb TLC NAND after a utility outage."
+    }
+  ],
+  "feeds": {
+    "as_of": {
+      "mrp": "2026-12-01",
+      "inventory": "2026-12-03",
+      "purchase_orders": "2026-12-02",
+      "mes_wip": {
+        "SITE-AUS": "2026-12-03",
+        "SITE-PEN": null
+      }
+    },
+    "freshness_days": {
+      "mrp": 7,
+      "inventory": 2,
+      "purchase_orders": 3,
+      "mes_wip": 2,
+      "supplier_response": 14
+    }
+  },
+  "supplier_responses": [
+    {
+      "subject": "SN-2026-0412",
+      "supplier": "sup-beta",
+      "status": "acknowledged",
+      "requested": "2026-11-14",
+      "responded": "2026-11-20",
+      "note": "Last-time-buy quantities not yet confirmed"
+    },
+    {
+      "subject": "ECO-NB14-0031",
+      "supplier": "sup-gamma",
+      "status": "awaiting",
+      "requested": "2026-11-27",
+      "responded": null,
+      "note": "Capacity commitment for the alternate SSD requested"
+    }
+  ],
+  "site_qualifications": [
+    {
+      "definition": "ssd-1t-c",
+      "revision": "A",
+      "supplier": "sup-gamma",
+      "site": "SITE-AUS",
+      "status": "valid",
+      "record": "QR-NB14-DVT-11",
+      "valid_to": "2027-12-31"
+    }
+  ],
+  "risk_policy": {
+    "freshness_days": {
+      "financial": 180,
+      "delivery": 30,
+      "quality": 90,
+      "capacity": 60,
+      "geopolitical": 90,
+      "cybersecurity": 180,
+      "sustainability": 365,
+      "contractual": 365,
+      "compliance": 365
+    },
+    "note": "Weights are not calibrated against outcomes, so dimensions are shown separately with their confidence and no combined score is published."
+  },
+  "risk_evidence": [
+    {
+      "supplier": "sup-beta",
+      "definition": "ssd-1t",
+      "revision": "A",
+      "dimension": "delivery",
+      "level": "medium",
+      "evidence_at": "2026-11-20",
+      "confidence": 0.8,
+      "owner": "Supplier quality (synthetic)",
+      "basis": "On-time delivery 91% over 13 weeks"
+    },
+    {
+      "supplier": "sup-beta",
+      "definition": "ssd-1t",
+      "revision": "A",
+      "dimension": "financial",
+      "level": "low",
+      "evidence_at": "2026-07-01",
+      "confidence": 0.6,
+      "owner": "Procurement (synthetic)",
+      "basis": "Annual financial review"
+    },
+    {
+      "supplier": "sup-gamma",
+      "definition": "ssd-1t-c",
+      "revision": "A",
+      "dimension": "financial",
+      "level": "low",
+      "evidence_at": "2026-09-01",
+      "confidence": 0.7,
+      "owner": "Procurement (synthetic)",
+      "basis": "Credit rating review"
+    },
+    {
+      "supplier": "sup-gamma",
+      "definition": "ssd-1t-c",
+      "revision": "A",
+      "dimension": "delivery",
+      "level": "medium",
+      "evidence_at": "2026-10-15",
+      "confidence": 0.6,
+      "owner": "Supplier quality (synthetic)",
+      "basis": "New supplier; limited delivery history"
+    },
+    {
+      "supplier": "sup-gamma",
+      "definition": "ssd-1t-c",
+      "revision": "A",
+      "dimension": "quality",
+      "level": "low",
+      "evidence_at": "2026-11-28",
+      "confidence": 0.75,
+      "owner": "Supplier quality (synthetic)",
+      "basis": "DVT qualification passed (QR-NB14-DVT-11)"
+    },
+    {
+      "supplier": "sup-gamma",
+      "definition": "ssd-1t-c",
+      "revision": "A",
+      "dimension": "capacity",
+      "level": "medium",
+      "evidence_at": "2026-11-27",
+      "confidence": 0.5,
+      "owner": "Procurement (synthetic)",
+      "basis": "Capacity commitment requested, not yet confirmed"
+    },
+    {
+      "supplier": "sup-epsilon",
+      "definition": "nand-tlc-512",
+      "revision": "B",
+      "dimension": "capacity",
+      "level": "high",
+      "evidence_at": "2026-12-02",
+      "confidence": 0.7,
+      "owner": "Supplier risk feed (synthetic)",
+      "basis": "Utility outage at Kaohsiung fab"
+    },
+    {
+      "supplier": "sup-epsilon",
+      "definition": "nand-tlc-512",
+      "revision": "B",
+      "dimension": "geopolitical",
+      "level": "medium",
+      "evidence_at": "2026-10-01",
+      "confidence": 0.5,
+      "owner": "Supplier risk feed (synthetic)",
+      "basis": "Regional concentration"
+    }
+  ],
+  "recovery": [
+    {
+      "definition": "ssd-1t",
+      "revision": "A",
+      "weeks": 10,
+      "basis": "Qualify and ramp an alternate source (synthetic estimate)",
+      "evidence_at": "2026-11-20"
+    },
+    {
+      "definition": "nand-tlc-512",
+      "revision": "B",
+      "weeks": 6,
+      "basis": "Supplier recovery estimate after outage (synthetic)",
+      "evidence_at": "2026-12-02"
+    }
   ]
 }
