@@ -177,7 +177,7 @@ These features are part of the OEM NPI module and run in the agentic service. Th
 **Rule viewer.** Start it separately from the release root; it is not started by Setup:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .ackend\plugins\computer_oem_npi\scripts\manage-module.ps1 -Action Start
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\backend\plugins\computer_oem_npi\scripts\manage-module.ps1 -Action Start
 ```
 
 Use `-Action Status` to check it and `-Action Stop` to stop it.
