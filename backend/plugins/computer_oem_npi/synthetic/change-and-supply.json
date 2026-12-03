@@ -1,7 +1,7 @@
 {
   "dataset": {
     "id": "coem-synthetic-change-and-supply",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "evidence_mode": "synthetic",
     "applies_to": "coem-synthetic-portfolio",
     "notice": "Synthetic PLM change orders and ERP/MES site supply and demand for the change intelligence Phase 1 demonstration. Read-only: nothing here is written back to any source system.",
@@ -557,5 +557,40 @@
       "basis": "Supplier recovery estimate after outage (synthetic)",
       "evidence_at": "2026-12-02"
     }
-  ]
+  ],
+  "cost_policy": {
+    "currency": "USD",
+    "rate_version": "FX-2026-12 (synthetic)",
+    "policy_version": "DISP-2026-1",
+    "items": {
+      "ssd-1t@A": {
+        "unit_cost": "62.00",
+        "scrap_recovery": "4.00",
+        "return": {
+          "allowed_quantity": 400,
+          "restocking_rate": "0.15"
+        },
+        "rework": null,
+        "use_as_is_authorized": false,
+        "source": "ERP standard cost (synthetic)"
+      },
+      "ssd-1t-c@A": {
+        "unit_cost": "66.50",
+        "source": "Quoted price, Supplier Gamma (synthetic)"
+      }
+    },
+    "holding_per_unit_week": "0.35",
+    "transfer_per_unit": {
+      "SITE-AUS>SITE-PEN": "3.20",
+      "SITE-PEN>SITE-AUS": "3.40"
+    },
+    "cancellation_fee_rate": "0.05",
+    "shortage_penalty": {
+      "per_unit_week": "25.00",
+      "approved": true,
+      "approved_by": "Operations finance (synthetic)",
+      "version": "SP-2026-1"
+    },
+    "sunk_cost_note": "Stock already received is valued once: scrap writes off book value net of recovery; return refunds it less restocking. Purchase cost is never added again."
+  }
 }

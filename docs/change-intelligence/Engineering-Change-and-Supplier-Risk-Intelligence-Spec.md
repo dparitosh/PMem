@@ -527,9 +527,33 @@ Establish the baseline before claiming any savings.
   - Where-used fixtures match the expected paths (`backend/tests/test_change_intelligence_phase2.py`).
   - Missing data blocks completeness.
 
+**Phase 3 (balance, solver, cost ledger, workbench) is implemented on synthetic data.**
+- **Module code:** `computer_oem_npi/change_solver.py`.
+- **Data:** cost policy in `change-and-supply.json`.
+- **API:**
+  - `analysis-runs/{id}/scenarios`
+  - `scenarios/{id}`
+  - `scenarios/{id}/overrides` (`If-Match` version, 412 when stale)
+  - `scenarios/{id}/submissions`
+- **Solver:**
+  - Bounded deterministic search over every candidate cutover week per site; OR-Tools is not used.
+  - For a fixed week, the left-over old stock and post-cutover orders go to the cheapest legal action within capacity: cancel inside the window, transfer, return within the allowance, then scrap. Use-as-is and rework need authorization (R03).
+  - An exhaustive search is `OPTIMAL` with gap 0.
+  - A bounded search is `FEASIBLE` with a valid gap; its lower bound is the price-difference term that every plan for a week pays.
+  - Other statuses: `INFEASIBLE` lists the violated constraints; `TIMEOUT_NO_SOLUTION` blocks submission.
+  - The optimized scenario also returns the non-dominated set over cost, cutover date and shortage.
+- **Cost ledger (Decimal):**
+  - Categories: scrap net of recovery, rework, cancellation liability, return/transfer, holding, incremental replacement and approved shortage penalty.
+  - Each total carries its currency and rate version. Unknown costs stay unknown and block submission.
+  - Received stock is valued once.
+- **Scenarios:**
+  - Fixed-date, immediate, use-up and lowest-cost; overrides make them analyst-defined.
+  - An override is validated (the bucket must be fully allocated, within capacities, with authorized actions only), recomputed, saved as a new version, and invalidates earlier submissions (R06).
+  - Submission needs `OPTIMAL`, or `FEASIBLE` with a gap ≤ `CI_MAX_OPTIMALITY_GAP` plus the analyst's acknowledgement. R02, R03 and R06 must pass and every cost must be known. It stores the §9 plan hash and canonical document.
+- **Exit criterion, met:** quantity conservation, cost reconciliation, infeasibility, gap acceptance and override tests pass (`backend/tests/test_change_intelligence_phase3.py`).
+
 **Not yet built:**
 - Live PLM, ERP and MES adapters (Phase 0 audit).
-- Solver and cost ledger (Phase 3).
 - Agents and CCB (Phase 4).
 - Write-back (Phase 5).
 - Records are kept in a JSON state file, not yet the `ci_*` PostgreSQL tables.

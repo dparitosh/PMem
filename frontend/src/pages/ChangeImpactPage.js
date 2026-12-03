@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { agenticAPI } from '../services/agenticApi';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
 import { ImpactPaths, RiskDimensions, RuleChecks } from './ChangeAnalysisPanels';
+import ScenarioWorkbench from './ScenarioWorkbench';
 import './GoldenConfigPage.css';
 import './ChangeImpactPage.css';
 
@@ -123,6 +124,7 @@ function ChangeOrdersView({ catalog, focus }) {
     </section>
     {error && <p role="alert">{error}</p>}
     {result && <ChangeOrderResult result={result} />}
+    {result && run && <ScenarioWorkbench key={run.id} runId={run.id} />}
   </>;
 }
 

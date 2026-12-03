@@ -27,3 +27,10 @@
 .change-impact__paths ol{margin:6px 0 0;padding-left:22px;font-size:14px;display:grid;gap:4px}
 .change-impact__risk td.is-short{color:var(--ui-danger,#b42318);font-weight:600}
 .golden-config__outcome--not_applicable{background:var(--ui-surface-alt,#edf2f7);color:var(--ui-text-soft,#5a6b7d)}
+.change-impact__workbench,.change-impact__scenario{display:grid;gap:12px}
+.change-impact__scenario-facts{display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:14px}
+.change-impact__total td{font-weight:700;border-top:2px solid var(--ui-border-strong,#9aa8b6)}
+.change-impact__split{display:grid;grid-template-columns:minmax(200px,2fr) repeat(3,minmax(110px,1fr));gap:8px 12px;align-items:end;font-size:13px}
+.change-impact__override form{display:grid;gap:12px;margin-top:8px}
+.change-impact__ack{display:flex;gap:8px;align-items:center;font-size:14px}
+@media (max-width:720px){.change-impact__split{grid-template-columns:1fr}}

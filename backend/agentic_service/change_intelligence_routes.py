@@ -11,7 +11,7 @@ from __future__ import annotations
 import os
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 
 from backend.eif_platform.authorization import graph_read_identity
@@ -154,3 +154,104 @@ def risk_assessment(definition: str = Query(pattern=ID), revision: str = Query(m
     from computer_oem_npi import change_analysis  # noqa: PLC0415
     data = change.load_data()
     return change_analysis.assess_risk(ds, data, change.list_events(ds), definition, revision, data['dataset']['as_of'], sites or None)
+
+
+SCENARIO_KINDS = Literal['fixed-date', 'immediate', 'use-up', 'optimized']
+
+
+class ScenarioRequest(BaseModel):
+    kinds: list[SCENARIO_KINDS] = Field(default_factory=lambda: ['fixed-date', 'immediate', 'use-up', 'optimized'], min_length=1, max_length=4)
+    max_evaluations: int | None = Field(default=None, ge=0, le=500)
+
+
+class AllocationOverride(BaseModel):
+    bucket: str = Field(min_length=1, max_length=120)
+    action: Literal['transfer', 'return', 'use_as_is', 'rework', 'scrap']
+    quantity: int = Field(ge=0, le=10_000_000)
+
+
+class SiteOverride(BaseModel):
+    site: str = Field(pattern=ID)
+    item: str | None = Field(default=None, pattern=ID)
+    cutover: str | None = Field(default=None, pattern=DATE)
+    allocations: list[AllocationOverride] | None = Field(default=None, max_length=50)
+
+
+class OverrideRequest(BaseModel):
+    reason: str = Field(min_length=5, max_length=600)
+    changes: list[SiteOverride] = Field(min_length=1, max_length=20)
+
+
+class SubmissionRequest(BaseModel):
+    acknowledge_gap: bool = False
+
+
+def _solver():
+    ds, change = _module()
+    from computer_oem_npi import change_solver  # noqa: PLC0415
+    return ds, change, change_solver
+
+
+def _version(if_match: str | None) -> int:
+    if not if_match:
+        raise HTTPException(428, 'Send If-Match with the scenario version you are changing.')
+    try:
+        return int(if_match.strip().strip('"').removeprefix('W/').strip('"'))
+    except ValueError as exc:
+        raise HTTPException(400, 'If-Match must be the scenario version number.') from exc
+
+
+def _shown(scenario: dict, response: Response | None = None) -> dict:
+    if response is not None:
+        response.headers['ETag'] = f'"{scenario["version"]}"'
+    return scenario
+
+
+@router.post('/analysis-runs/{run_id}/scenarios', status_code=201)
+def solve_scenarios(run_id: str, body: ScenarioRequest, identity=Depends(graph_read_identity)):
+    ds, change, solver = _solver()
+    try:
+        run_record = change.get_run(run_id)
+        return {'items': solver.solve(ds, run_record, list(dict.fromkeys(body.kinds)), body.max_evaluations, _actor(identity))}
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.get('/scenarios/{scenario_id}')
+def scenario(scenario_id: str, response: Response, version: int | None = Query(default=None, ge=1), _identity=Depends(graph_read_identity)):
+    _, _, solver = _solver()
+    try:
+        return _shown(solver.get_scenario(scenario_id, version), response)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+@router.post('/scenarios/{scenario_id}/overrides', status_code=201)
+def override_scenario(scenario_id: str, body: OverrideRequest, response: Response, if_match: str | None = Header(default=None),
+                      identity=Depends(graph_read_identity)):
+    ds, _, solver = _solver()
+    version = _version(if_match)
+    try:
+        updated = solver.override(ds, scenario_id, version, _actor(identity), body.reason,
+                                  [c.model_dump(exclude_none=True) | ({'allocations': [a.model_dump() for a in c.allocations]} if c.allocations is not None else {}) for c in body.changes])
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(412 if 'stale version' in str(exc) else 422, str(exc)) from exc
+    return _shown(updated, response)
+
+
+@router.post('/scenarios/{scenario_id}/submissions', status_code=201)
+def submit_scenario(scenario_id: str, body: SubmissionRequest, if_match: str | None = Header(default=None), identity=Depends(graph_read_identity)):
+    _, _, solver = _solver()
+    version = _version(if_match)
+    try:
+        return solver.submit(scenario_id, version, _actor(identity), body.acknowledge_gap)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(412, str(exc)) from exc
+    except PermissionError as exc:
+        raise HTTPException(409, str(exc)) from exc

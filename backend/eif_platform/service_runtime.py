@@ -277,8 +277,8 @@ def create_service_app(
         allow_origins=allowed_origins(),
         allow_credentials=False,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Configuration-Context", "Content-Type", "Authorization", "X-API-Key", "X-Request-ID", "X-Session-ID", "Ocp-Apim-Subscription-Key", "Idempotency-Key", "X-EIF-Initiator", "X-EIF-Agent-Run", "traceparent"],
-        expose_headers=["Content-Disposition", "X-Request-ID", "X-Session-ID", "X-Session-Expires-At", "X-EIF-Run-ID", "X-EIF-Run-Kind", "X-EIF-Cleanup-ID", "OData-Version", "Idempotent-Replayed", "Retry-After"],
+        allow_headers=["Configuration-Context", "Content-Type", "Authorization", "X-API-Key", "X-Request-ID", "X-Session-ID", "Ocp-Apim-Subscription-Key", "Idempotency-Key", "X-EIF-Initiator", "X-EIF-Agent-Run", "traceparent", "If-Match", "If-None-Match", "X-Approval-Key"],
+        expose_headers=["Content-Disposition", "X-Request-ID", "X-Session-ID", "X-Session-Expires-At", "X-EIF-Run-ID", "X-EIF-Run-Kind", "X-EIF-Cleanup-ID", "OData-Version", "Idempotent-Replayed", "Retry-After", "ETag"],
     )
 
     from .route_aliases import RouteAliasMiddleware

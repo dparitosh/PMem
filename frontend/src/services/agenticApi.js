@@ -74,6 +74,10 @@ export const agenticAPI = {
     startRun: (body) => agenticClient.post(agenticUrl('/api/v1/change-intelligence/analysis-runs'), body),
     runs: (options = {}) => agenticClient.get(agenticUrl('/api/v1/change-intelligence/analysis-runs'), options),
     runImpact: (id, options = {}) => agenticClient.get(agenticUrl(`/api/v1/change-intelligence/analysis-runs/${encodeURIComponent(id)}/impact`), options),
+    solveScenarios: (runId, body = {}) => agenticClient.post(agenticUrl(`/api/v1/change-intelligence/analysis-runs/${encodeURIComponent(runId)}/scenarios`), body),
+    scenario: (id, options = {}) => agenticClient.get(agenticUrl(`/api/v1/change-intelligence/scenarios/${encodeURIComponent(id)}`), options),
+    overrideScenario: (id, version, body) => agenticClient.post(agenticUrl(`/api/v1/change-intelligence/scenarios/${encodeURIComponent(id)}/overrides`), body, { headers: { 'If-Match': `"${version}"` } }),
+    submitScenario: (id, version, body = {}) => agenticClient.post(agenticUrl(`/api/v1/change-intelligence/scenarios/${encodeURIComponent(id)}/submissions`), body, { headers: { 'If-Match': `"${version}"` } }),
   },
   goldenConfig: {
     status: (options = {}) => agenticClient.get(agenticUrl('/api/v1/golden-config/status'), options),
