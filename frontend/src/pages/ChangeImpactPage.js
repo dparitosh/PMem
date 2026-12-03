@@ -412,7 +412,7 @@ export function InvestigationsView() {
       <ImpactKpis result={result} />
       <EChartPanel title="Corrective options: cost and requirement result" description="Green meets every requirement; red fails at least one. Select a bar to compare options against requirements." height={220}
         option={{ tooltip: { formatter: p => `${p.name}<br/>${p.value} ${result.options[p.dataIndex].cost_unit || ''}<br/>${result.options[p.dataIndex].passes ? 'Meets all requirements' : 'Fails ' + result.options[p.dataIndex].failed.length}` },
-          grid: { left: 8, right: 24, top: 16, bottom: 8, containLabel: true }, xAxis: { type: 'category', data: result.options.map(o => o.id) }, yAxis: { type: 'value', name: 'Cost' },
+          grid: { left: 8, right: 24, top: 16, bottom: 8, containLabel: true }, xAxis: { type: 'category', data: result.options.map(o => o.id) }, yAxis: { type: 'value' },
           series: [{ type: 'bar', barMaxWidth: 48, label: { show: true, position: 'top', formatter: p => (result.options[p.dataIndex].id === chosen ? 'Recommended' : '') },
             data: result.options.map(o => ({ value: o.cost || 0, itemStyle: { color: o.passes ? '#176b45' : '#b42318', opacity: o.id === chosen ? 1 : 0.7 } })) }] }}
         onSelect={() => setTab('options')} />

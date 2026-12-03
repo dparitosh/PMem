@@ -30,7 +30,7 @@ export default function EChartPanel({ title, description, option, onSelect, heig
     const render = () => {
       if (chart) chart.dispose();
       chart = echarts.init(host, resolveEChartThemeName(), { renderer: 'canvas' });
-      chart.setOption(option, { notMerge: true });
+      chart.setOption({ animation: false, ...option }, { notMerge: true });
       chart.on('click', params => selectRef.current?.(params));
       if (selectRef.current) chart.getZr().setCursorStyle?.('pointer');
     };

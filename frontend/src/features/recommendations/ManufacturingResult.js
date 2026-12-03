@@ -44,13 +44,13 @@ const ManufacturingResult = ({ data }) => {
         <div className="ci-decision__card"><h4>Operations on this part</h4>
           <ul className="ci-reasons">{direct.slice(0, 4).map((p, i) => <li key={i}>{p.process_name || p.name}</li>)}{!direct.length && <li>None recorded</li>}</ul></div>
         <div className="ci-decision__card"><h4>Process types</h4>
-          <ul className="ci-reasons">{types.slice(0, 4).map(([type, procs]) => <li key={type}>{type}: {procs.length}</li>)}{!types.length && <li>Not assessed</li>}</ul></div>
+          <ul className="ci-reasons">{types.slice(0, 4).map(([type, procs]) => <li key={type}>{type}: {procs.length}</li>)}{!types.length && <li>Not classified in the source data</li>}</ul></div>
       </div>
       <p className="ci-next"><strong>Next step:</strong> {direct.length ? 'Confirm each operation, its sequence and the part revision it applies to before changing the part.' : 'Link the part to its routing in the manufacturing system before assessing readiness.'}</p>
     </section>
     <div className="ci-kpis" role="list" aria-label="Process context at a glance">
-      {[['Direct', summary.total_direct || direct.length], ['Instances', instancesAssessed ? summary.total_instances ?? data.process_instances?.length ?? 0 : 'Not assessed'],
-        ['Related', relatedAssessed ? summary.total_related ?? data.related_part_processes?.length ?? 0 : 'Not assessed'], ['Process types', types.length || 'Not assessed']].map(([label, value]) =>
+      {[['Direct', summary.total_direct || direct.length], ['Instances', instancesAssessed ? summary.total_instances ?? data.process_instances?.length ?? 0 : '—'],
+        ['Related', relatedAssessed ? summary.total_related ?? data.related_part_processes?.length ?? 0 : '—'], ['Process types', types.length || '—']].map(([label, value]) =>
         <div key={label} role="listitem" className="ci-kpi"><strong>{value}</strong><span>{label}</span></div>)}
     </div>
     <EChartPanel title="Recorded process links" description="Select a bar to open its process list." height={200}

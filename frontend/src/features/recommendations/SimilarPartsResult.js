@@ -15,13 +15,13 @@ const SimilarPartsResult = ({ data }) => {
   const open = parts.filter(part => !blocked(part));
   const best = [...open].sort((a, b) => (b.similarity_score || 0) - (a.similarity_score || 0))[0];
   const typeMatches = parts.filter(p => p.type_match ?? p.score_evidence?.graph_type_match).length;
-  const shared = parts.some(p => typeof p.shared_assembly === 'boolean') ? parts.filter(p => p.shared_assembly).length : 'Not assessed';
+  const shared = parts.some(p => typeof p.shared_assembly === 'boolean') ? parts.filter(p => p.shared_assembly).length : '—';
   const verdict = !parts.length ? ['No candidates found', 'muted'] : best ? ['Reuse candidate to review', 'good'] : ['No reusable part yet', 'warn'];
   const tabs = [{ id: 'overview', label: 'Overview' }, { id: 'results', label: 'Similar Parts', count: parts.length }, { id: 'properties', label: 'Property comparison' }];
   const chart = useMemo(() => parts.length ? {
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
     grid: { left: 8, right: 40, top: 8, bottom: 8, containLabel: true },
-    xAxis: { type: 'value', name: 'Match score', max: 100 },
+    xAxis: { type: 'value', max: 100 },
     yAxis: { type: 'category', inverse: true, data: parts.map(p => p.name), axisLabel: { width: 260, overflow: 'truncate' } },
     series: [{ type: 'bar', barMaxWidth: 22, label: { show: true, position: 'right', formatter: ({ value }) => Math.round(value) },
       data: parts.map(p => ({ value: p.similarity_score || 0, nodeId: p.node_id, itemStyle: { color: blocked(p) ? '#b42318' : p === best ? '#176b45' : '#005a9c' } })) }],
@@ -55,7 +55,7 @@ const SimilarPartsResult = ({ data }) => {
       {tab === 'overview' && <div className="golden-config__table-wrap"><table className="golden-config__table ci-table">
         <caption>How candidates are ranked</caption>
         <tbody>
-          <tr><th scope="row">Scope</th><td>{data.ranking_scope || 'Typed engineering candidates in the selected ontology.'}</td></tr>
+          <tr><th scope="row" style={{ width: 180 }}>Scope</th><td>{data.ranking_scope || 'Typed engineering candidates in the selected ontology.'}</td></tr>
           <tr><th scope="row">Decision rule</th><td>Missing evidence earns no points. Any property conflict holds reuse until engineering resolves it. A match score is not interchangeability approval.</td></tr>
           {sp.source_tag && <tr><th scope="row">Source</th><td>{sp.source_tag}</td></tr>}
         </tbody></table></div>}
