@@ -71,7 +71,7 @@ def test_revision_limit_escalates_unresolved_conflict(client, wf, monkeypatch):
     workflow = _start(client)
     conflict = workflow['steps']['ConflictReview']['output']
     assert workflow['revisions'] == 0 and conflict['decision'] == 'unresolved'
-    assert 'unresolved change order conflict' in workflow['steps']['Validation']['output']['blockers']
+    assert 'unresolved NPI change order conflict' in workflow['steps']['Validation']['output']['blockers']
 
 
 def test_durable_resume_skips_completed_steps(client, wf):

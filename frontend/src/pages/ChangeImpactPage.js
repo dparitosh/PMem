@@ -155,9 +155,9 @@ function ChangeOrdersView({ catalog, focus }) {
   return <>
     <section className="eif-panel ci-command">
       <div className="golden-config__row ci-command__fields">
-        <label className="eif-field ci-field"><span>Change order</span>
+        <label className="eif-field ci-field"><span>NPI change order</span>
           <select value={ecoId} onChange={event => { setEcoId(event.target.value); reset(); }}>
-            {!catalog.change_orders.length && <option value="">No change orders available</option>}
+            {!catalog.change_orders.length && <option value="">No NPI change orders available</option>}
             {catalog.change_orders.map(eco => <option key={eco.id} value={eco.id}>{eco.id} · {eco.title} ({eco.state})</option>)}
           </select></label>
         <div className="ci-field">
@@ -191,9 +191,9 @@ function EventDetail({ detail, onOpenChange }) {
   const tally = riskTally(detail.risk);
   const verdict = !detail.complete ? { tone: 'warn', text: 'Incomplete data: exposure partly unknown' }
     : afterLtb.length ? { tone: 'bad', text: `Cutover after last-time buy at ${afterLtb.map(r => r.site).join(', ')}` }
-      : !detail.change_orders.length && detail.where_used.length ? { tone: 'warn', text: 'Used in products; no change order yet' }
+      : !detail.change_orders.length && detail.where_used.length ? { tone: 'warn', text: 'Used in products; no NPI change order yet' }
         : short.length ? { tone: 'bad', text: 'Old revision runs short before cutover' }
-          : { tone: 'good', text: detail.where_used.length ? 'Exposure covered by change orders' : 'No released product uses this part' };
+          : { tone: 'good', text: detail.where_used.length ? 'Exposure covered by NPI change orders' : 'No released product uses this part' };
   return <>
     <section className="ci-decision" aria-label="Exposure summary">
       <header className="ci-decision__head">
@@ -208,13 +208,13 @@ function EventDetail({ detail, onOpenChange }) {
       <div className="ci-kpis" role="list" aria-label="Exposure at a glance">
         {[['Platforms using the part', new Set(detail.where_used.map(u => u.platform)).size, ''],
           ['Golden baselines affected', detail.affected_baselines.length, detail.affected_baselines.length ? 'warn' : ''],
-          ['Change orders raised', detail.change_orders.length, detail.change_orders.length ? 'good' : detail.where_used.length ? 'warn' : ''],
+          ['NPI change orders raised', detail.change_orders.length, detail.change_orders.length ? 'good' : detail.where_used.length ? 'warn' : ''],
           ['Sites exposed', new Set(exposure.map(r => r.site)).size, ''],
           ['Cutover after last-time buy', afterLtb.length, afterLtb.length ? 'bad' : ''],
           ['High supplier risks', tally.high, tally.high ? 'bad' : '']].map(([label, value, tone]) =>
           <div key={label} role="listitem" className={`ci-kpi ${tone ? `ci-kpi--${tone}` : ''}`}><strong>{value}</strong><span>{label}</span></div>)}
       </div>
-      <p className="ci-next"><strong>Change orders:</strong> {detail.change_orders.length ? detail.change_orders.map(change => <button key={change.id} type="button" className="change-impact__link" onClick={() => onOpenChange(change.id)}>{change.id} · {change.title}</button>) : 'None yet'}</p>
+      <p className="ci-next"><strong>NPI change orders:</strong> {detail.change_orders.length ? detail.change_orders.map(change => <button key={change.id} type="button" className="change-impact__link" onClick={() => onOpenChange(change.id)}>{change.id} · {change.title}</button>) : 'None yet'}</p>
     </section>
     <div className="golden-config__tabs ci-tabs" role="tablist" aria-label="Event categories">
       {EVENT_TABS.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'is-active' : ''} onClick={() => setTab(id)}>{label}</button>)}
@@ -237,7 +237,7 @@ function EventDetail({ detail, onOpenChange }) {
         <td>{number(row.old_revision_shortage_before_cutover === null ? null : Math.abs(row.old_revision_shortage_before_cutover))}</td>
         <td>{number(row.old_revision_excess_at_cutover)}</td>
       </tr>)}</tbody>
-    </table></div> : <p className="eif-panel__meta">No site exposure: no change order schedules a cutover for this part yet.</p>)}
+    </table></div> : <p className="eif-panel__meta">No site exposure: no NPI change order schedules a cutover for this part yet.</p>)}
     {tab === 'risk' && (detail.risk ? <RiskDimensions risk={detail.risk} /> : <p className="eif-panel__meta">No supplier risk assessment for this part.</p>)}
   </>;
 }
@@ -332,11 +332,11 @@ export default function ChangeImpactPage() {
   return <div className="golden-config change-impact">
     <p className="eif-panel__meta">Resolve an engineering change or a supplier notice to the affected part revisions, where they are used, the golden baselines to reassess and each site's supply and demand around cutover. Read-only: nothing is written back to PLM or ERP.</p>
     <div className="golden-config__tabs" role="tablist" aria-label="Change impact views">
-      {[['changes', 'Change orders'], ['events', 'Supplier risk events']].map(([id, label]) =>
+      {[['changes', 'NPI change orders'], ['events', 'Supplier risk events']].map(([id, label]) =>
         <button key={id} type="button" role="tab" aria-selected={view === id} className={view === id ? 'is-active' : ''} onClick={() => setView(id)}>{label}</button>)}
     </div>
     {error && <p role="alert">{error}</p>}
     {view === 'events' ? <RiskEventsView onOpenChange={openChange} />
-      : !catalog ? (!error && <p role="status">Loading change orders…</p>) : <ChangeOrdersView catalog={catalog} focus={focus} />}
+      : !catalog ? (!error && <p role="status">Loading NPI change orders…</p>) : <ChangeOrdersView catalog={catalog} focus={focus} />}
   </div>;
 }

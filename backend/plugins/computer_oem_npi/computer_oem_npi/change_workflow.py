@@ -194,11 +194,11 @@ def _conflict(ds, wf):
     revise = [c for c in found if c["severity"] == "revise"]
     if revise and wf["revisions"] < MAX_REVISIONS:
         return {"scenario": chosen["id"], "conflicts": found, "decision": "revise",
-                "reason": f"Cutover after a competing change order at {', '.join(sorted({c['site'] for c in revise}))}"}
+                "reason": f"Cutover after a competing NPI change order at {', '.join(sorted({c['site'] for c in revise}))}"}
     return {"scenario": chosen["id"], "conflicts": found,
             "decision": "unresolved" if revise else "accept",
             "reason": f"Revision limit of {MAX_REVISIONS} reached; the analyst must resolve the conflict." if revise else
-                      ("No conflicting change orders." if not found else "Conflicts need CCB coordination but do not invalidate the plan.")}
+                      ("No conflicting NPI change orders." if not found else "Conflicts need CCB coordination but do not invalidate the plan.")}
 
 
 def _validate(ds, wf):
@@ -217,7 +217,7 @@ def _validate(ds, wf):
     blockers = _submittable(scenario)
     conflict = wf["steps"]["ConflictReview"]["output"]
     if conflict["decision"] == "unresolved":
-        blockers.append("unresolved change order conflict")
+        blockers.append("unresolved NPI change order conflict")
     usable = any(e["plan"] for e in scenario["entries"])
     open_findings = [f"{f['rule']} {f['outcome']}" for f in wf["steps"]["RiskAssessment"]["output"]["findings"]]
     return {"scenario": scenario["id"], "version": scenario["version"], "checks": checks, "submittable": not blockers,
@@ -516,7 +516,7 @@ def apply_recommendation(workflow_id: str, proposal: dict[str, Any] | None, mode
         if pick not in options:
             problems.append(f"Proposed scenario {pick!r} is not one of the solved options.")
         elif pick in workflow["excluded"]:
-            problems.append(f"Proposed scenario {pick} was set aside by conflict review: its cutover falls after a competing change order.")
+            problems.append(f"Proposed scenario {pick} was set aside by conflict review: its cutover falls after a competing NPI change order.")
         elif options[pick]["blockers"] and any(not o["blockers"] for o in options.values()):
             problems.append(f"Proposed scenario {pick} is not submittable ({'; '.join(options[pick]['blockers'])}) while a submittable one exists.")
         if not reasons:

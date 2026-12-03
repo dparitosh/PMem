@@ -121,7 +121,7 @@ def _applied(action, resource) -> bool:
 
 def _drifted(action, resource) -> str | None:
     if action["kind"] == "release_change":
-        return None if resource["state"] == action["precondition"]["state"] else f"change order state is {resource['state']}, analyzed as {action['precondition']['state']}"
+        return None if resource["state"] == action["precondition"]["state"] else f"NPI change order state is {resource['state']}, analyzed as {action['precondition']['state']}"
     now = resource["effectivity"].get(action["site"])
     if now != action["precondition"]["effectivity"]:
         return f"{action['site']} effectivity is {now}, analyzed as {action['precondition']['effectivity']}"

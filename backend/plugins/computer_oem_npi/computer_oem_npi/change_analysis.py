@@ -20,7 +20,7 @@ RULES = {
     "R02": "Every allocation has a source bucket, quantity, UOM, action, rate/evidence and policy version",
     "R03": "No use-as-is or rework without engineering authorization and applicable qualification",
     "R04": "No cancellation of received or non-cancellable quantities; supplier liability captured",
-    "R05": "Detect overlapping ECOs on a shared revision, BOM occurrence, site and effectivity interval",
+    "R05": "Detect overlapping NPI change orders on a shared revision, BOM occurrence, site and effectivity interval",
     "R06": "A manual override needs actor, reason, time, constraint validation and cost recomputation, and invalidates prior approvals",
     "R07": "Stale MRP, a missing supplier response or inconsistent UOM blocks final approval",
     "R08": "Approval binds the exact plan hash; any change requires re-approval",
@@ -267,7 +267,7 @@ def evaluate_rules(ds, data, resolution: dict[str, Any], as_of: str) -> dict[str
                     for b in theirs["effectivity"]:
                         if a["site"] == b["site"] and _overlaps(a["from"], a.get("to"), b["from"], b.get("to")):
                             conflicts.append(f"{other['id']} ({other['state']}) also changes {mine['old']['definition']} rev {mine['old']['revision']} at {a['site']} from {b['from']}")
-    results.append(_rule("R05", FAIL if conflicts else PASS, "Overlapping change orders found; resolve before approval." if conflicts else "No overlapping change orders.", conflicts))
+    results.append(_rule("R05", FAIL if conflicts else PASS, "Overlapping NPI change orders found; resolve before approval." if conflicts else "No overlapping NPI change orders.", conflicts))
     results.append(_rule("R06", LATER, "Manual overrides apply to scenarios (Phase 3)."))
     # R07: freshness of MRP and supply feeds, supplier responses, UOM consistency
     feeds = data.get("feeds", {})

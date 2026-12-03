@@ -188,7 +188,7 @@ def resolve_eco(ds: Dataset, eco_id: str, sites: list[str] | None = None) -> dic
     data = load_data()
     eco = next((c for c in data["change_orders"] if c["id"] == eco_id), None)
     if eco is None:
-        raise LookupError(f"Unknown change order: {eco_id}")
+        raise LookupError(f"Unknown NPI change order: {eco_id}")
     site_map = {s["id"]: s for s in data["sites"]}
     not_stocked = set(data.get("not_stocked_classes", []))
     items = []
@@ -270,7 +270,7 @@ def resolve_event(ds: Dataset, event_id: str, sites: list[str] | None = None, ev
                                  "old_revision_excess_at_cutover": balance["old_revision_excess_at_cutover"],
                                  "complete": balance["complete"], "missing": balance["missing"]})
     if not changes:
-        missing.append("No change order references this event yet; site exposure is not assessed.")
+        missing.append("No NPI change order references this event yet; site exposure is not assessed.")
     return {"kind": "supplier_event", "event": event, "where_used": used, "affected_baselines": baselines, "graph_impact": graph, "risk": risk,
             "affected_parts": [{"definition": d, "revision": r} for d, r in affected_parts],
             "change_orders": [{"id": c["id"], "title": c["title"], "state": c["state"]} for c in changes],
@@ -281,7 +281,7 @@ def resolve_event(ds: Dataset, event_id: str, sites: list[str] | None = None, ev
 
 def create_run(ds: Dataset, *, eco_id: str | None, event_id: str | None, sites: list[str] | None, requested_by: str) -> dict[str, Any]:
     if bool(eco_id) == bool(event_id):
-        raise ValueError("Give exactly one of a change order or a supplier event.")
+        raise ValueError("Give exactly one of an NPI change order or a supplier event.")
     result = resolve_eco(ds, eco_id, sites) if eco_id else resolve_event(ds, event_id, sites)
     run = {"id": "AR-" + uuid.uuid4().hex[:10], "created_at": _now(), "requested_by": requested_by, "mode": "analysis-only",
            "subject": {"change_order": eco_id} if eco_id else {"supplier_event": event_id}, "sites": sites or [],

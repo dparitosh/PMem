@@ -321,7 +321,7 @@ def plan_hash(document: dict) -> str:
 def _eco(data, eco_id):
     eco = next((c for c in data["change_orders"] if c["id"] == eco_id), None)
     if eco is None:
-        raise LookupError(f"Unknown change order: {eco_id}")
+        raise LookupError(f"Unknown NPI change order: {eco_id}")
     return eco
 
 
@@ -349,7 +349,7 @@ def solve(ds, run: dict, kinds: list[str], max_evaluations: int | None, actor: s
     data = change.load_data()
     eco_id = run["subject"].get("change_order")
     if not eco_id:
-        raise ValueError("Scenarios are solved for a change order run.")
+        raise ValueError("Scenarios are solved for an NPI change order run.")
     eco = _eco(data, eco_id)
     as_of = data["dataset"]["as_of"]
     out = []
