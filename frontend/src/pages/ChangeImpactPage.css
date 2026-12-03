@@ -101,3 +101,17 @@
 .ci-risk-tile--unknown{border-left-color:var(--ui-warning,#c98a00)}
 .ci-risk-tile--pass{border-left-color:var(--ui-success,#176b45)}
 @media (max-width:900px){.ci-decision__grid{grid-template-columns:1fr}}
+
+/* Command bar: change order and sites side by side, same label row and control height */
+.ci-command .golden-config__row.ci-command__fields { width: 100%; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.ci-command__fields .ci-field { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; min-width: 0; }
+.ci-command__fields .ci-field > span { font-size: 0.8125rem; font-weight: 600; }
+.ci-command__fields select, .ci-multiselect > summary { box-sizing: border-box; width: 100%; height: 2.25rem; padding: 0 2rem 0 0.625rem; font: inherit; border: 1px solid var(--theme-color-soft-bdr, #8a9aa6); border-radius: 4px; background: var(--theme-color-1, #fff); color: inherit; }
+.ci-multiselect { position: relative; }
+.ci-multiselect > summary { display: flex; align-items: center; list-style: none; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ci-multiselect > summary::-webkit-details-marker { display: none; }
+.ci-multiselect > summary::after { content: '▾'; position: absolute; right: 0.625rem; }
+.ci-multiselect__menu { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 2px); padding: 0.375rem 0; border: 1px solid var(--theme-color-soft-bdr, #8a9aa6); border-radius: 4px; background: var(--theme-color-1, #fff); box-shadow: 0 4px 12px rgb(0 0 0 / 15%); }
+.ci-multiselect__menu label { display: flex; align-items: center; gap: 0.5rem; padding: 0.375rem 0.75rem; cursor: pointer; }
+.ci-multiselect__menu label:hover { background: var(--theme-color-ghost--hover, rgb(0 0 0 / 5%)); }
+@media (max-width: 720px) { .ci-command__fields { grid-template-columns: 1fr; } }

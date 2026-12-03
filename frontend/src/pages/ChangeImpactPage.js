@@ -143,28 +143,35 @@ function ChangeOrdersView({ catalog, focus }) {
   }, [workflow]);
   const analyze = async () => {
     setBusy(true); setError(''); reset();
-    const agents = api.startWorkflow ? api.startWorkflow({ change_order: ecoId, sites }).then(response => setWorkflow(response.data)).catch(failure => setError(`Agent workflow: ${apiErrorMessage(failure)}`)) : Promise.resolve();
     try {
       const created = (await api.startRun({ change_order: ecoId, sites })).data;
       setRun(created);
       setResult((await api.runImpact(created.id)).data);
     } catch (failure) { setError(apiErrorMessage(failure)); }
-    await agents;
+    // Start the agents only after the run is stored: both write the same change state file.
+    if (api.startWorkflow) {
+      try { setWorkflow((await api.startWorkflow({ change_order: ecoId, sites })).data); } catch (failure) { setError(`Agent workflow: ${apiErrorMessage(failure)}`); }
+    }
     setBusy(false);
   };
   const toggleSite = id => { setSites(current => current.includes(id) ? current.filter(site => site !== id) : [...current, id]); reset(); };
   return <>
     <section className="eif-panel ci-command">
-      <div className="golden-config__row">
-        <label className="eif-field"><span>Change order</span>
+      <div className="golden-config__row ci-command__fields">
+        <label className="eif-field ci-field"><span>Change order</span>
           <select value={ecoId} onChange={event => { setEcoId(event.target.value); reset(); }}>
             {!catalog.change_orders.length && <option value="">No change orders available</option>}
             {catalog.change_orders.map(eco => <option key={eco.id} value={eco.id}>{eco.id} · {eco.title} ({eco.state})</option>)}
           </select></label>
-        <fieldset className="golden-config__domain--multi change-impact__site-filter">
-          <legend>Sites (none selected = all)</legend>
-          {catalog.sites.map(site => <label key={site.id}><input type="checkbox" checked={sites.includes(site.id)} onChange={() => toggleSite(site.id)} />{site.name}</label>)}
-        </fieldset>
+        <div className="ci-field">
+          <span id="ci-sites-label">Sites</span>
+          <details className="ci-multiselect">
+            <summary aria-labelledby="ci-sites-label">{sites.length ? catalog.sites.filter(site => sites.includes(site.id)).map(site => site.name).join(', ') : 'All sites'}</summary>
+            <div className="ci-multiselect__menu" role="group" aria-label="Sites (none selected = all)">
+              {catalog.sites.map(site => <label key={site.id}><input type="checkbox" checked={sites.includes(site.id)} onChange={() => toggleSite(site.id)} />{site.name}</label>)}
+            </div>
+          </details>
+        </div>
       </div>
       <div className="golden-config__actions">
         <button type="button" className="eif-button" disabled={busy || !ecoId} onClick={analyze}>{busy ? 'Analyzing…' : 'Analyze impact'}</button>
