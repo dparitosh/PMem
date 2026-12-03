@@ -173,7 +173,7 @@ docs/audits/**/*.html
 /deliverables/NEXUS-*-Voiceover.txt
 
 # Sales and demo deliverables are produced locally and shared outside source control.
-/deliverables/
+/deliverables/*
 # ISO 10303 SMRL schema files are supplied from the customer's licensed SMRL copy, not committed.
 /data/business_object_models/
 /data/domain_models/
@@ -187,3 +187,9 @@ docs/audits/**/*.html
 /data/resources/
 /data/resource_docs/
 /data/standard-schemas.lock.json
+
+# Demo decks are shared through source control; videos and packages stay local.
+!/deliverables/cxo-demos/
+/deliverables/cxo-demos/*
+!/deliverables/cxo-demos/*.pptx
+/deliverables/cxo-demos/~$*
