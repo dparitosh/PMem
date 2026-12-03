@@ -26,7 +26,7 @@ const CHAT_COLORS = {
     danger: '#c62828',
     dangerSoft: '#ffebee',
     dangerBorder: '#ffcdd2',
-    textMuted: 'var(--theme-color-soft-text, #66788a)',
+    textMuted: 'var(--theme-color-soft-text, #5a6b7d)',
 };
 
 const Chatbot = ({ setChatResults, graphData, ontologyId = '', ontologyPrefix = '', pageId = '', nodeId = '', runId = '', productId = '', productVersion = '', reconciliationId = '', contextLabel = '', presentation = 'panel' }) => {

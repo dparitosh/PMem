@@ -30,7 +30,7 @@ html[data-ix-color-schema='dark'] { color-scheme: dark; }
   --ui-page: #f4f8fb;
   --ui-border: #d9e2ec;
   --ui-text: #1f2933;
-  --ui-muted: #66788a;
+  --ui-muted: #5a6b7d;
   --ui-radius: 8px;
   --ui-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
 }
@@ -183,4 +183,9 @@ code {
 
 #webpack-dev-server-client-overlay{
   display: none !important;
+}
+
+/* AA contrast for IX soft text in the light theme (#5a6b7d is 5.3:1 on white). */
+[data-ix-color-schema="light"] {
+  --theme-color-soft-text: #5a6b7d;
 }

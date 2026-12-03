@@ -13,7 +13,7 @@ export const navigationItems = [
   { id: 'graph', label: 'Graph Explorer', icon: ixIconName.graph },
   { id: 'code-audit', label: 'Code Dependencies', icon: ixIconName.code },
   { id: 'modeling', label: 'Modeling', icon: ixIconName.chartDiagram },
-  { id: 'requirements', label: 'ReqIF', icon: ixIconName.documentReference },
+  { id: 'requirements', label: 'Requirements (ReqIF)', icon: ixIconName.documentReference },
   { id: 'qif', label: 'QIF', icon: ixIconName.processControl },
   { id: 'whereused', label: 'Where Used', icon: ixIconName.listGraphics },
   { id: 'data-quality', label: 'Data Quality', icon: ixIconName.auditReport },
@@ -67,8 +67,8 @@ export const navigationGroups = [
   {label:'Decision intelligence', pages:['recommendations','whereused','reports']},
   {label:'Ingest', pages:['import','data-flow']},
   {label:'Ontology Junction', pages:['ontology','registry','catalog','data-products','data-quality']},
-  {label:'Model Explore', pages:['graph','modeling','requirements','qif','code-audit']},
-  {label:'Administer', pages:['change-control','quality-management','admin']},
+  {label:'Model Explore', pages:['graph','modeling','requirements','qif']},
+  {label:'Administer', pages:['change-control','quality-management','admin','code-audit']},
 ].map(group=>({...group,items:group.pages.map(id=>navigationItems.find(item=>item.id===(pageAliases[id]||id)))}));
 
 export function normalizePage(page) {

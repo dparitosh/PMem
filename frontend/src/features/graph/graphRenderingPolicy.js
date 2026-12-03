@@ -139,15 +139,21 @@ const resolveNodeName = (node) => {
     node?.entity_type,
   ];
 
+  // Identifiers that are only a UUID (or a graph element id) mean nothing to a reader:
+  // prefer any business name or type, and fall back to "Type 1a2b3c4d".
+  const technical = /^(?:\d+:)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?::\d+)?$/i;
+  let technicalId = '';
   for (const candidate of candidates) {
     const text = safeString(candidate, '').trim();
     if (!text) continue;
     if (genericNames.has(text.toLowerCase())) continue;
+    if (technical.test(text)) { technicalId = technicalId || text; continue; }
     return text;
   }
 
   const fallback = props.original_type || props.class_label || props.class_name || props.concept_type || props.entity_type || node?.entity_type;
-  return safeString(fallback, 'Unknown');
+  const shortId = technicalId ? technicalId.replace(/^\d+:/, '').slice(0, 8) : '';
+  return shortId ? `${safeString(fallback, 'Resource')} ${shortId}` : safeString(fallback, 'Unknown');
 };
 
 const getRelationshipVisual = (relationshipType) => {

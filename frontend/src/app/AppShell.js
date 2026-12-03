@@ -140,24 +140,32 @@ export default function AppShell({
     target?.focus?.();
   }, [showChat]);
 
-  const statusVariant = serviceStatus === 'online'
+  // During the first access check, report a neutral connecting state rather than a degraded one.
+  const connecting = apiAccessConfigured && verifyingAccess && accessState === 'unverified';
+  const shownStatus = connecting ? 'checking' : serviceStatus;
+  const statusVariant = shownStatus === 'online'
     ? 'success'
-    : serviceStatus === 'degraded'
+    : shownStatus === 'degraded'
       ? 'warning'
-      : serviceStatus === 'offline'
+      : shownStatus === 'offline'
         ? 'alarm'
         : 'neutral';
-  const statusLabel = serviceStatus === 'online'
+  const statusLabel = shownStatus === 'online'
     ? 'Online'
-    : serviceStatus === 'degraded'
+    : shownStatus === 'degraded'
       ? 'Degraded'
-      : serviceStatus === 'offline'
+      : shownStatus === 'offline'
         ? 'Unavailable'
-        : 'Checking';
+        : 'Connecting…';
 
   // An unrecognized link must not silently load another workspace and its data.
   const requestedPage = routeHash.startsWith('#/') ? routeHash.slice(2).split(/[/?]/)[0].trim().toLowerCase() : '';
   const unrecognized = Boolean(requestedPage) && !pageAliases[requestedPage];
+  const currentTitle = unrecognized ? 'Workspace not found' : pageLabel(activePage);
+  useEffect(() => {
+    // Distinct tab titles for browser history, bookmarks and screen readers.
+    document.title = activePage === 'home' && !unrecognized ? BRAND.name : `${currentTitle} · ${BRAND.name}`;
+  }, [activePage, currentTitle, unrecognized]);
   return (
     <>
       <a href="#main-content" className="skip-link" onClick={event => { event.preventDefault(); document.getElementById('main-content')?.focus(); }}>Skip to main content</a>
@@ -171,7 +179,7 @@ export default function AppShell({
             onClick={openAccess}
             aria-label="Configure API access"
           >
-            {accessState === 'reconnect_required' ? 'API access needs attention' : accessState === 'verified' ? 'API access verified' : apiAccessConfigured ? 'API access not verified' : 'API access'}
+            {accessState === 'reconnect_required' ? 'API access needs attention' : accessState === 'verified' ? 'API access verified' : apiAccessConfigured && verifyingAccess ? 'Checking API access…' : apiAccessConfigured ? 'API access not verified' : 'API access'}
           </IxButton>
           <IxButton type="button" variant="tertiary" disabled={verifyingAccess} onClick={revalidateAccess} aria-label="Revalidate or reconnect API access">
             {verifyingAccess ? 'Checking access…' : apiAccessConfigured ? 'Revalidate access' : 'Reconnect access'}
@@ -227,13 +235,17 @@ export default function AppShell({
           </IxMenuCategory>)}
         </IxMenu>
 
-        <IxContent id="main-content" tabIndex={-1} className="eif-ix-content">
+        <IxContent id="main-content" role="main" tabIndex={-1} className="eif-ix-content">
 
           <div className={`eif-ix-page${showChat && rightDrawer && !chatExpanded ? ' eif-ix-page--with-chat' : ''}`}>
             <div aria-live="polite" className="eif-alert eif-access-status" title={accessDetail || undefined}>{accessMessage || 'Application access status'}</div>
             <WorkspaceBreadcrumbs page={activePage} label={unrecognized ? 'Workspace not found' : pageLabel(activePage)} />
+            {/* The visible IX header renders its title outside the document outline;
+                this h1 carries the page heading for assistive technology. */}
+            {(activePage !== 'home' || unrecognized) && <h1 className="eif-visually-hidden">{currentTitle}</h1>}
             <IxContentHeader
-              headerTitle={unrecognized ? 'Workspace not found' : pageLabel(activePage)}
+              aria-hidden="true"
+              headerTitle={currentTitle}
               headerSubtitle={activePage === 'home' && !unrecognized ? 'Digital thread workspace' : undefined}
               hasBackButton={false}
               variant="primary"

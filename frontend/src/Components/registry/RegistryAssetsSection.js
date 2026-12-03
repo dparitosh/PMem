@@ -111,7 +111,7 @@ export default function RegistryAssetsSection({
       {loading && <p role="status">Loading governed registry assets…</p>}
       {!loading && !registryLoaded && entries.length > 0 && <div className="eif-empty">The governed registry is unavailable. Ontology sources remain available from the Data Dictionary tab.</div>}
       <div className="eif-panel__meta">
-        Register metadata drafts and review their lifecycle here. Lifecycle changes require the corresponding authorized access and review evidence. Use Ontology Junction for OWL/RDF structure and Semantic Bridge for mappings.
+        Register metadata drafts and review their lifecycle here. Lifecycle changes require the corresponding authorized access and review evidence. Use Ontology &amp; Vocabularies for OWL/RDF structure and Semantic Bridge for mappings.
         {lastUpdated && ` Last refreshed ${lastUpdated.toLocaleTimeString()}.`}
       </div>
     </>

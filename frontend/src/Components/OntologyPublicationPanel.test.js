@@ -132,7 +132,7 @@ test('workflow links to the selected ontology and records the correct review ori
   vi.spyOn(apiClient, 'get').mockImplementation(url => Promise.resolve({data: url.endsWith('/publication') ? {status:'not_published'} : {lifecycle_status:'draft'}}));
   const post = vi.spyOn(apiClient, 'post').mockResolvedValue({data:{}});
   render(<OntologyPublicationPanel ontologyId="schema set&v2" fromWorkflow />);
-  const link = screen.getByRole('link', {name:'View in Ontology Junction'});
+  const link = screen.getByRole('link', {name:'View in Ontology & Vocabularies'});
   expect(link).toHaveAttribute('href', '#/ontology?target=schema%20set%26v2');
   expect(link).toHaveAttribute('target', '_blank');
   const submit = await screen.findByText('Submit for review');

@@ -1,4 +1,5 @@
 import { exportCSV, TH, TD } from '../../shared/components/ontologyTablePrimitives';
+import { businessId } from '../../utils/displayId';
 import { requirementsPayload } from "../../services/pagePayloads";
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { Upload, FileText, Download } from "lucide-react";
@@ -138,7 +139,7 @@ export default function RequirementsWorkbench({ filter = "", onNavigate }) {
                 {visibleRequirements.length === 0 && <tr><td colSpan={6} style={TD({ textAlign: 'center', padding: '26px', color: C.textMuted })}>No requirements match the current filter or graph source.</td></tr>}
                 {visibleRequirements.map((row, idx) => (
                   <tr key={`${row.id}-${idx}`} style={{ background: idx % 2 === 0 ? C.surface : C.bg }}>
-                    <td style={TD({ fontFamily: 'monospace', fontWeight: 800, color: C.primaryText })}>{row.id}</td>
+                    <td style={TD({ fontFamily: 'monospace', fontWeight: 800, color: C.primaryText })} title={row.id}>{businessId(row.id) || <span style={{ color: C.textMuted, fontFamily: 'inherit', fontWeight: 400 }}>Not recorded</span>}</td>
                     <td style={TD({ fontWeight: 800, color: C.primaryDark })}>{row.source || 'Graph'}</td>
                     <td style={TD({ fontWeight: 700 })}>{row.title}</td>
                     <td style={TD({ fontSize: '12px', lineHeight: 1.45 })}>

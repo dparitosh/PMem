@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { isTechnicalId, shortId } from '../utils/displayId';
 import { dataPipelineAPI } from '../services/apiClient';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
 import { pipelineRunLink } from '../workflows/runTracking';
@@ -72,7 +73,7 @@ export default function QualityPage() {
           <td><strong>{(run.job_type || run.job_id || 'Unnamed job').replaceAll('_', ' ')}</strong><small>{run.quality_profile || 'Profile not recorded'}</small></td>
           <td><span className={`quality-status ${failed(run) ? 'quality-status--attention' : active(run) ? 'quality-status--active' : ''}`}>{(run.status || 'unknown').replaceAll('_', ' ')}</span></td>
           <td>{measurements(run).length ? <dl className="quality-measurements">{measurements(run).map(([name, value]) => <div key={name}><dt>{name.replaceAll('_', ' ')}</dt><dd>{value.toLocaleString()}</dd></div>)}</dl> : <span className="quality-muted">No numeric measurements recorded</span>}</td>
-          <td><a href={pipelineRunLink(run.run_id)} aria-label={`Review run ${run.run_id}`}>Review run →</a><small className="quality-run-id">{run.run_id}</small></td>
+          <td><a href={pipelineRunLink(run.run_id)} aria-label={`Review run ${run.run_id}`}>Review run →</a><small className="quality-run-id" title={run.run_id}>{isTechnicalId(run.run_id) ? `Run ${shortId(run.run_id)}` : run.run_id}</small></td>
         </tr>)}</tbody>
       </table></div>}
     </section>

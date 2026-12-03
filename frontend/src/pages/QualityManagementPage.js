@@ -1,4 +1,5 @@
 import React, {useEffect, useState} from 'react';
+import { businessId } from '../utils/displayId';
 import {apiClient, dataPipelineAPI} from '../services/apiClient';
 import {selectSourceWorkflow} from '../workflows/importPresentation';
 import {buildSemanticServiceUrl} from '../config';
@@ -192,7 +193,7 @@ function QualityIssues() {
    <tbody>{state.issues.map(issue => <tr key={issue.tracking_id}>
     <td>{issue.issue_id}</td><td>{issue.provider_id}</td>
     <td>{[issue.affected_item, issue.revision].filter(Boolean).join(' · ')}</td>
-    <td>{issue.configuration || 'Not recorded'}</td>
+    <td title={issue.configuration || undefined}>{issue.configuration ? (businessId(issue.configuration) || 'Linked configuration') : 'Not recorded'}</td>
     <td>{issue.change?.change_request_number || issue.source_change_id || 'Not linked'}</td>
     <td>{issue.change?.governed_request_id
      ? <a href={issueDecisionLink(issue.change.governed_request_id)}>Open engineering decision</a>
@@ -270,7 +271,7 @@ export default function QualityManagementPage() {
    {list.error && <p role="alert">{list.error}</p>}
    {list.rows && <><div className="change-control__table"><table>
     <thead><tr><th scope="col">Quality record</th><th scope="col">Identifier</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
-    <tbody>{list.rows.map(row => <tr key={row.elementId}><td>{row.title}</td><td>{row.domainProperties?.['dcterms:identifier'] || row.uri}</td><td>{status(row)}</td>
+    <tbody>{list.rows.map(row => <tr key={row.elementId}><td>{row.title}</td><td title={row.uri}>{businessId(row.domainProperties?.['dcterms:identifier']) || businessId(row.uri) || 'Not recorded'}</td><td>{status(row)}</td>
      <td><button type="button" onClick={() => {setDetail({loading: true});setSelected(row.elementId);}} aria-label={'View quality record ' + row.title}>View record</button></td></tr>)}
      {!list.rows.length && <tr><td colSpan={4}>No published quality records on this page.</td></tr>}</tbody>
    </table></div><nav className="change-control__toolbar" aria-label="Quality register pages">

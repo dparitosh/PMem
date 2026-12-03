@@ -62,8 +62,8 @@ export default function SchemaProductPublisher({ draft, onPublished }) {
       const releases = (response?.data?.assets || response?.assets || []).filter(asset => asset.lifecycle_status === 'approved' && asset.asset_id && asset.version);
       setApprovedReleases(releases);
       // Selection is explicit so a late lookup cannot replace a validated release contract.
-      if (!releases.length) setReleaseError('No approved semantic releases are available. Open Ontology Junction to review or approve one.');
-    } catch { setReleaseError('Approved semantic releases could not be loaded. Open Ontology Junction to review or approve a release.'); }
+      if (!releases.length) setReleaseError('No approved semantic releases are available. Open Ontology & Vocabularies to review or approve one.');
+    } catch { setReleaseError('Approved semantic releases could not be loaded. Open Ontology & Vocabularies to review or approve a release.'); }
     finally { setReleaseLoading(false); }
   }
   useEffect(() => () => request.current?.abort(), []);
@@ -157,7 +157,7 @@ export default function SchemaProductPublisher({ draft, onPublished }) {
     {activeDraft && <>
       <p>Readiness: {activeDraft.analytics_readiness || 'Requires review'}; quality: {activeDraft.quality_status || 'Not assessed'}</p>
       {converted?.analytics_schema_plan?.ddl_blockers?.length > 0 && <div role="alert">Schema materialization blockers: {converted.analytics_schema_plan.ddl_blockers.join('; ')}</div>}
-      <div className="product-publication__release-help"><strong>Approved semantic release</strong><p>Choose a release already approved in Ontology Junction. Its Asset ID and version are filled automatically; you do not need to find or copy identifiers manually.</p><div><button type="button" className="eif-button eif-button--secondary" disabled={releaseLoading || busy || !!pending.current || !!reviewRequest} onClick={loadApprovedReleases}>{releaseLoading ? 'Loading releases…' : 'Load approved releases'}</button> <a href="#/ontology">Open Ontology Junction</a></div>{releaseError&&<span role="alert">{releaseError}</span>}</div>
+      <div className="product-publication__release-help"><strong>Approved semantic release</strong><p>Choose a release already approved in Ontology &amp; Vocabularies. Its Asset ID and version are filled automatically; you do not need to find or copy identifiers manually.</p><div><button type="button" className="eif-button eif-button--secondary" disabled={releaseLoading || busy || !!pending.current || !!reviewRequest} onClick={loadApprovedReleases}>{releaseLoading ? 'Loading releases…' : 'Load approved releases'}</button> <a href="#/ontology">Open Ontology Junction</a></div>{releaseError&&<span role="alert">{releaseError}</span>}</div>
       {approvedReleases.length > 0 && <label>Approved semantic release<select aria-label="Approved semantic release" value={`${fields.asset_id || ''}|${fields.release_version || ''}`} disabled={busy || !!pending.current || !!reviewRequest} onChange={event => { const [asset_id, release_version] = event.target.value.split('|'); setFields(previous => ({ ...previous, asset_id, release_version })); setPreview(null); }}><option value="">Select an approved release</option>{approvedReleases.map(release => <option key={`${release.asset_id}|${release.version}`} value={`${release.asset_id}|${release.version}`}>{release.name || release.asset_id} · {release.version}</option>)}</select></label>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
         {Object.entries(labels).filter(([key])=>key!=='approved_by'&&(approvedReleases.length===0||!['asset_id','release_version'].includes(key))).map(([key, label]) => <label key={key}>{label}<input style={{ width: '100%' }} value={fields[key] || ''} disabled={busy || !!pending.current || !!reviewRequest}
