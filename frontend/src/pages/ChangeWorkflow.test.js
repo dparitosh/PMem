@@ -74,3 +74,38 @@ test('a rejected language-model summary is reported and the cited briefing stays
   expect(await screen.findByText(/Language-model summary not used: Unknown citations: E99/)).toBeInTheDocument();
   expect(screen.getByText('Recommended: fixed-date.')).toBeInTheDocument();
 });
+
+test('writes back an approved plan with a stable request key and shows reconciliation', async () => {
+  api.startWorkflow.mockResolvedValue({ data: flow({ state: 'Approved' }) });
+  api.scenario.mockResolvedValue({ data: scenario([{ version: 1, status: 'approved', plan_hash: hash }]) });
+  api.transfer = vi.fn().mockResolvedValue({ data: {} });
+  const released = flow({ state: 'Released', transfer: { idempotency_key: 'xfer-WF-1-SC-1', status: 'completed', attempts: 1 } });
+  api.workflow.mockResolvedValue({ data: released });
+  api.executions = vi.fn().mockResolvedValue({ data: { transfer: released.transfer, r09: { outcome: 'PASS', explanation: 'Released and reconciled.' },
+    reconciliation: [{ action: 'A1', kind: 'set_effectivity_and_disposition', site: 'SITE-AUS', status: 'verified', in_plm: true, reconciled: true },
+      { action: 'A2', kind: 'release_change', site: null, status: 'verified', in_plm: true, reconciled: true }] } });
+  render(<ChangeWorkflow ecoId="ECO-1" sites={[]} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Run agent workflow' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Write back approved plan' }));
+  expect(await screen.findByText('Release change')).toBeInTheDocument();
+  expect(api.transfer).toHaveBeenCalledWith('WF-1', 'xfer-WF-1-SC-1', 'personal-key');
+  expect(screen.getAllByText('Written and confirmed by reread')).toHaveLength(2);
+  expect(screen.getByText(/Released and reconciled/)).toBeInTheDocument();
+});
+
+test('a partially failed write-back offers a retry with the same key', async () => {
+  const blocked = flow({ state: 'Blocked', blocked: { step: 'WriteBack', reason: 'Write-back partially failed at A1' },
+    transfer: { idempotency_key: 'xfer-original', status: 'blocked', attempts: 1 } });
+  api.startWorkflow.mockResolvedValue({ data: blocked });
+  api.transfer = vi.fn().mockResolvedValue({ data: {} });
+  api.workflow.mockResolvedValue({ data: blocked });
+  api.executions = vi.fn().mockResolvedValue({ data: { transfer: blocked.transfer, r09: { outcome: 'FAIL', explanation: 'Not reconciled.' },
+    reconciliation: [{ action: 'A1', kind: 'set_effectivity_and_disposition', site: 'SITE-AUS', status: 'unknown', in_plm: true, reconciled: false }] } });
+  render(<ChangeWorkflow ecoId="ECO-1" sites={[]} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Run agent workflow' }));
+  expect(await screen.findByText('Write-back blocked')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Resume from checkpoint' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Retry write-back' }));
+  await screen.findByText('Outcome unknown (reread on retry)');
+  expect(api.transfer).toHaveBeenCalledWith('WF-1', 'xfer-original', 'personal-key');
+});

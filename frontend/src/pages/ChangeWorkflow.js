@@ -5,9 +5,10 @@ import { apiErrorMessage } from '../utils/apiErrorMessage';
 
 const api = agenticAPI.changeIntelligence;
 const STEPS = ['Intake', 'Snapshot', 'ImpactAnalysis', 'RiskAssessment', 'ScenarioSolve', 'ConflictReview', 'Validation'];
+const ACTION_STATUS = { verified: 'Written and confirmed by reread', written: 'Written, not yet confirmed', unknown: 'Outcome unknown (reread on retry)', failed: 'Failed', not_started: 'Not started (depends on an earlier action)', pending: 'Pending' };
 const STEP_LABEL = { Intake: 'Intake', Snapshot: 'Snapshot', ImpactAnalysis: 'Impact analysis', RiskAssessment: 'Risk assessment', ScenarioSolve: 'Scenario solve', ConflictReview: 'Conflict review', Validation: 'Validation' };
-const STATE_LABEL = { AnalystReview: 'Analyst review', CCBReview: 'CCB review', Approved: 'Approved', Blocked: 'Blocked', ...STEP_LABEL };
-const STATE_CLASS = { Approved: 'pass', Blocked: 'fail', CCBReview: 'unknown', AnalystReview: 'unknown' };
+const STATE_LABEL = { AnalystReview: 'Analyst review', CCBReview: 'CCB review', Approved: 'Approved', WriteBack: 'Writing back', Released: 'Released', Blocked: 'Blocked', ...STEP_LABEL };
+const STATE_CLASS = { Released: 'pass', Approved: 'pass', Blocked: 'fail', CCBReview: 'unknown', AnalystReview: 'unknown' };
 
 function Briefing({ workflowId, state }) {
   const [brief, setBrief] = useState(null);
@@ -36,6 +37,42 @@ function Briefing({ workflowId, state }) {
   </section>;
 }
 
+export function Transfer({ workflow, onChanged }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [executions, setExecutions] = useState(null);
+  const key = getCredentialProfile('PROJECT_APPROVAL_TOKEN');
+  const idempotencyKey = workflow.transfer?.idempotency_key || `xfer-${workflow.id}-${workflow.scenario}`;
+  const load = useCallback(() => api.executions(workflow.id).then(response => setExecutions(response.data)).catch(failure => setError(apiErrorMessage(failure))), [workflow.id]);
+  useEffect(() => { if (workflow.transfer) load(); }, [load, workflow.transfer, workflow.state]);
+  const transfer = async () => {
+    setBusy(true); setError('');
+    try { await api.transfer(workflow.id, idempotencyKey, key); } catch (failure) { setError(apiErrorMessage(failure)); }
+    try { onChanged((await api.workflow(workflow.id)).data); } finally { setBusy(false); }
+  };
+  const retry = workflow.state === 'Blocked' && workflow.blocked?.step === 'WriteBack';
+  return <section className="change-impact__transfer" aria-label="Write-back">
+    <h4>Write-back to PLM (sandbox)</h4>
+    <p className="eif-panel__meta">Each action reads a fresh copy, checks it against the analysis, writes with If-Match and rereads to confirm. A changed resource stops the transfer and voids the approval. Retrying with the same request key never repeats an action that already took effect.</p>
+    {retry && <div className="change-impact__incomplete"><strong>Write-back blocked</strong><p>{workflow.blocked.reason}</p></div>}
+    {!key && <div className="change-impact__warning">Enter your personal project approval key under Change Control › Approval matrix settings to write back.</div>}
+    {(workflow.state === 'Approved' || retry) && <div className="golden-config__actions">
+      <button type="button" className="eif-button" disabled={busy || !key} onClick={transfer}>{busy ? 'Writing…' : retry ? 'Retry write-back' : 'Write back approved plan'}</button>
+      <span className="eif-panel__meta">Request key {idempotencyKey}</span>
+    </div>}
+    {error && <p role="alert">{error}</p>}
+    {executions?.transfer && <div className="golden-config__table-wrap"><table className="golden-config__table">
+      <caption>Actions and reconciliation ({executions.transfer.status}, attempt {executions.transfer.attempts})</caption>
+      <thead><tr><th scope="col">Action</th><th scope="col">Site</th><th scope="col">Status</th><th scope="col">In PLM now</th><th scope="col">Reconciled</th></tr></thead>
+      <tbody>{executions.reconciliation.map(row => <tr key={row.action}>
+        <td>{row.kind === 'release_change' ? 'Release change' : 'Set effectivity and disposition'}</td><td>{row.site || '—'}</td>
+        <td>{ACTION_STATUS[row.status] || row.status}</td><td>{row.in_plm ? 'Yes' : 'No'}</td><td>{row.reconciled ? 'Yes' : 'No'}</td>
+      </tr>)}</tbody>
+    </table></div>}
+    {executions?.r09 && <p>R09: <span className={`golden-config__outcome golden-config__outcome--${executions.r09.outcome === 'PASS' ? 'pass' : executions.r09.outcome === 'FAIL' ? 'fail' : 'not_applicable'}`}>{executions.r09.outcome.replaceAll('_', ' ').toLowerCase()}</span> {executions.r09.explanation}</p>}
+  </section>;
+}
+
 function Review({ workflow, onChanged }) {
   const [scenario, setScenario] = useState(null);
   const [reason, setReason] = useState('');
@@ -59,7 +96,7 @@ function Review({ workflow, onChanged }) {
   });
   return <section className="change-impact__review" aria-label="Review and approval">
     <h4>Recommended plan</h4>
-    <p>Scenario {scenario.id} version {scenario.version}: {Object.entries(scenario.effectivity_by_site).map(([site, day]) => `${site} ${day}`).join(', ')}, total {scenario.cost_total.amount ?? 'unknown'} {scenario.cost_total.currency}.
+    <p>Scenario {scenario.id} version {scenario.version}: {Object.entries(scenario.effectivity_by_site).map(([site, day]) => `${site} ${day}`).join(', ')}, total {scenario.cost_total.amount == null ? 'unknown' : Number(scenario.cost_total.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {scenario.cost_total.currency}.
       {r08 && <> R08: <span className={`golden-config__outcome golden-config__outcome--${r08.outcome === 'PASS' ? 'pass' : r08.outcome === 'FAIL' ? 'fail' : 'not_applicable'}`}>{r08.outcome.replaceAll('_', ' ').toLowerCase()}</span> {r08.explanation}</>}
     </p>
     {workflow.state === 'AnalystReview' && <div className="golden-config__actions">
@@ -79,12 +116,6 @@ function Review({ workflow, onChanged }) {
         <button type="button" className="eif-button" disabled={busy || !key || reason.trim().length < 3} onClick={() => decide('approve')}>Approve this plan</button>
         <button type="button" className="eif-button eif-button--secondary" disabled={busy || !key || reason.trim().length < 3} onClick={() => decide('reject')}>Reject</button>
       </div>
-    </div>}
-    {workflow.state === 'Approved' && <div className="golden-config__actions">
-      <button type="button" className="eif-button eif-button--secondary" disabled={busy} onClick={() => act(async () => {
-        const check = (await api.writeBackCheck(workflow.id)).data;
-        setMessage(check.reason);
-      })}>Check baseline before write-back</button>
     </div>}
     {message && <p className="change-impact__complete" role="status">{message}</p>}
     {error && <p role="alert">{error}</p>}
@@ -109,7 +140,7 @@ export default function ChangeWorkflow({ ecoId, sites }) {
       {workflow && <span className="eif-panel__meta">{workflow.id}</span>}
     </div>
     {error && <p role="alert">{error}</p>}
-    {workflow?.state === 'Blocked' && <div className="change-impact__incomplete"><strong>Blocked at {STEP_LABEL[workflow.blocked.step]}</strong><p>{workflow.blocked.reason}</p>
+    {workflow?.state === 'Blocked' && workflow.blocked?.step !== 'WriteBack' && <div className="change-impact__incomplete"><strong>Blocked at {STEP_LABEL[workflow.blocked.step]}</strong><p>{workflow.blocked.reason}</p>
       <button type="button" className="eif-button" disabled={busy} onClick={() => run(() => api.resumeWorkflow(workflow.id))}>Resume from checkpoint</button></div>}
     {workflow && <div className="golden-config__table-wrap"><table className="golden-config__table">
       <caption>Steps</caption>
@@ -123,5 +154,6 @@ export default function ChangeWorkflow({ ecoId, sites }) {
     {workflow?.revisions > 0 && <p className="eif-panel__meta">Conflict review revised the recommendation {workflow.revisions} of at most {workflow.limits.max_revisions} time(s).</p>}
     {workflow && workflow.state !== 'Blocked' && STEPS.every(step => workflow.steps[step]?.completed_at) && <Briefing workflowId={workflow.id} state={workflow.state} />}
     {workflow?.scenario && ['AnalystReview', 'CCBReview', 'Approved'].includes(workflow.state) && <Review workflow={workflow} onChanged={setWorkflow} />}
+    {workflow?.scenario && (['Approved', 'WriteBack', 'Released'].includes(workflow.state) || workflow.blocked?.step === 'WriteBack') && <Transfer workflow={workflow} onChanged={setWorkflow} />}
   </section>;
 }

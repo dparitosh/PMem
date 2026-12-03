@@ -325,6 +325,8 @@ def resume_workflow(workflow_id: str, _identity=Depends(graph_read_identity)):
         return _as_agent(workflow_id, lambda: workflow.advance(ds, workflow_id))
     except LookupError as exc:
         raise HTTPException(404, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @router.get('/workflows/{workflow_id}/briefing')
@@ -384,3 +386,48 @@ def ccb_decision(scenario_id: str, body: CCBDecisionRequest, x_approval_key: str
         raise HTTPException(409, str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+
+
+# ---------------------------------------------------------------- Phase 5: controlled write-back (sandbox PLM)
+
+IDEMPOTENCY_KEY = r'^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$'
+
+
+def _writeback():
+    ds, workflow = _workflow()
+    from computer_oem_npi import change_writeback  # noqa: PLC0415
+    return ds, workflow, change_writeback
+
+
+@router.post('/transition-plans/{workflow_id}/transfers')
+def transfer_plan(workflow_id: str, response: Response, idempotency_key: str | None = Header(default=None),
+                  x_approval_key: str | None = Header(default=None), x_eif_initiator: str | None = Header(default=None),
+                  _identity=Depends(graph_read_identity)):
+    """Write the approved plan to the sandbox PLM: fresh read, If-Match write, reread to verify."""
+    ds, workflow, writeback = _writeback()
+    if _agent_call(x_eif_initiator):
+        raise HTTPException(403, 'Agents cannot write back; an authorized person transfers the approved plan.')
+    if not idempotency_key:
+        raise HTTPException(428, 'Send an Idempotency-Key header; reuse it to retry the same transfer.')
+    if not re.fullmatch(IDEMPOTENCY_KEY, idempotency_key):
+        raise HTTPException(400, 'Idempotency-Key must be 8 to 128 letters, digits, dots, colons, underscores or hyphens.')
+    actor = _viewer().verified_member(x_approval_key, 'decision_reviewer')
+    try:
+        result = writeback.transfer(ds, workflow_id, actor, idempotency_key, 'human')
+    except workflow.StaleBaseline as exc:
+        raise HTTPException(412, str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except (ValueError, PermissionError) as exc:
+        raise HTTPException(409, str(exc)) from exc
+    response.status_code = 200 if result['duplicate'] else 202 if result['status'] == 'blocked' else 201
+    return result
+
+
+@router.get('/transition-plans/{workflow_id}/executions')
+def plan_executions(workflow_id: str, _identity=Depends(graph_read_identity)):
+    _, _, writeback = _writeback()
+    try:
+        return writeback.executions(workflow_id)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc

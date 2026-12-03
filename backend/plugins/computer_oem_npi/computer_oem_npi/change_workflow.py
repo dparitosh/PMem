@@ -270,6 +270,8 @@ def advance(ds, workflow_id: str) -> dict[str, Any]:
     workflow = get_workflow(workflow_id)
     if workflow["state"] not in STEPS and workflow["state"] != "Blocked":
         return sync(workflow_id)
+    if workflow["state"] == "Blocked" and workflow["blocked"]["step"] == "WriteBack":
+        raise ValueError("Write-back resumes only with a new transfer request by an authorized person, using the same idempotency key.")
     if workflow["state"] == "Blocked":
         _event(workflow, "resume", step=workflow["blocked"]["step"])
         workflow["state"] = workflow["blocked"]["step"]

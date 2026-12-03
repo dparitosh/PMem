@@ -575,8 +575,24 @@ Establish the baseline before claiming any savings.
   - The write-back check returns the run to Snapshot when the baseline changed after approval. Write-back itself is Phase 5; nothing is written.
 - **Exit criterion, met:** durable resume, bounded retries, evidence citations and plan-hash invalidation tests pass (`backend/tests/test_change_intelligence_phase4.py`).
 
+**Phase 5 (sandbox write-back) is implemented against a sandbox PLM.**
+- **Module code:** `computer_oem_npi/change_writeback.py`. The sandbox PLM (`COEM_PLM_SANDBOX`, default `data/computer-oem-npi/plm-sandbox.json`) holds one resource per change order and per affected item, each with an ETag. No real PLM, ERP or MES system is written.
+- **API:**
+  - POST `transition-plans/{workflow id}/transfers`: needs the `Idempotency-Key` header and a personal key (`decision_reviewer`); agent-initiated calls get 403.
+  - GET `transition-plans/{workflow id}/executions`: action receipts, a fresh reconciliation against the sandbox, and R09.
+- **Transfer:**
+  - Only an Approved workflow is transferred, and only when the plan hash recomputes identically and the snapshot is still fresh. Otherwise 412, the approval is invalidated and the run returns to Snapshot.
+  - Actions: set effectivity and disposition per site, then release the change order (which depends on all of them).
+  - Each action reads a fresh copy, checks it against what was analyzed (semantic drift), writes with `If-Match`, and rereads to verify.
+  - HTTP 412 or drift stops the transfer, marks dependent actions not started, invalidates the approval and returns the run to Snapshot.
+  - A transient failure stops dependent actions and blocks the run at WriteBack. Agents cannot resume it. A retry with the same key rereads each unfinished action first; an action that already took effect is confirmed, not repeated.
+  - The same key after completion returns the recorded transfer (200, `duplicate: true`) without writing. A different key for the same plan is refused.
+  - Workflow states: Approved → WriteBack → Released, or Blocked.
+  - R09 passes only when the change is released and every action is confirmed by reread.
+- **Exit criterion, met:** stale ETag, semantic drift, duplicate requests and partial failure tests pass, and a reread confirms the transfer (`backend/tests/test_change_intelligence_phase5.py`).
+
 **Not yet built:**
-- Live PLM, ERP and MES adapters (Phase 0 audit).
+- Live PLM, ERP and MES adapters, including OSLC write-back to a real provider (Phase 0 audit).
+- ERP and MES execution actions (cancellations, transfers, scrap): out of the MVP scope by §13.
 - Separate agent processes: the Phase 4 agents are deterministic step functions in one service.
-- Write-back (Phase 5).
 - Records are kept in a JSON state file, not yet the `ci_*` PostgreSQL tables.
