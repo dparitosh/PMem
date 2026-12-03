@@ -9,7 +9,7 @@ class OllamaHealthFlags(unittest.TestCase):
     def test_configuration_check_rejects_whitespace_model_before_transport(self):
         tree = ast.parse(Path('backend/agentic_service/local_llm.py').read_text(encoding='utf-8'))
         nodes = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
-                 and n.name in {'settings', '_health'}]
+                 and n.name in {'settings', '_health', 'provider_name'}]
         ns = {'os': os}
         exec(compile(ast.Module(body=nodes, type_ignores=[]), '<actual model check>', 'exec'), ns)
         with patch.dict(os.environ, {'LLM_MODEL_NAME': '   '}, clear=True):
@@ -20,7 +20,7 @@ class OllamaHealthFlags(unittest.TestCase):
     def test_configuration_check_preserves_exported_http_apim_endpoint(self):
         tree = ast.parse(Path('backend/agentic_service/local_llm.py').read_text(encoding='utf-8'))
         nodes = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
-                 and n.name in {'settings', '_health', 'health'}]
+                 and n.name in {'settings', '_health', 'health', 'provider_name'}]
         ns = {'os': os}
         # No HTTP client is provided: configuration-only checks must not probe.
         exec(compile(ast.Module(body=nodes, type_ignores=[]), '<actual HTTP health>', 'exec'), ns)
