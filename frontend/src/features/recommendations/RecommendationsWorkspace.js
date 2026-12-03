@@ -1,17 +1,16 @@
-import DecisionAlternatives from './DecisionAlternatives';
+import { InvestigationsView } from '../../pages/ChangeImpactPage';
 import SemanticSupport from '../../Components/SemanticSupport';
 import { ManufacturingResult } from "./ManufacturingResult.js";
 import { SimilarPartsResult } from "./SimilarPartsResult.js";
 import { ChangeImpactResult } from "./ChangeImpactResult.js";
 import { AIInsightBanner } from "./AIInsightBanner.js";
 import { ResultProvenance } from "./ResultProvenance.js";
-import RecommendedActions from './RecommendedActions';
 
 import { normalizeRecommendationService, extractRecommendationInput, normalizeRecommendationResult } from "./services/recommendationPresentation.js";
 import DecisionPolicyAssessment from "../../Components/DecisionPolicyAssessment";
 import React, { useState, useCallback, useEffect, useRef, useId } from 'react';
 
-import { Zap, Search, Factory } from "lucide-react";
+import { Search, Factory } from "lucide-react";
 import { API_METHODS } from "../../services/apiClient";
 import { apiErrorMessage } from "../../utils/apiErrorMessage";
 import "./RecommendationsWorkspace.css";
@@ -32,8 +31,8 @@ const recordContext = row => [
   row.bom_type,
 ].filter(Boolean).join(' · ');
 
-const RecommendationsWorkspace = () => {
-  const [activeService, setActiveService] = useState('change-impact');
+const RecommendationsWorkspace = ({ initialService = 'decision-alternatives' }) => {
+  const [activeService, setActiveService] = useState(initialService);
   const serviceTabs=useRef([]);
   const tabId=useId();
   const [inputValue, setInputValue] = useState('');
@@ -154,7 +153,8 @@ const RecommendationsWorkspace = () => {
     const applyPrefill = (detail = {}) => {
       const service = normalizeRecommendationService(detail.service);
       const input = extractRecommendationInput(detail);
-      if (['change-impact','similar-parts','manufacturing'].includes(service) && input) {
+      if (service === 'change-impact') { window.location.hash = '#/change-impact'; return; }
+      if (['similar-parts','manufacturing'].includes(service) && input) {
         setActiveService(service);
         setInputValue(input);
         const context = {...(detail.scope || {}), ...detail};
@@ -168,7 +168,7 @@ const RecommendationsWorkspace = () => {
 
     const params=new URLSearchParams(window.location.hash.split('?')[1]||'');
     if (params.get('service') === 'decision-alternatives') setActiveService('decision-alternatives');
-    else if(params.get('node_id'))applyPrefill({service:params.get('service')||'change-impact',node_name:params.get('name')||'',node:params.get('name')||'',name:params.get('name')||'',node_id:params.get('node_id'),ontology_id:params.get('ontology_id')||'',ontology_prefix:params.get('ontology_prefix')||''});
+    else if(params.get('node_id'))applyPrefill({service:params.get('service')||'similar-parts',node_name:params.get('name')||'',node:params.get('name')||'',name:params.get('name')||'',node_id:params.get('node_id'),ontology_id:params.get('ontology_id')||'',ontology_prefix:params.get('ontology_prefix')||''});
     const handler = (e) => applyPrefill(e.detail || {});
     window.addEventListener('dt-rec-prefill', handler);
     window.addEventListener('dt-recommendation-prefill', handler);
@@ -264,8 +264,7 @@ const RecommendationsWorkspace = () => {
   };
 
   const services = [
-    { id: 'decision-alternatives', Icon: Search, label: '8D evidence review', color: C.primaryText },
-    { id: 'change-impact',  Icon: Zap,     label: 'Change Impact',        color: C.orange  },
+    { id: 'decision-alternatives', Icon: Search, label: 'Engineering investigation', color: C.primaryText },
     { id: 'similar-parts',  Icon: Search,  label: 'Similar Parts',        color: C.primaryText },
     { id: 'manufacturing',  Icon: Factory, label: 'Process Context', color: C.green   },
   ];
@@ -285,7 +284,7 @@ const RecommendationsWorkspace = () => {
     )}
     <div className="recommendation-services" role="tablist" aria-label="Recommendation analyses">{services.map((service,index)=><button key={service.id} type="button" role="tab" id={`${tabId}-${service.id}`} aria-controls={`${tabId}-analysis`} aria-selected={activeService===service.id} tabIndex={activeService===service.id?0:-1} ref={node=>{serviceTabs.current[index]=node;}} onClick={()=>handleSelect(service.id)} onKeyDown={event=>navigate(event,index)}><service.Icon size={17} aria-hidden="true"/>{service.label}</button>)}</div>
     <section role="tabpanel" id={`${tabId}-analysis`} aria-labelledby={`${tabId}-${activeService}`} tabIndex={0}>
-      {activeService==='decision-alternatives'?<DecisionAlternatives ready={recommendationReady} allowLinkedCase/>:<>
+      {activeService==='decision-alternatives'?<InvestigationsView/>:<>
       <p className="recommendation-purpose">{activeService==='change-impact'?'Review dependency paths across parts, assemblies, requirements and processes, including configuration and effectivity questions.':activeService==='similar-parts'?'Compare typed parts using engineering properties, units and name similarity. Inspect conflicts and missing evidence before deciding on reuse.':'Inspect process links and operational context around a part or assembly.'}</p>
       {recommendationReady&&(activeServiceReadiness===false||activeServiceReadiness?.ready===false)&&<p role="status" className="recommendation-notice">{activeServiceReadiness?.message||'This analysis is not ready. Review source graph data and retry readiness.'}</p>}
       <div className="recommendation-mode"><label>Analysis method<select value={executionMode} onChange={event=>{analysisController.current?.abort();analysisGeneration.current+=1;setLoading(false);setResult(null);setExecutionMode(event.target.value);}}><option value="agent">Agent investigation + policy review</option><option value="graph">Direct graph analysis</option></select></label><p>{executionMode==='agent'?'Graph Analyst plans reads and explains the evidence with the shared policy assessment.':'Run the bounded graph query directly, with the same shared decision-policy assessment.'}</p></div>
@@ -315,7 +314,6 @@ const RecommendationsWorkspace = () => {
       {loading&&<p role="status">Reading graph context for {inputValue}. Changing the object or analysis cancels this request.</p>}
       {!result&&!loading&&!error&&canAnalyse&&inputValid&&limitValid&&(executionMode!=='agent'||!!objectContext.node_id)&&!(executionMode==='agent'&&(agentRun||agentStatus.error||agentStatus.busy||agentStatus.pending||!agentContract||!agentTools?.has(recommendationTools[activeService])))&&<div className="recommendation-empty"><strong>Ready to analyse</strong><p>Run the analysis to inspect matching evidence.</p><a href="#/graph">Find an object in Graph Explorer</a></div>}
       {result&&<section className="recommendation-results" aria-label="Recommendation evidence"><div className="recommendation-result-heading"><h3>{selectedService.label} results</h3><span>Object: {inputValue}</span></div>{showRetained&&executionMode==='graph'&&<p role="status">Showing previously read evidence for this selection. Run Analyse to refresh it.</p>}<details className="recommendation-method"><summary>Supporting report</summary><ResultProvenance mode={executionMode} policy={result.decision_policy} observationId={executionMode==='agent'?agentRun?.result?.recommendation_observation_id:''}/><AIInsightBanner service={activeService} data={result}/><DecisionPolicyAssessment report={result.decision_policy}/><SemanticSupport report={result.semantic_support}/><p>{result.traceability || result.ranking_scope}</p></details>
-        <RecommendedActions service={activeService} data={result}/>
         {activeService==='change-impact'&&<ChangeImpactResult data={result}/>}
         {activeService==='similar-parts'&&<SimilarPartsResult data={result}/>}
         {activeService==='manufacturing'&&<ManufacturingResult data={result}/>}

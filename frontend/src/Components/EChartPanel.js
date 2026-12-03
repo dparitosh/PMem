@@ -1,13 +1,14 @@
 import React, { useEffect, useRef } from 'react';
 import * as echarts from 'echarts/core';
 import { BarChart, PieChart } from 'echarts/charts';
-import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components';
+import { GridComponent, LegendComponent, TooltipComponent, MarkLineComponent } from 'echarts/components';
+import '../Components/ReportsAnalytics.css';
 import { CanvasRenderer } from 'echarts/renderers';
 import { registerTheme, resolveEChartThemeName } from '@siemens/ix-echarts';
 
 let themesRegistered = false;
 
-echarts.use([BarChart, PieChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
+echarts.use([BarChart, PieChart, GridComponent, LegendComponent, TooltipComponent, MarkLineComponent, CanvasRenderer]);
 
 function ensureThemes() {
   if (themesRegistered) return;
@@ -15,8 +16,10 @@ function ensureThemes() {
   themesRegistered = true;
 }
 
-export default function EChartPanel({ title, description, option, emptyMessage = 'No chart data is available.' }) {
+export default function EChartPanel({ title, description, option, onSelect, height, emptyMessage = 'No chart data is available.' }) {
   const hostRef = useRef(null);
+  const selectRef = useRef(onSelect);
+  selectRef.current = onSelect;
 
   useEffect(() => {
     const host = hostRef.current;
@@ -28,6 +31,8 @@ export default function EChartPanel({ title, description, option, emptyMessage =
       if (chart) chart.dispose();
       chart = echarts.init(host, resolveEChartThemeName(), { renderer: 'canvas' });
       chart.setOption(option, { notMerge: true });
+      chart.on('click', params => selectRef.current?.(params));
+      if (selectRef.current) chart.getZr().setCursorStyle?.('pointer');
     };
 
     render();
@@ -52,7 +57,7 @@ export default function EChartPanel({ title, description, option, emptyMessage =
         <p>{description}</p>
       </header>
       {option ? (
-        <div ref={hostRef} className="reports-chart-card__canvas" role="img" aria-label={`${title}. ${description}`} />
+        <div ref={hostRef} className="reports-chart-card__canvas" style={height ? { height } : undefined} role="img" aria-label={`${title}. ${description}`} />
       ) : (
         <div className="reports-chart-card__empty" role="status">{emptyMessage}</div>
       )}

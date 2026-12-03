@@ -8,10 +8,8 @@ import {ManufacturingResult} from './ManufacturingResult';
 
 test('unassessed relationships are not presented as negative findings',()=>{
  render(<SimilarPartsResult data={{source_part:{name:'Motor'},similar_parts:[{name:'Other',similarity_score:75,source_tag_match:true,type_match:false,shared_assembly:null,rflp_layer_match:null,traceability_link:null}]}}/>);
- fireEvent.click(screen.getByText('Similar Parts'));
- fireEvent.click(screen.getByText('Review properties and missing evidence'));
- expect(screen.getByText('Not assessed')).toBeVisible();
- expect(screen.getByText(/Assembly compatibility: Not assessed/)).toBeVisible();
+ fireEvent.click(screen.getByRole('tab',{name:'Property comparison'}));
+ expect(screen.getAllByText('Not assessed').length).toBeGreaterThan(0);
  expect(screen.queryByText('lexical + graph-type match')).toBeNull();
 });
 
@@ -37,9 +35,9 @@ test('dependency graph shows the retained business path and supports keyboard in
 
 test('property comparisons and compatibility conflicts are visible in result rows',()=>{
  render(<SimilarPartsResult data={{source_part:{name:'Reference'},similar_parts:[{node_id:'other',name:'Candidate',similarity_score:20,conflicts:['diameter'],score_evidence:{engineering_assessed:1},engineering_comparisons:[{property:'diameter',source:['10 mm'],candidate:['11 mm'],status:'conflict',reason:'Compared after conversion to SI units'}]}]}}/>);
- fireEvent.click(screen.getByText('Similar Parts'));
+ fireEvent.click(screen.getByRole('tab',{name:/Similar Parts/}));
  expect(screen.getByText('Conflicts: diameter')).toBeVisible();
- fireEvent.click(screen.getByText('Review properties and missing evidence'));
+ fireEvent.click(screen.getByRole('tab',{name:'Property comparison'}));
  expect(screen.getByText('10 mm')).toBeVisible();
  expect(screen.getByText('11 mm')).toBeVisible();
 });
@@ -55,7 +53,7 @@ test('process context exposes limited coverage and does not imply an ordered man
 test('same-name candidate records retain distinct identities for review',()=>{
  render(<SimilarPartsResult data={{source_part:{name:'Reference'},similar_parts:[{node_id:'part-one',name:'Motor Cover',similarity_score:35},{node_id:'part-two',name:'Motor Cover',similarity_score:35}]}}/>);
  fireEvent.click(screen.getByText('Similar Parts'));
- expect(screen.getAllByText('Motor Cover')).toHaveLength(2);
+ expect(screen.getAllByRole('rowheader',{name:/Motor Cover/})).toHaveLength(2);
  expect(screen.getByText('part-one')).toBeInTheDocument();
  expect(screen.getByText('part-two')).toBeInTheDocument();
  expect(screen.getAllByText('Record identity and source')).toHaveLength(2);

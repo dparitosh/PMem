@@ -5,7 +5,7 @@ import { vi, beforeEach } from 'vitest';
 const api = vi.hoisted(() => ({ changeOrders: vi.fn(), riskEvents: vi.fn(), riskEvent: vi.fn(), recordRiskEvent: vi.fn(), startRun: vi.fn(), runImpact: vi.fn(), runs: vi.fn(), startWorkflow: vi.fn(), recommend: vi.fn(), workflow: vi.fn(), scenario: vi.fn(), investigations: vi.fn(), investigation: vi.fn(), recommendInvestigation: vi.fn() }));
 beforeEach(() => { api.startWorkflow.mockResolvedValue({ data: null }); });
 vi.mock('../services/agenticApi', () => ({ agenticAPI: { changeIntelligence: api } }));
-import ChangeImpactPage from './ChangeImpactPage';
+import ChangeImpactPage, { InvestigationsView } from './ChangeImpactPage';
 
 const catalog = { change_orders: [{ id: 'ECO-1', title: 'Replace SSD', state: 'In review' }], sites: [{ id: 'SITE-AUS', name: 'Austin' }] };
 const balance = { site_name: 'Austin', time_zone: 'America/Chicago', uom: 'EA', complete: true, old_revision_excess_at_cutover: 300, old_revision_shortage_before_cutover: 0,
@@ -126,9 +126,8 @@ test('engineering investigation reuses the decision summary, grouped rules and g
   api.investigation.mockResolvedValue({ data: investigation });
   api.recommendInvestigation.mockResolvedValue({ data: { accepted: true, final: 'OPT-B', engine_choice: 'OPT-B', agrees_with_engine: true, problems: [], ccb_attention: [],
     rationale: [{ text: 'OPT-B alone meets every requirement', evidence: ['E1'] }], evidence: [{ id: 'E1', text: 'OPT-B temperature 76 <= 80 PASS' }] } });
-  render(<ChangeImpactPage />);
-  fireEvent.click(screen.getByRole('tab', { name: 'Engineering investigations' }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Analyze impact' }));
+  render(<InvestigationsView />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Analyze investigation' }));
   expect(await screen.findByText('OPT-B alone meets every requirement')).toBeInTheDocument();
   expect(screen.getByText('Agrees with the engine')).toBeInTheDocument();
   expect(screen.getByText(/Recorded engineering decision DEC-1: same option/)).toBeInTheDocument();
