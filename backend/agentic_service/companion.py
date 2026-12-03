@@ -170,6 +170,14 @@ class KnowledgeCompanion:
                 page_result={'evidence':[],'status':'unavailable'}
                 logging.getLogger(__name__).warning('Companion page evidence unavailable: page=%s',page)
         context['evidence']+=page_result['evidence']
+        change_result={'evidence':[],'status':'not_requested'}
+        try:
+            from .companion_context import change_context
+            change_result=await change_context(query)
+        except Exception:  # change records are optional evidence; their absence never blocks an answer
+            change_result={'evidence':[],'status':'unavailable'}
+            logging.getLogger(__name__).warning('Companion change intelligence evidence unavailable')
+        context['evidence']+=change_result['evidence']
         if business_intent:
             try:
                 from .companion_context import plm_context
@@ -197,7 +205,7 @@ class KnowledgeCompanion:
         if typed_answer and typed_answer.get('intent') == 'product_assembly' and not typed_answer.get('rows'):
             from backend.eif_platform.plm_questions import business_subject
             named = business_subject(query, node_id)
-            if named:
+            if named and not change_result['evidence']:
                 return unresolved_identity(named, self._graph_root() + '/graph/business-answer')
         include_record_context = bool(node_id and typed_answer and typed_answer.get('intent') == 'associated_requirements')
         graph_status = 'not_requested' if typed_answer and not include_record_context else 'available'
@@ -250,7 +258,7 @@ class KnowledgeCompanion:
             exact_nodes = [node for node in nodes if self._tokens(str(node['properties'].get('name') or node['properties'].get('label') or '')) == subject_tokens]
             if exact_nodes:
                 nodes = exact_nodes
-        if explicit_subject and not nodes and graph_status == 'available':
+        if explicit_subject and not nodes and graph_status == 'available' and not change_result['evidence']:
             return unresolved_identity(explicit_subject, endpoint)
         business_ids = {node['elementId'] for node in nodes}
         relationships = [edge for edge in relationships if edge.get('start') in business_ids and edge.get('end') in business_ids]
@@ -326,6 +334,7 @@ class KnowledgeCompanion:
         retrieval['page_representation'] = page_result.get('representation', 'not_available')
         retrieval['document_evidence_status'] = document_result['status']
         retrieval['document_retrieval_mode'] = 'lexical_fulltext'
+        retrieval['change_evidence_status'] = change_result['status']
         retrieval['business_context_status'] = business_status
         retrieval['business_context_coverage'] = context_coverage
         retrieval['page_coverage'] = page_result.get('coverage')

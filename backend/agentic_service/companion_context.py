@@ -238,3 +238,92 @@ async def selected_model_answer(node_id, *, headers, ontology_id):
                 'node_id': node_id, 'source_id': body['source_id'], 'source_artifact_id': body['source_artifact_id'],
                 'semantic_entailment_verified': False},
             'generation': {'enabled': False, 'status': 'not_requested'}}
+
+
+CHANGE_ID = re.compile(r'\b(?:ECO|SN)-[A-Z0-9]+(?:-[A-Z0-9]+)*\b', re.I)
+
+
+def _change_evidence(identifiers):
+    """Change intelligence records for named change orders and supplier notices (read-only, in-process)."""
+    from .change_intelligence_routes import _module, enabled
+    if not enabled():
+        return []
+    ds, change = _module()
+    from computer_oem_npi import change_workflow
+    data = change.load_data()
+    source = 'agentic-service:/api/v1/change-intelligence'
+    evidence = []
+    for identifier in identifiers:
+        eco = next((c for c in data['change_orders'] if c['id'].upper() == identifier), None)
+        if eco:
+            result = change.resolve_eco(ds, eco['id'])
+            items = []
+            for item in result['affected_items']:
+                old, new = item['old'], item['new']
+                sites = ', '.join(f"{e['site']} from {e['from']}" for e in item['effectivity'])
+                where = (item.get('graph_impact') or {})
+                items.append(f"{item['id']} {item['change_type']}: {old.get('name') or old['definition']} ({old.get('class') or 'part'}) "
+                             f"{old['definition']} rev {old['revision']} -> {new['definition']} rev {new['revision']}; effectivity {sites}; "
+                             f"used in {where.get('total', 'unknown')} structure path(s) on {', '.join(where.get('platforms') or []) or 'no platform'}; "
+                             f"{len(item.get('affected_baselines') or [])} golden baseline(s) to reassess")
+            rules = result['rules']
+            failing = [f"{r['rule']} {r['outcome']}: {r['explanation']}" for r in rules['rules'] if r['outcome'] in ('FAIL', 'UNKNOWN')]
+            evidence.append({'evidence_type': 'application_record', 'resource_id': eco['uri'], 'source_id': eco['id'],
+                             'label': f"{eco['id']} {eco['title']}",
+                             'description': (f"Change order {eco['id']} \"{eco['title']}\", state {eco['state']}, organization {eco['organization']}, "
+                                             f"created {eco['created']}. Reason: {eco['reason']}. Triggered by {', '.join(eco.get('triggered_by') or []) or 'no notice'}. "
+                                             f"Affected items: {'; '.join(items)}. Rule check: {rules['release_recommendation']}"
+                                             + (f"; open findings: {'; '.join(failing)}" if failing else '') +
+                                             f". Analysis as of {result['as_of']} on {result['evidence_mode']} data.")[:2400],
+                             'source': source})
+            flows = [w for w in change_workflow._all() if w['change_order'] == eco['id']]
+            if flows:
+                latest = change_workflow.sync(flows[-1]['id'])
+                text = f"Latest agent workflow {latest['id']} for {eco['id']} (sites {', '.join(latest['sites']) or 'all'}) is in state {latest['state']}"
+                if latest.get('scenario'):
+                    from computer_oem_npi import change_solver
+                    scenario = change_solver.get_scenario(latest['scenario'])
+                    cost = scenario['cost_total']
+                    text += (f"; recommended scenario {scenario['id']} ({scenario['kind']}, {scenario['solver_status']}) costs "
+                             f"{cost['amount'] or 'unknown'} {cost['currency']} with effectivity "
+                             + ', '.join(f"{k} {v}" for k, v in scenario['effectivity_by_site'].items()))
+                    latest_submission = (scenario.get('submissions') or [None])[-1]
+                    if latest_submission:
+                        text += f"; latest submission is {latest_submission['status']} (plan hash {latest_submission['plan_hash'][:12]})"
+                        if latest_submission.get('approval'):
+                            text += f", decided by {latest_submission['approval']['reviewer']}"
+                conflicts = (latest['steps'].get('ConflictReview') or {}).get('output', {}).get('conflicts') or []
+                if conflicts:
+                    text += '; conflicts: ' + ' '.join(c['explanation'] for c in conflicts)
+                agent = latest.get('agent_recommendation')
+                if agent:
+                    model = (agent.get('model') or {}).get('name') or (agent.get('model') or {}).get('provider')
+                    text += (f"; the AI recommendation agent ({model}) " + ('was accepted' if agent['accepted'] else 'was not used: ' + ' '.join(agent['problems']))
+                             + ('. Its reasons: ' + ' '.join(r['text'] for r in agent['rationale']) if agent['rationale'] else ''))
+                if latest.get('transfer'):
+                    text += f"; PLM write-back {latest['transfer']['status']}"
+                evidence.append({'evidence_type': 'application_record', 'resource_id': f"{eco['uri']}/workflows/{latest['id']}", 'source_id': latest['id'],
+                                 'label': f"Agent workflow {latest['id']} for {eco['id']}", 'description': (text + '.')[:2400], 'source': source})
+            continue
+        event = next((e for e in change.list_events(ds) if str(e.get('id', '')).upper() == identifier), None)
+        if event:
+            result = change.resolve_event(ds, event['id'])
+            exposure = '; '.join(f"{s.get('site')}: {'complete' if s.get('complete') else 'incomplete data'}" for s in result.get('site_exposure', [])[:6])
+            evidence.append({'evidence_type': 'application_record', 'resource_id': f"supplier-event:{event['id']}", 'source_id': event['id'],
+                             'label': f"Supplier notice {event['id']}",
+                             'description': (f"Supplier notice {event['id']} ({event.get('kind')}) from {event.get('supplier')} for {event.get('definition')} rev "
+                                             f"{event.get('revision')}, effective {event.get('effective_from')}"
+                                             + (f", last-time buy {event['last_time_buy']}" if event.get('last_time_buy') else '')
+                                             + f". Change orders raised: {', '.join(c.get('id', '') for c in result.get('change_orders', [])) or 'none'}. "
+                                             f"Affected baselines: {len(result.get('affected_baselines') or [])}. Site exposure: {exposure or 'not resolved'}.")[:2400],
+                             'source': source})
+    return evidence
+
+
+async def change_context(query):
+    """Evidence for change orders and supplier notices named in the question; they are not graph nodes."""
+    identifiers = list(dict.fromkeys(match.upper() for match in CHANGE_ID.findall(query or '')))[:4]
+    if not identifiers:
+        return {'evidence': [], 'status': 'not_requested'}
+    evidence = await asyncio.to_thread(_change_evidence, identifiers)
+    return {'evidence': evidence, 'status': 'available' if evidence else 'not_found'}
