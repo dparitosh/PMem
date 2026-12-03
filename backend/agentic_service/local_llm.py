@@ -5,9 +5,14 @@ import httpx
 from .prompt_limits import bounded_prompt_json
 
 
+def provider_name():
+    """COMPANION_LLM_PROVIDER overrides USE_LLM for Companion answers, so one environment can keep Ollama elsewhere."""
+    return (os.getenv('COMPANION_LLM_PROVIDER') or os.getenv('USE_LLM') or 'ollama').strip().lower()
+
+
 def settings():
-    provider = os.getenv('USE_LLM', 'ollama').strip().lower()
-    if provider in {'openai', 'mistral', 'aoi'}:
+    provider = provider_name()
+    if provider in {'openai', 'mistral', 'aoi', 'anthropic'}:
         from backend.core.llm_providers import cloud_settings
         from backend.core.ollama_auth import ollama_timeout
         selected = cloud_settings(provider)
@@ -29,7 +34,7 @@ async def _health():
         provider, model, base, timeout, headers = settings()
     except ValueError:
         return {'status': 'invalid_configuration', 'action': 'Check selected provider model name, credentials, URL and timeout in root .env.local.'}
-    if provider in {'openai', 'mistral', 'aoi'}:
+    if provider in {'openai', 'mistral', 'aoi', 'anthropic'}:
         return {'status': 'generation_unverified', 'provider': provider, 'model': model,
                 'endpoint': base, 'action': 'Configuration is valid. Run an explicit capability probe to verify cloud access; this check does not perform paid inference.'}
     if provider != 'ollama':
@@ -112,8 +117,8 @@ async def _post_json(client, endpoint, headers, body):
     body = protect_schema(body)
     from backend.core.payload_limits import check_model_budget
     check_model_budget(body)
-    provider = os.getenv('USE_LLM', 'ollama').strip().lower()
-    if provider in {'openai', 'mistral', 'aoi'}:
+    provider = provider_name()
+    if provider in {'openai', 'mistral', 'aoi', 'anthropic'}:
         from backend.core.llm_providers import post_cloud_chat
         return await post_cloud_chat(client, provider, body)
     from backend.core.llm_runtime import load_ollama_interface
@@ -124,8 +129,8 @@ async def _post_json(client, endpoint, headers, body):
 async def summarize(question, evidence, on_token=None, prompt_details=None):
     import os
     provider, model, base, timeout, headers = settings()
-    if provider not in {'ollama', 'openai', 'mistral', 'aoi'}:
-        raise ValueError('Companion summaries require ollama, openai, mistral, or aoi')
+    if provider not in {'ollama', 'openai', 'mistral', 'aoi', 'anthropic'}:
+        raise ValueError('Companion summaries require ollama, openai, mistral, aoi or anthropic')
     from backend.core.llm_runtime import load_ollama_interface
     prompt_messages = (await load_ollama_interface()).prompt_messages
     import json
@@ -140,7 +145,7 @@ async def summarize(question, evidence, on_token=None, prompt_details=None):
     identifiers = evidence_ids(safe_evidence)
     if not identifiers:
         raise ValueError('No citable graph evidence is available for a companion summary')
-    system += ' Keep the answer within 150 words and include at most four most relevant business records. Use business names for relationship endpoints, never citation aliases in prose. Write separate citations such as [evidence:C1] [evidence:C2] without grouping multiple identifiers inside one bracket. Omit an uncited introductory sentence. Cite supporting supplied identifiers using [evidence:IDENTIFIER]. Every factual paragraph and list item must cite supplied evidence. Use only the provided citation identifiers; do not invent citations. Historical review records do not prove current graph publication. A retrieved match does not establish a complete answer, absence of other matches, equivalence or causation.'
+    system += ' Keep the answer within 150 words and include at most four most relevant business records. Use business names for relationship endpoints, never citation aliases in prose. Write separate citations such as [evidence:C1] [evidence:C2] without grouping multiple identifiers inside one bracket. Omit an uncited introductory sentence. Cite supporting supplied identifiers using [evidence:IDENTIFIER]. Every paragraph and list item, including evidence limits and next actions, must end with the citation of the evidence it concerns. Use only the provided citation identifiers; do not invent citations. Historical review records do not prove current graph publication. A retrieved match does not establish a complete answer, absence of other matches, equivalence or causation.'
     from backend.agentic_service.prompt_security import compact_evidence_citations, expand_evidence_citations
     compact_evidence, citation_aliases = compact_evidence_citations(safe_evidence, identifiers)
     evidence_text = bounded_prompt_json({'question': protect(question), 'evidence': compact_evidence, 'citation_identifiers': list(citation_aliases)})

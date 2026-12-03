@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { agenticAPI } from '../services/agenticApi';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
-import { ImpactPaths, RiskDimensions, RuleChecks } from './ChangeAnalysisPanels';
+import { ImpactPaths, RiskDimensions, RuleChecks, riskTally } from './ChangeAnalysisPanels';
 import ScenarioWorkbench from './ScenarioWorkbench';
 import ChangeWorkflow from './ChangeWorkflow';
+import { DecisionSummary, ImpactKpis } from './ChangeDecision';
 import './GoldenConfigPage.css';
 import './ChangeImpactPage.css';
 
@@ -65,26 +66,56 @@ function SiteBalance({ entry }) {
   </section>;
 }
 
-function ChangeOrderResult({ result }) {
-  const eco = result.change_order;
-  return <section className="eif-panel change-impact__result" aria-live="polite">
-    <h3>{eco.id} · {eco.title}</h3>
-    <p className="eif-panel__meta">{eco.state} · {eco.organization} · created {eco.created}. {eco.reason}</p>
-    {result.triggered_by?.length > 0 && <p>Triggered by {result.triggered_by.map(event => `${event.id} (${KIND_LABEL[event.kind] || event.kind})`).join(', ')}</p>}
+function ImpactTab({ result }) {
+  return <div className="change-impact__result">
     <Completeness complete={result.complete} missing={result.missing} />
-    <RuleChecks rules={result.rules} />
+    {result.triggered_by?.length > 0 && <p>Triggered by {result.triggered_by.map(event => `${event.id} (${KIND_LABEL[event.kind] || event.kind})`).join(', ')}</p>}
     {result.affected_items.map(item => <article key={item.id} className="change-impact__item">
       <h4>{item.id} · {item.change_type === 'replace' ? 'Replace part' : 'Revise part'}</h4>
       <div className="change-impact__versions"><Version label="From" version={item.old} /><span aria-hidden="true">→</span><Version label="To" version={item.new} /></div>
       {item.warnings.map(warning => <p key={warning} className="change-impact__warning">{warning}</p>)}
-      <p><strong>Used in:</strong> {item.where_used.length ? item.where_used.map(use => `${use.platform} (${use.option} ×${use.quantity})`).join(', ') : 'No released platform'}</p>
-      <p><strong>Golden baselines to reassess:</strong> {item.affected_baselines.length ? item.affected_baselines.map(b => `${b.baseline} rev ${b.revision}`).join(', ') : 'None'}</p>
-      <ImpactPaths graph={item.graph_impact} title="Where the old revision is used" />
+      <dl className="change-impact__facts">
+        <div><dt>Used in</dt><dd>{item.where_used.length ? item.where_used.map(use => `${use.platform} (${use.option} ×${use.quantity})`).join(', ') : 'No released platform'}</dd></div>
+        <div><dt>Golden baselines to reassess</dt><dd>{item.affected_baselines.length ? item.affected_baselines.map(b => `${b.baseline} rev ${b.revision}`).join(', ') : 'None'}</dd></div>
+      </dl>
+      <ImpactPaths graph={item.graph_impact} title="Where the old revision is used (ontology paths)" />
       {item.disposition_hint && <p className="eif-panel__meta">Disposition note from the change: {item.disposition_hint}</p>}
-      <div className="change-impact__sites">{item.effectivity.map(entry => <SiteBalance key={entry.site} entry={entry} />)}</div>
-      <RiskDimensions risk={item.risk} />
     </article>)}
-    <p className="eif-panel__meta">Read-only analysis as of {result.as_of} ({result.evidence_mode} data). Nothing is written back to PLM or ERP.</p>
+  </div>;
+}
+
+function SupplyTab({ result }) {
+  return <div className="change-impact__result">{result.affected_items.map(item => <article key={item.id} className="change-impact__item">
+    <h4>{item.id} · {item.old.name || item.old.definition} rev {item.old.revision} → {item.new.definition} rev {item.new.revision}</h4>
+    <div className="change-impact__sites">{item.effectivity.map(entry => <SiteBalance key={entry.site} entry={entry} />)}</div>
+  </article>)}</div>;
+}
+
+function RiskTab({ result }) {
+  return <div className="change-impact__result">
+    <RuleChecks rules={result.rules} />
+    {result.affected_items.filter(item => item.risk).map(item => <RiskDimensions key={item.id} risk={item.risk} />)}
+  </div>;
+}
+
+const TABS = [['impact', 'Impact'], ['supply', 'Supply and effectivity'], ['risk', 'Risk and rules'], ['scenarios', 'Scenarios'], ['governance', 'Agents and governance']];
+
+function ChangeOrderResult({ result, run, workflow, onWorkflow, ecoId, sites, scenario }) {
+  const [tab, setTab] = useState('impact');
+  return <section className="eif-panel change-impact__result" aria-live="polite">
+    <DecisionSummary result={result} workflow={workflow} scenario={scenario} />
+    <ImpactKpis result={result} />
+    <div className="golden-config__tabs ci-tabs" role="tablist" aria-label="Analysis categories">
+      {TABS.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'is-active' : ''} onClick={() => setTab(id)}>{label}</button>)}
+    </div>
+    <div role="tabpanel" aria-label={TABS.find(([id]) => id === tab)[1]}>
+      {tab === 'impact' && <ImpactTab result={result} />}
+      {tab === 'supply' && <SupplyTab result={result} />}
+      {tab === 'risk' && <RiskTab result={result} />}
+      {tab === 'scenarios' && run && <ScenarioWorkbench key={run.id} runId={run.id} />}
+      {tab === 'governance' && <ChangeWorkflow ecoId={ecoId} sites={sites} workflow={workflow} onWorkflow={onWorkflow} />}
+    </div>
+    <p className="eif-panel__meta">Analysis as of {result.as_of} ({result.evidence_mode} data). Agents only read and calculate; nothing is written to PLM or ERP without a CCB approval and a personal write-back.</p>
   </section>;
 }
 
@@ -95,21 +126,38 @@ function ChangeOrdersView({ catalog, focus }) {
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
   const [run, setRun] = useState(null);
-  useEffect(() => { if (focus) { setEcoId(focus); setResult(null); } }, [focus]);
+  const [workflow, setWorkflow] = useState(null);
+  const [scenario, setScenario] = useState(null);
+  const reset = () => { setResult(null); setWorkflow(null); setScenario(null); };
+  useEffect(() => { if (focus) { setEcoId(focus); reset(); } }, [focus]);
+  const scenarioKey = workflow?.scenario ? `${workflow.scenario}:${workflow.state}` : '';
+  useEffect(() => {
+    if (!workflow?.scenario || !api.scenario) { setScenario(null); return; }
+    api.scenario(workflow.scenario).then(response => setScenario(response.data)).catch(() => setScenario(null));
+  }, [scenarioKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const asked = React.useRef('');
+  useEffect(() => {
+    if (workflow?.state !== 'AnalystReview' || workflow.agent_recommendation || !api.recommend || asked.current === workflow.id) return;
+    asked.current = workflow.id;
+    api.recommend(workflow.id).then(() => api.workflow(workflow.id)).then(response => setWorkflow(response.data)).catch(failure => setError(`AI agent: ${apiErrorMessage(failure)}`));
+  }, [workflow]);
   const analyze = async () => {
-    setBusy(true); setError('');
+    setBusy(true); setError(''); reset();
+    const agents = api.startWorkflow ? api.startWorkflow({ change_order: ecoId, sites }).then(response => setWorkflow(response.data)).catch(failure => setError(`Agent workflow: ${apiErrorMessage(failure)}`)) : Promise.resolve();
     try {
       const created = (await api.startRun({ change_order: ecoId, sites })).data;
       setRun(created);
       setResult((await api.runImpact(created.id)).data);
-    } catch (failure) { setError(apiErrorMessage(failure)); } finally { setBusy(false); }
+    } catch (failure) { setError(apiErrorMessage(failure)); }
+    await agents;
+    setBusy(false);
   };
-  const toggleSite = id => { setSites(current => current.includes(id) ? current.filter(site => site !== id) : [...current, id]); setResult(null); };
+  const toggleSite = id => { setSites(current => current.includes(id) ? current.filter(site => site !== id) : [...current, id]); reset(); };
   return <>
-    <section className="eif-panel">
+    <section className="eif-panel ci-command">
       <div className="golden-config__row">
         <label className="eif-field"><span>Change order</span>
-          <select value={ecoId} onChange={event => { setEcoId(event.target.value); setResult(null); }}>
+          <select value={ecoId} onChange={event => { setEcoId(event.target.value); reset(); }}>
             {!catalog.change_orders.length && <option value="">No change orders available</option>}
             {catalog.change_orders.map(eco => <option key={eco.id} value={eco.id}>{eco.id} · {eco.title} ({eco.state})</option>)}
           </select></label>
@@ -120,13 +168,73 @@ function ChangeOrdersView({ catalog, focus }) {
       </div>
       <div className="golden-config__actions">
         <button type="button" className="eif-button" disabled={busy || !ecoId} onClick={analyze}>{busy ? 'Analyzing…' : 'Analyze impact'}</button>
-        {run && <span className="eif-panel__meta">Analysis run {run.id} recorded at {run.created_at}</span>}
+        <span className="eif-panel__meta">Runs the ontology impact analysis and the agent workflow together.{run ? ` Last run ${run.id}.` : ''}</span>
       </div>
     </section>
     {error && <p role="alert">{error}</p>}
-    {result && <ChangeOrderResult result={result} />}
-    {result && run && <ScenarioWorkbench key={run.id} runId={run.id} />}
-    {ecoId && <ChangeWorkflow key={`${ecoId}-${sites.join(',')}`} ecoId={ecoId} sites={sites} />}
+    {result && <ChangeOrderResult result={result} run={run} workflow={workflow} onWorkflow={setWorkflow} ecoId={ecoId} sites={sites} scenario={scenario} />}
+  </>;
+}
+
+const EVENT_TABS = [['impact', 'Impact'], ['exposure', 'Site exposure'], ['risk', 'Supplier risk']];
+
+function EventDetail({ detail, onOpenChange }) {
+  const [tab, setTab] = useState('impact');
+  const event = detail.event;
+  const exposure = detail.site_exposure || [];
+  const afterLtb = exposure.filter(row => row.cutover_after_last_time_buy);
+  const short = exposure.filter(row => row.old_revision_shortage_before_cutover);
+  const tally = riskTally(detail.risk);
+  const verdict = !detail.complete ? { tone: 'warn', text: 'Incomplete data: exposure partly unknown' }
+    : afterLtb.length ? { tone: 'bad', text: `Cutover after last-time buy at ${afterLtb.map(r => r.site).join(', ')}` }
+      : !detail.change_orders.length && detail.where_used.length ? { tone: 'warn', text: 'Used in products; no change order yet' }
+        : short.length ? { tone: 'bad', text: 'Old revision runs short before cutover' }
+          : { tone: 'good', text: detail.where_used.length ? 'Exposure covered by change orders' : 'No released product uses this part' };
+  return <>
+    <section className="ci-decision" aria-label="Exposure summary">
+      <header className="ci-decision__head">
+        <div>
+          <span className="eif-panel__meta">Exposure summary</span>
+          <h3>{event.id} · {KIND_LABEL[event.kind] || event.kind}</h3>
+          <p className="eif-panel__meta">{[event.supplier, event.definition && `${event.definition} rev ${event.revision}`, event.effective_from && `effective ${event.effective_from}`, event.last_time_buy && `last-time buy ${event.last_time_buy}`].filter(Boolean).join(' · ')}</p>
+        </div>
+        <span className={`ci-verdict ci-verdict--${verdict.tone}`}>{verdict.text}</span>
+      </header>
+      {event.summary && <p>{event.summary}</p>}
+      <div className="ci-kpis" role="list" aria-label="Exposure at a glance">
+        {[['Platforms using the part', new Set(detail.where_used.map(u => u.platform)).size, ''],
+          ['Golden baselines affected', detail.affected_baselines.length, detail.affected_baselines.length ? 'warn' : ''],
+          ['Change orders raised', detail.change_orders.length, detail.change_orders.length ? 'good' : detail.where_used.length ? 'warn' : ''],
+          ['Sites exposed', new Set(exposure.map(r => r.site)).size, ''],
+          ['Cutover after last-time buy', afterLtb.length, afterLtb.length ? 'bad' : ''],
+          ['High supplier risks', tally.high, tally.high ? 'bad' : '']].map(([label, value, tone]) =>
+          <div key={label} role="listitem" className={`ci-kpi ${tone ? `ci-kpi--${tone}` : ''}`}><strong>{value}</strong><span>{label}</span></div>)}
+      </div>
+      <p className="ci-next"><strong>Change orders:</strong> {detail.change_orders.length ? detail.change_orders.map(change => <button key={change.id} type="button" className="change-impact__link" onClick={() => onOpenChange(change.id)}>{change.id} · {change.title}</button>) : 'None yet'}</p>
+    </section>
+    <div className="golden-config__tabs ci-tabs" role="tablist" aria-label="Event categories">
+      {EVENT_TABS.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'is-active' : ''} onClick={() => setTab(id)}>{label}</button>)}
+    </div>
+    {tab === 'impact' && <div className="change-impact__result">
+      <Completeness complete={detail.complete} missing={detail.missing} />
+      <dl className="change-impact__facts">
+        <div><dt>Used in</dt><dd>{detail.where_used.length ? detail.where_used.map(use => `${use.platform} (${use.option})`).join(', ') : 'No released platform'}</dd></div>
+        <div><dt>Golden baselines affected</dt><dd>{detail.affected_baselines.length ? detail.affected_baselines.map(b => b.baseline).join(', ') : 'None'}</dd></div>
+      </dl>
+      {detail.affected_parts?.length > 0 && <p><strong>Components built from this part:</strong> {detail.affected_parts.map(part => `${part.definition} rev ${part.revision}`).join(', ')} (one shared exposure)</p>}
+      <ImpactPaths graph={detail.graph_impact} title="Where the part is used (ontology paths)" />
+    </div>}
+    {tab === 'exposure' && (exposure.length ? <div className="golden-config__table-wrap"><table className="golden-config__table">
+      <caption>Site exposure</caption>
+      <thead><tr><th scope="col">Site</th><th scope="col">Planned cutover</th><th scope="col">Last time buy</th><th scope="col">Old revision short before cutover</th><th scope="col">Old revision left at cutover</th></tr></thead>
+      <tbody>{exposure.map(row => <tr key={`${row.site}-${row.change_order}`}>
+        <td>{row.site}</td><td>{row.planned_cutover}</td>
+        <td className={row.cutover_after_last_time_buy ? 'is-short' : ''}>{row.last_time_buy || '—'}{row.cutover_after_last_time_buy ? ' (cutover is after last time buy)' : ''}</td>
+        <td>{number(row.old_revision_shortage_before_cutover === null ? null : Math.abs(row.old_revision_shortage_before_cutover))}</td>
+        <td>{number(row.old_revision_excess_at_cutover)}</td>
+      </tr>)}</tbody>
+    </table></div> : <p className="eif-panel__meta">No site exposure: no change order schedules a cutover for this part yet.</p>)}
+    {tab === 'risk' && (detail.risk ? <RiskDimensions risk={detail.risk} /> : <p className="eif-panel__meta">No supplier risk assessment for this part.</p>)}
   </>;
 }
 
@@ -163,6 +271,11 @@ function RiskEventsView({ onOpenChange }) {
     {error && <p role="alert">{error}</p>}
     <section className="eif-panel">
       <h3>Supplier risk events</h3>
+      {events?.length > 0 && <div className="ci-kpis" role="list" aria-label="Inbox at a glance">
+        {Object.entries(KIND_LABEL).map(([kind, label]) => <div key={kind} role="listitem" className={`ci-kpi ${kind === 'DiscontinuationNotice' && events.some(e => e.kind === kind) ? 'ci-kpi--bad' : ''}`}><strong>{events.filter(e => e.kind === kind).length}</strong><span>{label}</span></div>)}
+        <div role="listitem" className={`ci-kpi ${events.some(e => e.status && e.status !== 'resolved') ? 'ci-kpi--warn' : ''}`}><strong>{events.filter(e => e.status && e.status !== 'resolved').length}</strong><span>Not resolved to product data</span></div>
+        <div role="listitem" className="ci-kpi"><strong>{events.filter(e => e.last_time_buy).length}</strong><span>With a last-time buy</span></div>
+      </div>}
       {!events ? <p role="status">Loading events…</p> : events.length === 0 ? <p className="eif-panel__meta">No supplier risk events yet.</p> :
         <div className="golden-config__table-wrap"><table className="golden-config__table">
           <caption>Inbox ({events.length})</caption>
@@ -175,27 +288,7 @@ function RiskEventsView({ onOpenChange }) {
         </table></div>}
     </section>
     {selected && <section className="eif-panel change-impact__result" aria-live="polite">
-      {!detail ? <p role="status">Resolving {selected}…</p> : <>
-        <h3>{detail.event.id} · {KIND_LABEL[detail.event.kind] || detail.event.kind}</h3>
-        {detail.event.summary && <p>{detail.event.summary}</p>}
-        <Completeness complete={detail.complete} missing={detail.missing} />
-        <p><strong>Used in:</strong> {detail.where_used.length ? detail.where_used.map(use => `${use.platform} (${use.option})`).join(', ') : 'No released platform'}</p>
-        {detail.affected_parts?.length > 0 && <p><strong>Components built from this part:</strong> {detail.affected_parts.map(part => `${part.definition} rev ${part.revision}`).join(', ')} (one shared exposure)</p>}
-        <ImpactPaths graph={detail.graph_impact} />
-        <p><strong>Golden baselines affected:</strong> {detail.affected_baselines.length ? detail.affected_baselines.map(b => b.baseline).join(', ') : 'None'}</p>
-        <p><strong>Change orders:</strong> {detail.change_orders.length ? detail.change_orders.map(change => <button key={change.id} type="button" className="change-impact__link" onClick={() => onOpenChange(change.id)}>{change.id} · {change.title}</button>) : 'None yet'}</p>
-        {detail.site_exposure.length > 0 && <div className="golden-config__table-wrap"><table className="golden-config__table">
-          <caption>Site exposure</caption>
-          <thead><tr><th scope="col">Site</th><th scope="col">Planned cutover</th><th scope="col">Last time buy</th><th scope="col">Old revision short before cutover</th><th scope="col">Old revision left at cutover</th></tr></thead>
-          <tbody>{detail.site_exposure.map(row => <tr key={`${row.site}-${row.change_order}`}>
-            <td>{row.site}</td><td>{row.planned_cutover}</td>
-            <td>{row.last_time_buy || '—'}{row.cutover_after_last_time_buy ? ' (cutover is after last time buy)' : ''}</td>
-            <td>{number(row.old_revision_shortage_before_cutover === null ? null : Math.abs(row.old_revision_shortage_before_cutover))}</td>
-            <td>{number(row.old_revision_excess_at_cutover)}</td>
-          </tr>)}</tbody>
-        </table></div>}
-        <RiskDimensions risk={detail.risk} />
-      </>}
+      {!detail ? <p role="status">Resolving {selected}…</p> : <EventDetail detail={detail} onOpenChange={onOpenChange} />}
     </section>}
     <section className="eif-panel">
       <h3>Record a supplier notice</h3>

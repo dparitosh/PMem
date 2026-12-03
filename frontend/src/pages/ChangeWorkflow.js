@@ -137,8 +137,10 @@ function Review({ workflow, onChanged }) {
   </section>;
 }
 
-export default function ChangeWorkflow({ ecoId, sites }) {
-  const [workflow, setWorkflow] = useState(null);
+export default function ChangeWorkflow({ ecoId, sites, workflow: controlled, onWorkflow }) {
+  const [internal, setInternal] = useState(null);
+  const workflow = controlled !== undefined ? controlled : internal;
+  const setWorkflow = onWorkflow || setInternal;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const run = async action => {
@@ -151,7 +153,7 @@ export default function ChangeWorkflow({ ecoId, sites }) {
     setAsking(true);
     try { await api.recommend(id); setWorkflow((await api.workflow(id)).data); } catch (failure) { setError(apiErrorMessage(failure)); } finally { setAsking(false); }
   }, []);
-  const needsAgent = workflow?.state === 'AnalystReview' && !workflow.agent_recommendation;
+  const needsAgent = controlled === undefined && workflow?.state === 'AnalystReview' && !workflow.agent_recommendation;  // the page asks when it owns the workflow
   useEffect(() => { if (needsAgent) ask(workflow.id); }, [needsAgent, workflow?.id, ask]);
   return <section className="eif-panel change-impact__workflow" aria-label="Agent workflow and CCB">
     <h3>Agent workflow and change control board</h3>
