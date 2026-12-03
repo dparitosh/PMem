@@ -156,3 +156,200 @@ Called by EIF components or by people in the EIF UI. None of them is reachable f
 4. File download through `get_content_link` into the artifact store, then parsing.
 5. In Change Control, `get_approval` for the approval check and `record_outcome` for the close loop.
 6. Contract tests against a stand-in MCP server, then acceptance against the customer's Windchill MCP server through APIM.
+
+## 6. OSLC provider contract (alternative to MCP)
+
+If the customer's PLM exposes a standard OSLC provider, or a small adapter in front of it, instead of an MCP server, EIF uses this path. The direction is the same: EIF calls the PLM, and the PLM calls no EIF API. All endpoints are relative to one base URL, `OSLC_REMOTE_BASE_URL`; EIF never follows a link outside it, including paging and discovery links.
+
+| | What the PLM side provides | EIF side |
+|---|---|---|
+| 6.1 | OSLC discovery and query (read) | Implemented |
+| 6.2 | Approval records (read) | Implemented |
+| 6.3 | Outcome receipts (read) | Implemented |
+| 6.4 | Change order and affected-item resources with ETags (read and write) | Implemented against a sandbox PLM; no live provider connected |
+
+### 6.1 OSLC discovery and query (read) — Implemented
+
+**Every request from EIF carries:**
+
+| Header | Value |
+|---|---|
+| `Accept` | RDF/XML, Turtle or JSON-LD first; plain JSON last |
+| `OSLC-Core-Version` | `2.0` |
+| `Authorization` | `Bearer <service token>` (`OSLC_REMOTE_TOKEN`) |
+| APIM subscription header | Added when the base URL is an APIM gateway |
+
+**Service provider catalog**
+
+```
+GET {base}/{OSLC_REMOTE_CATALOG_PATH}        default path: oslc/catalog
+```
+
+EIF follows `serviceProvider` links (at most 8 lookups) to find a `queryCapability` whose `resourceType` matches what it needs. It reads `queryBase` from that capability.
+
+| EIF name | OSLC resource type |
+|---|---|
+| `change-requests` | `http://open-services.net/ns/cm#ChangeRequest` |
+| `requirements` | `http://open-services.net/ns/rm#Requirement` |
+| `requirement-collections` | `http://open-services.net/ns/rm#RequirementCollection` |
+| `test-cases` | `http://open-services.net/ns/qm#TestCase` |
+| `test-results` | `http://open-services.net/ns/qm#TestResult` |
+| `architecture-resources` | `http://open-services.net/ns/am#Resource` |
+
+**Query**
+
+```
+GET {base}/{queryBase}?oslc.where=...&oslc.select=...&oslc.paging=true&oslc.pageSize=100
+```
+
+- EIF sends only these parameters: `oslc.where`, `oslc.select`, `oslc.orderBy`, `oslc.searchTerms`, `oslc.paging`, `oslc.pageSize`, `oslc.pageNum`.
+- Paging: EIF follows `oslc:nextPage` while it stays under the base URL.
+- Limits: 8 MiB per response (`OSLC_MAX_RESPONSE_BYTES`); 20 seconds per request by default (`OSLC_CLIENT_TIMEOUT_SECONDS`).
+
+**Example:**
+
+```
+GET https://plm.customer.example/oslc/cm/query?oslc.where=dcterms:modified>"2026-12-01T00:00:00Z"&oslc.select=dcterms:identifier,dcterms:title,oslc_cm:status
+```
+
+**Requests EIF makes to its own users** (for reference; not called by the PLM)
+
+| EIF endpoint | Purpose |
+|---|---|
+| `GET /oslc/remote/catalog` | Show the PLM catalog |
+| `POST /oslc/remote/query/{resource_type}` | Run a query, body = the parameters above |
+| `POST /oslc/remote/sync/{resource_type}` | Pull and stage a snapshot (needs an approval identity) |
+| `GET /oslc/remote/sync`, `GET /oslc/remote/sync/{sync_id}` | List or read staged snapshots |
+
+### 6.2 Approval records (read) — Implemented
+
+Used when the PLM, not EIF, holds the approval of a corrective action (8D stage D6). EIF reads the record and checks that its scope matches exactly what EIF prepared.
+
+```
+GET {base}/{OSLC_APPROVAL_COLLECTION_PATH}/{approval_id}
+```
+
+- HTTPS and a service token are required.
+- `approval_id`: 1–128 characters, letters, digits, `.`, `_` or `-`.
+- 404 or 410 means "not found"; EIF does not proceed.
+
+**Response (JSON, no extra fields allowed):**
+
+```json
+{
+  "approval_id": "APR-2026-0042",
+  "provider_revision": "B.3",
+  "approved_by": "j.smith",
+  "approved_at": "2026-12-02T14:05:00Z",
+  "stage": "D6",
+  "action": "authorize_correction",
+  "decision": "approved",
+  "scope": {
+    "source_provider_id": "customer-plm",
+    "source_change_id": "CR-1001",
+    "external_order_id": "CN-2001",
+    "governed_request_id": "REQ-2026-000012",
+    "selected_option_iri": "https://eif-dt.example/ns/...#OPT-B",
+    "affected_revision_iri": "https://eif-dt.example/ns/...#SHAFT-1500-B",
+    "configuration_iri": "https://eif-dt.example/ns/...#CFG-IM1500-B",
+    "handoff_digest": "<64 lowercase hex characters: SHA-256 of the EIF hand-off>"
+  }
+}
+```
+
+**Rules EIF enforces:**
+- `approved_at` is an ISO 8601 time with a time zone, and not in the future.
+- `source_provider_id` equals `OSLC_APPROVAL_PROVIDER_ID` (3–63 characters: lowercase letters, digits, `-`).
+- Every `scope` field equals what EIF sent in its hand-off. Any difference rejects the approval.
+
+### 6.3 Outcome receipts (read) — Implemented
+
+After EIF delivers a corrective outcome, it reads back the PLM's receipt to confirm the PLM recorded that exact version.
+
+```
+GET {base}/{OSLC_OUTCOME_RECEIPT_COLLECTION_PATH}/{receipt_id}
+```
+
+**Response:**
+
+```json
+{
+  "receipt_id": "RCPT-77",
+  "provider_revision": "B.4",
+  "received_at": "2026-12-02T15:10:00Z",
+  "status": "recorded",
+  "scope": {
+    "source_provider_id": "customer-plm",
+    "source_change_id": "CR-1001",
+    "source_issue_id": null,
+    "decision_run_id": "goal-...",
+    "corrective_order_id": "CO-2026-000012",
+    "outcome_digest": "<64 lowercase hex characters>"
+  }
+}
+```
+
+The same rules as 6.2 apply, using `OSLC_OUTCOME_RECEIPT_PROVIDER_ID`.
+
+### 6.4 Change order write-back (read and write) — Implemented against a sandbox PLM
+
+Change Impact writes the approved effectivity, disposition and release back to the PLM. The logic is built and tested against a sandbox PLM (`COEM_PLM_SANDBOX`). Connecting a live provider needs these two resource types.
+
+| Resource | URI |
+|---|---|
+| Change order | `{change order URI}` |
+| Affected item | `{change order URI}/affected-items/{item id}` |
+
+**Read:** `GET` returns the resource and an `ETag` header.
+
+```json
+{ "type": "ChangeRequest", "id": "ECO-NB14-0031", "state": "In review", "released_plan": null }
+```
+
+```json
+{
+  "type": "AffectedItem",
+  "id": "SSD-512-A",
+  "change_order": "ECO-NB14-0031",
+  "old": "<old revision>",
+  "new": "<new revision>",
+  "effectivity": { "SITE-AUS": "2027-01-18", "SITE-PEN": "2027-01-25" },
+  "disposition": {}
+}
+```
+
+**Write:** `PUT` with `If-Match: <ETag from the read>`. The PLM must answer **412 Precondition Failed** if the resource changed since the read.
+
+The actions, in this order, each with an `Idempotency-Key`:
+
+1. For each site: set `effectivity[site]` to the approved cutover date and `disposition[site]` to `{ "plan_hash": "...", "lines": [{ "bucket": "...", "action": "...", "quantity": n }] }`.
+2. Release the change order: `state = "Released"`, `released_plan = <plan hash>`. Sent only after every step 1 action succeeded.
+
+**How EIF behaves:**
+- Before each write it reads a fresh copy. If the value differs from what was analyzed (drift), it stops and sends the plan back for re-analysis.
+- After each write it reads again to confirm.
+- On 412 or drift: remaining actions are not sent, and the approval is cancelled.
+- On a transient failure: the run stops. A retry with the same key reads first; an action that already took effect is confirmed, not repeated.
+
+**Mapping to OSLC CM:** the change order is an `oslc_cm:ChangeRequest`. `effectivity`, `disposition` and `released_plan` need a vendor mapping or the `ci:` extension (`https://eif-dt.example/ns/change-intelligence#`). EIF never sends a custom predicate to a provider that does not accept it. **Providers without ETag support fall back to manual transfer.**
+
+### 6.5 EIF settings for the OSLC path
+
+| Setting | Purpose |
+|---|---|
+| `OSLC_REMOTE_ENABLED` | `true` to enable 6.1–6.3 |
+| `OSLC_REMOTE_BASE_URL` | PLM OSLC root or adapter base (HTTPS, no credentials in the URL) |
+| `OSLC_REMOTE_TOKEN` | Service token |
+| `OSLC_REMOTE_CATALOG_PATH` | Catalog path under the base (default `oslc/catalog`) |
+| `OSLC_PROVIDER_APPROVALS_ENABLED`, `OSLC_APPROVAL_PROVIDER_ID`, `OSLC_APPROVAL_COLLECTION_PATH` | 6.2 |
+| `OSLC_OUTCOME_RECEIPT_PROVIDER_ID`, `OSLC_OUTCOME_RECEIPT_ACTOR`, `OSLC_OUTCOME_RECEIPT_COLLECTION_PATH` | 6.3 |
+| `OSLC_CLIENT_TIMEOUT_SECONDS`, `OSLC_MAX_RESPONSE_BYTES` | Limits |
+
+## 7. Questions for the PLM team
+
+1. PLM product and version; is an OSLC CM provider available, and which OSLC Core version?
+2. Authentication: service account, OAuth on-behalf-of, or both? Is APIM in front?
+3. Do change orders and affected items return ETags and honour `If-Match`?
+4. How are effectivity per site, disposition and the released-plan reference stored (vendor attributes or the `ci:` extension)?
+5. Can the PLM serve the approval and receipt records of 6.2 and 6.3, or should an adapter provide them?
+6. Push or poll: is a tracked resource set (TRS) or webhook available, or should EIF poll?
