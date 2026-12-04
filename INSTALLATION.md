@@ -109,6 +109,27 @@ Test-Path .\backend\ontology_service\resources\reasoner\depo-owl-dl.jar   # must
 
 **Database servers.** PostgreSQL 16 and Neo4j normally run on separate servers managed by the customer; this guide does not install them. Collect their host, port, user and password before Setup.
 
+#### Network without SSL/TLS
+
+Remote PostgreSQL and Neo4j connections are encrypted by default (`sslmode=require`, `bolt+s://`). If the customer's servers have no SSL/TLS, PostgreSQL rejects the connection with `server does not support SSL, but SSL was required` (or `server closed the connection unexpectedly`). Check with:
+
+```powershell
+psql "host=<db-host> port=5432 dbname=eif user=eif_app sslmode=require gssencmode=disable" -c "select 1;"
+```
+
+**New installation:** Setup asks *Do the PostgreSQL and Neo4j servers support SSL/TLS?* Answer `n`, type `YES` to confirm, and enter the Neo4j URI as `bolt://<host>:7687`. `Install-EIF.cmd` asks the same for PostgreSQL before creating the database.
+
+**Existing `.env.local`:** edit these settings, then run `Install-EIF.cmd` again:
+
+| Setting | Value |
+| --- | --- |
+| `EIF_DATABASE_URL` | ends with `?sslmode=disable&gssencmode=disable` |
+| `NEO4J_URI` (and `NEO4J_URL` if present) | `bolt://<neo4j-host>:7687` |
+| `NEO4J_TLS_MODE` | `disabled` |
+| `NEO4J_ENCRYPTED` | `false` |
+
+Passwords and engineering data then cross the network unencrypted. Use this only on a trusted private network, and record the customer's approval. When SSL/TLS is enabled later, switch back to `sslmode=require`, `bolt+s://`, `NEO4J_TLS_MODE=required` and `NEO4J_ENCRYPTED=true`; no reinstallation is needed.
+
 | Prerequisite | Required before Setup |
 | --- | --- |
 | Windows access | The account can inspect processes and listeners using CIM/WMI and Get-NetTCPConnection. Use an authorized administrator session if host permissions require it. |

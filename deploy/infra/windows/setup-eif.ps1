@@ -123,9 +123,22 @@ if (-not (Test-Path -LiteralPath $envPath)) {
   $graphParsed=[Uri]$graphUri
   if ($graphParsed.Scheme -notin @('bolt','neo4j','bolt+s','neo4j+s') -or $graphParsed.UserInfo -or -not $graphParsed.Host) { throw 'Use a Neo4j URI without embedded credentials.' }
   if (($graphUser+$graphDatabase+$graphPassword) -match '[\r\n]') { throw 'Neo4j settings must be one line.' }
-  $sslMode=if($dbHost -in @('127.0.0.1','localhost')){'disable'}else{'require'}
+  $remoteDb = $dbHost -notin @('127.0.0.1','localhost')
   $tls=if($graphParsed.Scheme.EndsWith('+s')){'required'}else{'disabled'}
-  if ($tls -eq 'disabled' -and -not $graphParsed.IsLoopback) { throw 'Use bolt+s or neo4j+s for a remote Neo4j server.' }
+  $noTlsNetwork = $false
+  if ($remoteDb -or ($tls -eq 'disabled' -and -not $graphParsed.IsLoopback)) {
+    # Some private on-premises networks run PostgreSQL and Neo4j without SSL/TLS.
+    # Unencrypted remote connections are allowed only after an explicit operator decision.
+    $answer = Read-SetupValue 'Do the PostgreSQL and Neo4j servers support SSL/TLS? (y = encrypted, n = private network without SSL)' 'y'
+    $noTlsNetwork = $answer -match '^[nN]'
+    if ($noTlsNetwork) {
+      Write-Host 'Unencrypted database connections selected: passwords and data cross the network in clear text. Use only on a trusted private network.' -ForegroundColor Yellow
+      if ((Read-SetupValue 'Type YES to confirm' 'no') -cne 'YES') { throw 'Unencrypted connections were not confirmed; no configuration was created.' }
+    }
+  }
+  $sslMode=if(-not $remoteDb -or $noTlsNetwork){'disable&gssencmode=disable'}else{'require'}
+  if ($tls -eq 'disabled' -and -not $graphParsed.IsLoopback -and -not $noTlsNetwork) { throw 'Use bolt+s or neo4j+s for a remote Neo4j server, or answer n to the SSL/TLS question for a private network without TLS.' }
+  if ($tls -eq 'required' -and $noTlsNetwork) { throw 'A bolt+s/neo4j+s URI needs TLS on the Neo4j server. For a network without TLS use bolt:// or neo4j://.' }
   $updates=@{
     EIF_DATABASE_URL=('postgresql://'+[Uri]::EscapeDataString($dbUser)+':'+[Uri]::EscapeDataString($dbPassword)+'@'+$dbHost+':'+$dbPort+'/'+[Uri]::EscapeDataString($dbName)+'?sslmode='+$sslMode)
     ARTIFACT_STORAGE=(Join-Path $root 'data/artifacts'); ALLOWED_ORIGINS='http://127.0.0.1:3000'; OSLC_BASE_URL='http://127.0.0.1:8015'

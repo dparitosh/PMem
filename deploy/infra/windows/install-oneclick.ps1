@@ -92,7 +92,9 @@ else {
     $role   = Read-Value 'Application role to create' 'eif_app'
     $dbName = Read-Value 'Database to create' 'eif'
     if ("$dbHost$admin$role$dbName" -notmatch '^[A-Za-z0-9_.-]+$' -or $dbPort -notmatch '^\d+$') { Stop-WithReport 'Invalid host, port or identifier; nothing was created.' }
-    $sslMode = if ($dbHost -in @('127.0.0.1','localhost')) { 'disable' } else { 'require' }
+    $sslMode = if ($dbHost -in @('127.0.0.1','localhost')) { 'disable' }
+               elseif ((Read-Value 'Does the PostgreSQL server support SSL? (y/n)' 'y') -match '^[nN]') { 'disable' } else { 'require' }
+    $env:PGGSSENCMODE = 'disable'
     Write-Host "psql prompts for the administrator password, then for the new '$role' password (twice). Remember the '$role' password: Setup asks for it next."
     $env:PGSSLMODE = $sslMode
     try {
@@ -100,7 +102,7 @@ else {
       & psql -h $dbHost -p $dbPort -U $admin -d postgres -v eif_role=$role -v eif_database=$dbName -v eif_schema=semantic -f (Join-Path $root 'deploy/infra/postgres/create-eif-database.sql')
       if ($LASTEXITCODE -eq 0) { Add-Result 'Database' "Created role $role, database $dbName, schema semantic on ${dbHost}:$dbPort" 'PASS' '' }
       else { Add-Result 'Database' 'Create database' 'FAIL' "psql exit $LASTEXITCODE. If objects already exist, answer 'y' next time. If you lack admin rights, give deploy/infra/postgres/create-eif-database.sql to the DBA."; Stop-WithReport 'Database creation failed; Setup was not started.' }
-    } finally { Remove-Item Env:PGSSLMODE -ErrorAction SilentlyContinue }
+    } finally { Remove-Item Env:PGSSLMODE, Env:PGGSSENCMODE -ErrorAction SilentlyContinue }
     Write-Host "In Setup use: host $dbHost, port $dbPort, database $dbName, user $role." -ForegroundColor Yellow
   } else { Add-Result 'Database' 'Provisioning' 'SKIP' 'Operator confirmed the database exists.' }
 }
