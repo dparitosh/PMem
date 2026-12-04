@@ -10,6 +10,18 @@ Use the concise [configuration guide](docs/installation/CONFIGURATION.md) for li
 
 Follow this runbook in order. Commands use `E:\App\PMem` as the example release root; replace that directory with your installation location. Use **deploy/Setup-EIF.cmd** for Windows installation, update, repair, Start, Stop and Restart. Linux, gateways, remote databases and optional components have separate procedures in the [operator reference](docs/installation/OPERATOR_REFERENCE.md).
 
+## One-click installation and verification
+
+After extracting the customer release ZIP, double-click **`Install-EIF.cmd`** in its top folder. It runs these stages in order and stops at the first failure with the fix to apply:
+
+1. **Release package:** required files, the OWL-DL worker and the package integrity check (section 1.1).
+2. **Prerequisites:** Python 3.12, Node.js 24+, Java 17+ and the PostgreSQL client `psql` (found on `PATH` or under `Program Files\PostgreSQL`).
+3. **PostgreSQL database (first installation only):** asks whether the role, database and `semantic` schema already exist on the PostgreSQL server. If not, it runs `deploy\infra\postgres\create-eif-database.sql` through `psql` against the remote server; you type the administrator password and the new application-role password. Without administrator rights, answer `y` after the DBA has run that script.
+4. **Setup:** runs `deploy\infra\windows\setup-eif.ps1 -Action Setup` (connection prompts, dependencies, migrations, credentials, services), then starts the rule viewer.
+5. **Verification:** checks `/readyz` on all ten services, the frontend and the rule viewer, and writes `logs\installation\install-report-<time>.txt` ending in `RESULT: PASS` or `RESULT: FAIL`.
+
+Run it again after correcting a failure; completed stages are reused. `Install-EIF.cmd -VerifyOnly` repeats only the checks on an installed system. It does not install Python, Node.js, Java, PostgreSQL or Neo4j, and the business acceptance checks in section 3.1 remain a manual browser step. The sections below describe the same steps individually.
+
 ## Optional historical Engineering ODS evaluation data
 
 For an Ollama-based customer sandbox, follow the [provider configuration and demo acceptance sequence](docs/installation/CONFIGURATION.md#customer-sandbox-ollama-and-engineering-ods-acceptance). Model discovery, inference capability, governed publication and analytics publication are separate gates. The independent [Engineering ODS toolkit](deploy/standalone/engineering_ods/README.md) generates historical case/options, current evaluation records and their contextual links. Run it outside application startup; it uses existing ontology and central CR/CO APIs. Setup and upgrade do not seed historical decisions, fabricate agent memory or publish evaluation data automatically. The package includes no previous environment registration state or credentials. Use the customer's configured ontology and OSLC endpoints and authorized stage identities.
