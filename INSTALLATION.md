@@ -12,13 +12,22 @@ Follow this runbook in order. Commands use `E:\App\PMem` as the example release 
 
 ## One-click installation and verification
 
-After extracting the customer release ZIP, double-click **`Install-EIF.cmd`** in its top folder. It runs these stages in order and stops at the first failure with the fix to apply:
+After extracting the customer release ZIP, double-click **`Install-EIF.cmd`** in its top folder. It works in three phases:
 
-1. **Release package:** required files, the OWL-DL worker and the package integrity check (section 1.1).
-2. **Prerequisites:** Python 3.12, Node.js 24+, Java 17+ and the PostgreSQL client `psql` (found on `PATH` or under `Program Files\PostgreSQL`).
-3. **PostgreSQL database (first installation only):** asks whether the role, database and `semantic` schema already exist on the PostgreSQL server. If not, it runs `deploy\infra\postgres\create-eif-database.sql` through `psql` against the remote server; you type the administrator password and the new application-role password. Without administrator rights, answer `y` after the DBA has run that script.
-4. **Setup:** runs `deploy\infra\windows\setup-eif.ps1 -Action Setup` (connection prompts, dependencies, migrations, credentials, services), then starts the rule viewer.
-5. **Verification:** checks `/readyz` on all ten services, the frontend and the rule viewer, and writes `logs\installation\install-report-<time>.txt` ending in `RESULT: PASS` or `RESULT: FAIL`.
+1. **Diagnostics first (no changes).** Every check runs and all problems are listed together with their fixes:
+   - Release package: required files, the OWL-DL worker JAR and package integrity (section 1.1).
+   - Machine: administrator rights, free disk space (10 GB recommended), Python 3.12, Node.js 24+, Java 17+, `psql`, and whether the service ports (8010-8019 by default) and the frontend port are free.
+   - Configuration and connections (when `.env.local` exists): settings validation, PostgreSQL port and login with the exact cause (missing role or database, `pg_hba.conf`, SSL, wrong password), Neo4j port and TLS settings, and the Ollama endpoint. The API gateway is reported as not required.
+2. **Fixes it can apply**, each only after you answer `y`: build the missing JAR with Maven, or create the PostgreSQL role, database and `semantic` schema using the administrator login. Diagnostics then run again.
+3. **Installation only when no check has failed:** Setup (`deploy\infra\windows\setup-eif.ps1 -Action Setup`: connection prompts, dependencies, migrations, credentials, services), the rule viewer, then verification of `/readyz` on all ten services, the frontend and the rule viewer.
+
+Warnings (for example Ollama not reachable yet) are shown but do not block installation. Every run writes `logs\installation\install-report-<time>.txt` ending in `RESULT: PASS` or `RESULT: FAIL`.
+
+| Command | Use |
+| --- | --- |
+| `Install-EIF.cmd -DiagnoseOnly` | Check a server before installation day; changes nothing |
+| `Install-EIF.cmd` | Diagnose, fix, install and verify |
+| `Install-EIF.cmd -VerifyOnly` | Recheck an installed system |
 
 No API gateway is needed: the installer uses local routing (`EIF_ROUTING_MODE=local`) and never asks for a gateway URL or subscription key. Run it again after correcting a failure; completed stages are reused. `Install-EIF.cmd -VerifyOnly` repeats only the checks on an installed system. It does not install Python, Node.js, Java, PostgreSQL or Neo4j, and the business acceptance checks in section 3.1 remain a manual browser step. The sections below describe the same steps individually.
 
@@ -150,6 +159,34 @@ psql -U postgres -v eif_role=eif_app -v eif_database=eif -v eif_schema=semantic 
 If the administrator cannot connect from the EIF server, run the same file in `psql` on the database server itself. **Allow the EIF server in `pg_hba.conf`** on the database server (find it with `SHOW hba_file;`), add `host  eif  eif_app  <EIF server IP>/32  scram-sha-256` (`md5` for older password hashes), then run `SELECT pg_reload_conf();`. Without this line the connection fails with `no pg_hba.conf entry for host`. Test from the EIF server before Setup: `psql "host=<db-host> port=5432 dbname=eif user=eif_app sslmode=require" -c "select 1;"` must print `1` (use `sslmode=disable gssencmode=disable` on a network without SSL). `Install-EIF.cmd` runs the same test against `EIF_DATABASE_URL` and reports the exact cause.
 
 It prompts for the new role's password and fails if any of the objects already exist; never rerun it against an existing database. For a database you do not administer, a DBA creates the equivalent role, database and `semantic` schema (see the [operator reference](docs/installation/OPERATOR_REFERENCE.md)). Then set `EIF_DATABASE_URL=postgresql://eif_app:<URL-encoded password>@<host>:5432/eif?sslmode=disable` in `.env.local` (`sslmode=verify-full` with the CA certificate for a remote or managed database). Setup's migration stage then creates the tables, and `deploy\infra\postgres\test-postgres-schema.ps1` checks the result.
+
+**Alternative: create the database with pgAdmin 4** (on the database server or an administrator workstation; same result as `create-eif-database.sql`):
+
+1. In pgAdmin, connect to the server as `postgres`. If pgAdmin runs on the database server itself, use host `localhost`.
+2. **Create the login:** right-click **Login/Group Roles → Create → Login/Group Role**. General: Name `eif_app`. Definition: Password (twice). Privileges: **Can login? = Yes**; all other switches No. Save.
+3. **Create the database:** right-click **Databases → Create → Database**. Database `eif`, Owner `postgres`. Save.
+4. Select database `eif`, open **Tools → Query Tool**, and run:
+   ```sql
+   REVOKE ALL ON DATABASE eif FROM PUBLIC;
+   GRANT CONNECT ON DATABASE eif TO eif_app;
+   REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+   CREATE SCHEMA semantic AUTHORIZATION eif_app;
+   ```
+5. **Check** in the same Query Tool. Expected: `eif_app | t | SCRAM-SHA-256$` and `semantic | eif_app`:
+   ```sql
+   SELECT rolname, rolcanlogin, left(rolpassword, 14) AS hash_type FROM pg_authid WHERE rolname = 'eif_app';
+   SELECT nspname, pg_get_userbyid(nspowner) AS owner FROM pg_namespace WHERE nspname = 'semantic';
+   ```
+   If `hash_type` starts with `md5`, run `SET password_encryption = 'scram-sha-256';` and set the password again in step 2, or use `md5` in the `pg_hba.conf` line.
+6. **Allow the EIF server:** in the Query Tool run `SHOW hba_file;`, open that file in Notepad as administrator, add `host  eif  eif_app  <EIF server IP>/32  scram-sha-256` above any reject rule, save, then run:
+   ```sql
+   SELECT line_number, error FROM pg_hba_file_rules WHERE error IS NOT NULL;
+   SELECT pg_reload_conf();
+   ```
+   The first query must return no rows. Use `host`, not `hostssl`, on a network without SSL.
+7. **Test from pgAdmin as `eif_app`** (optional): register a second server with user `eif_app`, database `eif`, SSL mode `Disable` on a network without SSL, and run `SELECT current_database(), current_user;`. A pgAdmin login proves the password; only `psql` or `Install-EIF.cmd` run on the EIF server proves that server is allowed.
+
+More pgAdmin checks (privileges, existing tables, upgrades): [operator reference §1.1.1](docs/installation/OPERATOR_REFERENCE.md#111-test-the-remote-postgresql-connection-with-pgadmin-4) and [PostgreSQL schema](deploy/infra/postgres/SCHEMA.md).
 
 Setup discovers PATH tools and supported adjacent portable Python312/NodeJS folders. It checks versions before installing dependencies. It does not install database engines or create database users. Provision those first using the operator reference. Dependency installation needs access to the package sources configured for your deployment.
 
