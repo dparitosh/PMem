@@ -3,7 +3,7 @@
    -DiagnoseOnly  runs the diagnostics and stops (no changes).
    -VerifyOnly    checks an installed system (services, frontend, rule viewer). #>
 [CmdletBinding()]
-param([switch]$DiagnoseOnly, [switch]$VerifyOnly, [switch]$SkipDatabaseProvisioning)
+param([Alias("Diagnose","Diagnostics")][switch]$DiagnoseOnly, [switch]$VerifyOnly, [switch]$SkipDatabaseProvisioning)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 Set-Location -LiteralPath $root
@@ -16,6 +16,16 @@ $fixes = New-Object System.Collections.Generic.List[object]   # remediation acti
 $envFile = Join-Path $root '.env.local'
 $jarPath = Join-Path $root 'backend/ontology_service/resources/reasoner/depo-owl-dl.jar'
 $maskUrl = '(postgres(?:ql)?://[^:/@\s]+:)[^@\s]*@'
+
+function Get-ErrorLine([string]$Text) {
+  # Return the script's own error message, without PowerShell's position/category noise.
+  $ids = [regex]::Matches([string]$Text, 'FullyQualifiedErrorId\s*:\s*(.+)')
+  if ($ids.Count -gt 0) { $last = $ids[$ids.Count - 1].Groups[1].Value.Trim(); if ($last -notmatch '^[A-Za-z.]+(,[\w.]+)?$') { return $last } }
+  $lines = @(([string]$Text -split "`r?`n") | Where-Object { $_.Trim() -and $_ -notmatch '^\s*(At |\+|CategoryInfo|FullyQualifiedErrorId|Validating |~)' })
+  if ($lines.Count -gt 0) { return (($lines | Select-Object -Last 2) -join ' ') -replace '^powershell\.exe : ', '' }
+  $t = ([string]$Text).Trim(); if ($t) { return $t.Substring([Math]::Max(0, $t.Length - 300)) }
+  return 'No error text was returned; run the check shown in INSTALLATION.md to see it.'
+}
 
 function Add-Result([string]$Stage, [string]$Check, [string]$Status, [string]$Detail) {
   $results.Add([pscustomobject]@{Stage=$Stage; Check=$Check; Status=$Status; Detail=$Detail})
@@ -81,7 +91,7 @@ function Invoke-Diagnostics {
   else { Add-Result 'Package' 'OWL-DL worker JAR' 'FAIL' 'Missing. Use the customer release ZIP, or install Maven and a JDK 17+ and run deploy/infra/reasoner/build.ps1 (INSTALLATION.md 1.2).' }
   if (-not $missing -and (Test-Path -LiteralPath $jarPath)) {
     $r = Invoke-Quiet { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'deploy/infra/deployment/test-installation-package.ps1') }
-    if ($r.Exit -eq 0) { Add-Result 'Package' 'Package integrity and hashes' 'PASS' '' } else { Add-Result 'Package' 'Package integrity and hashes' 'FAIL' ((($r.Text -split "`r?`n") | Where-Object { $_.Trim() -and $_ -notmatch '^\s*(At |\+|CategoryInfo|FullyQualifiedErrorId|Validating )' } | Select-Object -First 2) -join ' ') }
+    if ($r.Exit -eq 0) { Add-Result 'Package' 'Package integrity and hashes' 'PASS' '' } else { Add-Result 'Package' 'Package integrity and hashes' 'FAIL' (Get-ErrorLine $r.Text) }
   } else { Add-Result 'Package' 'Package integrity and hashes' 'SKIP' 'Runs once the files above are present.' }
 
   Write-Host "`nB. Machine and prerequisites" -ForegroundColor Cyan
@@ -114,7 +124,7 @@ function Invoke-Diagnostics {
   . (Join-Path $root 'deploy/infra/windows/runtime-config.ps1')
   $cfg = Read-EifEnvironment -Root $root -EnvFile $envFile
   $r = Invoke-Quiet { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'deploy/infra/deployment/test-eif-deployment.ps1') -EnvFile $envFile -Profile Production -SkipEndpointChecks }
-  if ($r.Exit -eq 0) { Add-Result 'Config' '.env.local settings' 'PASS' '' } else { Add-Result 'Config' '.env.local settings' 'FAIL' ((($r.Text -split "`r?`n") | Where-Object { $_.Trim() -and $_ -notmatch '^\s*(At |\+|CategoryInfo|FullyQualifiedErrorId|Validating )' } | Select-Object -First 2) -join ' ') }
+  if ($r.Exit -eq 0) { Add-Result 'Config' '.env.local settings' 'PASS' '' } else { Add-Result 'Config' '.env.local settings' 'FAIL' (Get-ErrorLine $r.Text) }
   $routing = if ($cfg['EIF_ROUTING_MODE']) { $cfg['EIF_ROUTING_MODE'] } else { 'local' }
   Add-Result 'Config' 'API gateway' 'PASS' "Not required (EIF_ROUTING_MODE=$routing)"
 
