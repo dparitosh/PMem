@@ -21,7 +21,8 @@ def test_customer_builders_share_one_policy():
                  'deploy/infra/reasoner/target/generated.jar', 'deploy/scripts/load_ontology_to_neo4j.py',
                  'deploy/tools/import/run_commit.py', 'docs/audits/review/captured-prompt.json']:
         assert legacy.permitted(name) == canonical.allowed(name)
-    assert canonical.allowed('docs/audits/api-crud-inventory-2026-10-10.json')
+    # Internal audit records are not shipped to customers.
+    assert not canonical.allowed('docs/audits/api-crud-inventory-2026-10-10.json')
     assert not canonical.allowed('deploy/scripts/load_mbse_xmi_instances.py')
 
 

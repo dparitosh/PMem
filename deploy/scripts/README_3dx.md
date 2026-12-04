@@ -2,11 +2,7 @@
 
 Run the converter to generate a Turtle ontology from the spreadsheets in the shared schema folder.
 
-Install dependencies (if needed):
-
-```bash
-pip install -r deploy/scripts/requirements_3dx.txt
-```
+Dependencies: the converter uses only the Python standard library plus `neo4j`, which the EIF backend environment already contains. Run it with `backend\.dt_venv\Scripts\python.exe`.
 
 Example run:
 

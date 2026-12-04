@@ -20,7 +20,28 @@ DEVELOPMENT_ONLY = {'deploy/scripts/load_ontology_to_neo4j.py',
                     'deploy/scripts/Test-SyntheticAnalytics.ps1', 'deploy/infra/windows/test-eif-demo-readiness.ps1'}
 
 CUSTOMER_EXCLUDED = {'docs/QIF3.0-2018-ANSI.pdf', 'docs/customer-release-cleanup-2026-10-10.json',
-                     'main.py', 'pytest.ini', 'test_upload.xsd'}
+                     'main.py', 'pytest.ini', 'test_upload.xsd',
+                     # Repository maintainer tools (not part of any installation or operation step).
+                     'deploy/tools/code_graph_audit.py', 'deploy/tools/package_engineering_ods.py',
+                     'deploy/scripts/render_environment_reference.py'}
+
+# Offline developer regression scripts with stubbed services. No installation,
+# update or diagnostic script calls them and no customer document references them.
+DEVELOPER_SELF_TESTS = {
+    'deploy/infra/deployment/' + name for name in (
+        'test-api-key-production.ps1', 'test-config-generation.ps1', 'test-eif-lifecycle.ps1',
+        'test-existing-config-audit.ps1', 'test-frontend-config-validation.ps1',
+        'test-gateway-diagnostic-contract.ps1', 'test-integration-release-blockers.ps1',
+        'test-listener-inspection.ps1', 'test-neo4j-preflight-config.ps1', 'test-ollama-diagnostic.ps1',
+        'test-readiness-probe-diagnostic.ps1', 'test-service-profile.py')
+} | {
+    'deploy/infra/windows/' + name for name in (
+        'test-eif-routing.ps1', 'test-eif-update.ps1', 'test-frontend-build-routing.ps1',
+        'test-gateway-installation.ps1', 'test-install-checkpoints.ps1', 'test-install-prerequisites.ps1',
+        'test-local-frontend-ownership.ps1', 'test-runtime-config.ps1', 'test-service-runtime-profiles.ps1',
+        'test-setup-config.ps1', 'test-setup-preflight.ps1', 'test-stale-tracking.ps1',
+        'test-startup-control.ps1', 'test-upgrade-flow.ps1')
+}
 
 
 def allowed(name):
@@ -38,13 +59,11 @@ def allowed(name):
     # Licensed standards, repository test harnesses and internal audit records
     # are not customer runtime inputs. Standalone toolkits under deploy/standalone
     # keep their own documented acceptance tests.
-    if name in CUSTOMER_EXCLUDED or path.parts[:2] in {('frontend', 'tests'), ('docs', 'audits')}:
+    if name in CUSTOMER_EXCLUDED or name in DEVELOPER_SELF_TESTS or path.parts[:4] == ('deploy', 'infra', 'windows', 'semantic-bridge'):
+        return False
+    if path.parts[:2] in {('frontend', 'tests'), ('docs', 'audits')}:
         return False
     if 'tests' in path.parts and path.parts[:2] != ('deploy', 'standalone'):
-        return False
-    # Captured prompts, test XML and browser snapshots are workstation evidence,
-    # not runtime resources. Keep authored Markdown audits and source fixtures.
-    if name != 'docs/audits/api-crud-inventory-2026-10-10.json' and path.parts[:2] == ('docs', 'audits') and path.suffix.lower() in {'.json', '.xml', '.png', '.jpg', '.jpeg', '.webp', '.html'}:
         return False
     return (not any(part in EXCLUDED or part.startswith('.dt_venv-') for part in path.parts)
             and path.name not in {'.env', '.env.local', '.env.production', '.env.development', '.env.test'}
