@@ -20,7 +20,7 @@ After extracting the customer release ZIP, double-click **`Install-EIF.cmd`** in
 4. **Setup:** runs `deploy\infra\windows\setup-eif.ps1 -Action Setup` (connection prompts, dependencies, migrations, credentials, services), then starts the rule viewer.
 5. **Verification:** checks `/readyz` on all ten services, the frontend and the rule viewer, and writes `logs\installation\install-report-<time>.txt` ending in `RESULT: PASS` or `RESULT: FAIL`.
 
-Run it again after correcting a failure; completed stages are reused. `Install-EIF.cmd -VerifyOnly` repeats only the checks on an installed system. It does not install Python, Node.js, Java, PostgreSQL or Neo4j, and the business acceptance checks in section 3.1 remain a manual browser step. The sections below describe the same steps individually.
+No API gateway is needed: the installer uses local routing (`EIF_ROUTING_MODE=local`) and never asks for a gateway URL or subscription key. Run it again after correcting a failure; completed stages are reused. `Install-EIF.cmd -VerifyOnly` repeats only the checks on an installed system. It does not install Python, Node.js, Java, PostgreSQL or Neo4j, and the business acceptance checks in section 3.1 remain a manual browser step. The sections below describe the same steps individually.
 
 ## Optional historical Engineering ODS evaluation data
 
