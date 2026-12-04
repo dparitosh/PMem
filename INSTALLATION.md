@@ -63,6 +63,14 @@ The two files named `deploy/install-eif.ps1` have different purposes. Run the cu
 | Release files | Extract the complete matching release into a writable application directory, for example `D:\GenAI_Projects\Apps\PMem`. |
 | AI features | A reachable LLM and embedding provider. Ollama needs the selected models installed locally; hosted providers need valid credentials and available quota. |
 
+**Create the PostgreSQL database, role and schema (first installation only, before Setup).** Setup does not create them; it only applies the migrations in `deploy\infra\postgres\migrations\` (`000` to `021`) into an existing schema. As the PostgreSQL administrator, from the release root:
+
+```powershell
+psql -U postgres -v eif_role=eif_app -v eif_database=eif -v eif_schema=semantic -f .\deploy\infra\postgres\create-eif-database.sql
+```
+
+It prompts for the new role's password and fails if any of the objects already exist; never rerun it against an existing database. For a database you do not administer, a DBA creates the equivalent role, database and `semantic` schema (see the [operator reference](docs/installation/OPERATOR_REFERENCE.md)). Then set `EIF_DATABASE_URL=postgresql://eif_app:<URL-encoded password>@<host>:5432/eif?sslmode=disable` in `.env.local` (`sslmode=verify-full` with the CA certificate for a remote or managed database). Setup's migration stage then creates the tables, and `deploy\infra\postgres\test-postgres-schema.ps1` checks the result.
+
 Setup discovers PATH tools and supported adjacent portable Python312/NodeJS folders. It checks versions before installing dependencies. It does not install database engines or create database users. Provision those first using the operator reference. Dependency installation needs access to the package sources configured for your deployment.
 
 ### 1.3 Open the correct working directory
