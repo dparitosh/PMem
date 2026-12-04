@@ -81,7 +81,7 @@ function Invoke-Diagnostics {
   else { Add-Result 'Package' 'OWL-DL worker JAR' 'FAIL' 'Missing. Use the customer release ZIP, or install Maven and a JDK 17+ and run deploy/infra/reasoner/build.ps1 (INSTALLATION.md 1.2).' }
   if (-not $missing -and (Test-Path -LiteralPath $jarPath)) {
     $r = Invoke-Quiet { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'deploy/infra/deployment/test-installation-package.ps1') }
-    if ($r.Exit -eq 0) { Add-Result 'Package' 'Package integrity and hashes' 'PASS' '' } else { Add-Result 'Package' 'Package integrity and hashes' 'FAIL' ($r.Text.Substring([Math]::Max(0, $r.Text.Length - 300))) }
+    if ($r.Exit -eq 0) { Add-Result 'Package' 'Package integrity and hashes' 'PASS' '' } else { Add-Result 'Package' 'Package integrity and hashes' 'FAIL' ((($r.Text -split "`r?`n") | Where-Object { $_.Trim() -and $_ -notmatch '^\s*(At |\+|CategoryInfo|FullyQualifiedErrorId|Validating )' } | Select-Object -First 2) -join ' ') }
   } else { Add-Result 'Package' 'Package integrity and hashes' 'SKIP' 'Runs once the files above are present.' }
 
   Write-Host "`nB. Machine and prerequisites" -ForegroundColor Cyan
@@ -114,7 +114,7 @@ function Invoke-Diagnostics {
   . (Join-Path $root 'deploy/infra/windows/runtime-config.ps1')
   $cfg = Read-EifEnvironment -Root $root -EnvFile $envFile
   $r = Invoke-Quiet { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'deploy/infra/deployment/test-eif-deployment.ps1') -EnvFile $envFile -Profile Production -SkipEndpointChecks }
-  if ($r.Exit -eq 0) { Add-Result 'Config' '.env.local settings' 'PASS' '' } else { Add-Result 'Config' '.env.local settings' 'FAIL' ($r.Text.Substring([Math]::Max(0, $r.Text.Length - 300))) }
+  if ($r.Exit -eq 0) { Add-Result 'Config' '.env.local settings' 'PASS' '' } else { Add-Result 'Config' '.env.local settings' 'FAIL' ((($r.Text -split "`r?`n") | Where-Object { $_.Trim() -and $_ -notmatch '^\s*(At |\+|CategoryInfo|FullyQualifiedErrorId|Validating )' } | Select-Object -First 2) -join ' ') }
   $routing = if ($cfg['EIF_ROUTING_MODE']) { $cfg['EIF_ROUTING_MODE'] } else { 'local' }
   Add-Result 'Config' 'API gateway' 'PASS' "Not required (EIF_ROUTING_MODE=$routing)"
 
