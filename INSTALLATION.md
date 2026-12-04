@@ -64,6 +64,51 @@ The two files named `deploy/install-eif.ps1` have different purposes. Run the cu
 
 ### 1.2 Install and start prerequisites
 
+#### Step-by-step prerequisite installation (Windows)
+
+Install in this order, as an administrator, and open a **new** PowerShell window after each installer so `PATH` is refreshed. To refresh `PATH` in the current window instead:
+
+```powershell
+$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
+```
+
+| # | Component | Needed for | Install | Check |
+| --- | --- | --- | --- | --- |
+| 1 | Python 3.12, 64-bit | Always | python.org Windows installer; tick **Add python.exe to PATH** and install the **py launcher** | `py -3.12 --version` |
+| 2 | Node.js 24 or later | Always | nodejs.org Windows `.msi` (LTS) with defaults | `node --version`; `npm --version` |
+| 3 | Java 17 or later | Always (OWL-DL consistency checks) | Eclipse Temurin JDK `.msi` from adoptium.net; enable **Set JAVA_HOME** and **Add to PATH** | `java -version` |
+| 4 | PostgreSQL client `psql` | Creating the database from this machine | PostgreSQL Windows installer, **Command Line Tools** component only when the server is remote | `psql --version` |
+| 5 | Maven 3.9 or later | Only when installing from a GitHub source download | Binary ZIP from maven.apache.org (check its SHA-512), extracted to `C:\Tools`; steps below | `mvn.cmd -version` |
+| 6 | Git for Windows | Only when building a customer ZIP from source | git-scm.com installer with defaults | `git --version` |
+
+Free distributions are named above. Oracle JDK requires a commercial licence.
+
+**Maven, only for a GitHub source download** (the customer release ZIP already contains the built JAR):
+
+```powershell
+$zip = Get-ChildItem $env:USERPROFILE\Downloads -Filter "apache-maven-*-bin.zip" | Select-Object -First 1
+Get-FileHash $zip.FullName -Algorithm SHA512   # compare with the SHA512 link on the download page
+Expand-Archive $zip.FullName -DestinationPath C:\Tools -Force
+$mvnBin = (Get-ChildItem C:\Tools -Directory -Filter "apache-maven-*" | Select-Object -First 1).FullName + '\bin'
+[Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path','User') + ";$mvnBin", 'User')
+$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
+if (-not $env:JAVA_HOME) { $env:JAVA_HOME = Split-Path (Split-Path (Get-Command java).Source) }
+mvn.cmd -version
+```
+
+`mvn.cmd -version` must show Maven and Java 17 or later. On a restricted network, configure the organization's Maven mirror or proxy in `%USERPROFILE%\.m2\settings.xml`; the first build downloads dependencies.
+
+**Building the OWL-DL worker in a source download** (Git is not needed for this):
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\reasoner\build.ps1
+Test-Path .\backend\ontology_service\resources\reasoner\depo-owl-dl.jar   # must print True
+```
+
+`Install-EIF.cmd` offers this build automatically when the JAR is missing and both `mvn.cmd` and `javac` are on `PATH`.
+
+**Database servers.** PostgreSQL 16 and Neo4j normally run on separate servers managed by the customer; this guide does not install them. Collect their host, port, user and password before Setup.
+
 | Prerequisite | Required before Setup |
 | --- | --- |
 | Windows access | The account can inspect processes and listeners using CIM/WMI and Get-NetTCPConnection. Use an authorized administrator session if host permissions require it. |

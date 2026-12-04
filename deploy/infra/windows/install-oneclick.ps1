@@ -33,10 +33,26 @@ function Read-Value([string]$Label, [string]$Default) { $v = Read-Host "$Label [
 
 # ---- Stage 1: release package ----------------------------------------------
 Write-Host "`n1. Release package" -ForegroundColor Cyan
+$jarPath = Join-Path $root 'backend/ontology_service/resources/reasoner/depo-owl-dl.jar'
+if (-not (Test-Path -LiteralPath $jarPath -PathType Leaf)) {
+  # A source download has no generated worker. Offer to build it when Maven and a JDK are available.
+  $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User') + ';' + $env:Path
+  $mvn = Get-Command mvn.cmd -ErrorAction SilentlyContinue
+  $javac = Get-Command javac -ErrorAction SilentlyContinue
+  if ($mvn -and $javac) {
+    if ((Read-Value 'The OWL-DL worker JAR is missing (source download). Build it now with Maven? (y/n)' 'y') -match '^[yY]') {
+      if (-not $env:JAVA_HOME) { $env:JAVA_HOME = Split-Path (Split-Path $javac.Source) }
+      $global:LASTEXITCODE = 0
+      & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'deploy/infra/reasoner/build.ps1')
+      if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $jarPath)) { Add-Result 'Package' 'Built OWL-DL worker with Maven' 'PASS' '' }
+      else { Add-Result 'Package' 'Build OWL-DL worker' 'FAIL' "build.ps1 exit $LASTEXITCODE. If dependencies could not be downloaded, configure the Maven mirror or proxy in %USERPROFILE%\.m2\settings.xml." }
+    }
+  } else { Add-Result 'Package' 'Build OWL-DL worker' 'SKIP' 'Maven (mvn.cmd) and a JDK (javac) are not both on PATH, so the JAR cannot be built here.' }
+}
 if (Test-Path -LiteralPath (Join-Path $root '.git')) { Add-Result 'Package' 'Install source' 'WARN' 'This is a git checkout. Customers install from the release ZIP.' }
 foreach ($p in @('deploy/Setup-EIF.cmd','deploy/infra/windows/setup-eif.ps1','backend/ontology_service/resources/reasoner/depo-owl-dl.jar','backend/ontology_service/resources/reasoner/manifest.json','deploy/infra/postgres/create-eif-database.sql')) {
   if (Test-Path -LiteralPath (Join-Path $root $p) -PathType Leaf) { Add-Result 'Package' $p 'PASS' '' }
-  else { Add-Result 'Package' $p 'FAIL' 'Missing. Extract the complete customer release ZIP (not a GitHub download) and run Install-EIF.cmd from its top folder.' }
+  else { Add-Result 'Package' $p 'FAIL' 'Missing. Extract the complete customer release ZIP and run Install-EIF.cmd from its top folder, or from a source download install Maven and a JDK 17+ and run deploy/infra/reasoner/build.ps1 (Install-EIF.cmd offers this when both are on PATH).' }
 }
 if (@($results | Where-Object Status -eq 'FAIL').Count) { Stop-WithReport 'Release package is incomplete; nothing was installed.' }
 $global:LASTEXITCODE = 0
