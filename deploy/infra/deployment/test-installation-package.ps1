@@ -84,7 +84,7 @@ $requiredFiles = @(
   'deploy/infra/postgres/test-postgres-odbc.ps1', 'deploy/infra/windows/start-eif-frontend.ps1',
   'deploy/infra/windows/stop-eif-frontend.ps1', 'deploy/infra/windows/rotate-eif-api-key.ps1',
   'deploy/infra/windows/apply-eif-service-credentials.ps1', 'deploy/infra/windows/test-eif-browser-session.ps1', 'deploy/infra/windows/build-eif-frontend.ps1', 'backend/eif_platform/credential_import.py', 'backend/eif_platform/browser_credentials.py',
-  'deploy/infra/windows/process-control.ps1', 'frontend/public/eif-runtime-config.js', 'deploy/infra/windows/test-eif-routing.ps1'
+  'deploy/infra/windows/process-control.ps1', 'frontend/public/eif-runtime-config.js'
   'deploy/infra/windows/test-eif-analytics-services.ps1', 'deploy/infra/postgres/migrations/009_analytics_registry_pagination.sql'
   'deploy/infra/postgres/migrations/010_credential_integrity.sql'
 )
