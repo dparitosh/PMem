@@ -19,6 +19,9 @@ DEVELOPMENT_ONLY = {'deploy/scripts/load_ontology_to_neo4j.py',
                     'deploy/scripts/synthetic_analytics.py', 'deploy/scripts/synthetic-kpis.example.json',
                     'deploy/scripts/Test-SyntheticAnalytics.ps1', 'deploy/infra/windows/test-eif-demo-readiness.ps1'}
 
+CUSTOMER_EXCLUDED = {'docs/QIF3.0-2018-ANSI.pdf', 'docs/customer-release-cleanup-2026-10-10.json',
+                     'main.py', 'pytest.ini', 'test_upload.xsd'}
+
 
 def allowed(name):
     path = PurePosixPath(name)
@@ -31,6 +34,13 @@ def allowed(name):
     if path.parts[:4] == ('backend', 'plugins', 'computer_oem_npi', 'tests') or path.parts[:3] == ('backend', 'Services', 'tests') or (path.parts[0] == 'frontend' and (name.endswith('.test.js') or name.endswith('.spec.js'))):
         return False
     if name in DEVELOPMENT_ONLY or path.parts[:3] == ('deploy', 'tools', 'import') or name == 'frontend/tools/check_backend.js':
+        return False
+    # Licensed standards, repository test harnesses and internal audit records
+    # are not customer runtime inputs. Standalone toolkits under deploy/standalone
+    # keep their own documented acceptance tests.
+    if name in CUSTOMER_EXCLUDED or path.parts[:2] in {('frontend', 'tests'), ('docs', 'audits')}:
+        return False
+    if 'tests' in path.parts and path.parts[:2] != ('deploy', 'standalone'):
         return False
     # Captured prompts, test XML and browser snapshots are workstation evidence,
     # not runtime resources. Keep authored Markdown audits and source fixtures.
