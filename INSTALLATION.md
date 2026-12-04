@@ -20,6 +20,20 @@ Upgrade preflight reviews `deploy/infra/deployment/retired-files.json`. Only exa
 
 ### 1.1 Check the complete release
 
+**Install only from the customer release ZIP** (`EIF-customer-release-<commit>.zip`, supplied by the release maintainer). Do **not** install from a `git clone` or GitHub's **Code → Download ZIP**: those copies lack the generated OWL-DL worker, and Setup stops with `Missing OWL-DL worker`. A folder with no `.git` subfolder is not a checkout either, so `build-release-package.py` cannot run there.
+
+Run these checks in order, in Windows PowerShell, on the installation machine:
+
+| Step | Command | Expected |
+| --- | --- | --- |
+| 1. The ZIP is on this machine | `Get-Item E:\App\EIF-customer-release-*.zip` | One file, about 37 MB |
+| 2. Extract it into a new folder | `Expand-Archive -Path <zip path> -DestinationPath E:\App\PMem -Force` | No error |
+| 3. The folder is the release root | `Test-Path E:\App\PMem\deploy\Setup-EIF.cmd` | `True` (if `False`, the ZIP was extracted one folder deeper) |
+| 4. The OWL-DL worker is present | `Test-Path E:\App\PMem\backend\ontology_service\resources\reasoner\depo-owl-dl.jar` | `True` |
+| 5. The package is complete | `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\deployment\test-installation-package.ps1` (from the release root) | `{"status":"ok", ...}` |
+
+If you are upgrading and already have a `.env.local`, copy it into the release root before Setup; a new folder otherwise starts with a new configuration.
+
 **Before running Setup or Upgrade, extract the matching customer release ZIP.** Confirm it contains `backend/ontology_service/resources/reasoner/depo-owl-dl.jar` and the adjoining `manifest.json`. Customer ZIP recipients need no Maven build. OWL-DL execution requires Java 17 or later.
 
 **Building a release from GitHub source:** the generated JAR is absent from a clone and GitHub's source ZIP. In the source checkout, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\reasoner\build.ps1` after completing [Windows JDK and Maven setup](docs/EMBEDDED_SEMANTIC_FOUNDATION.md#windows-jdk-and-maven-setup). Review the generated manifest, then run `python .\deploy\infra\deployment\build-release-package.py --output <new-archive.zip>` from the clean, reviewed checkout. Setup checks the worker and Java source hashes before stopping services or applying migrations. For upgrades, complete section 5's backups before replacing files.
@@ -43,6 +57,7 @@ The two files named `deploy/install-eif.ps1` have different purposes. Run the cu
 | Windows access | The account can inspect processes and listeners using CIM/WMI and Get-NetTCPConnection. Use an authorized administrator session if host permissions require it. |
 | Python | CPython 3.12, 64-bit. |
 | Node.js | Version 24 or higher, with npm 10.2 or higher. |
+| Java | Java 17 or later, 64-bit, on `PATH` (`java -version`). Needed by the OWL-DL worker for ontology consistency checks. Setup does not check it; without it those checks return `unknown`. A JDK and Maven are needed only to build a release from GitHub source. |
 | PostgreSQL | PostgreSQL 16 running, with an existing application database and role permitted to run the documented schema migrations. |
 | Neo4j | A running compatible database, with its URI, database name, user and password available. |
 | Release files | Extract the complete matching release into a writable application directory, for example `D:\GenAI_Projects\Apps\PMem`. |
