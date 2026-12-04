@@ -80,29 +80,59 @@ if (@($results | Where-Object Status -eq 'FAIL').Count) { Stop-WithReport 'Insta
 
 # ---- Stage 3: PostgreSQL database (remote server) ---------------------------
 Write-Host "`n3. PostgreSQL database" -ForegroundColor Cyan
-$firstInstall = -not (Test-Path -LiteralPath (Join-Path $root '.env.local'))
-if ($VerifyOnly -or -not $firstInstall) { Add-Result 'Database' 'Provisioning' 'SKIP' 'Existing installation; database retained.' }
-elseif ($SkipDatabaseProvisioning -or -not $psql) { Add-Result 'Database' 'Provisioning' 'SKIP' 'Database must already exist (created by a DBA).' }
+function New-EifDatabase([string]$DbHost, [string]$DbPort, [string]$Role, [string]$DbName, [string]$SslMode) {
+  $admin = Read-Value 'PostgreSQL administrator user' 'postgres'
+  if ("$DbHost$admin$Role$DbName" -notmatch '^[A-Za-z0-9_.-]+$' -or $DbPort -notmatch '^\d+$') { Stop-WithReport 'Invalid host, port or identifier; nothing was created.' }
+  Write-Host "psql prompts for the '$admin' password, then for the new '$Role' password (twice). The '$Role' password must match EIF_DATABASE_URL in .env.local."
+  $env:PGSSLMODE = $SslMode; $env:PGGSSENCMODE = 'disable'
+  try {
+    $global:LASTEXITCODE = 0
+    & psql -h $DbHost -p $DbPort -U $admin -d postgres -v eif_role=$Role -v eif_database=$DbName -v eif_schema=semantic -f (Join-Path $root 'deploy/infra/postgres/create-eif-database.sql')
+    if ($LASTEXITCODE -eq 0) { Add-Result 'Database' "Created role $Role, database $DbName, schema semantic on ${DbHost}:$DbPort" 'PASS' '' }
+    else { Add-Result 'Database' 'Create database' 'FAIL' "psql exit $LASTEXITCODE. The administrator may be blocked by pg_hba.conf from this server: run deploy/infra/postgres/create-eif-database.sql on the database server itself, or give it to the DBA."; Stop-WithReport 'Database creation failed; Setup was not started.' }
+  } finally { Remove-Item Env:PGSSLMODE, Env:PGGSSENCMODE -ErrorAction SilentlyContinue }
+}
+$envFile = Join-Path $root '.env.local'
+$firstInstall = -not (Test-Path -LiteralPath $envFile)
+if ($VerifyOnly) { Add-Result 'Database' 'Provisioning' 'SKIP' 'VerifyOnly' }
+elseif (-not $psql) { Add-Result 'Database' 'Provisioning' 'SKIP' 'psql not found; the database must already exist (created by a DBA).' }
+elseif (-not $firstInstall) {
+  # Existing configuration: prove the configured connection works instead of assuming the database exists.
+  $line = (Select-String -LiteralPath $envFile -Pattern '^\s*EIF_DATABASE_URL\s*=' | Select-Object -Last 1).Line
+  $url = if ($line) { ($line -split '=', 2)[1].Trim().Trim('"').Trim("'") } else { '' }
+  if (-not $url) { Add-Result 'Database' 'EIF_DATABASE_URL' 'FAIL' 'Not set in .env.local.'; Stop-WithReport 'Set EIF_DATABASE_URL in .env.local, then run Install-EIF.cmd again.' }
+  $parsed = [Uri]$url
+  $role = [Uri]::UnescapeDataString(($parsed.UserInfo -split ':', 2)[0]); $dbName = [Uri]::UnescapeDataString($parsed.AbsolutePath.TrimStart('/'))
+  $dbPort = if ($parsed.Port -gt 0) { [string]$parsed.Port } else { '5432' }
+  $sslMode = if ($parsed.Query -match 'sslmode=([a-z-]+)') { $Matches[1] } else { 'prefer' }
+  $previousPreference = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+  try { $probe = @(& psql $url -tAc 'select 1' 2>&1) } finally { $ErrorActionPreference = $previousPreference }
+  $probeText = (@($probe | ForEach-Object { "$_".Trim() } | Where-Object { $_ }) -join ' ') -replace '(postgres(?:ql)?://[^:/@\s]+:)[^@\s]*@', '$1****@'
+  if ($LASTEXITCODE -eq 0) { Add-Result 'Database' "Connected as $role to $dbName on $($parsed.Host):$dbPort (sslmode=$sslMode)" 'PASS' '' }
+  else {
+    Add-Result 'Database' "Connect as $role to $dbName on $($parsed.Host):$dbPort" 'FAIL' $probeText
+    if ($probeText -match 'does not exist|password authentication failed') {
+      Write-Host "The role '$role' or database '$dbName' may not exist yet. On a new server they must be created once by a PostgreSQL administrator." -ForegroundColor Yellow
+      if ((Read-Value "Create role '$role', database '$dbName' and schema 'semantic' on $($parsed.Host) now? (y/n)" 'n') -match '^[yY]') {
+        New-EifDatabase $parsed.Host $dbPort $role $dbName $(if ($sslMode -eq 'require' -or $sslMode -like 'verify*') { 'require' } else { 'disable' })
+      } else { Stop-WithReport "Create the role and database (INSTALLATION.md 1.2), or correct the password in EIF_DATABASE_URL, then run Install-EIF.cmd again." }
+    } elseif ($probeText -match 'pg_hba\.conf') { Stop-WithReport "The PostgreSQL server rejects this machine. On $($parsed.Host), add to pg_hba.conf: host  $dbName  $role  <this server IP>/32  scram-sha-256, then SELECT pg_reload_conf();" }
+    elseif ($probeText -match 'does not support SSL') { Stop-WithReport 'The PostgreSQL server has no SSL. Use sslmode=disable&gssencmode=disable in EIF_DATABASE_URL (INSTALLATION.md, Network without SSL/TLS).' }
+    elseif ($probeText -match 'closed the connection unexpectedly') { Stop-WithReport 'Add gssencmode=disable to EIF_DATABASE_URL, and check SSL support (INSTALLATION.md, Network without SSL/TLS).' }
+    else { Stop-WithReport 'Fix the PostgreSQL connection shown above, then run Install-EIF.cmd again.' }
+  }
+}
+elseif ($SkipDatabaseProvisioning) { Add-Result 'Database' 'Provisioning' 'SKIP' 'Database must already exist (created by a DBA).' }
 else {
   $answer = Read-Value 'Has the EIF database, role and schema already been created on the PostgreSQL server? (y/n)' 'y'
   if ($answer -match '^[nN]') {
     $dbHost = Read-Value 'PostgreSQL server host' 'db-server'
     $dbPort = Read-Value 'PostgreSQL port' '5432'
-    $admin  = Read-Value 'PostgreSQL administrator user' 'postgres'
     $role   = Read-Value 'Application role to create' 'eif_app'
     $dbName = Read-Value 'Database to create' 'eif'
-    if ("$dbHost$admin$role$dbName" -notmatch '^[A-Za-z0-9_.-]+$' -or $dbPort -notmatch '^\d+$') { Stop-WithReport 'Invalid host, port or identifier; nothing was created.' }
     $sslMode = if ($dbHost -in @('127.0.0.1','localhost')) { 'disable' }
                elseif ((Read-Value 'Does the PostgreSQL server support SSL? (y/n)' 'y') -match '^[nN]') { 'disable' } else { 'require' }
-    $env:PGGSSENCMODE = 'disable'
-    Write-Host "psql prompts for the administrator password, then for the new '$role' password (twice). Remember the '$role' password: Setup asks for it next."
-    $env:PGSSLMODE = $sslMode
-    try {
-      $global:LASTEXITCODE = 0
-      & psql -h $dbHost -p $dbPort -U $admin -d postgres -v eif_role=$role -v eif_database=$dbName -v eif_schema=semantic -f (Join-Path $root 'deploy/infra/postgres/create-eif-database.sql')
-      if ($LASTEXITCODE -eq 0) { Add-Result 'Database' "Created role $role, database $dbName, schema semantic on ${dbHost}:$dbPort" 'PASS' '' }
-      else { Add-Result 'Database' 'Create database' 'FAIL' "psql exit $LASTEXITCODE. If objects already exist, answer 'y' next time. If you lack admin rights, give deploy/infra/postgres/create-eif-database.sql to the DBA."; Stop-WithReport 'Database creation failed; Setup was not started.' }
-    } finally { Remove-Item Env:PGSSLMODE, Env:PGGSSENCMODE -ErrorAction SilentlyContinue }
+    New-EifDatabase $dbHost $dbPort $role $dbName $sslMode
     Write-Host "In Setup use: host $dbHost, port $dbPort, database $dbName, user $role." -ForegroundColor Yellow
   } else { Add-Result 'Database' 'Provisioning' 'SKIP' 'Operator confirmed the database exists.' }
 }

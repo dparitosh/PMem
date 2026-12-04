@@ -52,8 +52,18 @@ function Invoke-EifSetupPreflight([string]$Root, [string]$EnvPath, [string]$Pyth
       if ($LASTEXITCODE -ne 0) { throw 'Unable to check the installed Python runtime before setup.' }
       if ($hasDriver -eq 'yes') {
         Import-EifEnvironment -Root $Root -EnvFile $EnvPath
-        $result = & $installedPython -m backend.eif_platform.ontology_upgrade --root $Root --detect
-        if ($LASTEXITCODE -ne 0) { throw 'Database deployment detection failed. No application processes were stopped.' }
+        # Capture stderr so the operator sees the real cause (for example a
+        # missing role or a pg_hba.conf rejection), not only "Traceback".
+        $previousPreference = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try { $output = @(& $installedPython -m backend.eif_platform.ontology_upgrade --root $Root --detect 2>&1) }
+        finally { $ErrorActionPreference = $previousPreference }
+        $result = @($output | Where-Object { $_ -isnot [Management.Automation.ErrorRecord] })
+        if ($LASTEXITCODE -ne 0) {
+          $cause = @($output | ForEach-Object { "$_".Trim() } | Where-Object { $_ }) | Select-Object -Last 1
+          $cause = $cause -replace '(postgres(?:ql)?://[^:/@\s]+:)[^@\s]*@', '$1****@'
+          throw "Database deployment detection failed: $cause. Check that the PostgreSQL role, database and schema exist, that pg_hba.conf allows this server, and the password and sslmode in EIF_DATABASE_URL (INSTALLATION.md 1.2). No application processes were stopped."
+        }
         $mode = ($result | ConvertFrom-Json).mode
         if ($mode -notin @('new','existing')) { throw 'Invalid deployment detection response.' }
       }
