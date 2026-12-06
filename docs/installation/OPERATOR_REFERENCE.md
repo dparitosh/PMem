@@ -65,7 +65,7 @@ Commands assume the repository root unless explicitly stated. Start Windows oper
 - [LLM providers](#configurable-llm-providers)
 - [Database and optional runtime prerequisites](#1-provision-the-customer-dependencies)
 - [Server and browser configuration](#2-create-configuration)
-- [Advanced Windows installation](#3-run-the-single-windows-installation-command)
+- [Advanced Windows installation](#3-run-the-windows-installation)
 - [Deployment verification and gateways](#4-complete-customer-deployment)
 - [Gateway routing](#switching-local-services-and-api-gateway-routing)
 - [Installation audit logs](#windows-setup-and-lifecycle-audit-logs)
@@ -1391,11 +1391,11 @@ Invoke-WebRequest http://127.0.0.1:8012/api/v1/metrics | Select-Object -ExpandPr
 
    Installation reads the repository-root `.env.local` by default and prints its
    selected full path. The frontend `.env.local` contains browser configuration
-   and cannot supply database credentials. To select an existing deployment file:
+   and cannot supply database credentials. To use an existing deployment file, copy it to the release root as `.env.local` first, then run guided setup:
 
    ```powershell
    Set-Location 'E:\App\PMem'
-   .\deploy\install-eif.ps1 -EnvFile 'E:\App\PMem\.env.local'
+   .\deploy\infra\windows\setup-eif.ps1 -Action Setup
    ```
 
    If preflight reports `Missing Neo4j setting: NEO4J_URI`, complete that selected
@@ -1672,7 +1672,7 @@ it must not show a `backend/.env.local` or a `spark.env.local`.
 Get-Item .\.env.local, .\frontend\.env.local | Select-Object FullName, Length, LastWriteTime
 ```
 
-## 3. Run the single Windows installation command
+## 3. Run the Windows installation
 
 After PostgreSQL, Neo4j, optional Spark, and both `.env.local` files are ready,
 first run the non-mutating prerequisite diagnostic from the repository root:
@@ -1681,15 +1681,15 @@ first run the non-mutating prerequisite diagnostic from the repository root:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\diagnose-eif.ps1 -Phase Prerequisites
 ```
 
-After it reports success, run **one** installation command. This is the
+After it reports success, run the installation with Setup (`deploy/Setup-EIF.cmd`, option 1). This is the
 supported customer installation path; do not run individual migration, startup,
 or validation scripts by hand.
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\install-eif.ps1 -EnvFile .env.local -Profile Production
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\setup-eif.ps1 -Action Setup
 ```
 
-For a Spark deployment, use this command instead. Add the connector and
+For a Spark deployment, run the root orchestrator directly with its advanced switches (Setup does not expose them). Add the connector and
 scheduler switches only when those customer capabilities are required:
 
 ```powershell
@@ -1757,8 +1757,7 @@ test.
 
 ### 3.2 What the installer installs and configures
 
-The repository-root `deploy/install-eif.ps1` is the only customer installation entry
-point. Scripts below `deploy/infra/windows` and `deploy/infra/deployment` are internal stages;
+The customer installation entry point is `deploy/Setup-EIF.cmd`, which runs `deploy/infra/windows/setup-eif.ps1 -Action Setup`. That script calls the root orchestrator `deploy/install-eif.ps1`. Scripts below `deploy/infra/windows` and `deploy/infra/deployment` are internal stages;
 do not run them individually for a customer installation.
 
 | Component | Runtime module or output | Configuration source | Customer command |
@@ -2109,13 +2108,13 @@ Deploy matching backend files to all services and rebuild the frontend before us
 
 Knowledge Companion currently provides evidence-grounded ontology resource search. It is not an instance EBOM/MBOM comparison or change-impact engine. Its `/api/v1/chat/capabilities` reports this limit. The selected ontology filters server-side search; browser-provided graph labels are not trusted evidence. Applying a different graph read key in Admin resets the credential-owned chat session. In token mode, Companion forwards the verified caller read key to Graph, so read-key rotation does not require an environment copy for this retrieval path. Other outbound worker/tool credentials still follow their documented server configuration.
 
-On first deployment, the database administrator must first run the database/role/schema provisioning steps in this guide, including `deploy/infra/postgres/create-eif-database.sql`. That file is for **first installation only**: do not rerun it against an existing database. The application installer does not create the PostgreSQL database or schema.
+On first deployment, the database administrator must first run the database/role/schema provisioning steps in this guide, including `deploy/infra/postgres/create-eif-database.sql`. An existing schema is dropped and recreated only when the same name is also passed as `confirm_drop_schema`, which permanently deletes its data; see [PostgreSQL: ordered steps](POSTGRESQL.md). Setup does not create the PostgreSQL database or schema.
 
 After completing root `.env.local` and the frontend configuration steps, run on the application VM:
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\install-eif.ps1 -EnvFile .\.env.local -Profile Production
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\setup-eif.ps1 -Action Setup
 .\deploy\infra\windows\start-eif-frontend.ps1 -EnvFile .\.env.local
 ```
 
@@ -2131,7 +2130,7 @@ Now deploy the new release files, preserving those customer settings and data. T
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\install-eif.ps1 -EnvFile .\.env.local -Profile Production
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\setup-eif.ps1 -Action Setup
 .\deploy\infra\postgres\test-postgres-schema.ps1 -EnvFile .\.env.local
 .\deploy\infra\windows\start-eif-frontend.ps1 -EnvFile .\.env.local
 ```
@@ -2861,7 +2860,7 @@ The access check explicitly sends the entered read key and does not depend on th
 
 ### Prevent stale frontend and legacy deployment confusion
 
-The supported customer entry point is root `deploy/install-eif.ps1`. It orchestrates scripts under `deploy/infra/windows` and `deploy/infra/deployment`; `deploy/infra/windows/install-eif.ps1` installs dependencies only. The service inventory in `deploy/infra/deployment/services.json` defines ten APIs and three workers (catalog outbox, data pipeline and agentic workflows). Root `main.py` and `backend/main.py` are retained compatibility/test hosts, not customer startup targets.
+The supported customer entry point is `deploy/Setup-EIF.cmd` (which runs `deploy/infra/windows/setup-eif.ps1`); it calls the root orchestrator `deploy/install-eif.ps1`. It orchestrates scripts under `deploy/infra/windows` and `deploy/infra/deployment`; `deploy/infra/windows/install-eif.ps1` installs dependencies only. The service inventory in `deploy/infra/deployment/services.json` defines ten APIs and three workers (catalog outbox, data pipeline and agentic workflows). Root `main.py` and `backend/main.py` are retained compatibility/test hosts, not customer startup targets.
 
 The frontend launcher checks source files, public assets, frontend environment files, Vite configuration and dependency manifests against the built index timestamp. Rebuild after changing any of those inputs. This timestamp check detects common stale builds; it is not a content-hash release attestation and preserved file timestamps can defeat it.
 
@@ -3274,11 +3273,7 @@ the matching release files, run this from the application VM:
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\install-eif.ps1 `
-  -EnvFile 'E:\App\PMem\.env.local' `
-  -Profile Production `
-  -SkipDependencyInstall `
-  -SynchronizeCredentials
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\setup-eif.ps1 -Action Setup
 ```
 
 Use `-SkipDependencyInstall` only when this release's dependencies are already
@@ -3299,7 +3294,7 @@ Normal first installation or redeployment, from the application repository root:
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\install-eif.ps1 -EnvFile 'E:\App\PMem\.env.local' -Profile Production
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\setup-eif.ps1 -Action Setup
 ```
 
 For an advanced installation where the reviewed file intentionally replaces central credentials, stop running services first, then use the explicit option. Changed supplied profiles are updated; matching profiles are retained. Clients using changed keys must reconnect:
@@ -3542,7 +3537,7 @@ For an existing installation, retain the existing environment file and central k
 
 ```powershell
 Set-Location E:\App\PMem
-.\deploy\install-eif.ps1 -EnvFile .\.env.local -Profile Production -SkipDependencyInstall
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\setup-eif.ps1 -Action Setup
 .\deploy\infra\windows\start-eif-frontend.ps1 -EnvFile .\.env.local
 .\deploy\infra\windows\test-eif-analytics-services.ps1 -EnvFile .\.env.local -RequireWorker
 ```
@@ -4389,7 +4384,7 @@ must already be injected into the process environment. Completed bundles contain
 Validation failure produces no completed bundle. APIM import remains a separate
 customer deployment step; exporting does not modify APIM.
 
-Optional OCR installation is available through the supported Windows entry point:
+Optional OCR uses an advanced switch of the root orchestrator (Setup does not expose it):
 
 ```powershell
 .\deploy\install-eif.ps1 -EnvFile '.env.local' -EnableOcr
@@ -4910,7 +4905,7 @@ Customer release also requires a real backup/restore drill into disposable Postg
 
 Apply the complete release before starting services. Keep the existing `.env.local`; do not replace credentials or reset either database.
 
-1. From the repository root, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\install-eif.ps1 -EnvFile .\.env.local`. Use the existing setup menu if it manages your installation. The PostgreSQL stage applies pending migrations, including `deploy/infra/postgres/migrations/013_registry_workflow_lookup.sql`, and verifies the recorded migration checksums and index definitions. Migration 13 adds registry status/recent and data-job identity indexes; it does not rewrite workflow records.
+1. From the repository root, run `deploy\Setup-EIF.cmd` and choose **1 — Install / update / repair** (or `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\setup-eif.ps1 -Action Setup`). The PostgreSQL stage applies pending migrations, including `deploy/infra/postgres/migrations/013_registry_workflow_lookup.sql`, and verifies the recorded migration checksums and index definitions. Migration 13 adds registry status/recent and data-job identity indexes; it does not rewrite workflow records.
 2. The Neo4j schema bootstrap uses `deploy/infra/deployment/neo4j-publication-index.cypher` and `backend/eif_platform/neo4j_setup.py`. On an existing deployment, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\test-eif-neo4j.ps1 -EnvFile .\.env.local -Bootstrap` before launching the updated graph service. It adds TEXT indexes on derived `OntologyResource.search_label` and `search_iri`, a FULLTEXT index for retained graph/document excerpts, and backfills the two derived fields in batches of 5,000. Original labels and IRIs remain unchanged. An interrupted backfill resumes on the same command. Allow database schema privileges and time for the indexes/backfill to finish.
 3. Run the same Neo4j check with `-Production` instead of `-Bootstrap`. Then run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-eif.ps1 -Action Restart -EnvFile .\.env.local`. Database servers remain running. Deploy the graph and agentic services together so their new read contracts agree.
 4. Select a business object in Graph Explorer and investigate it. The existing Graph Analyst can read `/api/v1/graph/business-context` and `/api/v1/graph/document-evidence`. Reads require existing graph authorization. The selected node identity is retained in the goal scope; no new agent or approval bypass is added.

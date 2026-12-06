@@ -10,27 +10,20 @@ Use the concise [configuration guide](docs/installation/CONFIGURATION.md) for li
 
 Follow this runbook in order. Commands use `E:\App\PMem` as the example release root; replace that directory with your installation location. Use **deploy/Setup-EIF.cmd** for Windows installation, update, repair, Start, Stop and Restart. Linux, gateways, remote databases and optional components have separate procedures in the [operator reference](docs/installation/OPERATOR_REFERENCE.md).
 
-## One-click installation and verification
+## Quick path and checks
 
-After extracting the customer release ZIP, double-click **`Install-EIF.cmd`** in its top folder. It works in three phases:
+Install, update, repair, start and stop with **`deploy\Setup-EIF.cmd`**. The complete ordered procedure is sections 1 and 2 below; do not skip a step.
 
-1. **Diagnostics first (no changes).** Every check runs and all problems are listed together with their fixes:
-   - Release package: required files, the OWL-DL worker JAR and package integrity (section 1.1).
-   - Machine: administrator rights, free disk space (10 GB recommended), Python 3.12, Node.js 24+, Java 17+, `psql`, and whether the service ports (8010-8019 by default) and the frontend port are free.
-   - Configuration and connections (when `.env.local` exists): settings validation, PostgreSQL port and login with the exact cause (missing role or database, `pg_hba.conf`, SSL, wrong password), Neo4j port and TLS settings, and the Ollama endpoint. The API gateway is reported as not required.
-2. **Fixes it can apply**, each only after you answer `y`: build the missing JAR with Maven, or create the PostgreSQL role, database and `semantic` schema using the administrator login. Diagnostics then run again.
-3. **Installation only when no check has failed:** Setup (`deploy\infra\windows\setup-eif.ps1 -Action Setup`: connection prompts, dependencies, migrations, credentials, services), the rule viewer, then verification of `/readyz` on all ten services, the frontend and the rule viewer.
-
-Warnings (for example Ollama not reachable yet) are shown but do not block installation. Every run writes `logs\installation\install-report-<time>.txt` ending in `RESULT: PASS` or `RESULT: FAIL`.
+Two read-only checks are available with `deploy\diagnose-eif.ps1`, run from the release root:
 
 | Command | Use |
 | --- | --- |
-| `Install-EIF.cmd -DiagnoseOnly` | Check a server before installation day; changes nothing |
-| `Install-EIF.cmd` | Diagnose, fix, install and verify |
-| `Install-EIF.cmd -VerifyOnly` | Recheck an installed system |
+| `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\diagnose-eif.ps1 -Phase Package` | Validate the release files offline, before installation day |
+| `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\diagnose-eif.ps1 -Phase All -EnvFile .\.env.local` | Check configuration, dependencies and running services on an installed system |
 
-No API gateway is needed: the installer uses local routing (`EIF_ROUTING_MODE=local`) and never asks for a gateway URL or subscription key. Run it again after correcting a failure; completed stages are reused. `Install-EIF.cmd -VerifyOnly` repeats only the checks on an installed system. It does not install Python, Node.js, Java, PostgreSQL or Neo4j, and the business acceptance checks in section 3.1 remain a manual browser step. The sections below describe the same steps individually.
+Readiness does not establish that every business workflow passed; section 3 is the acceptance check.
 
+No API gateway is needed for a local installation: Setup uses local routing (`EIF_ROUTING_MODE=local`) and never asks for a gateway URL or subscription key.
 ## Optional historical Engineering ODS evaluation data
 
 For an Ollama-based customer sandbox, follow the [provider configuration and demo acceptance sequence](docs/installation/CONFIGURATION.md#customer-sandbox-ollama-and-engineering-ods-acceptance). Model discovery, inference capability, governed publication and analytics publication are separate gates. The independent [Engineering ODS toolkit](deploy/standalone/engineering_ods/README.md) generates historical case/options, current evaluation records and their contextual links. Run it outside application startup; it uses existing ontology and central CR/CO APIs. Setup and upgrade do not seed historical decisions, fabricate agent memory or publish evaluation data automatically. The package includes no previous environment registration state or credentials. Use the customer's configured ontology and OSLC endpoints and authorized stage identities.
@@ -39,245 +32,133 @@ Upgrade preflight reviews `deploy/infra/deployment/retired-files.json`. Only exa
 
 ## 1. Prepare the machine
 
-### 1.1 Check the complete release
+Complete these steps in order. Each step ends with an expected result. If a step fails, fix it before continuing; the installer will stop at the first missing piece.
 
-**Install only from the customer release ZIP** (`EIF-customer-release-<commit>.zip`, supplied by the release maintainer). Do **not** install from a `git clone` or GitHub's **Code → Download ZIP**: those copies lack the generated OWL-DL worker, and Setup stops with `Missing OWL-DL worker`. A folder with no `.git` subfolder is not a checkout either, so `build-release-package.py` cannot run there.
+Detailed prerequisite installers, Maven, TLS settings and the pgAdmin alternative are in [Prerequisites and database setup](docs/installation/DATABASE_AND_PREREQUISITES.md).
 
-Run these checks in order, in Windows PowerShell, on the installation machine:
+### Step 1.1 Get the release
 
-| Step | Command | Expected |
+Install only from the customer release ZIP (`EIF-customer-release-<commit>.zip`). Do **not** install from a `git clone` or GitHub's **Code → Download ZIP**: those copies lack the generated OWL-DL worker, and Setup stops with `Missing OWL-DL worker`.
+
+| Action | Command | Expected |
 | --- | --- | --- |
-| 1. The ZIP is on this machine | `Get-Item E:\App\EIF-customer-release-*.zip` | One file, about 37 MB |
-| 2. Extract it into a new folder | `Expand-Archive -Path <zip path> -DestinationPath E:\App\PMem -Force` | No error |
-| 3. The folder is the release root | `Test-Path E:\App\PMem\deploy\Setup-EIF.cmd` | `True` (if `False`, the ZIP was extracted one folder deeper) |
-| 4. The OWL-DL worker is present | `Test-Path E:\App\PMem\backend\ontology_service\resources\reasoner\depo-owl-dl.jar` | `True` |
-| 5. The package is complete | `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\deployment\test-installation-package.ps1` (from the release root) | `{"status":"ok", ...}` |
+| Confirm the ZIP is on this machine | `Get-Item E:\App\EIF-customer-release-*.zip` | One file, about 37 MB |
+| Extract it into a new folder | `Expand-Archive -Path <zip path> -DestinationPath E:\App\PMem -Force` | No error |
+| Confirm the release root | `Test-Path E:\App\PMem\deploy\Setup-EIF.cmd` | `True` (if `False`, the ZIP was extracted one folder too deep) |
+| Confirm the OWL-DL worker | `Test-Path E:\App\PMem\backend\ontology_service\resources\reasoner\depo-owl-dl.jar` | `True` |
+| Verify package integrity (from the release root) | `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\deployment\test-installation-package.ps1` | `{"status":"ok", ...}` |
 
-If you are upgrading and already have a `.env.local`, copy it into the release root before Setup; a new folder otherwise starts with a new configuration.
+Upgrading an existing installation: copy the existing root `.env.local` into the release root before Setup. A new folder otherwise starts with a new configuration. Backups are in section 5.
 
-**Before running Setup or Upgrade, extract the matching customer release ZIP.** Confirm it contains `backend/ontology_service/resources/reasoner/depo-owl-dl.jar` and the adjoining `manifest.json`. Customer ZIP recipients need no Maven build. OWL-DL execution requires Java 17 or later.
+### Step 1.2 Install the prerequisites
 
-**Building a release from GitHub source:** the generated JAR is absent from a clone and GitHub's source ZIP. In the source checkout, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\reasoner\build.ps1` after completing [Windows JDK and Maven setup](docs/EMBEDDED_SEMANTIC_FOUNDATION.md#windows-jdk-and-maven-setup). Review the generated manifest, then run `python .\deploy\infra\deployment\build-release-package.py --output <new-archive.zip>` from the clean, reviewed checkout. Setup checks the worker and Java source hashes before stopping services or applying migrations. For upgrades, complete section 5's backups before replacing files.
+Install these in order, as an administrator. Open a **new** PowerShell window after each installer.
 
-| Exact relative path | Role |
-| --- | --- |
-| `deploy/Setup-EIF.cmd` | Customer menu; invokes Windows PowerShell with process execution-policy handling. |
-| `deploy\infra\windows\setup-eif.ps1` | Guided configuration, upgrade preflight, tracked application shutdown and complete installation. |
-| `deploy/install-eif.ps1` | Root orchestrator: dependencies, migrations, application credentials, graph schema and readiness. |
-| `deploy\infra\windows\install-eif.ps1` | Internal dependency helper, called automatically. Do not run it as a complete installation. |
-| `deploy\infra\deployment\services.json` | API and worker runtime manifest. |
-| `backend\requirements-lock.txt`, `frontend\package-lock.json` | Reviewed dependency locks; keep these files with the release. |
-| `deploy\infra\postgres\migrations\` | Versioned PostgreSQL migration `.sql` files. |
+| # | Component | Check | Expected |
+| --- | --- | --- | --- |
+| 1 | Python 3.12, 64-bit (with the `py` launcher) | `py -3.12 --version` | `Python 3.12.x` |
+| 2 | Node.js 24 or later | `node --version`; `npm.cmd --version` | `v24.x` or newer; npm 10.2 or newer |
+| 3 | Java 17 or later (for ontology consistency checks) | `java -version` | Version 17 or newer |
+| 4 | PostgreSQL client `psql` | `psql --version` | A version line |
 
-The two files named `deploy/install-eif.ps1` have different purposes. Run the customer launcher once; do not run both scripts manually.
+Maven and Git are needed only to build a release from GitHub source. The customer ZIP already contains the built JAR. Full installer names, the Maven steps and the source-build commands are in [Prerequisites and database setup](docs/installation/DATABASE_AND_PREREQUISITES.md).
 
-### 1.2 Install and start prerequisites
+### Step 1.3 Create the database, role and schema (database administrator)
 
-#### Step-by-step prerequisite installation (Windows)
+The complete PostgreSQL sequence, with every script and its expected result, is in [PostgreSQL: ordered steps and scripts](docs/installation/POSTGRESQL.md) (steps P1 to P5). The steps below are the minimum for a new installation.
 
-Install in this order, as an administrator, and open a **new** PowerShell window after each installer so `PATH` is refreshed. To refresh `PATH` in the current window instead:
+Setup does not create databases, roles or schemas. It only applies migrations to an existing schema. The schema name in this step **must equal** `EIF_DATABASE_SCHEMA` in `.env.local` (default `eif`). A mismatch stops the install at **PostgreSQL schema migration** with `Configured PostgreSQL schema '<name>' does not exist`.
 
-```powershell
-$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
-```
+1. Choose the names. The commands below use the defaults: database `eif`, role `eif_app`, schema `eif`. Use the same schema name in `.env.local` in step 2.2.
+2. As the PostgreSQL administrator, from the release root:
 
-| # | Component | Needed for | Install | Check |
-| --- | --- | --- | --- | --- |
-| 1 | Python 3.12, 64-bit | Always | python.org Windows installer; tick **Add python.exe to PATH** and install the **py launcher** | `py -3.12 --version` |
-| 2 | Node.js 24 or later | Always | nodejs.org Windows `.msi` (LTS) with defaults | `node --version`; `npm --version` |
-| 3 | Java 17 or later | Always (OWL-DL consistency checks) | Eclipse Temurin JDK `.msi` from adoptium.net; enable **Set JAVA_HOME** and **Add to PATH** | `java -version` |
-| 4 | PostgreSQL client `psql` | Creating the database from this machine | PostgreSQL Windows installer, **Command Line Tools** component only when the server is remote | `psql --version` |
-| 5 | Maven 3.9 or later | Only when installing from a GitHub source download | Binary ZIP from maven.apache.org (check its SHA-512), extracted to `C:\Tools`; steps below | `mvn.cmd -version` |
-| 6 | Git for Windows | Only when building a customer ZIP from source | git-scm.com installer with defaults | `git --version` |
-
-Free distributions are named above. Oracle JDK requires a commercial licence.
-
-**Maven, only for a GitHub source download** (the customer release ZIP already contains the built JAR):
-
-```powershell
-$zip = Get-ChildItem $env:USERPROFILE\Downloads -Filter "apache-maven-*-bin.zip" | Select-Object -First 1
-Get-FileHash $zip.FullName -Algorithm SHA512   # compare with the SHA512 link on the download page
-Expand-Archive $zip.FullName -DestinationPath C:\Tools -Force
-$mvnBin = (Get-ChildItem C:\Tools -Directory -Filter "apache-maven-*" | Select-Object -First 1).FullName + '\bin'
-[Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path','User') + ";$mvnBin", 'User')
-$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
-if (-not $env:JAVA_HOME) { $env:JAVA_HOME = Split-Path (Split-Path (Get-Command java).Source) }
-mvn.cmd -version
-```
-
-`mvn.cmd -version` must show Maven and Java 17 or later. On a restricted network, configure the organization's Maven mirror or proxy in `%USERPROFILE%\.m2\settings.xml`; the first build downloads dependencies.
-
-**Building the OWL-DL worker in a source download** (Git is not needed for this):
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\reasoner\build.ps1
-Test-Path .\backend\ontology_service\resources\reasoner\depo-owl-dl.jar   # must print True
-```
-
-`Install-EIF.cmd` offers this build automatically when the JAR is missing and both `mvn.cmd` and `javac` are on `PATH`.
-
-**Database servers.** PostgreSQL 16 and Neo4j normally run on separate servers managed by the customer; this guide does not install them. Collect their host, port, user and password before Setup.
-
-#### Network without SSL/TLS
-
-Remote PostgreSQL and Neo4j connections are encrypted by default (`sslmode=require`, `bolt+s://`). If the customer's servers have no SSL/TLS, PostgreSQL rejects the connection with `server does not support SSL, but SSL was required` (or `server closed the connection unexpectedly`). Check with:
-
-```powershell
-psql "host=<db-host> port=5432 dbname=eif user=eif_app sslmode=require gssencmode=disable" -c "select 1;"
-```
-
-**New installation:** Setup asks *Do the PostgreSQL and Neo4j servers support SSL/TLS?* Answer `n`, type `YES` to confirm, and enter the Neo4j URI as `bolt://<host>:7687`. `Install-EIF.cmd` asks the same for PostgreSQL before creating the database.
-
-**Existing `.env.local`:** edit these settings, then run `Install-EIF.cmd` again:
-
-| Setting | Value |
-| --- | --- |
-| `EIF_DATABASE_URL` | ends with `?sslmode=disable&gssencmode=disable` |
-| `NEO4J_URI` (and `NEO4J_URL` if present) | `bolt://<neo4j-host>:7687` |
-| `NEO4J_TLS_MODE` | `disabled` |
-| `NEO4J_ENCRYPTED` | `false` |
-
-Passwords and engineering data then cross the network unencrypted. Use this only on a trusted private network, and record the customer's approval. When SSL/TLS is enabled later, switch back to `sslmode=require`, `bolt+s://`, `NEO4J_TLS_MODE=required` and `NEO4J_ENCRYPTED=true`; no reinstallation is needed.
-
-| Prerequisite | Required before Setup |
-| --- | --- |
-| Windows access | The account can inspect processes and listeners using CIM/WMI and Get-NetTCPConnection. Use an authorized administrator session if host permissions require it. |
-| Python | CPython 3.12, 64-bit. |
-| Node.js | Version 24 or higher, with npm 10.2 or higher. |
-| Java | Java 17 or later, 64-bit, on `PATH` (`java -version`). Needed by the OWL-DL worker for ontology consistency checks. Setup does not check it; without it those checks return `unknown`. A JDK and Maven are needed only to build a release from GitHub source. |
-| PostgreSQL | PostgreSQL 16 running, with an existing application database and role permitted to run the documented schema migrations. |
-| Neo4j | A running compatible database, with its URI, database name, user and password available. |
-| Release files | Extract the complete matching release into a writable application directory, for example `D:\GenAI_Projects\Apps\PMem`. |
-| AI features | A reachable LLM and embedding provider. Ollama needs the selected models installed locally; hosted providers need valid credentials and available quota. |
-
-**Create the PostgreSQL database, role and schema (first installation only, before Setup).** Setup does not create them; it only applies the migrations in `deploy\infra\postgres\migrations\` (`000` to `021`) into an existing schema. As the PostgreSQL administrator, from the release root:
-
-```powershell
-psql -U postgres -v eif_role=eif_app -v eif_database=eif -v eif_schema=semantic -f .\deploy\infra\postgres\create-eif-database.sql
-```
-
-If the administrator cannot connect from the EIF server, run the same file in `psql` on the database server itself. **Allow the EIF server in `pg_hba.conf`** on the database server (find it with `SHOW hba_file;`), add `host  eif  eif_app  <EIF server IP>/32  scram-sha-256` (`md5` for older password hashes), then run `SELECT pg_reload_conf();`. Without this line the connection fails with `no pg_hba.conf entry for host`. Test from the EIF server before Setup: `psql "host=<db-host> port=5432 dbname=eif user=eif_app sslmode=require" -c "select 1;"` must print `1` (use `sslmode=disable gssencmode=disable` on a network without SSL). `Install-EIF.cmd` runs the same test against `EIF_DATABASE_URL` and reports the exact cause.
-
-It prompts for the new role's password and fails if any of the objects already exist; never rerun it against an existing database. For a database you do not administer, a DBA creates the equivalent role, database and `semantic` schema (see the [operator reference](docs/installation/OPERATOR_REFERENCE.md)). Then set `EIF_DATABASE_URL=postgresql://eif_app:<URL-encoded password>@<host>:5432/eif?sslmode=disable` in `.env.local` (`sslmode=verify-full` with the CA certificate for a remote or managed database). Setup's migration stage then creates the tables, and `deploy\infra\postgres\test-postgres-schema.ps1` checks the result.
-
-**Alternative: create the database with pgAdmin 4** (on the database server or an administrator workstation; same result as `create-eif-database.sql`):
-
-1. In pgAdmin, connect to the server as `postgres`. If pgAdmin runs on the database server itself, use host `localhost`.
-2. **Create the login:** right-click **Login/Group Roles → Create → Login/Group Role**. General: Name `eif_app`. Definition: Password (twice). Privileges: **Can login? = Yes**; all other switches No. Save.
-3. **Create the database:** right-click **Databases → Create → Database**. Database `eif`, Owner `postgres`. Save.
-4. Select database `eif`, open **Tools → Query Tool**, and run:
-   ```sql
-   REVOKE ALL ON DATABASE eif FROM PUBLIC;
-   GRANT CONNECT ON DATABASE eif TO eif_app;
-   REVOKE CREATE ON SCHEMA public FROM PUBLIC;
-   CREATE SCHEMA semantic AUTHORIZATION eif_app;
+   ```powershell
+   psql -h <db-host> -p 5432 -U postgres -v eif_role=eif_app -v eif_database=eif -v eif_schema=eif -f .\deploy\infra\postgres\create-eif-database.sql
    ```
-5. **Check** in the same Query Tool. Expected: `eif_app | t | SCRAM-SHA-256$` and `semantic | eif_app`:
-   ```sql
-   SELECT rolname, rolcanlogin, left(rolpassword, 14) AS hash_type FROM pg_authid WHERE rolname = 'eif_app';
-   SELECT nspname, pg_get_userbyid(nspowner) AS owner FROM pg_namespace WHERE nspname = 'semantic';
+
+   Expected: the script prompts for the new role's password and ends without errors. An existing role or database is reused. An existing schema stops the script unless the same schema name is also passed as `confirm_drop_schema`, which deletes its data (see [P1](docs/installation/POSTGRESQL.md#p1-create-the-role-database-and-schema-first-installation-only)).
+3. Allow the EIF server to connect. On the database server, find the configuration file with `SHOW hba_file;`, then add this line above any `reject` rule:
+
+   ```text
+   host  eif  eif_app  <EIF server IP>/32  scram-sha-256
    ```
-   If `hash_type` starts with `md5`, run `SET password_encryption = 'scram-sha-256';` and set the password again in step 2, or use `md5` in the `pg_hba.conf` line.
-6. **Allow the EIF server:** in the Query Tool run `SHOW hba_file;`, open that file in Notepad as administrator, add `host  eif  eif_app  <EIF server IP>/32  scram-sha-256` above any reject rule, save, then run:
-   ```sql
-   SELECT line_number, error FROM pg_hba_file_rules WHERE error IS NOT NULL;
-   SELECT pg_reload_conf();
+
+   Run `SELECT pg_reload_conf();`. Expected: `t`. If the EIF server can't connect without SSL, use `host` and see the TLS notes in the [prerequisites file](docs/installation/DATABASE_AND_PREREQUISITES.md#network-without-ssltls).
+4. Test from the EIF server:
+
+   ```powershell
+   psql "host=<db-host> port=5432 dbname=eif user=eif_app sslmode=require" -c "select 1;"
    ```
-   The first query must return no rows. Use `host`, not `hostssl`, on a network without SSL.
-7. **Test from pgAdmin as `eif_app`** (optional): register a second server with user `eif_app`, database `eif`, SSL mode `Disable` on a network without SSL, and run `SELECT current_database(), current_user;`. A pgAdmin login proves the password; only `psql` or `Install-EIF.cmd` run on the EIF server proves that server is allowed.
 
-More pgAdmin checks (privileges, existing tables, upgrades): [operator reference §1.1.1](docs/installation/OPERATOR_REFERENCE.md#111-test-the-remote-postgresql-connection-with-pgadmin-4) and [PostgreSQL schema](deploy/infra/postgres/SCHEMA.md).
+   Expected: a row containing `1`. On a network without SSL, use `sslmode=disable gssencmode=disable`.
 
-Setup discovers PATH tools and supported adjacent portable Python312/NodeJS folders. It checks versions before installing dependencies. It does not install database engines or create database users. Provision those first using the operator reference. Dependency installation needs access to the package sources configured for your deployment.
+If a DBA prefers pgAdmin 4, the same result is described in the [prerequisites file](docs/installation/DATABASE_AND_PREREQUISITES.md#alternative-create-the-database-with-pgadmin-4). Use the same names.
 
-### 1.3 Open the correct working directory
-
-In Windows PowerShell, run this line **before** any relative-path command:
+### Step 1.4 Open the release folder and check the tools
 
 ```powershell
 Set-Location -LiteralPath 'E:\App\PMem'
-```
-
-Then check the release and prerequisites:
-
-```powershell
 Test-Path -LiteralPath '.\deploy\Setup-EIF.cmd'
 py -3.12 --version
 node --version
 npm.cmd --version
 ```
 
-Expected: `True`, Python 3.12.x, Node v24.x or newer, npm 10.2 or newer. Portable tools can use explicit paths; guided setup accepts `-Python 'C:\Path\To\Python312\python.exe'`. Setup does not install Python/Node engines or register every API as a Windows service.
+Expected: `True`, Python 3.12.x, Node v24.x or newer, npm 10.2 or newer. Portable tools can use explicit paths; Setup accepts `-Python 'C:\Path\To\Python312\python.exe'`.
 
 ## 2. Install
 
-### 2.1 Choose the installation scenario
+### Step 2.1 Choose the scenario
 
-- **New installation:** complete section 1; have the existing PostgreSQL application database/role and running Neo4j connection ready. Setup prompts for connections and generates application keys.
-- **Existing deployment:** back up and preserve root `.env.local`, `frontend\.env.local`, databases and durable artifacts as described in section 5. Keeping the original root file retains deployed application keys.
+- **New installation:** complete section 1 first. Have the database connection (host, port, database, role, password) and the Neo4j connection (URI, database, user, password) ready. Setup prompts for them and generates application keys.
+- **Existing deployment:** back up and keep the root `.env.local`, `frontend\.env.local`, databases and durable artifacts (section 5). Keeping the original root file retains deployed application keys.
 
-### 2.2 Launch setup
+### Step 2.2 Run Setup
 
-1. Open the extracted release folder and double-click **deploy/Setup-EIF.cmd**.
-2. Choose **1 — Install / update / repair**.
-3. On first use, enter the PostgreSQL and Neo4j connections. Password entry is hidden. Remote Neo4j connections require verified TLS.
-4. Wait for setup to finish. It validates the release, configuration, prerequisites and artifact storage before stopping application processes. Existing deployments also receive read-only database upgrade checks before shutdown.
-5. Confirm **EIF Windows installation completed successfully**, then open the frontend URL reported by the installer. The default workstation address is `http://127.0.0.1:3000/`. The port comes from `EIF_FRONTEND_PORT` in root `.env.local`; an environment installed beside another copy may use a different port (for example 3100). Always use the URL the installer reports.
+Run **one** of these. Do not run two installers at once.
 
-Choose one method and wait for completion; do not run concurrent installers. From PowerShell, the equivalent setup command is:
+- **Menu (recommended):** open the release folder, double-click `deploy\Setup-EIF.cmd`, choose **1 — Install / update / repair**.
+- **PowerShell:**
 
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\setup-eif.ps1 -Action Setup
-```
+  ```powershell
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\setup-eif.ps1 -Action Setup
+  ```
 
-From Command Prompt, change both drive and directory before running the menu:
+On first use, Setup asks for:
+- PostgreSQL host, port, database (`eif`), role (`eif_app`) and password. The schema comes from `EIF_DATABASE_SCHEMA`; keep it equal to step 1.3.
+- Neo4j URI, database, user and password. Remote Neo4j requires verified TLS by default.
+- Whether the servers support SSL/TLS (answer `n` only on a trusted private network, then type `YES`).
 
-```bat
-cd /d E:\App\PMem
-deploy/Setup-EIF.cmd
-```
+Password entry is hidden. Setup then validates the release, configuration, prerequisites and artifact storage **before** it stops any running application process.
 
-### 2.3 Review configuration and credential policy
+### Step 2.3 Review configuration and credential policy
 
-First-run connection values are validated before staged configuration is promoted. Password prompts are hidden; remote Neo4j requires verified TLS. Existing configuration files are reused. Set `SMRL_SOURCE_DIR` to your licensed ISO SMRL folder so setup loads only the AP242 ed. 5 and AP239 schema files the application needs (QIF 3.0 is bundled); list them first with `python deploy/infra/deployment/load-standard-schemas.py --list` and see [industry-standard schemas](docs/installation/OPERATOR_REFERENCE.md#industry-standard-schemas-ap242-ap239-qif).
+- Root `.env.local` holds database connections, server keys and provider settings. Keep it private.
+- `frontend\.env.local` holds public browser routing only. Never put provider keys, database passwords or Admin keys in frontend variables.
+- First-run connection values are validated before staged configuration is promoted. Existing configuration files are reused.
+- Set `SMRL_SOURCE_DIR` to your licensed ISO SMRL folder so Setup loads only the AP242 ed. 5 and AP239 schema files the application needs. QIF 3.0 is bundled. List the files first with `python deploy/infra/deployment/load-standard-schemas.py --list`; see [industry-standard schemas](docs/installation/OPERATOR_REFERENCE.md#industry-standard-schemas-ap242-ap239-qif).
+- Guided setup defaults to `-CredentialPolicy Synchronize`. Repeating setup with the same file does not rotate matching keys. To reject replacements instead, add `-CredentialPolicy Validate`.
 
-Guided setup defaults to `-CredentialPolicy Synchronize`. When `AUTH_MODE=token` and `EIF_CREDENTIAL_STORE=postgres`, root `.env.local` supplies the desired application credentials. Missing profiles are created; changed keys or actor/expiry metadata are updated atomically; matching keys and omitted profiles are retained. Repeating setup with the same file does not rotate matching keys. Changed keys require dependent clients to reconnect.
+Public access through APIM or a reverse proxy is configured after the first successful install: follow the [ordered gateway configuration](docs/installation/OPERATOR_REFERENCE.md#public-access-through-apim-or-a-reverse-proxy). Local installs need no gateway URL or subscription key.
 
-To reject replacements instead, use this explicit validation command:
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\setup-eif.ps1 -Action Setup -CredentialPolicy Validate
-```
-
-The advanced root `deploy/install-eif.ps1` remains validation-only unless `-ReplaceExistingCredentials` is supplied. PostgreSQL schema migration and credential synchronization are separate stages. PostgreSQL stores salted key digests and cannot recover an old plaintext key into a lost environment file. Database passwords, Neo4j credentials and provider keys remain server configuration; they are not application credential profiles.
-
-There are two configuration files:
-
-- Root `.env.local`: database connections, server keys and provider settings. Keep it private.
-- `frontend/.env.local`: public browser routing only. Never put provider keys, database passwords or Admin keys in frontend/VITE variables.
-
-New workstation setup enables the loopback browser broker, so users do not paste an Admin key into the browser. Existing manual/gateway authentication settings are preserved. Manual delegated sessions are explained in the operator reference; do not repeat manual credential import after successful guided setup.
-
-Every guided action starts PowerShell with process-scoped ExecutionPolicy Bypass. Machine policy is unchanged. If organization policy requires signed software, use an approved signed release; do not disable organization policy.
-
-### Public access through APIM or a reverse proxy
-
-Follow the [ordered gateway configuration and application-VM examples](docs/installation/OPERATOR_REFERENCE.md#public-access-through-apim-or-a-reverse-proxy). They separate public browser routing from private service addresses and include verification before restart.
-
-### 2.4 Follow the stages and expected results
+### Step 2.4 Follow the installer stages
 
 | Order | Installer action | Expected result |
 | --- | --- | --- |
-| 1 | Check release, configuration, Python/Node versions and writable artifact storage; existing deployments receive database upgrade preflight checks. | Preflight passes before application shutdown. |
-| 2 | Stop tracked frontend/backend processes using ownership checks. | PostgreSQL and Neo4j servers remain running. |
-| 3 | Install/reuse verified Python/npm dependencies and build frontend source. | Dependency checks pass; `frontend\dist\index.html` exists. |
-| 4 | Start selected PostgreSQL runtime when configured; check connectivity and deployment mode. | Database is reachable and existing/new mode is reported. |
-| 5 | Run PostgreSQL schema migrations through the lifecycle scripts. | Required migrations pass; the database is not recreated. |
-| 6 | Apply the selected application credential policy. | Atomic validation/synchronization passes. |
-| 7 | Provision/validate Neo4j schema and start APIs/workers. | Backend readiness passes. |
-| 8 | Start/verify frontend and stage ontology upgrade review where applicable. | Actual frontend URL and installation success are printed. |
+| 1 | Check release, configuration, Python/Node versions and writable artifact storage. Existing deployments receive read-only database upgrade checks. | Preflight passes before shutdown. |
+| 2 | Stop tracked frontend and backend processes using ownership checks. | PostgreSQL and Neo4j servers keep running. |
+| 3 | Install or reuse verified Python and npm dependencies; build the frontend. | `frontend\dist\index.html` exists. |
+| 4 | Check PostgreSQL connectivity and deployment mode. | Database reachable; new or existing mode reported. |
+| 5 | Apply PostgreSQL schema migrations. | Migrations pass. The database is not recreated. |
+| 6 | Apply the application credential policy. | Validation or synchronization passes. |
+| 7 | Provision and validate the Neo4j schema; start APIs and workers. | Backend readiness passes. |
+| 8 | Start and verify the frontend; stage ontology upgrade review if needed. | Frontend URL and success message printed. |
 
-Expected final messages include `EIF Windows installation completed successfully` and `Setup finished`. Follow section 3 before treating the application workflow as accepted.
+If stage 5 fails with `Configured PostgreSQL schema ... does not exist`, return to step 1.3 and make the schema name match `EIF_DATABASE_SCHEMA`. Then rerun the same command; completed stages are reused.
+
+### Step 2.5 Confirm success
+
+Expected messages: `EIF Windows installation completed successfully` and `Setup finished`. Open the frontend URL the installer reports (default `http://127.0.0.1:3000/`; the port is `EIF_FRONTEND_PORT` in root `.env.local`). Then continue with section 3 before treating the installation as accepted.
 
 ## 3. Verify the application
 

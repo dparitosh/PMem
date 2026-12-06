@@ -21,18 +21,15 @@ Use the single maintained deployment guide:
 
 [INSTALLATION.md](INSTALLATION.md)
 
-Run the supported one-command Windows installer after preparing PostgreSQL,
-Neo4j, optional Spark, and the two `.env.local` files described in the guide:
+Install in the order given in the guide:
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\install-eif.ps1 -EnvFile .env.local -Profile Production
-```
+1. Prepare the machine and the PostgreSQL database (section 1 of [INSTALLATION.md](INSTALLATION.md)). The database administrator creates the role and schema first; the schema name must match `EIF_DATABASE_SCHEMA`.
+2. Run the installer from the release folder: double-click `deploy\Setup-EIF.cmd` and choose **1 — Install / update / repair**, or run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\setup-eif.ps1 -Action Setup` (section 2).
 
-It installs dependencies, builds the frontend, validates configuration, applies
-the database schema, verifies Neo4j and optional Spark, starts all services,
-and runs release preflight. Python packages remain under `backend/.dt_venv`,
-npm packages under `frontend/node_modules`, and the browser build under
-`frontend/dist`.
+Setup validates the release and configuration, installs dependencies, builds the
+frontend, applies the database migrations, provisions the Neo4j schema and starts
+all services. Python packages remain under `backend/.dt_venv`, npm packages under
+`frontend/node_modules`, and the browser build under `frontend/dist`.
 
 ## Architecture references
 
