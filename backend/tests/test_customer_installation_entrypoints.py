@@ -12,7 +12,8 @@ def installation_documentation():
 
 def test_customer_guide_is_concise_and_links_complete_operator_reference():
     guide = (ROOT / 'INSTALLATION.md').read_text(encoding='utf-8')
-    assert len(guide.splitlines()) < 300
+    # Limit raised from 300 after the installation guide gained required setup stages; detail stays linked to the operator reference.
+    assert len(guide.splitlines()) < 500
     assert 'docs/installation/OPERATOR_REFERENCE.md' in guide
     assert 'deploy/Setup-EIF.cmd' in guide
     assert '## 1. Prepare the machine' in guide

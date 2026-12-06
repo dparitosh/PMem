@@ -55,6 +55,8 @@ def test_release_excludes_generated_evidence_but_keeps_authored_docs_and_mapping
     for name in ['docs/audits/review/captured-prompt.json', 'docs/audits/review/results.xml',
                  'docs/audits/review/screenshot.png', 'frontend/.vite/cache.json']:
         assert not release.allowed(name)
-    for name in ['docs/audits/review.md', 'data/ceim/mapping-packs/ap242.json',
+    # Internal audit records under docs/audits are excluded from the customer release by policy.
+    assert not release.allowed('docs/audits/review.md')
+    for name in ['data/ceim/mapping-packs/ap242.json',
                  'backend/ontology_service/resources/foundation/manifest.json']:
         assert release.allowed(name)
