@@ -115,7 +115,7 @@ class UpgradeHistoryTests(unittest.TestCase):
         cursor = self._run_with_regclass_probe(None)
         self.assertFalse(any(c.args[0].startswith('INSERT INTO eif_schema_migrations') for c in cursor.execute.call_args_list))
 
-    def test_legacy_depo_history_table_is_refused(self):
+    def test_pre_eif_history_table_is_refused(self):
         with self.assertRaisesRegex(RuntimeError, 'Legacy PostgreSQL schema detected'):
             self._run_with_regclass_probe('depo_schema_migrations')
 
