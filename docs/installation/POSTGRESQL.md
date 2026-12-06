@@ -131,6 +131,7 @@ The runbook assumes an existing PostgreSQL 16 server. If one must be created on 
 | Symptom | Step | Action |
 | --- | --- | --- |
 | `Configured PostgreSQL schema '<name>' does not exist` | P1 or P4 | The schema name in `EIF_DATABASE_SCHEMA` differs from step P1. Make them equal, then rerun. |
+| `Legacy PostgreSQL schema detected` | P1 or P4 | The schema holds a `depo_schema_migrations` table from the pre-EIF release. Use a new schema name in `EIF_DATABASE_SCHEMA` and run P1 for it, or reset the old schema with P7 after a backup. An existing `eif_schema_migrations` table is normal and does not cause this error. |
 | `no pg_hba.conf entry for host` | P2 | Add the `pg_hba.conf` line and reload. |
 | `password authentication failed` | P3 | Correct the password in `EIF_DATABASE_URL` (URL-encode special characters). |
 | `permission denied` during migration | P4 | The role lacks `USAGE, CREATE` on the schema. Ask the administrator to grant them. |

@@ -43,6 +43,17 @@ class UpgradePreflightTests(unittest.TestCase):
         pg.verify_upgrade_history(conn)
         self.assertTrue(all(call.args[0].startswith('SELECT') for call in cur.execute.call_args_list))
 
+    def test_upgrade_history_queries_use_configured_schema(self):
+        version, name, sql = pg.MIGRATIONS[0]
+        conn, cur = self.history([(version, name, pg.migration_checksum(sql))])
+        with patch.dict(os.environ, {'EIF_DATABASE_SCHEMA': 'eif_v2'}):
+            pg.verify_upgrade_history(conn)
+        regclass = cur.execute.call_args_list[0]
+        self.assertEqual(regclass.args[1], ('"eif_v2".eif_schema_migrations',))
+        self.assertIn('FROM "eif_v2".eif_schema_migrations', cur.execute.call_args_list[-1].args[0])
+        for call in cur.execute.call_args_list:
+            self.assertNotIn('FROM eif_schema_migrations', call.args[0])
+
     def test_unknown_gap_and_changed_checksum_rejected(self):
         for rows in [[(999, 'unknown', 'x')], [(2, 'gap', 'x')], [(1, pg.MIGRATIONS[0][1], 'changed')]]:
             with self.subTest(rows=rows), self.assertRaises(RuntimeError):

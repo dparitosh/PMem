@@ -273,13 +273,14 @@ def verify_schema(connection):
 
 def verify_upgrade_history(connection):
     """Inspect recorded migrations without requiring the new schema or writing DDL."""
+    schema = configured_schema()
     with connection.cursor() as cursor:
-        cursor.execute("SELECT to_regclass('eif_schema_migrations')")
+        cursor.execute('SELECT to_regclass(%s)', (f'"{schema}".eif_schema_migrations',))
         if cursor.fetchone()[0] is None:
             raise RuntimeError('Upgrade requires existing migration history; use the first-install command for a new database')
-        cursor.execute("SELECT column_name FROM information_schema.columns WHERE table_schema=%s AND table_name='eif_schema_migrations'", (configured_schema(),))
+        cursor.execute("SELECT column_name FROM information_schema.columns WHERE table_schema=%s AND table_name='eif_schema_migrations'", (schema,))
         has_checksum = 'checksum' in {row[0] for row in cursor.fetchall()}
-        cursor.execute('SELECT version, name, ' + ('checksum' if has_checksum else 'NULL') + ' FROM eif_schema_migrations')
+        cursor.execute('SELECT version, name, ' + ('checksum' if has_checksum else 'NULL') + f' FROM "{schema}".eif_schema_migrations')
         rows = cursor.fetchall()
     known = {version: (name, migration_checksum(sql)) for version, name, sql in MIGRATIONS}
     versions = sorted(int(row[0]) for row in rows)

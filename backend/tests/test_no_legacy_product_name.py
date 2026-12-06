@@ -28,6 +28,8 @@ ALLOWED = [
     r'DEPO-Workflow-Audited\.pptx',
     # Upgrade compatibility: former setting names, session tokens, headers, process names, storage, units, folders.
     r"'depo-' \+ \$service\.id \+ \$suffix", r'former id prefix',
+    # Pre-EIF history table: the guard must still recognise it to refuse legacy schemas.
+    r'depo_schema_migrations',
     r'DEPO_[A-Z0-9_]*', r'depo_session_', r'x-depo-[a-z-]*', r'backend\\\.\(eif\|depo\)_platform', r'\(eif\|depo\)',
     r'\(\?:eif\|depo\)', r'backend\.depo_platform\.frontend_server', r'backend\.depo_platform', r'package rename',
     r"\[\\\"\?\)\?depo\(\[\.:\]\)", r"'depo[:.]'", r"'\[\"depo:'", r'depo\.service', r'\$HOME/depo',

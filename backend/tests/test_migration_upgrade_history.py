@@ -80,6 +80,45 @@ class UpgradeHistoryTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'newer than or unknown'):
             self.run_upgrade([(999, 'future', 'checksum')])
 
+    def _run_with_regclass_probe(self, existing_table):
+        """Simulate to_regclass: return the table name only for the probed table."""
+        connection = MagicMock()
+        cursor = connection.cursor.return_value.__enter__.return_value
+        state = {}
+
+        def execute(sql, *args):
+            state['sql'] = sql
+
+        def fetchone():
+            sql = state.get('sql', '')
+            if 'to_regclass' in sql and existing_table and existing_table in sql:
+                return (existing_table,)
+            if 'to_regclass' in sql:
+                return (None,)
+            return None
+
+        cursor.execute.side_effect = execute
+        cursor.fetchone.side_effect = fetchone
+        cursor.fetchall.return_value = [(v, n, migrations.migration_checksum(s)) for v, n, s in migrations.MIGRATIONS]
+        migrations.apply_migrations(connection)
+        return cursor
+
+    def test_probe_checks_only_the_pre_eif_legacy_table(self):
+        cursor = self._run_with_regclass_probe(None)
+        probes = [c.args[0] for c in cursor.execute.call_args_list if 'to_regclass' in c.args[0]]
+        self.assertEqual(len(probes), 1)
+        self.assertIn('depo_schema_migrations', probes[0])
+        self.assertNotIn('eif_schema_migrations', probes[0])
+
+    def test_current_eif_history_table_is_not_treated_as_legacy(self):
+        # A rerun against a schema this release already migrated must proceed.
+        cursor = self._run_with_regclass_probe(None)
+        self.assertFalse(any(c.args[0].startswith('INSERT INTO eif_schema_migrations') for c in cursor.execute.call_args_list))
+
+    def test_legacy_depo_history_table_is_refused(self):
+        with self.assertRaisesRegex(RuntimeError, 'Legacy PostgreSQL schema detected'):
+            self._run_with_regclass_probe('depo_schema_migrations')
+
 
 if __name__ == '__main__':
     unittest.main()
