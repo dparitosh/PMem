@@ -8,7 +8,7 @@
 EIF (agentic service, change poller, change control)
    │  HTTPS: MCP tools/call, OAuth token for the person, APIM key, trace headers
    ▼
-Azure APIM  /windchill-mcp   (validate-jwt, identity pass-through, quota, size and timeout limits)
+Azure APIM  /wc-mcp   (validate-jwt, identity pass-through, quota, size and timeout limits)
    ▼
 Windchill MCP server (Windchill VM)  ──►  Windchill REST services / vault
 ```
@@ -36,7 +36,7 @@ Windchill stays the system of record. EIF only reads from it and, after a person
 
 | # | Task | Done when |
 |---|---|---|
-| 1 | Publish the MCP server through APIM as `/windchill-mcp` with the policies in section 1.4 | EIF hosts reach it; other hosts get 403 |
+| 1 | Publish the MCP server through APIM as `/wc-mcp` with the policies in section 1.4 | EIF hosts reach it; other hosts get 403 |
 | 2 | Register an Entra app for the audience `api://windchill-mcp` and allow EIF's app on-behalf-of | Token for a test user is accepted by APIM |
 | 3 | Issue an APIM subscription key for EIF and hand it to the EIF administrator (not by email in plain text) | Key stored in EIF Admin → Service credentials |
 
@@ -64,10 +64,11 @@ Documented for operators in `config/deployment.env.example`.
 | Setting | Example | Purpose |
 |---|---|---|
 | `WINDCHILL_MCP_ENABLED` | `true` | Turns the integration on for this environment |
-| `WINDCHILL_MCP_URL` | `https://<apim-host>/windchill-mcp/mcp` | APIM-published MCP endpoint (streamable HTTP) |
+| `WINDCHILL_MCP_URL` | `https://azdtapimanager.azure-api.net/wc-mcp/mcp` | APIM-published MCP endpoint (streamable HTTP) |
 | `WINDCHILL_MCP_AUDIENCE` | `api://windchill-mcp` | OAuth audience/scope APIM validates |
 | `WINDCHILL_MCP_POLL_SECONDS` | `120` | How often EIF calls `list_changes` (the detection delay) |
 | `WINDCHILL_MCP_CHANGE_TYPES` | `ProblemReport,ChangeRequest,ChangeNotice` | Change object types EIF watches |
+| `WINDCHILL_MCP_KIND_ATTRIBUTE` | `EIF_KIND` | Name of the marker attribute that tells a CAPA from a plain change request (Proposed) |
 | `WINDCHILL_MCP_TIMEOUT_SECONDS` | `60` | Per-call timeout; keep below the APIM timeout |
 | `WINDCHILL_MCP_PAGE_SIZE` | `200` | Page size for BOM, where-used and change lists |
 | `WINDCHILL_MCP_MAX_RESPONSE_BYTES` | `8388608` | Largest accepted tool response; files use download links instead |
@@ -78,7 +79,7 @@ Secrets never go in `.env.local`, `catalog.json`, prompts or logs. They are regi
 
 | Credential profile | Holds |
 |---|---|
-| `WINDCHILL_MCP_APIM_KEY` | APIM subscription key for the `/windchill-mcp` API |
+| `WINDCHILL_MCP_APIM_KEY` | APIM subscription key for the `/wc-mcp` API |
 | `WINDCHILL_MCP_CLIENT_SECRET` | Entra app registration secret used to obtain tokens for the person (on-behalf-of) |
 
 These profile names must be added to `PROFILES` in `backend/eif_platform/credentials.py`.
@@ -91,11 +92,13 @@ These profile names must be added to `PROFILES` in `backend/eif_platform/credent
 
 Proposed server entry. The URL comes from settings, and secrets come from the credential store:
 
+Server entry used for this environment. The URL and the operation names come from the Windchill configuration supplied by the customer:
+
 ```json
 {
   "id": "windchill",
   "transport": "streamable-http",
-  "url_env": "WINDCHILL_MCP_URL",
+  "url": "https://azdtapimanager.azure-api.net/wc-mcp/mcp",
   "enabled_env": "WINDCHILL_MCP_ENABLED",
   "auth": {"type": "oauth-obo", "audience_env": "WINDCHILL_MCP_AUDIENCE", "client_secret_profile": "WINDCHILL_MCP_CLIENT_SECRET"},
   "headers_from_credentials": {"Ocp-Apim-Subscription-Key": "WINDCHILL_MCP_APIM_KEY"},
@@ -103,6 +106,8 @@ Proposed server entry. The URL comes from settings, and secrets come from the cr
   "operations": ["plm.read", "plm.outcome"]
 }
 ```
+
+APIM requires the subscription key on every call. EIF sends it in the `Ocp-Apim-Subscription-Key` header, read from the `WINDCHILL_MCP_APIM_KEY` credential profile (section 1.2). Its value is never written in the configuration file.
 
 Proposed tool entries. Use one entry per Windchill MCP tool; `mutates` drives approval and agent restrictions:
 
@@ -175,6 +180,53 @@ Called by EIF components or by people in the EIF UI. None of them is reachable f
 - `X-Request-ID` and `traceparent`, so one ID follows the call through APIM, the MCP server and the Windchill logs; also `X-EIF-Initiator` and `X-EIF-Agent-Run`.
 - `Idempotency-Key` on `record_outcome`.
 - EIF rate limit per agent run and a circuit breaker per peer. Both are implemented in `backend/eif_platform/rate_limits.py`.
+
+### 3.1 Payload the agent receives (Proposed)
+
+The agent never talks to Windchill directly. EIF calls the MCP tool, checks the result, and gives the agent only the part it needs as a tool result. The agent sees the Windchill data, never the token, the APIM key or the trace headers.
+
+Rules:
+
+- The tool result is JSON, bounded by `WINDCHILL_MCP_MAX_RESPONSE_BYTES`. Lists are paged; the result carries `next_cursor` and `truncated`.
+- Files are not inlined. A `get_content_link` result gives a short-lived link and a SHA-256, and EIF fetches the file.
+- Every value keeps its source (change number, iteration) so the agent can cite it.
+- The agent may propose; only `record_outcome` writes, and only after a person approves in Windchill (section 4).
+
+Example: the tool result the agent receives for `get_change`, shown in the form EIF passes on (illustrative values):
+
+```json
+{
+  "tool": "windchill.get_change",
+  "source": {"system": "Windchill", "server": "windchill", "call_id": "req-7f3a"},
+  "result": {
+    "id": "OR:wt.change2.WTChangeRequest2:123456",
+    "number": "CR-0042",
+    "type": "ChangeRequest",
+    "name": "Replace bearing seat on IM-1500",
+    "state": "UNDER_REVIEW",
+    "iteration": "A.2",
+    "links": {"affected_objects": "…/get_affected_objects?change=CR-0042"}
+  },
+  "truncated": false
+}
+```
+
+The EIF poller and the agent use the same shape. An error from Windchill or APIM is returned as a tool error with its status (for example 401 or 403), not as a result.
+
+### 3.2 How EIF tells a PR, a CAPA and a change (Proposed)
+
+EIF classifies each change from two fields that `get_change` returns:
+
+1. **Windchill type** (`type`): `ProblemReport` is a PR; `ChangeRequest` and `ChangeNotice` are changes.
+2. **Marker attribute** (named by `WINDCHILL_MCP_KIND_ATTRIBUTE`, default `EIF_KIND`): when it is set to `CAPA`, the change is a CAPA, whatever its Windchill type.
+
+| Windchill type | `EIF_KIND` | EIF kind |
+| --- | --- | --- |
+| `ProblemReport` | any | PR |
+| `ChangeRequest` or `ChangeNotice` | `CAPA` | CAPA |
+| `ChangeRequest` or `ChangeNotice` | not set or other | Change |
+
+The attribute is a soft attribute (IBA) on the change, set by the Windchill administrator (section 0.1, step 5). EIF only reads it; it never writes it. A change whose attribute is missing is classified as a plain change and shown with a warning, so a missing marker is visible instead of silently wrong.
 
 ## 4. Known challenges and design answers
 

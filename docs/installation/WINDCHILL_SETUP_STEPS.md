@@ -34,6 +34,7 @@ So you can prepare the Windchill side and the Azure side now. You cannot run the
    `https://<windchill-host>/Windchill/servlet/odata/ChangeMgmt/ChangeRequests`
 4. Install the MCP server on the Windchill computer. It must offer the tools `list_changes`, `get_change`, `get_affected_objects`, `get_bom`, `get_documents`, `get_content_link`, `get_approval` and `record_outcome`.
 5. Add one field on the change notice to hold the EIF result, for example `EIF_OUTCOME_ID` and `EIF_OUTCOME_DIGEST`.
+5a. Add a marker field `EIF_KIND` on change requests and change notices. Set it to `CAPA` for a corrective and preventive action. Leave it empty for other changes. EIF reads it to tell a CAPA from a plain change.
 6. Keep approval inside the normal Windchill workflow. The change board approves there, as today.
 7. Agree with EIF which change types and product contexts EIF may read.
 8. Create two or three sample changes in a test copy of Windchill. EIF uses them for testing.
@@ -42,7 +43,7 @@ Windchill does not need any EIF address or token. Windchill never calls EIF.
 
 ## Step 2. Azure team (API gateway)
 
-1. In APIM, publish the Windchill MCP server under the path `/windchill-mcp`.
+1. In APIM, publish the Windchill MCP server under the path `/wc-mcp`.
 2. Add a rule that accepts only tokens issued for `api://windchill-mcp`.
 3. Allow only EIF's computers to call it. Other computers should get "403 Forbidden".
 4. Register an app in Microsoft Entra ID for `api://windchill-mcp`. Allow EIF's app to request tokens on behalf of the signed-in person.
@@ -60,7 +61,7 @@ Do these after the EIF features are installed.
 
    ```text
    WINDCHILL_MCP_ENABLED=true
-   WINDCHILL_MCP_URL=https://<apim-host>/windchill-mcp/mcp
+   WINDCHILL_MCP_URL=https://azdtapimanager.azure-api.net/wc-mcp/mcp
    WINDCHILL_MCP_AUDIENCE=api://windchill-mcp
    WINDCHILL_MCP_POLL_SECONDS=120
    WINDCHILL_MCP_CHANGE_TYPES=ProblemReport,ChangeRequest,ChangeNotice

@@ -227,6 +227,18 @@ This is an internal call. It is not for Windchill or for customers to call direc
 | `409` | sections 1, 4 | Payload conflict, or correction required |
 | `422` | sections 1–4, 7 | Validation failed |
 
+## Request bodies for POST calls
+
+| POST call | Body | What to send |
+| --- | --- | --- |
+| `/api/v1/pipeline/speed/plm/sources/{source_id}/events` | Yes, JSON | Required: `event_id`, `standard`, `occurred_at`, `object_id`, `revision`, `decision_question`, `records`. Optional: `change_id`, `issue_id`, `revision_uri`, `configuration_context`, `analytics_configuration_context`, `decision_type`, `decision_projection`. Unknown fields are rejected. |
+| `/api/v1/pipeline/speed/plm/sources/{source_id}/file-events` | Yes, multipart form | Part `event` (the JSON above) and part `file` (non-empty). |
+| `/api/v1/pipeline/speed/plm/sources/{source_id}/events/{tracking_id}/prepare` | Yes, JSON | `{"job_id": "…", "version": "x.y.z"}` |
+| `/api/v1/plm-events/{tracking_id}/decision` | No | Nothing is read from the body; the tracking ID in the path is enough. |
+| `/api/v1/plm-events/{tracking_id}/decision/reassess?attempt_id={uuid}` | No | `attempt_id` is a query parameter. |
+
+The change-control and engineering-investigation POST calls have their own bodies, documented in their sections. Windchill MCP tools are MCP tool calls, not EIF API calls; see [WINDCHILL_MCP_INTEGRATION.md](../WINDCHILL_MCP_INTEGRATION.md).
+
 ## What is not implemented here
 
 - The poller that reads Windchill changes and calls section 1 is not built yet.
