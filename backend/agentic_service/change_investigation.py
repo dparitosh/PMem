@@ -89,6 +89,12 @@ class Graph:
         return self.records.get(rid or '', {})
 
 
+def build_data(records: dict[str, dict[str, Any]], links: list[tuple[str, str, str]], as_of: str) -> dict[str, Any]:
+    """Data in the loaded shape, for changes that come from a user's analysis rather than the scenario file.
+    records: id -> {'label', 'class', ...properties}; links: (from, predicate, to) with short predicate names."""
+    return {'records': {rid: {'id': rid, **rec} for rid, rec in records.items()}, 'links': list(links), 'as_of': as_of}
+
+
 def _num(value):
     try:
         return float(value)
@@ -100,8 +106,8 @@ def _is_false(value):
     return value is False or str(value).lower() == 'false'
 
 
-def catalog() -> dict[str, Any]:
-    g = Graph(scenario())
+def catalog(data: dict[str, Any] | None = None) -> dict[str, Any]:
+    g = Graph(data or scenario())
     changes = [g.rec(c) for c in {frm for frm, pred, _ in g.links if pred == g.p['impacts']}]
     return {'change_orders': [{'id': c['id'], 'title': c['label'], 'state': c.get('status', 'Open')} for c in sorted(changes, key=lambda c: c['id'])], 'sites': []}
 
@@ -229,8 +235,9 @@ def _rules(g, change, investigation, decision, impacted, opts, engine, configura
             'note': 'B02 records the defect the change corrects and does not block the corrective decision. B07 applies once the decision is approved.'}
 
 
-def resolve(change_id: str) -> dict[str, Any]:
-    g = Graph(scenario())
+def resolve(change_id: str, data: dict[str, Any] | None = None, evidence_mode: str = 'synthetic') -> dict[str, Any]:
+    """Resolve one change. data: records and links in the loaded shape (see build_data); default: the configured scenario file."""
+    g = Graph(data or scenario())
     change = g.rec(change_id)
     impacted = g.out(change_id, 'impacts')
     if not change or not impacted:
@@ -266,7 +273,7 @@ def resolve(change_id: str) -> dict[str, Any]:
                              'organization': g.rec(next(iter(tops), '')).get('label', ''), 'created': g.as_of, 'reason': investigation.get('finding', '')},
             'triggered_by': [{'id': investigation['id'], 'kind': investigation.get('documentType', 'Investigation')}] if investigation else [],
             'complete': bool(investigation), 'missing': [] if investigation else ['No investigation is linked to the change.'], 'as_of': g.as_of,
-            'evidence_mode': 'synthetic', 'affected_items': items, 'options': opts, 'engine_choice': engine,
+            'evidence_mode': evidence_mode, 'affected_items': items, 'options': opts, 'engine_choice': engine,
             'recorded_decision': decision and {'id': decision['id'], 'option': recorded.get('id'), 'recommendation': decision.get('recommendation'),
                                                'rationale': decision.get('rationale'), 'containment': decision.get('containment'), 'status': decision.get('status')},
             'evidence': [{'id': r['id'], 'title': r['label'], 'class': r['class'], 'lot': g.one(g.out(r['id'], 'belongsToLot')),

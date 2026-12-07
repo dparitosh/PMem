@@ -267,7 +267,7 @@ def test_admin_registry_returns_required_catalogs():
     assert any(workflow["id"] == "instance.import" for workflow in data["workflows"])
     assert any(route["path"] == "/api/v1/admin/registry" for route in data["api_routes"])
     assert any(row["key"] == "NEO4J_DATABASE" for row in data["configuration"])
-    assert [source["id"] for source in data["data_sources"]] == ["neo4j"]
+    assert [source["id"] for source in data["data_sources"]] == ["neo4j", "postgresql"]
 
 
 def test_admin_registry_masks_datasource_secrets(monkeypatch):

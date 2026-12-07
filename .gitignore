@@ -77,6 +77,7 @@ uploads/
 ontology_uploads/
 outputs/
 data/ontology_service/
+data/engineering-investigation/
 
 # OS
 .DS_Store

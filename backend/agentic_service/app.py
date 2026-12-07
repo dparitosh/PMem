@@ -71,3 +71,5 @@ from .golden_config_routes import router as golden_config_router
 app.include_router(golden_config_router)
 from .change_intelligence_routes import router as change_intelligence_router
 app.include_router(change_intelligence_router)
+from backend.engineering_investigation.routes import router as engineering_investigation_router
+app.include_router(engineering_investigation_router)

@@ -59,6 +59,15 @@ function agenticUrl(endpoint) {
 }
 
 export const agenticAPI = {
+  engineeringInvestigation: {
+    list: (options = {}) => agenticClient.get(agenticUrl('/api/v1/engineering-investigations/analyses'), options),
+    get: (id, options = {}) => agenticClient.get(agenticUrl(`/api/v1/engineering-investigations/analyses/${encodeURIComponent(id)}`), options),
+    create: text => agenticClient.post(agenticUrl('/api/v1/engineering-investigations/analyses'), { text }),
+    saveDraft: (id, draft) => agenticClient.put(agenticUrl(`/api/v1/engineering-investigations/analyses/${encodeURIComponent(id)}`), { draft }),
+    confirm: id => agenticClient.post(agenticUrl(`/api/v1/engineering-investigations/analyses/${encodeURIComponent(id)}/confirm`), {}),
+    result: (id, options = {}) => agenticClient.get(agenticUrl(`/api/v1/engineering-investigations/analyses/${encodeURIComponent(id)}/result`), options),
+    recommend: id => agenticClient.post(agenticUrl(`/api/v1/engineering-investigations/analyses/${encodeURIComponent(id)}/recommendation`), {}),
+  },
   pageTasks: (page, offset = 0, options = {}) => agenticClient.get(agenticUrl('/api/v1/page-tasks'), { ...options, params: {page,offset,limit:20} }),
   pageTask: (kind, id, options = {}) => agenticClient.get(agenticUrl(`/api/v1/page-tasks/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`), options),
   importOpenApi: async (document, filename) => ({ data: openApiPreview(document, filename) }),
@@ -86,9 +95,6 @@ export const agenticAPI = {
     transfer: (id, idempotencyKey, approvalKey) => agenticClient.post(agenticUrl(`/api/v1/change-intelligence/transition-plans/${encodeURIComponent(id)}/transfers`), {}, { headers: { 'Idempotency-Key': idempotencyKey, 'X-Approval-Key': approvalKey } }),
     executions: id => agenticClient.get(agenticUrl(`/api/v1/change-intelligence/transition-plans/${encodeURIComponent(id)}/executions`)),
     recommend: id => agenticClient.post(agenticUrl(`/api/v1/change-intelligence/workflows/${encodeURIComponent(id)}/recommendation`), {}),
-    investigations: (options = {}) => agenticClient.get(agenticUrl('/api/v1/change-intelligence/investigations'), options),
-    investigation: (id, options = {}) => agenticClient.get(agenticUrl(`/api/v1/change-intelligence/investigations/${encodeURIComponent(id)}`), options),
-    recommendInvestigation: id => agenticClient.post(agenticUrl(`/api/v1/change-intelligence/investigations/${encodeURIComponent(id)}/recommendation`), {}),
     mappingProfiles: (options = {}) => agenticClient.get(agenticUrl('/api/v1/change-intelligence/mapping-profiles'), options),
     suggestMapping: ai => agenticClient.post(agenticUrl('/api/v1/change-intelligence/mapping-profiles/suggestions'), {}, { params: { ai } }),
     proposeMapping: body => agenticClient.post(agenticUrl('/api/v1/change-intelligence/mapping-profiles'), body),

@@ -4,7 +4,7 @@ import { apiErrorMessage } from '../utils/apiErrorMessage';
 import { ImpactPaths, RiskDimensions, RuleChecks, riskTally } from './ChangeAnalysisPanels';
 import ScenarioWorkbench from './ScenarioWorkbench';
 import ChangeWorkflow from './ChangeWorkflow';
-import { DecisionSummary, ImpactKpis, InvestigationSummary } from './ChangeDecision';
+import { DecisionSummary, ImpactKpis } from './ChangeDecision';
 import MappingProfilePanel from './MappingProfilePanel';
 import EChartPanel from '../Components/EChartPanel';
 import './GoldenConfigPage.css';
@@ -361,75 +361,6 @@ function AgentTab({ recommendation, busy, onAsk }) {
         {!recommendation.accepted && <tr><td colSpan={2}>{recommendation.problems.join(' ')}</td></tr>}</tbody>
     </table></div>}
   </div>;
-}
-
-const INVESTIGATION_TABS = [['impact', 'Impact'], ['options', 'Options and requirements'], ['evidence', 'Evidence'], ['risk', 'Rules'], ['governance', 'Agents and governance'], ['mapping', 'Mapping profile']];
-
-export function InvestigationsView() {
-  const [catalog, setCatalog] = useState(null);
-  const [changeId, setChangeId] = useState('');
-  const [result, setResult] = useState(null);
-  const [recommendation, setRecommendation] = useState(null);
-  const [tab, setTab] = useState('impact');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    const controller = new AbortController();
-    api.investigations({ signal: controller.signal }).then(response => { setCatalog(response.data); setChangeId(response.data.change_orders[0]?.id || ''); })
-      .catch(failure => { if (!controller.signal.aborted) setError(apiErrorMessage(failure)); });
-    return () => controller.abort();
-  }, []);
-  const ask = async id => {
-    setBusy(true);
-    try { setRecommendation((await api.recommendInvestigation(id)).data); } catch (failure) { setError(`AI agent: ${apiErrorMessage(failure)}`); }
-    setBusy(false);
-  };
-  const analyze = async () => {
-    setBusy(true); setError(''); setResult(null); setRecommendation(null);
-    try { setResult((await api.investigation(changeId)).data); } catch (failure) { setError(apiErrorMessage(failure)); setBusy(false); return; }
-    await ask(changeId);
-  };
-  if (!catalog) return error ? <p role="alert">{error}</p> : <p role="status">Loading engineering investigations…</p>;
-  const chosen = recommendation?.accepted ? recommendation.final : result?.engine_choice;
-  return <>
-    <section className="eif-panel ci-command">
-      <div className="golden-config__row ci-command__fields">
-        <label className="eif-field ci-field"><span>Engineering investigation</span>
-          <select value={changeId} onChange={event => { setChangeId(event.target.value); setResult(null); setRecommendation(null); }}>
-            {!catalog.change_orders.length && <option value="">No investigations available</option>}
-            {catalog.change_orders.map(change => <option key={change.id} value={change.id}>{change.id} · {change.title}</option>)}
-          </select></label>
-      </div>
-      <div className="golden-config__actions">
-        <button type="button" className="eif-button" disabled={busy || !changeId} onClick={analyze}>{busy ? 'Analyzing…' : 'Analyze investigation'}</button>
-        <span className="eif-panel__meta">Traverses the ontology from the change to impacted parts, the investigation, its options and requirements, then asks the AI agent.</span>
-      </div>
-    </section>
-    {error && <p role="alert">{error}</p>}
-    {!catalog.change_orders.length && <section className="eif-panel" aria-label="Mapping profile"><h3>Map this vocabulary</h3><MappingProfilePanel onApproved={() => window.location.reload()} /></section>}
-    {result && <section className="eif-panel change-impact__result" aria-live="polite">
-      <InvestigationSummary result={result} recommendation={recommendation} />
-      <ImpactKpis result={result} />
-      <EChartPanel title="Corrective options: cost and requirement result" description="Green meets every requirement; red fails at least one. Select a bar to compare options against requirements." height={220}
-        option={{ tooltip: { formatter: p => `${p.name}<br/>${p.value} ${result.options[p.dataIndex].cost_unit || ''}<br/>${result.options[p.dataIndex].passes ? 'Meets all requirements' : 'Fails ' + result.options[p.dataIndex].failed.length}` },
-          grid: { left: 8, right: 24, top: 16, bottom: 8, containLabel: true }, xAxis: { type: 'category', data: result.options.map(o => o.id) }, yAxis: { type: 'value' },
-          series: [{ type: 'bar', barMaxWidth: 48, label: { show: true, position: 'top', formatter: p => (result.options[p.dataIndex].id === chosen ? 'Recommended' : '') },
-            data: result.options.map(o => ({ value: o.cost || 0, itemStyle: { color: o.passes ? '#176b45' : '#b42318', opacity: o.id === chosen ? 1 : 0.7 } })) }] }}
-        onSelect={() => setTab('options')} />
-      <div className="golden-config__tabs ci-tabs" role="tablist" aria-label="Analysis categories">
-        {INVESTIGATION_TABS.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'is-active' : ''} onClick={() => setTab(id)}>{label}</button>)}
-      </div>
-      <div role="tabpanel" aria-label={INVESTIGATION_TABS.find(([id]) => id === tab)[1]}>
-        {tab === 'impact' && <ImpactTab result={result} />}
-        {tab === 'options' && <OptionsTab result={result} chosen={chosen} />}
-        {tab === 'evidence' && <EvidenceTab result={result} />}
-        {tab === 'risk' && <RuleChecks rules={result.rules} />}
-        {tab === 'governance' && <AgentTab recommendation={recommendation} busy={busy} onAsk={() => ask(changeId)} />}
-        {tab === 'mapping' && <MappingProfilePanel onApproved={() => changeId && analyze()} />}
-      </div>
-      <p className="eif-panel__meta">Analysis as of {result.as_of} ({result.evidence_mode} data) · mapping {result.mapping_profile ? `${result.mapping_profile.id} v${result.mapping_profile.version}, approved by ${result.mapping_profile.decided_by}` : 'built-in role names (no approved profile)'}. Read-only: nothing is written to PLM; the decision for CCB and any change object stay with engineering.</p>
-    </section>}
-  </>;
 }
 
 export default function ChangeImpactPage() {

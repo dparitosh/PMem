@@ -56,17 +56,6 @@ def test_recommendation_gate_rejects_failing_or_uncited_picks():
     assert good['accepted'] and good['agrees_with_engine']
 
 
-def test_routes_with_model_unavailable(monkeypatch):
-    async def down(*_args, **_kwargs):
-        raise ConnectionError('offline')
-    monkeypatch.setattr(routes, 'llm_chat', down)
-    app = FastAPI(); app.include_router(routes.router); app.dependency_overrides[graph_read_identity] = lambda: 'tester'
-    client = TestClient(app)
-    assert client.get('/api/v1/change-intelligence/investigations/NOPE').status_code == 404
-    response = client.post('/api/v1/change-intelligence/investigations/CHG-INV-031/recommendation').json()
-    assert response['accepted'] is False and response['final'] == 'OPT-B'
-
-
 def test_mapping_profile_suggest_propose_approve_and_use(tmp_path, monkeypatch):
     from backend.agentic_service import change_profile as cp
     monkeypatch.setenv('CI_PROFILE_STORE', str(tmp_path / 'profiles.json'))
