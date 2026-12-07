@@ -250,6 +250,36 @@ def _discover_api_routes(request: Request) -> list[dict]:
     return routes
 
 
+def _postgres_datasource() -> dict:
+    """Describe the PostgreSQL application store from configuration only.
+
+    The view is read-only: it does not open a connection, so an unreachable
+    database cannot slow the registry page.
+    """
+    url, url_source = _env_lookup("EIF_DATABASE_URL", "DATABASE_URL")
+    schema, schema_source = _env_lookup("EIF_DATABASE_SCHEMA")
+    schema = schema or "eif"
+    base = {
+        "id": "postgresql",
+        "name": "PostgreSQL Application Store",
+        "type": "relational_database",
+        "mutable": False,
+    }
+    if not url:
+        return {**base, "status": "not_configured", "uri_masked": "", "database": "", "active_database": "",
+                "configured_database": "", "configured_database_source": "", "database_status": "not_configured",
+                "message": "EIF_DATABASE_URL is not set in the selected environment file.",
+                "deployment_type": "", "schema": schema}
+    parsed = urlparse(url)
+    database = parsed.path.lstrip("/")
+    deployment = "local" if (parsed.hostname or "") in {"localhost", "127.0.0.1", "::1"} else "remote"
+    return {**base, "status": "configured", "uri_masked": _mask_uri(url), "database": database,
+            "active_database": database, "configured_database": database,
+            "configured_database_source": url_source, "database_status": "configured",
+            "message": f"Schema '{schema}' from {schema_source or 'default'}. Connectivity is not tested by this view.",
+            "deployment_type": deployment, "schema": schema}
+
+
 def _neo4j_datasource() -> dict:
     try:
         try:
@@ -640,6 +670,7 @@ async def get_admin_registry(request: Request):
         "api_routes": api_routes,
         "data_sources": [
             neo4j,
+            _postgres_datasource(),
         ],
         "configuration": _configuration_registry(neo4j, llm),
         "agents": [{**agent, 'status': agent['registration_status'], 'config_source': 'AGENTIC_CATALOG_PATH / backend/agentic_service/catalog.json'} for agent in registered_agents],
