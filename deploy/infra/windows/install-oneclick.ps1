@@ -215,11 +215,22 @@ if (-not $VerifyOnly) {
   Write-Host "`n=== Setup ===" -ForegroundColor Cyan
   $global:LASTEXITCODE = 0
   & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'deploy/infra/windows/setup-eif.ps1') -Action Setup
-  if ($LASTEXITCODE -eq 0) { Add-Result 'Setup' 'Setup (dependencies, migrations, credentials, services)' 'PASS' '' }
+  if ($LASTEXITCODE -eq 0) { Add-Result 'Setup' 'Setup (dependencies, migrations, credentials)' 'PASS' '' }
   else { Add-Result 'Setup' 'Setup' 'FAIL' "Exit $LASTEXITCODE. See the newest log in logs/installation/runs."; Stop-WithReport 'Setup failed. Fix the reported problem and run Install-EIF.cmd again; completed stages are reused.' }
+  # Setup only provisions; the EIF services and frontend are started here, otherwise verification finds nothing listening.
+  $global:LASTEXITCODE = 0
+  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'deploy/manage-eif.ps1') -Action Start
+  if ($LASTEXITCODE -eq 0) { Add-Result 'Start' 'Start EIF services and frontend' 'PASS' '' }
+  else { Add-Result 'Start' 'Start EIF services and frontend' 'FAIL' "Exit $LASTEXITCODE. See logs/windows-services/*.err.log and the newest log in logs/installation/runs."; Stop-WithReport 'Service start failed. Fix the reported problem and run Install-EIF.cmd again.' }
   $module = Join-Path $root 'backend/plugins/computer_oem_npi/scripts/manage-module.ps1'
-  [void](Invoke-Quiet { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $module -Action Status })
-  if ($LASTEXITCODE -ne 0) { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $module -Action Start }
+  # manage-module.ps1 -Action Status always exits 0, so read its text rather than the exit code.
+  $status = Invoke-Quiet { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $module -Action Status }
+  if ($status.Text -match 'is running') { Add-Result 'Module' 'Computer OEM NPI rule viewer (8190)' 'PASS' 'Already running' }
+  else {
+    $started = Invoke-Quiet { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $module -Action Start }
+    if ($started.Exit -eq 0) { Add-Result 'Module' 'Computer OEM NPI rule viewer (8190)' 'PASS' $started.Text }
+    else { Add-Result 'Module' 'Computer OEM NPI rule viewer (8190)' 'WARN' "Did not start: $($started.Text). Logs: logs/computer-oem-npi" }
+  }
 }
 
 Write-Host "`n=== Verification ===" -ForegroundColor Cyan
