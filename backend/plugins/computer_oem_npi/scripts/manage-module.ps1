@@ -56,8 +56,13 @@ switch ($Action) {
       -RedirectStandardOutput (Join-Path $logDir 'viewer.out.log') -RedirectStandardError (Join-Path $logDir 'viewer.err.log') `
       -WindowStyle Hidden -PassThru
     Set-Content -LiteralPath $pidFile -Value $process.Id
-    for ($i = 0; $i -lt 30 -and -not (Test-Ready); $i++) { Start-Sleep -Seconds 1 }
-    if (-not (Test-Ready)) { throw "The module did not become ready on port $Port. See $logDir." }
+    # Allow up to 90 s: first start imports rdflib and loads the dataset, and no bytecode cache is written.
+    for ($i = 0; $i -lt 90 -and -not (Test-Ready) -and -not $process.HasExited; $i++) { Start-Sleep -Seconds 1 }
+    if (-not (Test-Ready)) {
+      $errTail = (Get-Content -LiteralPath (Join-Path $logDir 'viewer.err.log') -Tail 15 -ErrorAction SilentlyContinue) -join "`n"
+      $state = if ($process.HasExited) { "exited with code $($process.ExitCode)" } else { 'still running but not answering /health' }
+      throw "The module did not become ready on port $Port ($state). Last stderr lines:`n$errTail`nFull logs: $logDir"
+    }
     "Computer OEM NPI module ready at http://127.0.0.1:$Port/ (PID $($process.Id)). Logs: $logDir"
   }
 }

@@ -35,6 +35,42 @@
  .banner{font-size:12px;color:var(--muted)}
  nav button[aria-pressed="true"]{background:var(--accent);color:#fff}
  #rulesView section{max-width:1500px}
+ /* ---- layout and visual polish (CSS only; markup and script unchanged) ---- */
+ header{position:sticky;top:0;z-index:10;background:#0f1c2e;border-bottom:0;padding:12px 24px;box-shadow:0 1px 0 rgba(255,255,255,.06),0 2px 8px rgba(15,28,46,.18)}
+ header h1{color:#fff;font-size:17px;font-weight:600;letter-spacing:.01em}
+ header span{color:#9fb3c8;font-size:12px}
+ nav{display:flex;gap:4px;background:rgba(255,255,255,.08);border-radius:8px;padding:3px}
+ nav button{margin:0;border:0;background:transparent;color:#c9d6e3;padding:6px 14px;border-radius:6px;font-size:13px}
+ nav button:hover{color:#fff}
+ nav button[aria-pressed="true"]{background:#fff;color:#0f1c2e;font-weight:600}
+ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #7fb4ea;outline-offset:2px}
+ button{transition:background .15s,box-shadow .15s;box-shadow:0 1px 1px rgba(0,0,0,.04)}
+ button:hover{filter:brightness(1.06)}
+ button.secondary:hover{background:#f1f6fc}
+ main{grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:20px;padding:20px 28px;max-width:1680px;margin:0 auto}
+ #rulesView{max-width:1680px;margin:0 auto}
+ section{border-radius:10px;padding:16px 18px;margin-bottom:18px;box-shadow:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.06)}
+ h2{font-size:12px;color:#33475b;padding-left:10px;border-left:3px solid var(--accent);line-height:1.3;margin-bottom:12px}
+ label{color:#2b3a4a}
+ select,input,textarea{border-color:#cdd5df;transition:border-color .15s,box-shadow .15s}
+ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(11,92,173,.15);outline:none}
+ .chip{padding:4px 12px;font-size:12px;letter-spacing:.03em;text-transform:uppercase;box-shadow:inset 0 -1px 0 rgba(0,0,0,.12)}
+ #feasible{font-weight:700}
+ .stages{gap:8px}
+ .stage{border-radius:8px;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+ .stage b{color:#24323f;margin-bottom:2px}
+ table{font-size:13px}
+ thead th{position:sticky;top:0;background:#f8fafc;z-index:1;text-transform:uppercase;font-size:11px;letter-spacing:.05em;border-bottom:1px solid var(--line)}
+ tbody tr:nth-child(even) td{background:#fafbfc}
+ tbody tr:hover td{background:#eef4fb}
+ td{border-bottom:1px solid #edf0f4}
+ td.param{font-size:12px;color:#33475b}
+ .fix{background:#f7fbff;border-color:#9dc3ea;border-style:solid;border-width:1px;border-left:4px solid var(--accent)}
+ .tree li{line-height:1.5}
+ .rulechip{border:1px solid #d3e0ef;background:#f0f6fc;color:#2a4a6b;font-family:Consolas,monospace;font-size:11px;padding:1px 7px}
+ .banner{background:#f3f7fb;border:1px solid #e0e9f3;border-radius:6px;padding:8px 10px;color:#4a5b6c;margin-top:10px}
+ .muted{color:#64748b}
+ @media (max-width:1040px){main{grid-template-columns:1fr;padding:14px}header{flex-wrap:wrap;padding:10px 16px}}
 </style>
 </head>
 <body>

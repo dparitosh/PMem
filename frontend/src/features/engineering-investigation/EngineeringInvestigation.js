@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { agenticAPI } from '../../services/agenticApi';
 import { apiErrorMessage } from '../../utils/apiErrorMessage';
+import InvestigationResult from './InvestigationResult';
 
 const api = agenticAPI.engineeringInvestigation;
 const MIN_TEXT = 20;
@@ -59,23 +60,6 @@ export default function EngineeringInvestigation() {
         <button type="button" className="eif-button" disabled={busy || !editable} onClick={confirm}>Confirm and calculate</button>
       </div>
     </section>}
-    {result && <section aria-label="Calculated result">
-      <p><strong>Engine choice:</strong> {result.engine_choice || 'No option meets every requirement'} <span className="eif-panel__meta">({result.evidence_mode} data)</span></p>
-      <table><caption>Options and requirements</caption>
-        <thead><tr><th>Option</th><th>Cost</th><th>Lead time</th><th>Result</th></tr></thead>
-        <tbody>{result.options.map(option => <tr key={option.id}><td>{option.id} · {option.title}</td>
-          <td>{option.cost ?? 'Unknown'} {option.cost_unit || ''}</td><td>{option.lead_time ?? 'Unknown'} {option.lead_time_unit || ''}</td>
-          <td>{option.passes ? 'Meets every requirement' : option.failed.length ? `Fails ${option.failed.join(', ')}` : 'Unknown: no evidence'}</td></tr>)}</tbody></table>
-      <table><caption>Rule checks</caption>
-        <thead><tr><th>Rule</th><th>Outcome</th><th>Statement</th><th>Explanation</th></tr></thead>
-        <tbody>{result.rules.rules.map(rule => <tr key={rule.rule}><td>{rule.rule}</td><td>{rule.outcome}</td><td>{rule.statement}</td><td>{rule.explanation}</td></tr>)}</tbody></table>
-      <button type="button" disabled={busy} onClick={ask}>Ask the AI agent to weigh the options</button>
-      {recommendation && <div role="status">
-        {recommendation.accepted
-          ? <><p><strong>AI agent recommends:</strong> {recommendation.final}{recommendation.agrees_with_engine ? ' (agrees with the engine)' : ''}</p>
-            <ul>{recommendation.rationale.map(reason => <li key={reason.text}>{reason.text}</li>)}</ul></>
-          : <p>The AI proposal was not accepted: {recommendation.problems.join(' ')} Engine choice: {recommendation.engine_choice || 'none'}.</p>}
-      </div>}
-    </section>}
+    {result && <InvestigationResult result={result} recommendation={recommendation} busy={busy} onAsk={ask} />}
   </section>;
 }
