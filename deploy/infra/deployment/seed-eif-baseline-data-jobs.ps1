@@ -12,11 +12,16 @@ $routing = Resolve-EifRouting $settings
 foreach ($key in $routing.Keys) { $settings[$key] = $routing[$key] }
 if (-not $PipelineBaseUrl -and $settings.DATA_PIPELINE_SERVICE_URL) { $PipelineBaseUrl = $settings.DATA_PIPELINE_SERVICE_URL.TrimEnd('/') + '/pipeline' }
 if (-not $PipelineBaseUrl) {
+  # Use the same port the services are started on: the manifest, with local routing applied.
+  $manifest = Set-EifLocalServicePorts (Get-Content -LiteralPath (Join-Path $root 'deploy/infra/deployment/services.json') -Raw | ConvertFrom-Json) $settings
+  $pipeline = @($manifest.services | Where-Object { $_.id -eq 'data-pipeline' }) | Select-Object -First 1
+  if (-not $pipeline) { throw 'The service manifest has no data-pipeline entry.' }
   $hostName = if ($settings.EIF_SERVICE_HOST) { $settings.EIF_SERVICE_HOST } else { "127.0.0.1" }
   if ($hostName -in @('0.0.0.0','::')) { $hostName = '127.0.0.1' }
   if ($hostName.Contains(':') -and -not $hostName.StartsWith('[')) { $hostName = '[' + $hostName + ']' }
-  $PipelineBaseUrl = "http://${hostName}:8019/api/v1/pipeline"
+  $PipelineBaseUrl = "http://${hostName}:$($pipeline.port)/api/v1/pipeline"
 }
+Write-Host "Baseline data pipeline: $PipelineBaseUrl"
 $manifestFile = if ($ManifestPath) { $ManifestPath } else { Join-Path $PSScriptRoot "baseline-data-jobs.json" }
 $definitions = (Get-Content -LiteralPath $manifestFile -Raw | ConvertFrom-Json).definitions
 $headers = @{}

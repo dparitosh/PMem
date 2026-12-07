@@ -41,7 +41,7 @@ def main() -> int:
         print("Usage: run_commit.py <task_id> [backend_url]")
         return 2
     task_id = sys.argv[1]
-    backend = sys.argv[2] if len(sys.argv) > 2 else os.environ.get("BACKEND", "http://127.0.0.1:8000")
+    backend = sys.argv[2] if len(sys.argv) > 2 else os.environ.get("BACKEND", "http://127.0.0.1:8014")
     if not call_pre_commit(task_id, backend):
         print("Pre-commit failed; commit was not submitted.")
         return 1

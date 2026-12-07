@@ -53,7 +53,7 @@ def _neo4j_summary() -> dict[str, Any]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--backend-url", default=os.getenv("BACKEND_URL", "http://localhost:8000"))
+    parser.add_argument("--backend-url", default=os.getenv("BACKEND_URL", "http://127.0.0.1:8011"))
     parser.add_argument("--frontend-url", default=os.getenv("FRONTEND_URL", "http://localhost:3000"))
     parser.add_argument("--env-file", default=".env.local")
     args = parser.parse_args()
@@ -66,7 +66,7 @@ def main() -> int:
     print("Service health")
     for label, url in {
         "backend openapi": f"{backend_url}/openapi.json",
-        "backend ontologies": f"{backend_url}/api/v1/ontology/registered",
+        "backend ontologies": f"{backend_url}/api/v1/ontologies",
         "frontend": frontend_url,
     }.items():
         status, body = _request(label, url)

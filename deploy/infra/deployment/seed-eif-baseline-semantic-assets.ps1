@@ -29,8 +29,13 @@ if (-not $OntologyBaseUrl) {
   $hostName = if ($settings.EIF_SERVICE_HOST) { $settings.EIF_SERVICE_HOST } else { "127.0.0.1" }
   if ($hostName -in @('0.0.0.0','::')) { $hostName = '127.0.0.1' }
   if ($hostName.Contains(':') -and -not $hostName.StartsWith('[')) { $hostName = '[' + $hostName + ']' }
-  $OntologyBaseUrl = "http://${hostName}:8011/api/v1/metadata-registry"
+  # Same port the services are started on: the manifest, with local routing applied.
+  $manifest = Set-EifLocalServicePorts (Get-Content -LiteralPath (Join-Path $root 'deploy/infra/deployment/services.json') -Raw | ConvertFrom-Json) $settings
+  $ontology = @($manifest.services | Where-Object { $_.id -eq 'ontology' }) | Select-Object -First 1
+  if (-not $ontology) { throw 'The service manifest has no ontology entry.' }
+  $OntologyBaseUrl = "http://${hostName}:$($ontology.port)/api/v1/metadata-registry"
 }
+Write-Host "Baseline semantic assets target: $OntologyBaseUrl"
 $assets = (Get-Content -LiteralPath (Join-Path $PSScriptRoot "baseline-semantic-assets.json") -Raw | ConvertFrom-Json).assets
 foreach ($asset in $assets) {
   try { $current = Invoke-RestMethod -Uri "$OntologyBaseUrl/assets/$($asset.asset_id)" -Headers $readHeaders -TimeoutSec 20 }

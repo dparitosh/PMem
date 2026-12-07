@@ -7,16 +7,16 @@ OData advertises capabilities, not a complete OData entity implementation.
 
 | Service | Port | Python package | API families | Responsibility |
 |---|---|---|---|---|
-| Schema sets | 8110 | backend.qif | /api/v1/qif | Multi-file engineering schema processing; QIF compatibility namespace |
-| Ontology | 8111 | backend.ontology_service | /api/v1/ontologies, /api/v1/modeling, /api/v1/metadata-registry, /api/v1/admin | Semantic artifacts, review lifecycle, modeling and registry |
-| Agentic | 8112 | backend.agentic_service | /api/v1/agents, /api/v1/tools, /api/v1/workflows, /api/v1/chat | Tools, orchestration and graph evidence retrieval |
-| Graph | 8113 | backend.graph_service | /api/v1/graph, /api/v1/graphql, /api/v1/sparql | Graph publication and query surfaces |
-| Ingestion | 8114 | backend.ingestion_service | /api/v1/ingestion, /api/v1/import, /api/v1/source-profiles, /api/v1/schema-conversions | Source capture, parsing and profile normalization |
-| OSLC | 8115 | backend.oslc_service | /api/v1/oslc | Engineering resource interfaces and remote providers |
-| Catalog | 8116 | backend.data_catalog_service | /api/v1/catalog | Product discovery and artifact retention |
-| Data products | 8117 | backend.data_product_service | /api/v1/data-products | Product manifests, packaging and catalog outbox |
-| CEIM | 8118 | backend.ceim_service | /api/v1/ceim | Canonical mapping, validation and approved publication requests |
-| Data pipeline | 8119 | backend.data_pipeline_service | /api/v1/pipeline | Job definitions, runs, quality evidence and event reconciliation |
+| Schema sets | 8010 | backend.qif | /api/v1/qif | Multi-file engineering schema processing; QIF compatibility namespace |
+| Ontology | 8011 | backend.ontology_service | /api/v1/ontologies, /api/v1/modeling, /api/v1/metadata-registry, /api/v1/admin | Semantic artifacts, review lifecycle, modeling and registry |
+| Agentic | 8012 | backend.agentic_service | /api/v1/agents, /api/v1/tools, /api/v1/workflows, /api/v1/chat | Tools, orchestration and graph evidence retrieval |
+| Graph | 8013 | backend.graph_service | /api/v1/graph, /api/v1/graphql, /api/v1/sparql | Graph publication and query surfaces |
+| Ingestion | 8014 | backend.ingestion_service | /api/v1/ingestion, /api/v1/import, /api/v1/source-profiles, /api/v1/schema-conversions | Source capture, parsing and profile normalization |
+| OSLC | 8015 | backend.oslc_service | /api/v1/oslc | Engineering resource interfaces and remote providers |
+| Catalog | 8016 | backend.data_catalog_service | /api/v1/catalog | Product discovery and artifact retention |
+| Data products | 8017 | backend.data_product_service | /api/v1/data-products | Product manifests, packaging and catalog outbox |
+| CEIM | 8018 | backend.ceim_service | /api/v1/ceim | Canonical mapping, validation and approved publication requests |
+| Data pipeline | 8019 | backend.data_pipeline_service | /api/v1/pipeline | Job definitions, runs, quality evidence and event reconciliation |
 
 The deployment also runs two portless workers: `backend.data_product_service.worker`
 for the durable catalog outbox and `backend.data_pipeline_service.worker` for

@@ -134,9 +134,9 @@ The MCP server service and its Windchill REST credentials are configured on the 
 
 | EIF API (Implemented) | Earlier purpose | Now |
 |---|---|---|
-| `POST /api/v1/pipeline/speed/plm/sources/{source_id}/events` (Data Pipeline 8119) | Windchill pushes a PR/CR event | Called internally by the EIF change poller |
+| `POST /api/v1/pipeline/speed/plm/sources/{source_id}/events` (Data Pipeline 8019) | Windchill pushes a PR/CR event | Called internally by the EIF change poller |
 | `POST /api/v1/pipeline/speed/plm/sources/{source_id}/file-events` | Windchill pushes an event with a file | Not used; files arrive through `get_content_link` |
-| `GET /api/v1/change-control/corrective-orders/{run_id}/provider-outcome` (Change Control 8115) | Windchill pulls the outcome | Replaced by EIF calling `record_outcome` |
+| `GET /api/v1/change-control/corrective-orders/{run_id}/provider-outcome` (Change Control 8015) | Windchill pulls the outcome | Replaced by EIF calling `record_outcome` |
 | `POST /api/v1/change-control/corrective-orders/{run_id}/provider-outcome/acknowledgment` | Windchill acknowledges the outcome | Replaced by the `record_outcome` result |
 
 ### 2.2 EIF APIs used inside the flow (Implemented, internal)
@@ -145,16 +145,16 @@ Called by EIF components or by people in the EIF UI. None of them is reachable f
 
 | Step | Service | Method and path | Caller |
 |---|---|---|---|
-| Record a detected change | Data Pipeline 8119 | `POST /api/v1/pipeline/speed/plm/sources/{source_id}/events` | EIF change poller (Proposed component) |
-| Prepare evidence | Data Pipeline 8119 | `POST /api/v1/pipeline/speed/plm/sources/{source_id}/events/{tracking_id}/prepare` | Poller / agent |
-| Start the decision | Agentic 8112 | `POST /api/v1/plm-events/{tracking_id}/decision` | Poller |
-| Read decision status | Agentic 8112 | `GET /api/v1/plm-events/{tracking_id}/decision` | EIF UI |
-| Root-cause sign-off | Agentic 8112 | `POST /api/v1/plm-decisions/goals/{run_id}/rca-signoff` | Engineer in EIF UI |
-| Correction selection | Agentic 8112 | `POST /api/v1/plm-decisions/goals/{run_id}/correction-selection` | Engineer in EIF UI |
-| Correction hand-off | Agentic 8112 | `GET /api/v1/plm-decisions/goals/{run_id}/correction-handoff` | Change Control |
-| Corrective order | Change Control 8115 | `POST /api/v1/change-control/corrective-orders/{run_id}` | EIF, with `Idempotency-Key` |
-| Approval check | Change Control 8115 | `POST /api/v1/change-control/corrective-orders/{run_id}/provider-authorization` | EIF; reads the Windchill approval through `get_approval` (Proposed) |
-| Outcome | Change Control 8115 | `GET /api/v1/change-control/corrective-orders/{run_id}/outcome` | EIF UI |
+| Record a detected change | Data Pipeline 8019 | `POST /api/v1/pipeline/speed/plm/sources/{source_id}/events` | EIF change poller (Proposed component) |
+| Prepare evidence | Data Pipeline 8019 | `POST /api/v1/pipeline/speed/plm/sources/{source_id}/events/{tracking_id}/prepare` | Poller / agent |
+| Start the decision | Agentic 8012 | `POST /api/v1/plm-events/{tracking_id}/decision` | Poller |
+| Read decision status | Agentic 8012 | `GET /api/v1/plm-events/{tracking_id}/decision` | EIF UI |
+| Root-cause sign-off | Agentic 8012 | `POST /api/v1/plm-decisions/goals/{run_id}/rca-signoff` | Engineer in EIF UI |
+| Correction selection | Agentic 8012 | `POST /api/v1/plm-decisions/goals/{run_id}/correction-selection` | Engineer in EIF UI |
+| Correction hand-off | Agentic 8012 | `GET /api/v1/plm-decisions/goals/{run_id}/correction-handoff` | Change Control |
+| Corrective order | Change Control 8015 | `POST /api/v1/change-control/corrective-orders/{run_id}` | EIF, with `Idempotency-Key` |
+| Approval check | Change Control 8015 | `POST /api/v1/change-control/corrective-orders/{run_id}/provider-authorization` | EIF; reads the Windchill approval through `get_approval` (Proposed) |
+| Outcome | Change Control 8015 | `GET /api/v1/change-control/corrective-orders/{run_id}/outcome` | EIF UI |
 
 ### 2.3 Windchill MCP tools EIF calls (Proposed contract)
 

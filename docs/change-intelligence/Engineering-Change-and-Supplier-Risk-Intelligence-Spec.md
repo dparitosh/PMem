@@ -35,15 +35,15 @@
 
 | Need | Existing EIF capability |
 |---|---|
-| OSLC CM, TRS, change control | OSLC service (8115): TRS feed and change-control pipeline |
-| Durable agent orchestration | Agentic service (8112): durable workflows, goal deadlines, `max_decisions`, read-only goal mode |
+| OSLC CM, TRS, change control | OSLC service (8015): TRS feed and change-control pipeline |
+| Durable agent orchestration | Agentic service (8012): durable workflows, goal deadlines, `max_decisions`, read-only goal mode |
 | Idempotent writes | `Idempotency-Key` header on every service (`eif_platform/idempotency.py`) |
 | Error contract | RFC 9457 problem+json with `code`, `retryable` and `errors[]` (`eif_platform/api_errors.py`) |
 | Human gate for destructive operations | Single-use confirmation tokens; agent-initiated calls are refused (`eif_platform/confirmations.py`) |
 | Loop protection | Per-agent-run and per-credential rate limits, plus a peer circuit breaker (`eif_platform/rate_limits.py`) |
 | Tracing | `X-Request-ID`, `traceparent`, `X-EIF-Initiator`, `X-EIF-Agent-Run` across services |
-| Ontology, SHACL, reasoning | Ontology service (8111), Semantica, SHACL core, OWL-DL reasoner |
-| Graph | Neo4j through the graph service (8113) |
+| Ontology, SHACL, reasoning | Ontology service (8011), Semantica, SHACL core, OWL-DL reasoner |
+| Graph | Neo4j through the graph service (8013) |
 | Supplier notices, where-used, release gate | Computer OEM NPI module: JEP30 notice profiling, where-used impact with OWL role chains, golden gate, SWRL rules with governed approval |
 | Project approval roles | Personal approval keys (`evidence_reviewer`, `decision_reviewer`) |
 

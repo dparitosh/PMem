@@ -2,11 +2,11 @@
 
 ## Windows setup (both components)
 
-From `E:\App\PMem\plugins\mbse_plugin` in PowerShell (replace the repository path if different):
+From `<EIF_ROOT>\plugins\mbse_plugin` in PowerShell. `<EIF_ROOT>` is the EIF release root (for example `E:\App\PMem`); `<EIF_SERVER_IP>` is the address of the EIF server:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\manage-plugin.ps1 -Action Install
-powershell -ExecutionPolicy Bypass -File .\scripts\manage-plugin.ps1 -Action Configure -EnvFile E:\App\PMem\.env.local -IngestionUrl http://10.0.2.16:8014/api/v1
+powershell -ExecutionPolicy Bypass -File .\scripts\manage-plugin.ps1 -Action Configure -EnvFile <EIF_ROOT>\.env.local -IngestionUrl http://<EIF_SERVER_IP>:8014/api/v1
 powershell -ExecutionPolicy Bypass -File .\scripts\manage-plugin.ps1 -Action Start
 powershell -ExecutionPolicy Bypass -File .\scripts\manage-plugin.ps1 -Action Verify
 powershell -ExecutionPolicy Bypass -File .\scripts\manage-plugin.ps1 -Action Stop
@@ -39,7 +39,7 @@ After a deliberate central key rotation, stop the plugin, synchronize, start and
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\manage-plugin.ps1 -Action Stop
-powershell -ExecutionPolicy Bypass -File .\scripts\manage-plugin.ps1 -Action SyncCredentials -EnvFile E:\App\PMem\.env.local
+powershell -ExecutionPolicy Bypass -File .\scripts\manage-plugin.ps1 -Action SyncCredentials -EnvFile <EIF_ROOT>\.env.local
 powershell -ExecutionPolicy Bypass -File .\scripts\manage-plugin.ps1 -Action Start
 powershell -ExecutionPolicy Bypass -File .\scripts\manage-plugin.ps1 -Action Verify
 ```

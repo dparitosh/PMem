@@ -117,8 +117,9 @@ function Resolve-EifRouting([hashtable]$Values) {
 # service manifest so launchers and probes bind and check what the browser and peers are configured to call.
 function Set-EifLocalServicePorts($Manifest, $Values) {
   $mode = ([string]$Values['EIF_ROUTING_MODE']).Trim().ToLowerInvariant()
-  if ($mode -ne 'local' -or -not $Values['EIF_LOCAL_SERVICE_BASE_PORT']) { return $Manifest }
-  $basePort = [int]$Values['EIF_LOCAL_SERVICE_BASE_PORT']
+  if ($mode -ne 'local') { return $Manifest }
+  # Must match Resolve-EifRouting, which uses 8010 when no base port is configured.
+  $basePort = if ($Values['EIF_LOCAL_SERVICE_BASE_PORT']) { [int]$Values['EIF_LOCAL_SERVICE_BASE_PORT'] } else { 8010 }
   $order = @('schema-sets','ontology','agentic','graph','ingestion','oslc','catalog','data-products','ceim','data-pipeline')
   foreach ($service in $Manifest.services) {
     $index = [array]::IndexOf($order, [string]$service.id)

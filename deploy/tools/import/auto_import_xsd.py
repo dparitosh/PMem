@@ -5,7 +5,7 @@ Usage:
   python deploy/tools/import/auto_import_xsd.py [path/to/file.xsd] [backend_url] [ontology_mapping]
 
 Environment:
-  BACKEND=http://127.0.0.1:8000
+  BACKEND=http://127.0.0.1:8014
   ONTOLOGY_MAPPING=<optional legacy seed profile>
 """
 from __future__ import annotations
@@ -20,7 +20,7 @@ import requests
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_FILE = REPO_ROOT / "data" / "domain_models" / "managed_model_based_3d_engineering_domain" / "DomainModel.xsd"
-DEFAULT_BACKEND = "http://127.0.0.1:8000"
+DEFAULT_BACKEND = "http://127.0.0.1:8014"
 
 
 def _request_json(method: str, url: str, **kwargs: Any) -> Dict[str, Any]:

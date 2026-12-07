@@ -1,6 +1,6 @@
 import sys, time, requests
 
-def poll(task_id, backend='http://127.0.0.1:8000', timeout=300, interval=4):
+def poll(task_id, backend='http://127.0.0.1:8014', timeout=300, interval=4):
     deadline = time.time() + timeout
     while time.time() < deadline:
         try:
@@ -25,5 +25,5 @@ if __name__ == '__main__':
         print('Usage: poll_status.py <task_id> [backend]')
         sys.exit(2)
     task = sys.argv[1]
-    backend = sys.argv[2] if len(sys.argv) > 2 else __import__('os').environ.get('BACKEND', 'http://127.0.0.1:8000')
+    backend = sys.argv[2] if len(sys.argv) > 2 else __import__('os').environ.get('BACKEND', 'http://127.0.0.1:8014')
     sys.exit(poll(task, backend))

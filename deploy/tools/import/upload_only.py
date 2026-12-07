@@ -2,7 +2,7 @@ import requests
 from pathlib import Path
 
 DEFAULT = Path(__file__).resolve().parents[3] / 'data' / 'domain_models' / 'managed_model_based_3d_engineering_domain' / 'DomainModel.xsd'
-BASE = 'http://127.0.0.1:8000'
+BASE = 'http://127.0.0.1:8014'
 
 def main():
     p = DEFAULT

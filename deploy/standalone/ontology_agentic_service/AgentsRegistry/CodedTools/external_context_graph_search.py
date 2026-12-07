@@ -15,7 +15,7 @@ def run_external_context_graph_search(search: str, ontology_prefix: str = ""):
         raise ValueError("search must not be empty")
     if os.getenv("ONTOLOGY_EXTERNAL_API_ENABLED", "false").strip().lower() not in {"1", "true", "yes", "on"}:
         raise RuntimeError("External ontology API is disabled; set ONTOLOGY_EXTERNAL_API_ENABLED=true")
-    base_url = os.getenv("ONTOLOGY_EXTERNAL_API_BASE_URL", "http://127.0.0.1:8000").strip()
+    base_url = os.getenv("ONTOLOGY_EXTERNAL_API_BASE_URL", "").strip()
     parsed = urlparse(base_url)
     if parsed.scheme not in {"http", "https"} or not parsed.netloc or parsed.username or parsed.password or parsed.query or parsed.fragment:
         raise ValueError("ONTOLOGY_EXTERNAL_API_BASE_URL must be an HTTP(S) URL without credentials, query, or fragment")

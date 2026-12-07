@@ -1,6 +1,6 @@
 import requests
 
-url = 'http://127.0.0.1:8000/api/v1/import/upload'
+url = 'http://127.0.0.1:8014/api/v1/import/upload'
 files = {'file': ('test.txt', b'hello', 'text/plain')}
 data = {'ontology_mapping': ''}
 try:
