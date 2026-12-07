@@ -5,7 +5,7 @@ import { vi, beforeEach } from 'vitest';
 const api = vi.hoisted(() => ({ changeOrders: vi.fn(), riskEvents: vi.fn(), riskEvent: vi.fn(), recordRiskEvent: vi.fn(), startRun: vi.fn(), runImpact: vi.fn(), runs: vi.fn(), startWorkflow: vi.fn(), recommend: vi.fn(), workflow: vi.fn(), scenario: vi.fn(), investigations: vi.fn(), investigation: vi.fn(), recommendInvestigation: vi.fn() }));
 beforeEach(() => { api.startWorkflow.mockResolvedValue({ data: null }); });
 vi.mock('../services/agenticApi', () => ({ agenticAPI: { changeIntelligence: api } }));
-import ChangeImpactPage from './ChangeImpactPage';
+import ChangeImpactPage, { InvestigationsView } from './ChangeImpactPage';
 
 const catalog = { change_orders: [{ id: 'ECO-1', title: 'Replace SSD', state: 'In review' }], sites: [{ id: 'SITE-AUS', name: 'Austin' }] };
 const balance = { site_name: 'Austin', time_zone: 'America/Chicago', uom: 'EA', complete: true, old_revision_excess_at_cutover: 300, old_revision_shortage_before_cutover: 0,
@@ -108,4 +108,48 @@ test('supplier event shows an exposure summary and grouped tabs', async () => {
   expect(screen.getByText('Golden baselines affected', { selector: '.ci-kpi span' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', { name: 'Site exposure' }));
   expect(screen.getByText(/cutover is after last time buy/)).toBeInTheDocument();
+});
+
+test('engineering investigation reuses the decision summary, grouped rules and gated AI recommendation', async () => {
+  const check = (requirement, title, measured, outcome) => ({ requirement, title, operator: '<=', limit: 80, unit: 'degC', measured, evidence: 'VALIDATE-X', outcome });
+  const investigation = { scenario: 'investigation', change_order: { id: 'CHG-1', title: 'Bearing corrective action', state: 'Open', organization: 'IM-1500 rev B', reason: 'Oversize seat' },
+    triggered_by: [{ id: 'INV-1', kind: 'Investigation' }], complete: true, missing: [], as_of: '2026-11-17', evidence_mode: 'synthetic', engine_choice: 'OPT-B',
+    affected_items: [{ id: 'SHAFT-1', change_type: 'revise', old: { definition: 'SHAFT-1', name: 'Shaft', revision: 'B', sources: [] }, new: { definition: 'SHAFT-1', name: 'Shaft (revised)', revision: 'B', sources: [] },
+      where_used: [{ platform: 'MTR-1', option: 'ASM-1', quantity: 1 }], affected_baselines: [{ baseline: 'CFG-1', revision: 'B' }], graph_impact: { total: 1, paths: [], as_of: '2026-11-17' }, warnings: [], effectivity: [] }],
+    options: [{ id: 'OPT-A', title: 'Upsize bearing', cost: 18, cost_unit: 'USD/unit', lead_time: 28, lead_time_unit: 'days', checks: [check('REQ-T', 'Temperature', 88, 'FAIL')], passes: false, failed: ['REQ-T'], unknown: [], historical: null },
+      { id: 'OPT-B', title: 'Correct seat', cost: 8, cost_unit: 'USD/unit', lead_time: 5, lead_time_unit: 'days', checks: [check('REQ-T', 'Temperature', 76, 'PASS')], passes: true, failed: [], unknown: [], historical: { id: 'PAST-B', status: 'Selected' } }],
+    recorded_decision: { id: 'DEC-1', option: 'OPT-B' }, evidence: [{ id: 'QIF-1', title: 'Seat inspection', class: 'QualityMeasurement', lot: 'LOT-1', value: '30.032', result: 'Out of tolerance' }],
+    rules: { rules: [{ rule: 'B02', category: 'Investigation evidence', outcome: 'FAIL', statement: 'Inspections conform', explanation: 'QIF-1 outside limits', evidence: [] },
+      { rule: 'B04', category: 'Corrective options', outcome: 'PASS', statement: 'Meets requirements', explanation: 'OPT-B passes', evidence: [] }], counts: { PASS: 1, FAIL: 1, UNKNOWN: 0, NOT_YET_APPLICABLE: 0 }, release_recommendation: 'READY_FOR_SCENARIOS', note: '' } };
+  api.changeOrders.mockResolvedValue({ data: catalog });
+  api.investigations.mockResolvedValue({ data: { change_orders: [{ id: 'CHG-1', title: 'Bearing corrective action', state: 'Open' }], sites: [] } });
+  api.investigation.mockResolvedValue({ data: investigation });
+  api.recommendInvestigation.mockResolvedValue({ data: { accepted: true, final: 'OPT-B', engine_choice: 'OPT-B', agrees_with_engine: true, problems: [], ccb_attention: [],
+    rationale: [{ text: 'OPT-B alone meets every requirement', evidence: ['E1'] }], evidence: [{ id: 'E1', text: 'OPT-B temperature 76 <= 80 PASS' }] } });
+  render(<InvestigationsView />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Analyze investigation' }));
+  expect(await screen.findByText('OPT-B alone meets every requirement')).toBeInTheDocument();
+  expect(screen.getByText('Agrees with the engine')).toBeInTheDocument();
+  expect(screen.getByText(/Recorded engineering decision DEC-1: same option/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('tab', { name: 'Options and requirements' }));
+  expect(screen.getByText('Fails 1')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('tab', { name: 'Rules' }));
+  expect(screen.getByRole('rowheader', { name: 'Investigation evidence' })).toBeInTheDocument();
+});
+
+test('investigation stepper marks AI recommendation done only when the agent is accepted', async () => {
+  const check = (requirement, title, measured, outcome) => ({ requirement, title, operator: '<=', limit: 80, unit: 'degC', measured, evidence: 'VALIDATE-X', outcome });
+  const investigation = { scenario: 'investigation', change_order: { id: 'CHG-2', title: 'Bearing', state: 'Open', organization: 'IM-2', reason: 'Seat' },
+    triggered_by: [], complete: true, missing: [], as_of: '2026-11-17', evidence_mode: 'synthetic', engine_choice: 'OPT-B', affected_items: [], recorded_decision: null, evidence: [],
+    options: [{ id: 'OPT-B', title: 'Correct seat', cost: 8, cost_unit: 'USD/unit', lead_time: 5, lead_time_unit: 'days', checks: [check('REQ-T', 'Temperature', 76, 'PASS')], passes: true, failed: [], unknown: [], historical: null }],
+    rules: { rules: [], counts: { PASS: 0, FAIL: 0, UNKNOWN: 0, NOT_YET_APPLICABLE: 0 }, release_recommendation: 'READY_FOR_SCENARIOS', note: '' } };
+  api.changeOrders.mockResolvedValue({ data: catalog });
+  api.investigations.mockResolvedValue({ data: { change_orders: [{ id: 'CHG-2', title: 'Bearing', state: 'Open' }], sites: [] } });
+  api.investigation.mockResolvedValue({ data: investigation });
+  api.recommendInvestigation.mockResolvedValue({ data: { accepted: false, final: 'OPT-B', engine_choice: 'OPT-B', agrees_with_engine: false, problems: ['No evidence ids cited.'], ccb_attention: [], rationale: [], evidence: [] } });
+  render(<InvestigationsView />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Analyze investigation' }));
+  expect(await screen.findByText('AI agent not used: analyst review of the engine choice')).toBeInTheDocument();
+  expect(screen.getByText('Impact analysis', { exact: false, selector: 'li' })).toHaveTextContent('(current)');
+  expect(screen.getByText('AI recommendation', { exact: false, selector: 'li' })).toHaveTextContent('(pending)');
 });

@@ -1,0 +1,157 @@
+"""Windchill change -> EIF PLM event.
+
+Reads one change request through the published `wc_query` tool, maps it to the body that
+`POST /api/v1/pipeline/speed/plm/sources/{source_id}/events` accepts, and posts it.
+
+Only the submit step is built here. The step that finds which changes are new (the change-list tool) is not
+published by the Windchill MCP server yet, so the caller supplies the change numbers.
+"""
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass
+from typing import Any, Iterable
+
+import httpx
+
+from . import client, contract
+
+ITERATION = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$')
+SOURCE_STANDARD = 'Windchill'
+DEFAULT_QUESTION = 'Is this change a permanent correction? Assess the affected objects and decide.'
+MAX_AFFECTED = 200
+
+
+class MappingError(ValueError):
+    """The Windchill result does not contain what an EIF event needs."""
+
+
+@dataclass(frozen=True)
+class SubmitResult:
+    change_number: str
+    outcome: str          # accepted | idempotent | conflict | rejected | not_found | failed
+    detail: str = ''
+    tracking_id: str | None = None
+
+
+def _text_payload(result: dict[str, Any]) -> Any:
+    if result.get('isError'):
+        raise MappingError('Windchill reported a tool error for the change query.')
+    texts = [item.get('text', '') for item in result.get('content') or [] if item.get('type') == 'text']
+    if not texts:
+        raise MappingError('Windchill returned no text content.')
+    try:
+        return json.loads(texts[0])
+    except json.JSONDecodeError as exc:
+        raise MappingError('Windchill returned text that is not JSON.') from exc
+
+
+def rows_from_result(result: dict[str, Any]) -> list[dict[str, Any]]:
+    """Accept a collection ({"value": [...]}) or a bare list. Field names are checked against the server (see docs)."""
+    payload = _text_payload(result)
+    rows = payload.get('value') if isinstance(payload, dict) else payload
+    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+        raise MappingError('Windchill change query did not return a list of objects.')
+    return rows
+
+
+def _first(row: dict[str, Any], *keys: str) -> str:
+    for key in keys:
+        value = row.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return ''
+
+
+def change_to_event(row: dict[str, Any], *, occurred_at: str, question: str = DEFAULT_QUESTION) -> dict[str, Any]:
+    """Map one ChangeRequest row (with AffectedObjects) to the PLM event body. Raises MappingError if a required field is missing."""
+    number = _first(row, 'Number')
+    if not contract.NUMBER.match(number):
+        raise MappingError('Change row has no valid Number.')
+    oid = _first(row, 'ID', 'id')
+    if not contract.OID.match(oid):
+        raise MappingError(f'Change {number} has no valid object ID.')
+    iteration = _first(row, 'Iteration', 'Revision', 'iteration', 'revision')
+    if not ITERATION.match(iteration):
+        raise MappingError(f'Change {number} has no valid iteration or revision.')
+    affected = row.get('AffectedObjects') or []
+    if not isinstance(affected, list):
+        raise MappingError(f'Change {number} has an unexpected AffectedObjects value.')
+    affected_ids = [_first(item, 'ID', 'id') for item in affected if isinstance(item, dict)]
+    affected_ids = [item for item in affected_ids if contract.OID.match(item)][:MAX_AFFECTED]
+    if not affected_ids:
+        raise MappingError(f'Change {number} has no affected objects with a valid ID.')
+
+    body = {
+        'event_id': f'{number}-{iteration}'[:128],
+        'standard': SOURCE_STANDARD,
+        'occurred_at': occurred_at[:64],
+        'object_id': oid,
+        'revision': iteration[:128],
+        'decision_question': question[:2000],
+        'records': {
+            'change_number': number,
+            'name': _first(row, 'Name')[:512],
+            'state': _first(row, 'State', 'state')[:128],
+            'affected_object_ids': affected_ids,
+        },
+        'change_id': number[:256],
+    }
+    return body
+
+
+def _event_url(data_base: str, source_id: str) -> str:
+    return f"{data_base.rstrip('/')}/api/v1/pipeline/speed/plm/sources/{source_id}/events"
+
+
+async def _post_event(http: httpx.AsyncClient, url: str, body: dict[str, Any], token: str) -> SubmitResult:
+    number = body['change_id']
+    response = await http.post(url, json=body, headers={'Authorization': f'Bearer {token}'})
+    if response.status_code in (200, 202):
+        try:
+            data = response.json() if response.content else {}
+        except ValueError:
+            return SubmitResult(number, 'failed', detail='EIF returned a response that is not JSON')
+        if not isinstance(data, dict):
+            return SubmitResult(number, 'failed', detail='EIF returned an unexpected response')
+        outcome = 'idempotent' if data.get('idempotent') else 'accepted'
+        return SubmitResult(number, outcome, tracking_id=data.get('tracking_id'))
+    if response.status_code == 409:
+        return SubmitResult(number, 'conflict', detail='event_id reused with a different payload')
+    if response.status_code == 422:
+        return SubmitResult(number, 'rejected', detail='EIF rejected the event (validation)')
+    if response.status_code == 404:
+        return SubmitResult(number, 'rejected', detail='source is not approved, enabled or owned by this token')
+    return SubmitResult(number, 'failed', detail=f'EIF returned HTTP {response.status_code}')
+
+
+async def submit_changes(change_numbers: Iterable[str], *, mcp_url: str, mcp_headers: dict[str, str],
+                         data_base: str, source_id: str, event_token: str, occurred_at: str,
+                         question: str = DEFAULT_QUESTION, mcp_transport: httpx.AsyncBaseTransport | None = None,
+                         event_transport: httpx.AsyncBaseTransport | None = None) -> list[SubmitResult]:
+    """Read each change through wc_query, map it and post it to EIF. One result per change number; nothing is raised per change."""
+    results: list[SubmitResult] = []
+    url = _event_url(data_base, source_id)
+    async with httpx.AsyncClient(timeout=60, transport=event_transport) as http:
+        for number in change_numbers:
+            tool, args = contract.change_request_with_affected_objects(number)
+            try:
+                raw = await client.call_tool(mcp_url, tool, args, mcp_headers, transport=mcp_transport)
+                rows = rows_from_result(raw)
+            except (client.WindchillMCPError, MappingError) as exc:
+                results.append(SubmitResult(number, 'failed', detail=str(exc)))
+                continue
+            if not rows:
+                results.append(SubmitResult(number, 'not_found', detail='no change with this number'))
+                continue
+            try:
+                body = change_to_event(rows[0], occurred_at=occurred_at, question=question)
+            except MappingError as exc:
+                results.append(SubmitResult(number, 'failed', detail=str(exc)))
+                continue
+            try:
+                results.append(await _post_event(http, url, body, event_token))
+            except httpx.HTTPError:
+                results.append(SubmitResult(number, 'failed', detail='EIF is not reachable'))
+    return results

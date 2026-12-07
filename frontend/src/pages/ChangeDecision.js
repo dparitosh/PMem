@@ -112,3 +112,61 @@ export function DecisionSummary({ result, workflow, scenario }) {
   </section>;
 }
 
+const INVESTIGATION_STAGES = [['impact', 'Impact analysis'], ['evidence', 'Evidence check'], ['options', 'Option validation'], ['ai', 'AI recommendation'], ['ccb', 'Decision for CCB']];
+
+/** Decision summary for an engineering investigation: same layout as the NPI summary, options instead of scenarios. */
+export function InvestigationSummary({ result, recommendation }) {
+  const eco = result.change_order;
+  const chosenId = recommendation?.accepted ? recommendation.final : result.engine_choice;
+  const chosen = result.options.find(option => option.id === chosenId);
+  const failing = result.rules.rules.filter(rule => rule.outcome === 'FAIL' || rule.outcome === 'UNKNOWN');
+  const done = { impact: result.affected_items.length > 0, evidence: result.rules.rules.length > 0, options: result.options.length > 0, ai: Boolean(recommendation?.accepted), ccb: false };
+  const current = INVESTIGATION_STAGES.find(([id]) => !done[id])?.[0];
+  const verdict = !chosen ? { tone: 'bad', text: 'No option meets every requirement' }
+    : !recommendation ? { tone: 'warn', text: 'Options validated: waiting for the AI agent' }
+      : !recommendation.accepted ? { tone: 'warn', text: 'AI agent not used: analyst review of the engine choice' }
+        : { tone: 'warn', text: 'Ready for analyst review and decision for CCB' };
+  return <section className="ci-decision" aria-label="Decision summary">
+    <header className="ci-decision__head">
+      <div>
+        <span className="eif-panel__meta">Decision summary</span>
+        <h3>{eco.id} · {eco.title}</h3>
+        <p className="eif-panel__meta">{eco.organization} · {eco.reason}</p>
+      </div>
+      <span className={`ci-verdict ci-verdict--${verdict.tone}`}>{verdict.text}</span>
+    </header>
+    <ol className="ci-stepper" aria-label="Decision progress">
+      {INVESTIGATION_STAGES.map(([id, label]) => { const status = done[id] ? 'done' : id === current ? 'current' : 'pending';
+        return <li key={id} className={`ci-stepper__step ci-stepper__step--${status}`} aria-current={status === 'current' ? 'step' : undefined}>
+          <span className="ci-stepper__dot" aria-hidden="true" />{label}<span className="eif-visually-hidden"> ({status})</span></li>; })}
+    </ol>
+    <div className="ci-decision__grid">
+      <div className="ci-decision__card">
+        <h4>Recommended option</h4>
+        {chosen ? <>
+          <p className="ci-big">{chosen.id}</p>
+          <p>{chosen.title}</p>
+          <p className="eif-panel__meta">{chosen.cost} {chosen.cost_unit} · lead time {chosen.lead_time} {chosen.lead_time_unit} · meets {chosen.checks.length} of {chosen.checks.length} requirements</p>
+          {result.recorded_decision?.option && <p className="eif-panel__meta">Recorded engineering decision {result.recorded_decision.id}: {result.recorded_decision.option === chosen.id ? 'same option' : result.recorded_decision.option}</p>}
+        </> : <p className="eif-panel__meta">No option passes every requirement.</p>}
+      </div>
+      <div className="ci-decision__card">
+        <h4>AI agent</h4>
+        {!recommendation ? <p className="eif-panel__meta">Waiting for the recommendation agent…</p> : <>
+          <p><span className={`ci-chip ci-chip--${recommendation.accepted ? 'pass' : 'unknown'}`}>{recommendation.accepted ? (recommendation.agrees_with_engine ? 'Agrees with the engine' : 'Changed the pick') : 'Not used'}</span></p>
+          <ul className="ci-reasons">{recommendation.rationale.slice(0, 3).map(reason => <li key={reason.text}>{reason.text}</li>)}</ul>
+          {!recommendation.accepted && <p className="eif-panel__meta">{recommendation.problems.join(' ')}</p>}
+        </>}
+      </div>
+      <div className="ci-decision__card">
+        <h4>Needs attention</h4>
+        <ul className="ci-attention">
+          {failing.slice(0, 4).map(rule => <li key={rule.rule}><span className={`ci-chip ci-chip--${rule.outcome === 'FAIL' ? 'fail' : 'unknown'}`}>{rule.rule}</span> {rule.explanation}</li>)}
+          {(recommendation?.ccb_attention || []).slice(0, 2).map(item => <li key={item}><span className="ci-chip ci-chip--unknown">CCB</span> {item}</li>)}
+          {!failing.length && !(recommendation?.ccb_attention || []).length && <li>Nothing open.</li>}
+        </ul>
+      </div>
+    </div>
+    <p className="ci-next"><strong>Next step:</strong> {chosen ? `Confirm ${chosen.id} by controlled testing, then raise the change for the decision for CCB.` : 'Revise the options: none meets every requirement.'}</p>
+  </section>;
+}

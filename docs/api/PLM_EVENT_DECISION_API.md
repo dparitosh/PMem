@@ -241,6 +241,6 @@ The change-control and engineering-investigation POST calls have their own bodie
 
 ## What is not implemented here
 
-- The poller that reads Windchill changes and calls section 1 is not built yet.
+- The Windchill poller that reads changes and calls section 1 is built (`backend/windchill_mcp/poller.py`), but it refuses to run until the person's on-behalf-of token is implemented.
 - The Windchill MCP tools used by EIF are listed in section 2.3; the outcome write and change polling are not yet published by the server. See [WINDCHILL_MCP_INTEGRATION.md](../WINDCHILL_MCP_INTEGRATION.md).
 - The exact set of `status` values and the full `PLMDecisionProjection` model should be read from the source before building a client.

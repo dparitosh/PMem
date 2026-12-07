@@ -2996,6 +2996,13 @@
         "9def2063b3ff36a13e1d5e0c8d7803e5576b3b24c2a4ca8a2a1a9219e9c3c7c4",
         "f272abebefb70ac896363308b56e6284970d59a4a97ddebc9d331aa40e4e613d"
       ]
+    },
+    {
+      "path": "docs/audits/prompt-audit-2026-10-28/test_prompt_audit_reproductions.py",
+      "sha256": [
+        "acfddd5738436148f2f7db71a9a5b071b78707c3db49935fb053369b4d01d8c4",
+        "0e91a81072141e50b9f854ff2da5f8244a1744adfe1d09231d0047d9d37ad505"
+      ]
     }
   ]
 }

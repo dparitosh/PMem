@@ -92,3 +92,38 @@ def test_mapping_profile_suggest_propose_approve_and_use(tmp_path, monkeypatch):
     second = cp.propose({'impacts': 'affects'}, {}, 'analyst', {}, 'graph analyst', 'scenario.json')
     cp.decide(second['id'], True, 'Data Steward', 'narrower')
     assert {p['id']: p['status'] for p in cp.profiles()}[profile['id']] == 'superseded'
+
+
+def test_routes_with_model_unavailable(monkeypatch):
+    async def down(*_args, **_kwargs):
+        raise ConnectionError('offline')
+    monkeypatch.setattr(routes, 'llm_chat', down)
+    app = FastAPI(); app.include_router(routes.router); app.dependency_overrides[graph_read_identity] = lambda: 'tester'
+    client = TestClient(app)
+    assert client.get('/api/v1/change-intelligence/investigations/NOPE').status_code == 404
+    response = client.post('/api/v1/change-intelligence/investigations/CHG-INV-031/recommendation').json()
+    assert response['accepted'] is False and response['final'] == 'OPT-B'
+
+
+def test_rejected_recommendation_logs_the_reply_and_failed_check(monkeypatch, caplog):
+    reply = '{"option": "OPT-B", "rationale": [{"text": "meets all", "evidence": ["E1"]}], "assessments": []}'
+    async def answer(*_args, **_kwargs):
+        return reply, {'provider': 'test'}
+    monkeypatch.setattr(routes, 'llm_chat', answer)
+    app = FastAPI(); app.include_router(routes.router); app.dependency_overrides[graph_read_identity] = lambda: 'tester'
+    with caplog.at_level('WARNING', logger=routes.logger.name):
+        response = TestClient(app).post('/api/v1/change-intelligence/investigations/CHG-INV-031/recommendation').json()
+    assert response['accepted'] is False
+    assert 'Every option needs an assessment' in caplog.text
+    assert reply in caplog.text
+
+
+def test_recommendation_prompt_asks_for_an_assessment_per_option(monkeypatch):
+    seen = {}
+    async def answer(system, *_args, **_kwargs):
+        seen['system'] = system
+        return '{"option": "OPT-B", "rationale": [], "assessments": []}', {'provider': 'test'}
+    monkeypatch.setattr(routes, 'llm_chat', answer)
+    app = FastAPI(); app.include_router(routes.router); app.dependency_overrides[graph_read_identity] = lambda: 'tester'
+    TestClient(app).post('/api/v1/change-intelligence/investigations/CHG-INV-031/recommendation')
+    assert '"assessments"' in seen['system'] and 'one assessment for every option' in seen['system']

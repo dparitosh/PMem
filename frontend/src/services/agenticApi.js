@@ -78,6 +78,9 @@ export const agenticAPI = {
   reconcileWorkflowReceipt: (id, identity, options = {}) => agenticClient.post(agenticUrl(`/api/v1/workflow-runs/${encodeURIComponent(id)}/reconcile-receipt`), identity, options),
   getRun: (id, kind = 'workflow', options = {}) => agenticClient.get(agenticUrl(`/api/v1/${kind === 'dt' ? 'integrations/dt-requirements-design/runs' : kind === 'workflow' ? 'workflow-runs' : 'runs'}/${encodeURIComponent(id)}`), options),
   changeIntelligence: {
+    investigations: (options = {}) => agenticClient.get(agenticUrl('/api/v1/change-intelligence/investigations'), options),
+    investigation: (id, options = {}) => agenticClient.get(agenticUrl(`/api/v1/change-intelligence/investigations/${encodeURIComponent(id)}`), options),
+    recommendInvestigation: id => agenticClient.post(agenticUrl(`/api/v1/change-intelligence/investigations/${encodeURIComponent(id)}/recommendation`), {}),
     changeOrders: (options = {}) => agenticClient.get(agenticUrl('/api/v1/change-intelligence/change-orders'), options),
     riskEvents: (options = {}) => agenticClient.get(agenticUrl('/api/v1/change-intelligence/risk-events'), options),
     riskEvent: (id, sites = [], options = {}) => agenticClient.get(agenticUrl(`/api/v1/change-intelligence/risk-events/${encodeURIComponent(id)}`), { ...options, params: { sites }, paramsSerializer: { indexes: null } }),

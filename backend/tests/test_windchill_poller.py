@@ -1,0 +1,153 @@
+"""Windchill poller: configuration, the change number file, the poll cycle, and the refusal without an on-behalf-of token."""
+import asyncio
+import json
+import logging
+import re
+
+import httpx
+import pytest
+
+from backend.windchill_mcp import poller
+
+OID = 'OR:wt.change2.WTChangeRequest2:123456'
+PART = 'OR:wt.part.WTPart:310605'
+SECRET = 'apim-secret-value'
+EVENT_TOKEN = 'event-token-value'
+PERSON_TOKEN = 'person-obo-token'
+FIXED_TIME = '2026-12-07T10:00:00Z'
+
+
+async def _person_token():
+    return PERSON_TOKEN
+
+
+def _env(tmp_path, **overrides):
+    numbers = tmp_path / 'changes.txt'
+    numbers.write_text('CR-1\n', encoding='utf-8')
+    env = {
+        'WINDCHILL_MCP_ENABLED': 'true',
+        'WINDCHILL_MCP_URL': 'https://example.test/mcp',
+        'WINDCHILL_MCP_APIM_KEY': SECRET,
+        'EIF_PLM_SOURCE_ID': 'src-123',
+        'SPEED_EVENT_TOKEN': EVENT_TOKEN,
+        'WINDCHILL_MCP_CHANGE_NUMBERS_FILE': str(numbers),
+        'WINDCHILL_MCP_POLL_SECONDS': '120',
+    }
+    env.update(overrides)
+    return {k: v for k, v in env.items() if v is not None}
+
+
+def _settings(tmp_path, **overrides):
+    return poller.Settings.from_env(_env(tmp_path, **overrides))
+
+
+def _windchill(numbers_with_rows, calls, auth_seen=None):
+    def handler(request):
+        if auth_seen is not None:
+            auth_seen.append(request.headers.get('authorization'))
+        body = json.loads(request.content)
+        if body.get('method') == 'initialize':
+            return httpx.Response(200, json={'jsonrpc': '2.0', 'id': body['id'], 'result': {}}, headers={'mcp-session-id': 's'})
+        if body.get('method') == 'notifications/initialized':
+            return httpx.Response(202)
+        number = re.search(r"Number eq '([^']+)'", body['params']['arguments']['filter']).group(1)
+        calls.append(number)
+        rows = numbers_with_rows.get(number, [])
+        text = json.dumps({'value': rows})
+        return httpx.Response(200, json={'jsonrpc': '2.0', 'id': body['id'],
+                                         'result': {'isError': False, 'content': [{'type': 'text', 'text': text}]}})
+    return httpx.MockTransport(handler)
+
+
+def _eif(statuses, posted):
+    def handler(request):
+        body = json.loads(request.content)
+        posted.append(body['change_id'])
+        status = statuses.get(body['change_id'], 202)
+        if status == 202:
+            return httpx.Response(202, json={'tracking_id': 'plm-1'})
+        return httpx.Response(status, json={'detail': 'x'})
+    return httpx.MockTransport(handler)
+
+
+def _row(number):
+    return {'ID': OID, 'Number': number, 'Name': 'n', 'State': 'OPEN', 'Iteration': 'A.1', 'AffectedObjects': [{'ID': PART}]}
+
+
+def test_disabled_integration_is_refused(tmp_path):
+    with pytest.raises(poller.SettingsError, match='not true'):
+        poller.Settings.from_env(_env(tmp_path, WINDCHILL_MCP_ENABLED='false'))
+
+
+def test_missing_settings_are_named_but_their_values_are_not_echoed(tmp_path):
+    with pytest.raises(poller.SettingsError) as info:
+        poller.Settings.from_env(_env(tmp_path, SPEED_EVENT_TOKEN=None, EIF_PLM_SOURCE_ID=''))
+    message = str(info.value)
+    assert 'SPEED_EVENT_TOKEN' in message and 'EIF_PLM_SOURCE_ID' in message
+    assert SECRET not in message and EVENT_TOKEN not in message
+
+
+def test_interval_below_minimum_is_refused(tmp_path):
+    with pytest.raises(poller.SettingsError, match='at least'):
+        poller.Settings.from_env(_env(tmp_path, WINDCHILL_MCP_POLL_SECONDS='1'))
+
+
+def test_static_bearer_token_setting_is_ignored(tmp_path):
+    settings = _settings(tmp_path, WINDCHILL_MCP_BEARER_TOKEN='static-token')
+    assert settings.mcp_headers(PERSON_TOKEN) == {'Ocp-Apim-Subscription-Key': SECRET, 'Authorization': f'Bearer {PERSON_TOKEN}'}
+    assert 'static-token' not in repr(settings)
+
+
+def test_change_number_file_skips_blanks_comments_invalid_and_duplicates(tmp_path):
+    path = tmp_path / 'changes.txt'
+    path.write_text('# list\n\nCR-1\nCR-1\n  CR-2  \nbad value\nCR-3 or 1\n', encoding='utf-8')
+    assert poller.read_change_numbers(path) == ['CR-1', 'CR-2']
+
+
+def test_cycle_sends_the_person_token_and_remembers_the_done_ones(tmp_path):
+    settings = _settings(tmp_path)
+    calls, posted, done, auth = [], [], set(), []
+    results = asyncio.run(poller.poll_cycle(settings, done, token_provider=_person_token, occurred_at=lambda: FIXED_TIME,
+                                            mcp_transport=_windchill({'CR-1': [_row('CR-1')]}, calls, auth),
+                                            event_transport=_eif({}, posted)))
+    assert [r.outcome for r in results] == ['accepted']
+    assert done == {'CR-1'} and posted == ['CR-1']
+    assert auth and all(value == f'Bearer {PERSON_TOKEN}' for value in auth)
+
+    again = asyncio.run(poller.poll_cycle(settings, done, token_provider=_person_token,
+                                          mcp_transport=_windchill({}, calls), event_transport=_eif({}, posted)))
+    assert again == [] and calls == ['CR-1']
+
+
+def test_failed_change_is_retried_on_the_next_cycle(tmp_path):
+    settings = _settings(tmp_path)
+    done, posted = set(), []
+    rows = {'CR-1': [_row('CR-1')]}
+    asyncio.run(poller.poll_cycle(settings, done, token_provider=_person_token,
+                                  mcp_transport=_windchill(rows, []), event_transport=_eif({'CR-1': 500}, posted)))
+    assert done == set()
+    results = asyncio.run(poller.poll_cycle(settings, done, token_provider=_person_token,
+                                            mcp_transport=_windchill(rows, []), event_transport=_eif({}, posted)))
+    assert [r.outcome for r in results] == ['accepted'] and done == {'CR-1'}
+
+
+def test_run_loops_with_the_interval_and_survives_a_missing_file(tmp_path, caplog):
+    settings = _settings(tmp_path)
+    settings.numbers_file.unlink()
+    sleeps = []
+
+    async def fake_sleep(seconds):
+        sleeps.append(seconds)
+
+    with caplog.at_level(logging.ERROR, logger='eif.windchill_poller'):
+        asyncio.run(poller.run(settings, token_provider=_person_token, cycles=3, sleep=fake_sleep))
+    assert sleeps == [120, 120]
+    assert sum('could not read' in record.message for record in caplog.records) == 3
+
+
+def test_main_refuses_to_run_without_an_on_behalf_of_provider(tmp_path, monkeypatch, caplog):
+    for name, value in _env(tmp_path).items():
+        monkeypatch.setenv(name, value)
+    with caplog.at_level(logging.ERROR, logger='eif.windchill_poller'):
+        assert poller.main(['--once']) == 2
+    assert any('Nothing was sent' in record.message for record in caplog.records)

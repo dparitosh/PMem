@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+from contextlib import contextmanager
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -38,11 +39,24 @@ def _actor(identity) -> str:
     return str(identity or 'signed-in user')[:120]
 
 
-def _find(analysis_id: str) -> dict[str, Any]:
+@contextmanager
+def _store_errors():
+    """Map store and lookup failures to HTTP status codes."""
     try:
-        return store.get(analysis_id)
+        yield
     except LookupError as exc:
         raise HTTPException(404, 'Unknown engineering investigation.') from exc
+    except store.Conflict as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except store.Rejected as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except store.StoreUnavailable as exc:
+        raise HTTPException(503, str(exc)) from exc
+
+
+def _find(analysis_id: str) -> dict[str, Any]:
+    with _store_errors():
+        return store.get(analysis_id)
 
 
 def _summary(record: dict[str, Any]) -> dict[str, Any]:
@@ -82,14 +96,15 @@ async def create_analysis(body: AnalysisRequest, identity=Depends(graph_read_ide
     if error:
         problems = [error, *problems]
     text = body.text.strip()
-    record = store.create({'title': text.splitlines()[0][:120], 'text': text, 'draft': shown, 'problems': problems, 'status': 'draft',
-                           'model': model, 'created_by': _actor(identity), 'created_at': store.now(), 'updated_at': store.now()})
-    return record
+    with _store_errors():
+        return store.create({'title': text.splitlines()[0][:120], 'text': text, 'draft': shown, 'problems': problems, 'status': 'draft',
+                             'model': model, 'created_by': _actor(identity), 'created_at': store.now(), 'updated_at': store.now()})
 
 
 @router.get('/analyses')
 def list_analyses(_identity=Depends(graph_read_identity)):
-    return {'items': [_summary(r) for r in store.list_items()]}
+    with _store_errors():
+        return {'items': [_summary(r) for r in store.list_items()]}
 
 
 @router.get('/analyses/{analysis_id}')
@@ -101,43 +116,59 @@ def get_analysis(analysis_id: str, _identity=Depends(graph_read_identity)):
 def delete_analysis(analysis_id: str, _identity=Depends(graph_read_identity)):
     """Permanently delete a saved analysis (draft or confirmed). Nothing is written to PLM or the graph."""
     _find(analysis_id)
-    store.delete(analysis_id)
+    with _store_errors():
+        store.delete(analysis_id)
     return {'deleted': analysis_id}
 
 
 @router.put('/analyses/{analysis_id}')
 def save_draft(analysis_id: str, body: DraftRequest, _identity=Depends(graph_read_identity)):
     """Save the user's corrections. The draft is validated and may still have problems until they are fixed."""
-    record = _find(analysis_id)
-    if record['status'] == 'confirmed':
-        raise HTTPException(409, 'A confirmed analysis cannot be changed. Create a new analysis from the text.')
     clean, problems = schema.normalize(body.draft)
-    return store.update(analysis_id, {'draft': clean or body.draft, 'problems': problems, 'updated_at': store.now()})
+
+    def mutate(record):
+        if record['status'] == 'confirmed':
+            raise store.Conflict('A confirmed analysis cannot be changed. Create a new analysis from the text.')
+        return {'draft': clean or body.draft, 'problems': problems, 'updated_at': store.now()}, None
+
+    with _store_errors():
+        record, _ = store.modify(analysis_id, mutate)
+    return record
 
 
 @router.post('/analyses/{analysis_id}/confirm')
 def confirm(analysis_id: str, identity=Depends(graph_read_identity)):
-    record = _find(analysis_id)
-    if record['status'] == 'confirmed':
-        return {'analysis': record, 'result': _result(record)}
-    result = _result(record)
-    record = store.update(analysis_id, {'status': 'confirmed', 'problems': [], 'confirmed_by': _actor(identity), 'updated_at': store.now()})
+    """Confirm and calculate. The calculation and the status change use the same locked snapshot of the draft."""
+
+    def mutate(record):
+        result = _result(record)  # computed from the record read under the lock; a concurrent save cannot land between them
+        if record['status'] == 'confirmed':
+            return {}, result
+        return {'status': 'confirmed', 'problems': [], 'confirmed_by': _actor(identity), 'updated_at': store.now()}, result
+
+    with _store_errors():
+        record, result = store.modify(analysis_id, mutate)
     return {'analysis': record, 'result': result}
 
 
 @router.post('/analyses/{analysis_id}/decision')
 def record_decision(analysis_id: str, body: DecisionRequest, identity=Depends(graph_read_identity)):
     """Record the engineering decision: the option chosen for a confirmed analysis. Stored in this module only; one per analysis."""
-    record = _find(analysis_id)
-    if record['status'] != 'confirmed':
-        raise HTTPException(409, 'Confirm the analysis before recording the engineering decision.')
-    if record.get('decision'):
-        raise HTTPException(409, 'The engineering decision is already recorded for this analysis.')
     option = body.option.strip()
-    if option not in {o['id'] for o in record['draft'].get('options', [])}:
-        raise HTTPException(422, f'{option} is not one of the options in this analysis.')
-    decision = {'option': option, 'rationale': body.rationale.strip(), 'decided_by': _actor(identity), 'decided_at': store.now()}
-    return store.update(analysis_id, {'decision': decision, 'updated_at': store.now()})
+
+    def mutate(record):
+        if record['status'] != 'confirmed':
+            raise store.Conflict('Confirm the analysis before recording the engineering decision.')
+        if record.get('decision'):
+            raise store.Conflict('The engineering decision is already recorded for this analysis.')
+        if option not in {o['id'] for o in record['draft'].get('options', [])}:
+            raise store.Rejected(f'{option} is not one of the options in this analysis.')
+        decision = {'option': option, 'rationale': body.rationale.strip(), 'decided_by': _actor(identity), 'decided_at': store.now()}
+        return {'decision': decision, 'updated_at': store.now()}, None
+
+    with _store_errors():
+        record, _ = store.modify(analysis_id, mutate)
+    return record
 
 
 @router.get('/analyses/{analysis_id}/result')

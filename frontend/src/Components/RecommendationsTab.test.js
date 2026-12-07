@@ -6,7 +6,7 @@ import RecommendationsWorkspace from "../features/recommendations/Recommendation
 const RecommendationsTab=props=><RecommendationsWorkspace initialService="manufacturing" {...props}/>;
 import {agenticClient} from '../services/agenticApi';
 import {API_METHODS} from '../services/apiClient';
-vi.mock('../services/agenticApi',()=>({agenticClient:{get:vi.fn(),post:vi.fn()},agenticAPI:{changeIntelligence:{investigations:vi.fn(()=>new Promise(()=>{})),investigation:vi.fn(),recommendInvestigation:vi.fn()}}}));
+vi.mock('../services/agenticApi',()=>({agenticClient:{get:vi.fn(),post:vi.fn()},agenticAPI:{changeIntelligence:{investigations:vi.fn(()=>new Promise(()=>{})),investigation:vi.fn(),recommendInvestigation:vi.fn()},engineeringInvestigation:{list:vi.fn(()=>new Promise(()=>{})),get:vi.fn(),create:vi.fn(),saveDraft:vi.fn(),confirm:vi.fn(),result:vi.fn(),recommend:vi.fn()}}}));
 vi.mock('../services/apiClient',()=>({API_METHODS:{recommendations:{health:vi.fn(),resolve:vi.fn(),manufacturing:vi.fn(),similarParts:vi.fn(),manufacturing:vi.fn()}}}));
 // Ready graph access is no longer announced; tests wait until the readiness check has finished.
 const readinessChecked=()=>waitFor(()=>{expect(API_METHODS.recommendations.health).toHaveBeenCalled();expect(screen.queryByText('Checking graph access…')).not.toBeInTheDocument();});

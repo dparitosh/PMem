@@ -90,6 +90,10 @@ The generated machine reports for 2026-10-09 were removed on 2026-10-10 at the u
 
 ## Current correction records
 
+- [Agentic investigation stability review (2026-12-07)](agentic-investigation-stability-2026-12-07.md): 86 + 203 backend and 85 frontend mocked tests pass. Findings 1 to 4 (draft/confirm and double-decision races, a process-local JSON store, and a corrupt store file) are fixed with 6 regression tests; 13 investigation tests pass. Finding 6 (recommendation not stored) is open.
+
+- [Windchill MCP integration audit (2026-12-07)](windchill-mcp-integration-2026-12-07.md): six Windchill source and test files, 57 mocked tests passing on HEAD `4ba358c` with a dirty tree. Findings 1, 2, 3, 4 and 6 fixed with regression tests (72 mocked tests pass); finding 5 is covered by the fix for finding 1. No live calls.
+
 
 
 
