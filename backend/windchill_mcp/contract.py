@@ -1,0 +1,62 @@
+"""Windchill MCP tool calls EIF makes, as the server publishes them (tools/list on the APIM-published endpoint).
+
+Each builder returns (tool name, arguments). Values are validated before they reach an OData filter or a path, so
+user-visible identifiers cannot change the query. Only read tools are built here; write tools are not used.
+"""
+from __future__ import annotations
+
+import re
+
+TOOL_QUERY = 'wc_query'
+TOOL_INVOKE_ACTION = 'wc_invoke_action'
+TOOL_BOM = 'wf_get_n_level_bom'
+
+NUMBER = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$')
+OID = re.compile(r'^OR:[A-Za-z0-9_.]{1,200}:[0-9]{1,20}$')
+
+CAPA_EXPAND = 'AffectedObjects,PrimarySite,AdditionalSites,PrimaryRelatedPersonOrLocation'
+PART_STRUCTURE_PATH = ("Parts('{oid}')/PTC.ProdMgmt.GetPartStructure?$expand=Components($expand=Part($select=Name,Number),"
+                       "PartUse($select=ID,LineNumber,Quantity),Occurrence;$levels=max)")
+
+
+class ContractError(ValueError):
+    """An identifier does not match what Windchill accepts; nothing is sent."""
+
+
+def _number(value: str) -> str:
+    text = str(value or '').strip()
+    if not NUMBER.match(text):
+        raise ContractError(f'Windchill number {text!r} is not valid (letters, digits, dots, dashes, underscores; up to 64).')
+    return text
+
+
+def _oid(value: str) -> str:
+    text = str(value or '').strip()
+    if not OID.match(text):
+        raise ContractError(f'Windchill OID {text!r} is not valid (expected OR:<type>:<id>).')
+    return text
+
+
+def change_request_with_affected_objects(number: str) -> tuple[str, dict]:
+    """Change request by number, with its affected objects."""
+    return TOOL_QUERY, {'domain': 'ChangeMgmt', 'entity_set': 'ChangeRequests',
+                        'filter': f"Number eq '{_number(number)}'", 'expand': 'AffectedObjects'}
+
+
+def capa_with_affected_objects_and_sites(number: str) -> tuple[str, dict]:
+    """CAPA by number, with affected objects, sites and the related person or location."""
+    return TOOL_QUERY, {'domain': 'CAPA', 'entity_set': 'CAPAs',
+                        'filter': f"Number eq '{_number(number)}'", 'expand': CAPA_EXPAND}
+
+
+def bom_by_number(number: str, view: str = 'Design') -> tuple[str, dict]:
+    """Multi-level part structure by part number."""
+    view = str(view or '').strip()
+    if not re.match(r'^[A-Za-z]{1,32}$', view):
+        raise ContractError(f'BOM view {view!r} is not valid.')
+    return TOOL_BOM, {'view': view, 'number': _number(number), 'confirm': True}
+
+
+def bom_by_oid(oid: str) -> tuple[str, dict]:
+    """Multi-level part structure by part OID (GetPartStructure action)."""
+    return TOOL_INVOKE_ACTION, {'domain': 'ProdMgmt', 'path': PART_STRUCTURE_PATH.format(oid=_oid(oid)), 'confirm': True}

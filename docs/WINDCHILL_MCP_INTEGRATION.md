@@ -24,7 +24,7 @@ Windchill stays the system of record. EIF only reads from it and, after a person
 | 1 | Create a **service account** (or enable OAuth on-behalf-of) that can read change objects, parts, BOMs, documents and approvals. Give it write access **only** to the field or object that stores the EIF outcome | Windchill: Participants, Policy Administration (ACLs) | The account can open a PR/CR/CN and its affected parts, but cannot edit parts or change state |
 | 2 | Decide which change types and contexts EIF may see (for example `ProblemReport`, `ChangeRequest`, `ChangeNotice` in product X) | Windchill contexts and ACLs | List of types and products agreed with EIF |
 | 3 | Make sure the **REST services** are enabled (Windchill REST Services / WRS, OData domains `ChangeMgmt`, `ProdMgmt`, `DocMgmt`) | Windchill server | `GET /Windchill/servlet/odata/ChangeMgmt/ChangeRequests` answers for the service account |
-| 4 | Install and run the **MCP server** on the Windchill VM, exposing the 8 tools in section 2.3 on top of those REST services. If MCP is not possible, expose the OSLC/REST resources in section 6 instead | Windchill VM | The tool list returns `list_changes` … `record_outcome` |
+| 4 | Install and run the **MCP server** on the Windchill VM, exposing the tools in section 2.3 on top of those REST services. If MCP is not possible, expose the OSLC/REST resources in section 6 instead | Windchill VM | The tool list returns the tools in section 2.3 (`wc_query`, `wc_invoke_action`, `wf_get_n_level_bom`, and the others it publishes) |
 | 5 | Add **one place to store the EIF outcome** on the change: an IBA (soft attribute) such as `EIF_OUTCOME_ID` and `EIF_OUTCOME_DIGEST`, or an attached document | Type and Attribute Management | Attribute visible on the change notice type |
 | 6 | Keep the **approval inside the Windchill workflow**: the CCB / change admin approves the corrective action as a normal workflow task. `get_approval` returns that task's approver, decision, time and the approved iteration | Workflow template of the change notice | A test change shows approver and decision through `get_approval` |
 | 7 | Make writes safe: `record_outcome` must reject the call if the change iteration differs from `expected_iteration`, and return the same receipt for a repeated `idempotency_key` | MCP server | Two identical calls create one receipt |
@@ -66,7 +66,7 @@ Documented for operators in `config/deployment.env.example`.
 | `WINDCHILL_MCP_ENABLED` | `true` | Turns the integration on for this environment |
 | `WINDCHILL_MCP_URL` | `https://azdtapimanager.azure-api.net/wc-mcp/mcp` | APIM-published MCP endpoint (streamable HTTP) |
 | `WINDCHILL_MCP_AUDIENCE` | `api://windchill-mcp` | OAuth audience/scope APIM validates |
-| `WINDCHILL_MCP_POLL_SECONDS` | `120` | How often EIF calls `list_changes` (the detection delay) |
+| `WINDCHILL_MCP_POLL_SECONDS` | `120` | How often EIF runs its change query (the detection delay); see section 2.3 for the gap in change polling |
 | `WINDCHILL_MCP_CHANGE_TYPES` | `ProblemReport,ChangeRequest,ChangeNotice` | Change object types EIF watches |
 | `WINDCHILL_MCP_KIND_ATTRIBUTE` | `EIF_KIND` | Name of the marker attribute that tells a CAPA from a plain change request (Proposed) |
 | `WINDCHILL_MCP_STATUS_ATTRIBUTE` | `EIF_STATUS` | Name of the field EIF writes to show the stage of the decision on the change (Proposed) |
@@ -113,7 +113,7 @@ APIM requires the subscription key on every call. EIF sends it in the `Ocp-Apim-
 Proposed tool entries. Use one entry per Windchill MCP tool; `mutates` drives approval and agent restrictions:
 
 ```json
-{"id": "windchill.get_change", "transport": "mcp", "server_id": "windchill", "mutates": false}
+{"id": "windchill.wc_query", "transport": "mcp", "server_id": "windchill", "mutates": false}
 {"id": "windchill.record_outcome", "transport": "mcp", "server_id": "windchill", "mutates": true}
 ```
 
@@ -162,18 +162,31 @@ Called by EIF components or by people in the EIF UI. None of them is reachable f
 | Approval check | Change Control 8015 | `POST /api/v1/change-control/corrective-orders/{run_id}/provider-authorization` | EIF; reads the Windchill approval through `get_approval` (Proposed) |
 | Outcome | Change Control 8015 | `GET /api/v1/change-control/corrective-orders/{run_id}/outcome` | EIF UI |
 
-### 2.3 Windchill MCP tools EIF calls (Proposed contract)
+### 2.3 Windchill MCP tools EIF calls
 
-| Tool | Read/write | Input | Must return |
+Names such as `record_outcome`, `get_approval` and `get_content_link` elsewhere in this document are the planned capabilities; the table below states which ones the server publishes today.
+
+The server at `WINDCHILL_MCP_URL` publishes 14 tools (checked with `tools/list`). EIF uses only the read tools below. The payloads are the published examples and are built by `backend/windchill_mcp/contract.py`.
+
+| Need | Tool | Payload (published example) | Returns |
 |---|---|---|---|
-| `list_changes` | read | `modified_since`, `types`, `limit`, `cursor` | id, type, number, iteration, lifecycle state, modified time, next cursor |
-| `get_change` | read | change id | number, name, type and attributes, state, iteration, links to PR/CR/CN |
-| `get_affected_objects` | read | change id, `limit`, `cursor` | affected and resulting objects with number, revision, iteration, view, state |
-| `get_bom` | read | part, revision, view, depth, `limit`, `cursor` | usage lines with quantity, unit, find number; truncation flag |
-| `get_documents` | read | part or change id | related documents with number, revision, type, content items |
-| `get_content_link` | read | content item id | short-lived download URL, size, SHA-256 if available |
-| `get_approval` | read | change id | approver, decision, time, approved iteration |
-| `record_outcome` | **write** | change id, expected iteration, outcome digest, `idempotency_key` | receipt id; same receipt when the key repeats |
+| Change request with affected objects | `wc_query` | `{"domain": "ChangeMgmt", "entity_set": "ChangeRequests", "filter": "Number eq '00011'", "expand": "AffectedObjects"}` | the change request and its affected objects |
+| CAPA with affected objects, sites and person or location | `wc_query` | `{"domain": "CAPA", "entity_set": "CAPAs", "filter": "Number eq '0000000001'", "expand": "AffectedObjects,PrimarySite,AdditionalSites,PrimaryRelatedPersonOrLocation"}` | the CAPA, objects, sites, related person |
+| Multi-level BOM by part number | `wf_get_n_level_bom` | `{"view": "Design", "number": "HS-101000", "confirm": true}` | the part structure |
+| Multi-level BOM by part OID | `wc_invoke_action` | `{"domain": "ProdMgmt", "path": "Parts('OR:wt.part.WTPart:310605')/PTC.ProdMgmt.GetPartStructure?$expand=Components($expand=Part($select=Name,Number),PartUse($select=ID,LineNumber,Quantity),Occurrence;$levels=max)", "confirm": true}` | the part structure |
+
+Identifiers are validated before they are sent (`Number`: letters, digits, dots, dashes, underscores, up to 64; OID: `OR:<type>:<id>`), so an identifier cannot change the query.
+
+**Not yet available on the server (gaps, to agree with the Windchill team before EIF uses them):**
+
+| Needed for | Status |
+|---|---|
+| Change polling (`list_changes`): changes modified since the last run | No published tool. Needs a `wc_query` filter on the modified date; the field name must be confirmed with `wc_describe_domain` |
+| Approval check (`get_approval`) | No published tool |
+| Outcome write (`record_outcome`, with expected iteration and idempotency key) | No published tool. The server has write tools (`wc_write_entity`, `wf_release_part_when_ready`); EIF does not use them |
+| Documents and download links (`get_documents`, `get_content_link`) | No published tool |
+
+Transport: the endpoint is streamable HTTP. EIF's client (`backend/windchill_mcp/client.py`) sends `initialize`, then `notifications/initialized`, then `tools/call`, and reuses the `Mcp-Session-Id`. It takes the APIM subscription key and the bearer token from the caller; it does not store them.
 
 ## 3. What every EIF call to the Windchill MCP API carries
 
@@ -193,11 +206,11 @@ Rules:
 - Every value keeps its source (change number, iteration) so the agent can cite it.
 - The agent may propose; only `record_outcome` writes, and only after a person approves in Windchill (section 4).
 
-Example: the tool result the agent receives for `get_change`, shown in the form EIF passes on (illustrative values):
+Example: the tool result the agent receives for the change request query (`wc_query`, ChangeRequests with AffectedObjects), shown in the form EIF passes on (illustrative values; the field names above are planned, not yet checked against the server):
 
 ```json
 {
-  "tool": "windchill.get_change",
+  "tool": "windchill.wc_query",
   "source": {"system": "Windchill", "server": "windchill", "call_id": "req-7f3a"},
   "result": {
     "id": "OR:wt.change2.WTChangeRequest2:123456",
@@ -216,7 +229,7 @@ The EIF poller and the agent use the same shape. An error from Windchill or APIM
 
 ### 3.2 How EIF tells a PR, a CAPA and a change (Proposed)
 
-EIF classifies each change from two fields that `get_change` returns:
+EIF classifies each change from two fields that the change query returns:
 
 1. **Windchill type** (`type`): `ProblemReport` is a PR; `ChangeRequest` and `ChangeNotice` are changes.
 2. **Marker attribute** (named by `WINDCHILL_MCP_KIND_ATTRIBUTE`, default `EIF_KIND`): when it is set to `CAPA`, the change is a CAPA, whatever its Windchill type.
@@ -505,7 +518,7 @@ So you can prepare the Windchill side and the Azure side now. You cannot run the
 2. Give it write access only to the one field that will store the EIF result. It must not be able to change parts or change state.
 3. Confirm that Windchill REST services are on. Open this address in a browser while logged in as the service account. A list of change requests should appear:
    `https://<windchill-host>/Windchill/servlet/odata/ChangeMgmt/ChangeRequests`
-4. Install the MCP server on the Windchill computer. It must offer the tools `list_changes`, `get_change`, `get_affected_objects`, `get_bom`, `get_documents`, `get_content_link`, `get_approval` and `record_outcome`.
+4. Install the MCP server on the Windchill computer. It must offer the tools EIF calls (section 2.3): `wc_query`, `wc_invoke_action` and `wf_get_n_level_bom`, and the gaps listed there once agreed.
 5. Add one field on the change notice to hold the EIF result, for example `EIF_OUTCOME_ID` and `EIF_OUTCOME_DIGEST`.
 5a. Add a marker field `EIF_KIND` on change requests and change notices. Set it to `CAPA` for a corrective and preventive action. Leave it empty for other changes. EIF reads it to tell a CAPA from a plain change.
 5b. Add a status field `EIF_STATUS` on change requests and change notices. EIF writes the stage of its decision there (for example "Decision complete, awaiting approval"). Windchill users read it; nobody edits it by hand.
@@ -551,8 +564,8 @@ Do not skip ahead. If a check fails, fix it before the next one.
 | # | Check | Who | Expected result |
 | --- | --- | --- | --- |
 | 1 | A computer that is not on the EIF list calls the Windchill address | Azure team | Refused (403) |
-| 2 | EIF calls `list_changes` with the test account | EIF admin | A list of changes comes back |
-| 3 | EIF calls `get_change` on one of those changes | EIF admin | Number, state and links come back |
+| 2 | EIF runs the change request query (`wc_query`, ChangeRequests) with the test account | EIF admin | A change request comes back |
+| 3 | EIF runs the change request query with AffectedObjects on one of those changes | EIF admin | Number, state and affected objects come back |
 | 4 | EIF records one change through `POST /api/v1/pipeline/speed/plm/sources/{source_id}/events` | EIF admin | Answer `202` with a tracking ID |
 | 5 | EIF starts the decision for that tracking ID | EIF admin | Answer `202` with a run ID |
 | 6 | A person approves the result in Windchill, then EIF calls `record_outcome` | Windchill admin and EIF admin | Receipt returned; the field on the change shows the receipt |
