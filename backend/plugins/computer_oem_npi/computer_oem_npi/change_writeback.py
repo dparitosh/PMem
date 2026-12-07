@@ -161,7 +161,9 @@ def transfer(ds, workflow_id: str, actor: str, idempotency_key: str, initiator: 
     if record and record["idempotency_key"] != idempotency_key and record["status"] in ("completed", "blocked"):
         raise ValueError(f"A transfer for this plan already exists under another idempotency key ({record['status']}); "
                          "retry with the original key.")
-    if workflow["state"] not in ("Approved", "Blocked") or (workflow["state"] == "Blocked" and (workflow["blocked"] or {}).get("step") != "WriteBack"):
+    # A run that stopped mid-transfer (state WriteBack, record running) is resumed with its own key; the baseline checks below still apply.
+    resuming = bool(record and record["idempotency_key"] == idempotency_key and record["status"] in ("running", "blocked"))
+    if not resuming and (workflow["state"] not in ("Approved", "Blocked") or (workflow["state"] == "Blocked" and (workflow["blocked"] or {}).get("step") != "WriteBack")):
         wf.sync(workflow_id)
         workflow = wf.get_workflow(workflow_id)
         if workflow["state"] != "Approved":
@@ -224,7 +226,7 @@ def transfer(ds, workflow_id: str, actor: str, idempotency_key: str, initiator: 
             wf._put(workflow)
             _invalidate(ds, workflow, scenario, f"Write-back stopped: {exc}. The approval is invalidated; re-analyze.")
             raise wf.StaleBaseline(f"Write-back stopped: {exc}. The approval is invalidated and the run returns to Snapshot.") from exc
-        except (OSError, TimeoutError, ConnectionError, wf.TransientStepError) as exc:
+        except Exception as exc:  # transient, or any unexpected failure: the outcome of this write is unknown, so the run blocks and a retry rereads it
             action.update(status="unknown", error=f"{type(exc).__name__}: {exc}")
             for later in record["actions"]:
                 if later["status"] == "pending":

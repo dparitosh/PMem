@@ -170,3 +170,23 @@ def test_baseline_change_before_transfer_is_refused(client, mods, monkeypatch):
     refused = _transfer(client, workflow_id)
     assert refused.status_code == 412
     assert client.get(f'{BASE}/workflows/{workflow_id}').json()['state'] == 'Snapshot'
+
+
+def test_crashed_transfer_blocks_then_resumes_with_its_own_key(client, mods):
+    """An unexpected failure mid-transfer blocks the run (outcome unknown). A different key is refused; the same key resumes."""
+    workflow, writeback = mods
+    workflow_id, _, _ = _approved(client)
+
+    def crash(action):
+        raise RuntimeError('process killed mid-transfer')
+    writeback.FAULTS['A1'] = crash
+    blocked = _transfer(client, workflow_id, key='xfer-0001-abcd')
+    assert blocked.status_code == 202 and blocked.json()['status'] == 'blocked'
+    assert blocked.json()['actions'][0]['status'] == 'unknown'
+    writeback.FAULTS.clear()
+    other = _transfer(client, workflow_id, key='xfer-0002-abcd')
+    assert other.status_code == 409, other.text
+    resumed = _transfer(client, workflow_id, key='xfer-0001-abcd')
+    assert resumed.status_code == 201, resumed.text
+    assert [a['status'] for a in resumed.json()['actions']] == ['verified', 'verified']
+    assert client.get(f'{BASE}/transition-plans/{workflow_id}/executions').json()['state'] == 'Released'
