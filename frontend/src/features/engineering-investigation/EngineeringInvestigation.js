@@ -36,6 +36,7 @@ export default function EngineeringInvestigation() {
     setAnalysis(response.analysis); setDraftText(JSON.stringify(response.analysis.draft, null, 2)); setResult(response.result); refresh();
   });
   const ask = () => run(async () => setRecommendation((await api.recommend(analysis.id)).data));
+  const decide = (option, rationale) => run(async () => setAnalysis((await api.decide(analysis.id, option, rationale)).data));
   const remove = item => {
     if (!window.confirm(`Delete "${item.title}" permanently? This cannot be undone.`)) return;
     run(async () => {
@@ -69,6 +70,6 @@ export default function EngineeringInvestigation() {
         <button type="button" className="eif-button" disabled={busy || !editable} onClick={confirm}>Confirm and calculate</button>
       </div>
     </section>}
-    {result && <InvestigationResult result={result} recommendation={recommendation} busy={busy} onAsk={ask} />}
+    {result && <InvestigationResult result={result} recommendation={recommendation} analysis={analysis} busy={busy} onAsk={ask} onDecide={decide} />}
   </section>;
 }

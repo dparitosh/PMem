@@ -313,8 +313,12 @@ def apply_recommendation(context, proposal, model, error) -> dict[str, Any]:
         problems.append(f'{pick} fails a requirement while {context["engine_choice"]} meets all of them.')
     if not error and (not rationale or any(not r.get('evidence') or not set(r['evidence']) <= known for r in rationale)):
         problems.append('Every reason must cite existing evidence ids.')
+    assessments = [a for a in (proposal or {}).get('assessments', []) if isinstance(a, dict) and a.get('assessment')]
+    covered = {a.get('option') for a in assessments}
+    if not error and (covered != set(context['options']) or any(not a.get('evidence') or not set(a['evidence']) <= known for a in assessments)):
+        problems.append('Every option needs an assessment that cites existing evidence ids.')
     accepted = not problems
     return {'accepted': accepted, 'problems': problems, 'proposed': pick, 'engine_choice': context['engine_choice'],
             'final': pick if accepted else context['engine_choice'], 'agrees_with_engine': accepted and pick == context['engine_choice'],
-            'rationale': rationale if accepted else [], 'ccb_attention': [str(x) for x in (proposal or {}).get('ccb_attention', [])][:6] if accepted else [],
+            'rationale': rationale if accepted else [], 'assessments': assessments if accepted else [], 'ccb_attention': [str(x) for x in (proposal or {}).get('ccb_attention', [])][:6] if accepted else [],
             'model': model, 'evidence': context['evidence']}

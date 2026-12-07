@@ -11,11 +11,11 @@ const outcomeClass = outcome => ({ PASS: 'pass', FAIL: 'fail' }[outcome] || 'unk
 const number = value => (value === null || value === undefined ? 'Unknown' : Number(value).toLocaleString());
 
 /** Impact, options, evidence, rules and agent results of an engineering investigation, in the Change Impact layout. */
-export default function InvestigationResult({ result, recommendation, busy, onAsk }) {
+export default function InvestigationResult({ result, recommendation, analysis, busy, onAsk, onDecide }) {
   const [tab, setTab] = useState('impact');
   const chosen = recommendation?.accepted ? recommendation.final : result.engine_choice;
   return <section className="eif-panel change-impact__result" aria-live="polite" aria-label="Investigation result">
-    <InvestigationSummary result={result} recommendation={recommendation} />
+    <InvestigationSummary result={result} recommendation={recommendation} decision={analysis?.decision} busy={busy} onDecide={onDecide} />
     <ImpactKpis result={result} />
     <EChartPanel title="Corrective options: cost and requirement result" description="Green meets every requirement; red fails at least one. Select a bar to compare options against requirements." height={220}
       option={{ tooltip: { formatter: p => `${p.name}<br/>${p.value} ${result.options[p.dataIndex].cost_unit || ''}<br/>${result.options[p.dataIndex].passes ? 'Meets all requirements' : 'Fails ' + (result.options[p.dataIndex].failed || []).length}` },
@@ -106,6 +106,12 @@ function AgentTab({ recommendation, busy, onAsk }) {
   return <div className="change-impact__result">
     <p className="eif-panel__meta">The agent reasons over the ontology impact, requirement checks, past cases and rule findings. Its pick is used only if it is a listed option that meets every requirement and every reason cites evidence.</p>
     <button type="button" className="eif-button eif-button--secondary" disabled={busy} onClick={onAsk}>{busy ? 'Asking the AI agent…' : recommendation ? 'Ask the AI agent again' : 'Ask the AI agent'}</button>
+    {recommendation?.assessments?.length > 0 && <div className="golden-config__table-wrap"><table className="golden-config__table ci-table">
+      <caption>Assessment of each option</caption>
+      <thead><tr><th scope="col">Option</th><th scope="col">Assessment</th><th scope="col">Evidence</th></tr></thead>
+      <tbody>{recommendation.assessments.map(item => <tr key={item.option}><th scope="row">{item.option}</th><td>{item.assessment}</td>
+        <td>{item.evidence.map(id => { const ev = recommendation.evidence.find(e => e.id === id); return <div key={id} className="eif-panel__meta">[{id}] {ev ? ev.text : ''}</div>; })}</td></tr>)}</tbody>
+    </table></div>}
     {recommendation && <div className="golden-config__table-wrap"><table className="golden-config__table ci-table">
       <caption>AI agent reasons ({recommendation.accepted ? `accepted: ${recommendation.final}` : 'not used'})</caption>
       <thead><tr><th scope="col">Reason</th><th scope="col">Evidence</th></tr></thead>
@@ -137,7 +143,21 @@ function ImpactKpis({ result }) {
   </div>;
 }
 
-function InvestigationSummary({ result, recommendation }) {
+function DecisionForm({ options, defaultOption, busy, onDecide }) {
+  const [option, setOption] = useState(defaultOption);
+  const [rationale, setRationale] = useState('');
+  return <form className="ci-decide" aria-label="Record engineering decision" onSubmit={event => { event.preventDefault(); onDecide(option, rationale.trim()); }}>
+    <label className="eif-field"><span>Chosen option</span>
+      <select value={option} onChange={event => setOption(event.target.value)}>
+        {options.map(item => <option key={item.id} value={item.id}>{item.id}</option>)}
+      </select></label>
+    <label className="eif-field"><span>Rationale (optional)</span>
+      <textarea rows={2} maxLength={1000} value={rationale} onChange={event => setRationale(event.target.value)} /></label>
+    <button type="submit" className="eif-button" disabled={busy || !option}>Record engineering decision</button>
+  </form>;
+}
+
+function InvestigationSummary({ result, recommendation, decision, busy, onDecide }) {
   const eco = result.change_order || result.change || {};
   const chosenId = recommendation?.accepted ? recommendation.final : result.engine_choice;
   const chosen = result.options.find(option => option.id === chosenId);
@@ -168,7 +188,9 @@ function InvestigationSummary({ result, recommendation }) {
           <p className="ci-big">{chosen.id}</p>
           <p>{chosen.title}</p>
           <p className="eif-panel__meta">{chosen.cost ?? 'Unknown'} {chosen.cost_unit || ''} · lead time {chosen.lead_time ?? 'Unknown'} {chosen.lead_time_unit || ''} · meets {(chosen.checks || []).length} of {(chosen.checks || []).length} requirements</p>
-          {result.recorded_decision?.option && <p className="eif-panel__meta">Recorded engineering decision {result.recorded_decision.id}: {result.recorded_decision.option === chosen.id ? 'same option' : result.recorded_decision.option}</p>}
+          {decision ? <p className="eif-panel__meta">Engineering decision recorded by {decision.decided_by} on {String(decision.decided_at).slice(0, 10)}: {decision.option}{decision.rationale ? ` — ${decision.rationale}` : ''}</p>
+            : onDecide && <DecisionForm options={result.options} defaultOption={chosen.id} busy={busy} onDecide={onDecide} />}
+          {!decision && result.recorded_decision?.option && <p className="eif-panel__meta">Recorded engineering decision {result.recorded_decision.id}: {result.recorded_decision.option === chosen.id ? 'same option' : result.recorded_decision.option}</p>}
         </> : <p className="eif-panel__meta">No option passes every requirement.</p>}
       </div>
       <div className="ci-decision__card">

@@ -84,3 +84,25 @@ def test_saved_analysis_can_be_deleted_and_is_gone(tmp_path, monkeypatch):
     assert client.get(f"{base}/{created['id']}").status_code == 404
     assert client.get(base).json()['items'] == []
     assert client.delete(f"{base}/{created['id']}").status_code == 404
+
+
+def test_engineering_decision_needs_confirmation_a_listed_option_and_is_recorded_once(tmp_path, monkeypatch):
+    monkeypatch.setattr(store, 'PATH', tmp_path / 'analyses.json')
+
+    async def down(*_args, **_kwargs):
+        raise ConnectionError('offline')
+    monkeypatch.setattr('backend.agentic_service.bounded_llm.llm_chat', down)
+    app = FastAPI(); app.include_router(routes.router); app.dependency_overrides[graph_read_identity] = lambda: 'tester'
+    client = TestClient(app)
+    base = '/api/v1/engineering-investigations/analyses'
+
+    created = client.post(base, json={'text': 'The bearing overheated on lot 24-117 at 94 degC.'}).json()
+    url = f"{base}/{created['id']}/decision"
+    assert client.post(url, json={'option': 'OPT-SEAT'}).status_code == 409
+    client.put(f"{base}/{created['id']}", json={'draft': DRAFT})
+    client.post(f"{base}/{created['id']}/confirm")
+    assert client.post(url, json={'option': 'OPT-MISSING'}).status_code == 422
+    recorded = client.post(url, json={'option': 'OPT-SEAT', 'rationale': 'Meets both requirements.'})
+    assert recorded.status_code == 200
+    assert recorded.json()['decision']['option'] == 'OPT-SEAT' and recorded.json()['decision']['decided_by'] == 'tester'
+    assert client.post(url, json={'option': 'OPT-HOT'}).status_code == 409

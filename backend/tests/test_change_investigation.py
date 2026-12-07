@@ -52,8 +52,11 @@ def test_recommendation_gate_rejects_failing_or_uncited_picks():
     assert not bad['accepted'] and bad['final'] == 'OPT-B'
     uncited = ci.apply_recommendation(context, {'option': 'OPT-B', 'rationale': [{'text': 'best', 'evidence': ['E999']}]}, {}, None)
     assert not uncited['accepted']
-    good = ci.apply_recommendation(context, {'option': 'OPT-B', 'rationale': [{'text': 'meets all', 'evidence': ['E1']}]}, {}, None)
-    assert good['accepted'] and good['agrees_with_engine']
+    assessed = [{'option': o, 'assessment': f'{o} assessed', 'evidence': ['E1']} for o in context['options']]
+    good = ci.apply_recommendation(context, {'option': 'OPT-B', 'rationale': [{'text': 'meets all', 'evidence': ['E1']}], 'assessments': assessed}, {}, None)
+    assert good['accepted'] and good['agrees_with_engine'] and [a['option'] for a in good['assessments']] == context['options']
+    missing = ci.apply_recommendation(context, {'option': 'OPT-B', 'rationale': [{'text': 'meets all', 'evidence': ['E1']}], 'assessments': assessed[:1]}, {}, None)
+    assert not missing['accepted'] and 'assessment' in missing['problems'][0]
 
 
 def test_mapping_profile_suggest_propose_approve_and_use(tmp_path, monkeypatch):

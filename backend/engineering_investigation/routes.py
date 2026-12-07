@@ -29,6 +29,11 @@ class DraftRequest(BaseModel):
     draft: dict[str, Any]
 
 
+class DecisionRequest(BaseModel):
+    option: str = Field(min_length=1, max_length=64)
+    rationale: str = Field(default='', max_length=1000)
+
+
 def _actor(identity) -> str:
     return str(identity or 'signed-in user')[:120]
 
@@ -120,6 +125,21 @@ def confirm(analysis_id: str, identity=Depends(graph_read_identity)):
     return {'analysis': record, 'result': result}
 
 
+@router.post('/analyses/{analysis_id}/decision')
+def record_decision(analysis_id: str, body: DecisionRequest, identity=Depends(graph_read_identity)):
+    """Record the engineering decision: the option chosen for a confirmed analysis. Stored in this module only; one per analysis."""
+    record = _find(analysis_id)
+    if record['status'] != 'confirmed':
+        raise HTTPException(409, 'Confirm the analysis before recording the engineering decision.')
+    if record.get('decision'):
+        raise HTTPException(409, 'The engineering decision is already recorded for this analysis.')
+    option = body.option.strip()
+    if option not in {o['id'] for o in record['draft'].get('options', [])}:
+        raise HTTPException(422, f'{option} is not one of the options in this analysis.')
+    decision = {'option': option, 'rationale': body.rationale.strip(), 'decided_by': _actor(identity), 'decided_at': store.now()}
+    return store.update(analysis_id, {'decision': decision, 'updated_at': store.now()})
+
+
 @router.get('/analyses/{analysis_id}/result')
 def result(analysis_id: str, _identity=Depends(graph_read_identity)):
     record = _find(analysis_id)
@@ -140,7 +160,9 @@ async def recommendation(analysis_id: str, _identity=Depends(graph_read_identity
     system = ('You are the recommendation agent for an engineering corrective-action decision. Choose ONE option from options, weighing '
               'requirement checks, cost, lead time and rule findings. Never pick an option listed in options_failing_requirements when another '
               'option meets every requirement. Return only JSON: {"option": "<option id>", "rationale": [{"text": "...", "evidence": ["E1"]}], '
-              '"ccb_attention": ["..."]}. Give 3 to 6 one-sentence reasons, each citing evidence ids. No text outside the JSON. ' + GROUNDING)
+              '"assessments": [{"option": "<option id>", "assessment": "...", "evidence": ["E1"]}], "ccb_attention": ["..."]}. Give 3 to 6 one-sentence '
+              'reasons, each citing evidence ids. Give exactly one assessment for every option in options: its strengths and weaknesses against the '
+              'requirement checks, citing evidence ids. No text outside the JSON. ' + GROUNDING)
     proposal, error, model = None, None, {'provider': llm_provider()}
     try:
         text, model = await llm_chat(system, json.dumps(context), int(os.getenv('CI_LLM_MAX_OUTPUT_TOKENS', '3000')))
