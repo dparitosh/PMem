@@ -67,6 +67,7 @@ export const agenticAPI = {
     confirm: id => agenticClient.post(agenticUrl(`/api/v1/engineering-investigations/analyses/${encodeURIComponent(id)}/confirm`), {}),
     result: (id, options = {}) => agenticClient.get(agenticUrl(`/api/v1/engineering-investigations/analyses/${encodeURIComponent(id)}/result`), options),
     recommend: id => agenticClient.post(agenticUrl(`/api/v1/engineering-investigations/analyses/${encodeURIComponent(id)}/recommendation`), {}),
+    remove: id => agenticClient.delete(agenticUrl(`/api/v1/engineering-investigations/analyses/${encodeURIComponent(id)}`)),
   },
   pageTasks: (page, offset = 0, options = {}) => agenticClient.get(agenticUrl('/api/v1/page-tasks'), { ...options, params: {page,offset,limit:20} }),
   pageTask: (kind, id, options = {}) => agenticClient.get(agenticUrl(`/api/v1/page-tasks/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`), options),

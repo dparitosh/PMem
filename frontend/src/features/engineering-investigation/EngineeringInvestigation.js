@@ -36,20 +36,29 @@ export default function EngineeringInvestigation() {
     setAnalysis(response.analysis); setDraftText(JSON.stringify(response.analysis.draft, null, 2)); setResult(response.result); refresh();
   });
   const ask = () => run(async () => setRecommendation((await api.recommend(analysis.id)).data));
+  const remove = item => {
+    if (!window.confirm(`Delete "${item.title}" permanently? This cannot be undone.`)) return;
+    run(async () => {
+      await api.remove(item.id);
+      if (analysis?.id === item.id) { setAnalysis(null); setDraftText(''); setResult(null); setRecommendation(null); }
+      refresh();
+    });
+  };
 
   const editable = analysis?.status === 'draft';
-  return <section className="eif-panel" aria-label="Engineering investigation">
-    <h3>Engineering investigation</h3>
-    <p className="eif-panel__meta">Paste your analysis in your own words. The extracted fields are shown for review; nothing is calculated until you confirm them.</p>
-    <label className="eif-field"><span>Your analysis</span>
-      <textarea aria-label="Your analysis" rows={8} maxLength={20000} value={text} onChange={event => setText(event.target.value)} /></label>
+  return <section className="eif-panel ci-command" aria-label="Engineering investigation">
+    <div className="golden-config__row ci-command__fields">
+      <label className="eif-field ci-field"><span>Engineering analysis</span>
+        <textarea aria-label="Your analysis" rows={6} maxLength={20000} value={text} onChange={event => setText(event.target.value)} /></label>
+    </div>
     <div className="golden-config__actions">
       <button type="button" className="eif-button" disabled={busy || text.trim().length < MIN_TEXT} onClick={extract}>{busy ? 'Working…' : 'Extract fields'}</button>
+      <span className="eif-panel__meta">Paste your analysis in your own words. The extracted fields are shown for review; nothing is calculated until you confirm them.</span>
     </div>
     {error && <p role="alert">{error}</p>}
     {saved.length > 0 && <div aria-label="Saved analyses">
       <p className="eif-panel__meta">Your analyses</p>
-      <ul>{saved.map(item => <li key={item.id}><button type="button" onClick={() => run(async () => show((await api.get(item.id)).data))}>{item.title}</button> <span className="eif-panel__meta">{item.status}</span></li>)}</ul>
+      <ul>{saved.map(item => <li key={item.id}><button type="button" onClick={() => run(async () => show((await api.get(item.id)).data))}>{item.title}</button> <span className="eif-panel__meta">{item.status}</span> <button type="button" aria-label={`Delete ${item.title}`} disabled={busy} onClick={() => remove(item)}>Delete</button></li>)}</ul>
     </div>}
     {analysis && <section aria-label="Review extracted fields">
       <h4>Review the extracted fields</h4>

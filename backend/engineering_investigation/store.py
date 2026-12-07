@@ -50,6 +50,15 @@ def update(analysis_id: str, changes: dict[str, Any]) -> dict[str, Any]:
     return items[analysis_id]
 
 
+def delete(analysis_id: str) -> None:
+    with _LOCK:
+        items = _read()
+        if analysis_id not in items:
+            raise LookupError('Unknown analysis.')
+        del items[analysis_id]
+        _write(items)
+
+
 def get(analysis_id: str) -> dict[str, Any]:
     items = _read()
     if analysis_id not in items:

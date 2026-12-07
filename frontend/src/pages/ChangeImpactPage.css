@@ -106,6 +106,7 @@
 .ci-command .golden-config__row.ci-command__fields { width: 100%; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
 .ci-command__fields .ci-field { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; min-width: 0; }
 .ci-command__fields .ci-field > span { font-size: 0.8125rem; font-weight: 600; }
+.ci-command__fields textarea { box-sizing: border-box; width: 100%; min-height: 9rem; padding: 0.5rem 0.625rem; font: inherit; border: 1px solid var(--theme-color-soft-bdr, #8a9aa6); border-radius: 4px; background: var(--theme-color-1, #fff); color: inherit; resize: vertical; }
 .ci-command__fields select, .ci-multiselect > summary { box-sizing: border-box; width: 100%; height: 2.25rem; padding: 0 2rem 0 0.625rem; font: inherit; border: 1px solid var(--theme-color-soft-bdr, #8a9aa6); border-radius: 4px; background: var(--theme-color-1, #fff); color: inherit; }
 .ci-multiselect { position: relative; }
 .ci-multiselect > summary { display: flex; align-items: center; list-style: none; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

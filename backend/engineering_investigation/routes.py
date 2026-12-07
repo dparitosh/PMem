@@ -92,6 +92,14 @@ def get_analysis(analysis_id: str, _identity=Depends(graph_read_identity)):
     return _find(analysis_id)
 
 
+@router.delete('/analyses/{analysis_id}')
+def delete_analysis(analysis_id: str, _identity=Depends(graph_read_identity)):
+    """Permanently delete a saved analysis (draft or confirmed). Nothing is written to PLM or the graph."""
+    _find(analysis_id)
+    store.delete(analysis_id)
+    return {'deleted': analysis_id}
+
+
 @router.put('/analyses/{analysis_id}')
 def save_draft(analysis_id: str, body: DraftRequest, _identity=Depends(graph_read_identity)):
     """Save the user's corrections. The draft is validated and may still have problems until they are fixed."""

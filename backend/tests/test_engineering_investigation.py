@@ -67,3 +67,20 @@ def test_api_flow_extract_review_confirm_with_model_unavailable(tmp_path, monkey
     assert client.get(f"/api/v1/engineering-investigations/analyses/{created['id']}/result").json()['engine_choice'] == 'OPT-SEAT'
     rec = client.post(f"/api/v1/engineering-investigations/analyses/{created['id']}/recommendation").json()
     assert rec['accepted'] is False and rec['final'] == 'OPT-SEAT'
+
+
+def test_saved_analysis_can_be_deleted_and_is_gone(tmp_path, monkeypatch):
+    monkeypatch.setattr(store, 'PATH', tmp_path / 'analyses.json')
+
+    async def down(*_args, **_kwargs):
+        raise ConnectionError('offline')
+    monkeypatch.setattr('backend.agentic_service.bounded_llm.llm_chat', down)
+    app = FastAPI(); app.include_router(routes.router); app.dependency_overrides[graph_read_identity] = lambda: 'tester'
+    client = TestClient(app)
+    base = '/api/v1/engineering-investigations/analyses'
+
+    created = client.post(base, json={'text': 'The bearing overheated on lot 24-117 at 94 degC.'}).json()
+    assert client.delete(f"{base}/{created['id']}").json() == {'deleted': created['id']}
+    assert client.get(f"{base}/{created['id']}").status_code == 404
+    assert client.get(base).json()['items'] == []
+    assert client.delete(f"{base}/{created['id']}").status_code == 404
