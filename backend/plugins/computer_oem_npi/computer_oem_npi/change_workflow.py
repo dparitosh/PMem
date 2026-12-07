@@ -261,6 +261,9 @@ def _run_step(ds, workflow, step):
         except (ValueError, LookupError, PermissionError) as exc:
             record["error"] = str(exc)
             return False, f"{step}: {exc}"
+        except Exception as exc:  # an unexpected failure blocks the run with a reason instead of leaving it half-advanced
+            record["error"] = f"{type(exc).__name__}: {exc}"
+            return False, f"{step} failed unexpectedly ({type(exc).__name__}); the analyst must review the run before retrying."
         record.update(output=output, completed_at=change._now())
         record.pop("error", None)
         return True, None

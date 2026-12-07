@@ -259,3 +259,28 @@ def test_reject_returns_to_analyst_review(client):
     rejected = _approve(client, scenario['id'], plan_hash, decision='reject')
     assert rejected.status_code == 201 and rejected.json()['status'] == 'rejected'
     assert client.get(f"{BASE}/workflows/{workflow['id']}").json()['state'] == 'AnalystReview'
+
+
+def test_unexpected_step_error_blocks_the_run_with_a_reason(client, wf, monkeypatch):
+    """A bug in a step must not leave the run half-advanced: it blocks with a reason the analyst can read."""
+    def broken(ds, workflow):
+        raise TypeError('unexpected value')
+    monkeypatch.setitem(wf.RUNNERS, 'Snapshot', broken)
+    workflow = _start(client)
+    assert workflow['state'] == 'Blocked'
+    assert 'failed unexpectedly (TypeError)' in workflow['blocked']['reason']
+    assert workflow['steps']['Snapshot']['attempts'] == 1
+
+
+def test_all_scenarios_excluded_blocks_instead_of_looping(client, wf, monkeypatch):
+    """When conflict review excludes every scenario, solving again must stop the run, not revise forever."""
+    monkeypatch.setattr(wf, 'MAX_REVISIONS', 5)
+    workflow = _start(client)
+    stored = wf.get_workflow(workflow['id'])
+    stored['excluded'] = list(stored['steps']['ScenarioSolve']['output']['scenarios'])
+    stored['state'] = 'ScenarioSolve'
+    stored['steps']['ScenarioSolve'].pop('completed_at', None)  # as a conflict revision does
+    wf._put(stored)
+    advanced = wf.advance(None, workflow['id'])
+    assert advanced['state'] == 'Blocked'
+    assert 'Every scenario was excluded' in advanced['blocked']['reason']
