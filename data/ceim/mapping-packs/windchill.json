@@ -1,0 +1,10 @@
+{
+  "id": "windchill-change",
+  "version": "1.0.0",
+  "ceim_version": "0.1.0",
+  "description": "Windchill change-request mapping for PLM events. Maps ChangeRequest rows sent by the Windchill side to CEIM Change entities. Minimal demonstration scope: identifier, name and state only.",
+  "entities": {
+    "ChangeRequest": {"ceim_type": "Change", "properties": {"$source_id": "external_id", "name": "name", "state": "status"}}
+  },
+  "relationships": {}
+}

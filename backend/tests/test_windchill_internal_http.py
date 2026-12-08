@@ -77,6 +77,26 @@ def test_service_credential_is_returned_by_the_provider():
     assert asyncio.run(provider()) == 'svc-token'
 
 
+def test_mcp_managed_mode_runs_without_a_service_credential():
+    provider = poller.build_token_provider({'WINDCHILL_MCP_AUTH': 'mcp-managed'})
+    assert provider is not None
+    assert asyncio.run(provider()) == ''
+
+
+def test_mcp_managed_mode_sends_no_windchill_authorization_header():
+    settings = poller.Settings.from_env(_env(WINDCHILL_MCP_APIM_KEY='k'))
+    assert settings.mcp_headers('') == {'Ocp-Apim-Subscription-Key': 'k'}
+
+
+def test_service_token_mode_is_the_default_and_still_needs_the_credential():
+    assert poller.build_token_provider({'WINDCHILL_MCP_AUTH': 'service-token'}) is None
+
+
+def test_unknown_auth_mode_is_refused():
+    with pytest.raises(poller.SettingsError, match='service-token or mcp-managed'):
+        poller.build_token_provider({'WINDCHILL_MCP_AUTH': 'anonymous'})
+
+
 def _resolver(monkeypatch, mapping):
     """Replace DNS with a fixed table; a name missing from the table does not resolve."""
     import socket

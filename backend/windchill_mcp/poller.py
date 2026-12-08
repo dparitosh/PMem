@@ -83,7 +83,7 @@ class Settings:
 
     def mcp_headers(self, person_token: str) -> dict[str, str]:
         """Bearer credential for Windchill, plus the APIM key only when one is configured."""
-        headers = {'Authorization': f'Bearer {person_token}'}
+        headers = {'Authorization': f'Bearer {person_token}'} if person_token else {}
         if self.apim_key:
             headers['Ocp-Apim-Subscription-Key'] = self.apim_key
         return headers
@@ -200,7 +200,11 @@ def main(argv: list[str] | None = None) -> int:
     except SettingsError as exc:
         log.error('%s', exc)
         return 2
-    token_provider = build_token_provider()
+    try:
+        token_provider = build_token_provider()
+    except SettingsError as exc:
+        log.error('%s', exc)
+        return 2
     if token_provider is None:
         log.error('No Windchill credential is configured. Set WINDCHILL_MCP_SERVICE_TOKEN in the environment. Nothing was sent.')
         return 2
@@ -213,6 +217,14 @@ def build_token_provider(env: Mapping[str, str] = os.environ) -> TokenProvider |
 
     Windchill applies this account's rights to every event, so per-person attribution is not recorded.
     """
+    mode = env.get('WINDCHILL_MCP_AUTH', 'service-token').strip().lower()
+    if mode == 'mcp-managed':
+        # The MCP server authenticates to Windchill itself; EIF sends no Windchill credential.
+        async def managed() -> str:
+            return ''
+        return managed
+    if mode != 'service-token':
+        raise SettingsError('WINDCHILL_MCP_AUTH must be service-token or mcp-managed.')
     token = env.get('WINDCHILL_MCP_SERVICE_TOKEN', '').strip()
     if not token:
         return None
