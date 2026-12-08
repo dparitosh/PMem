@@ -12,6 +12,7 @@ import asyncio
 import ipaddress
 import logging
 import os
+import socket
 from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -96,11 +97,24 @@ LOOPBACK_HOSTS = {'127.0.0.1', 'localhost', '::1'}
 
 
 def _is_private_address(host: str | None) -> bool:
-    """True only for an IP literal in a private range. Host names are never trusted as internal."""
+    """True when the host is a private IP literal, or a name whose every resolved address is private.
+
+    A name that does not resolve, or that resolves to any public address, is refused.
+    The check runs when settings load, so a later DNS change is not seen until the next start.
+    """
     if not host:
         return False
     try:
         return ipaddress.ip_address(host).is_private
+    except ValueError:
+        pass
+    try:
+        infos = socket.getaddrinfo(host, None)
+    except OSError:
+        return False
+    addresses = {info[4][0].split('%', 1)[0] for info in infos}
+    try:
+        return bool(addresses) and all(ipaddress.ip_address(address).is_private for address in addresses)
     except ValueError:
         return False
 

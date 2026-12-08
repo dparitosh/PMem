@@ -75,3 +75,44 @@ def test_service_credential_is_returned_by_the_provider():
     provider = poller.build_token_provider({'WINDCHILL_MCP_SERVICE_TOKEN': 'svc-token'})
     assert provider is not None
     assert asyncio.run(provider()) == 'svc-token'
+
+
+def _resolver(monkeypatch, mapping):
+    """Replace DNS with a fixed table; a name missing from the table does not resolve."""
+    import socket
+
+    def fake(host, port, *args, **kwargs):
+        if host not in mapping:
+            raise socket.gaierror(f'no such host {host}')
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, '', (address, 0)) for address in mapping[host]]
+    monkeypatch.setattr(socket, 'getaddrinfo', fake)
+
+
+def test_host_name_resolving_only_to_private_addresses_is_allowed_with_the_flag(monkeypatch):
+    _resolver(monkeypatch, {'windchill.corp.internal': ['10.0.2.20', '10.0.2.21']})
+    settings = poller.Settings.from_env(_env(WINDCHILL_MCP_URL='http://windchill.corp.internal:5600/mcp', ALLOW_INSECURE_INTERNAL_HTTP='true'))
+    assert settings.mcp_url == 'http://windchill.corp.internal:5600/mcp'
+
+
+def test_host_name_with_one_public_address_is_refused(monkeypatch):
+    _resolver(monkeypatch, {'windchill.corp.internal': ['10.0.2.20', '20.40.60.80']})
+    with pytest.raises(poller.SettingsError, match='must use https'):
+        poller.Settings.from_env(_env(WINDCHILL_MCP_URL='http://windchill.corp.internal/mcp', ALLOW_INSECURE_INTERNAL_HTTP='true'))
+
+
+def test_host_name_that_does_not_resolve_is_refused(monkeypatch):
+    _resolver(monkeypatch, {})
+    with pytest.raises(poller.SettingsError, match='must use https'):
+        poller.Settings.from_env(_env(WINDCHILL_MCP_URL='http://windchill.missing.internal/mcp', ALLOW_INSECURE_INTERNAL_HTTP='true'))
+
+
+def test_host_name_is_refused_without_the_flag_even_if_private(monkeypatch):
+    _resolver(monkeypatch, {'windchill.corp.internal': ['10.0.2.20']})
+    with pytest.raises(poller.SettingsError, match='must use https'):
+        poller.Settings.from_env(_env(WINDCHILL_MCP_URL='http://windchill.corp.internal/mcp'))
+
+
+def test_the_public_azure_name_from_the_sample_is_refused_with_the_flag(monkeypatch):
+    _resolver(monkeypatch, {'azdtlabs.southindia.cloudapp.azure.com': ['104.211.10.5']})
+    with pytest.raises(poller.SettingsError, match='must use https'):
+        poller.Settings.from_env(_env(WINDCHILL_MCP_URL='http://azdtlabs.southindia.cloudapp.azure.com:5600/Windchill/servlet/odata/v8/mcp', ALLOW_INSECURE_INTERNAL_HTTP='true'))
