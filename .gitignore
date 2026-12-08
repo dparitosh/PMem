@@ -76,7 +76,7 @@ logs/
 uploads/
 ontology_uploads/
 outputs/
-data/ontology_service/
+data/ontology_service*/
 data/engineering-investigation/
 
 # OS
