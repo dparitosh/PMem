@@ -51,9 +51,13 @@ function Get-EifConfigurationFingerprint([string]$Root, [string]$EnvFile, [hasht
   # Ignore volatile shell variables (PID, prompt, terminal state).
   $keys = @{} + $values
   foreach ($entry in [Environment]::GetEnvironmentVariables('Process').GetEnumerator()) {
-    # Python services can consume any inherited variable. Exclude only shell
-    # presentation state and Spark paths assigned separately for each runtime.
-    if ([string]$entry.Key -notmatch '^(PROMPT|SHLVL|_|PWD|OLDPWD|TERM|LINES|COLUMNS|WT_SESSION|WINDOWID|PYSPARK_PYTHON|PYSPARK_DRIVER_PYTHON)$') {
+    # Python services can consume any inherited variable. Exclude shell
+    # presentation state, Spark paths assigned separately for each runtime, and
+    # the Windchill/PLM setup variables: only the Windchill poller and its setup
+    # script read them, never a managed service. Their values in .env.local still
+    # count, because the file text is fingerprinted above.
+    if ([string]$entry.Key -notmatch '^(PROMPT|SHLVL|_|PWD|OLDPWD|TERM|LINES|COLUMNS|WT_SESSION|WINDOWID|PYSPARK_PYTHON|PYSPARK_DRIVER_PYTHON)$' -and
+        [string]$entry.Key -notmatch '^(WINDCHILL_MCP_|EIF_PLM_)') {
       $keys[[string]$entry.Key] = $null
     }
   }

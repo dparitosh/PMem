@@ -116,3 +116,5 @@ Dependency locking exists at `backend/requirements-lock.txt`. Platform compatibi
 Use [INSTALLATION.md](../../INSTALLATION.md) for installation and [CUSTOMER_RELEASE.md](../../deploy/infra/deployment/CUSTOMER_RELEASE.md) for acceptance. The [document index](../DOCUMENT_INDEX.md) locates architecture references, demo scripts and dated audits. Historical logs/navigation reports remain preserved; mocked services and incomplete revision provenance prevent treating them as current live acceptance.
 
 </details>
+
+- [Admin data sources review](data-sources-admin-2026-12-07.md): static review of REST, connector and OSLC source panels and routes; 27 UI and 164 backend tests passed; no live browser pass.

@@ -5,6 +5,7 @@ import pytest
 from backend.windchill_mcp import setup_source
 
 TOKEN = 'approval-token-value'
+READ_TOKEN = 'read-token-value'
 OWNER = 'credential:SPEED_EVENT_TOKEN'
 
 
@@ -38,8 +39,8 @@ class FakePipeline:
 
 
 def _run(pipeline, **overrides):
-    args = dict(base='http://127.0.0.1:8019', token=TOKEN, source_id='windchill-changes', owner=OWNER,
-                transport=httpx.MockTransport(pipeline.handler))
+    args = dict(base='http://127.0.0.1:8019', token=TOKEN, read_token=READ_TOKEN, source_id='windchill-changes',
+                owner=OWNER, transport=httpx.MockTransport(pipeline.handler))
     args.update(overrides)
     return setup_source.register_source(**args)
 
@@ -61,10 +62,20 @@ def test_existing_source_is_approved_without_creating_it_again():
     assert ('POST', '/api/v1/pipeline/speed/sources/windchill-changes/approve') in [call[:2] for call in pipeline.calls]
 
 
-def test_the_approval_token_is_sent_as_bearer():
+def test_writes_use_the_approval_token_and_the_listing_uses_the_read_token():
     pipeline = FakePipeline()
     _run(pipeline)
-    assert all(call[2] == f'Bearer {TOKEN}' for call in pipeline.calls)
+    writes = [call for call in pipeline.calls if call[0] == 'POST']
+    reads = [call for call in pipeline.calls if call[0] == 'GET']
+    assert writes and all(call[2] == f'Bearer {TOKEN}' for call in writes)
+    assert reads and all(call[2] == f'Bearer {READ_TOKEN}' for call in reads)
+
+
+def test_missing_read_token_is_refused_before_any_call():
+    pipeline = FakePipeline()
+    with pytest.raises(setup_source.SetupError, match='GRAPH_READ_TOKEN'):
+        _run(pipeline, read_token='')
+    assert pipeline.calls == []
 
 
 @pytest.mark.parametrize('bad', ['Windchill_Changes', 'ab', '1-changes', 'x' * 64, 'a b'])
@@ -104,3 +115,10 @@ def test_main_reports_missing_token_as_exit_code_2(monkeypatch, capsys):
     monkeypatch.delenv('SPEED_PATH_APPROVAL_TOKEN', raising=False)
     assert setup_source.main(['--owner', OWNER]) == 2
     assert 'not set' in capsys.readouterr().err
+
+
+def test_main_reports_missing_read_token_as_exit_code_2(monkeypatch, capsys):
+    monkeypatch.setenv('SPEED_PATH_APPROVAL_TOKEN', TOKEN)
+    monkeypatch.delenv('GRAPH_READ_TOKEN', raising=False)
+    assert setup_source.main(['--owner', OWNER]) == 2
+    assert 'GRAPH_READ_TOKEN' in capsys.readouterr().err

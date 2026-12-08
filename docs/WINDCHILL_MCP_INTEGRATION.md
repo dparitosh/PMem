@@ -158,7 +158,7 @@ Called by EIF components or by people in the EIF UI. None of them is reachable f
 | Read decision status | Agentic 8012 | `GET /api/v1/plm-events/{tracking_id}/decision` | EIF UI |
 | Root-cause sign-off | Agentic 8012 | `POST /api/v1/plm-decisions/goals/{run_id}/rca-signoff` | Engineer in EIF UI |
 | Correction selection | Agentic 8012 | `POST /api/v1/plm-decisions/goals/{run_id}/correction-selection` | Engineer in EIF UI |
-| Correction hand-off | Agentic 8012 | `GET /api/v1/plm-decisions/goals/{run_id}/correction-handoff` | Change Control |
+| Correction hand-off | Agentic 8012 | `GET /api/v1/plm-decisions/goals/{run_id}/correction-handoff` | Change Control, with `CHANGE_CONTROL_READ_TOKEN`. The decision owner may also read it; other graph readers are refused |
 | Corrective order | Change Control 8015 | `POST /api/v1/change-control/corrective-orders/{run_id}` | EIF, with `Idempotency-Key` |
 | Approval check | Change Control 8015 | `POST /api/v1/change-control/corrective-orders/{run_id}/provider-authorization` | EIF; reads the Windchill approval through `get_approval` (Proposed) |
 | Outcome | Change Control 8015 | `GET /api/v1/change-control/corrective-orders/{run_id}/outcome` | EIF UI |
@@ -227,10 +227,16 @@ backend\.dt_venv\Scripts\python.exe -m backend.windchill_mcp.poller --once
 
 Drop `--once` to keep it running. Until the on-behalf-of token exists, this exits with code 2.
 
-**Register the source once per environment.** `backend/windchill_mcp/setup_source.py` creates the source, approves it, and checks the result. It uses `SPEED_PATH_APPROVAL_TOKEN` from the environment, and `--owner` must be the identity behind `SPEED_EVENT_TOKEN` (or set `EIF_PLM_SOURCE_OWNER`). Its output names the value for `EIF_PLM_SOURCE_ID`. Section 8.3 explains how the source ID is chosen.
+**Register the source once per environment.** `backend/windchill_mcp/setup_source.py` creates the source, approves it, and checks the result. It needs three values in the environment:
+
+- `SPEED_PATH_APPROVAL_TOKEN` creates and approves the source.
+- `GRAPH_READ_TOKEN` runs the final listing check. The server rejects the approval token on that call.
+- `EIF_PLM_DATA_BASE` is the address where the Data Pipeline answers. It defaults to `http://127.0.0.1:8019`, which fails if the service listens only on the LAN address.
+
+`--owner` must be the identity behind `SPEED_EVENT_TOKEN` (or set `EIF_PLM_SOURCE_OWNER`). `--source-id` sets the name (default `windchill-changes`). Its output names the value for `EIF_PLM_SOURCE_ID`. Section 8.3 explains how the source ID is chosen.
 
 ```powershell
-backend\.dt_venv\Scripts\python.exe -m backend.windchill_mcp.setup_source --owner "<identity behind SPEED_EVENT_TOKEN>"
+backend\.dt_venv\Scripts\python.exe -m backend.windchill_mcp.setup_source --owner "<identity behind SPEED_EVENT_TOKEN>" --source-id windchill-prod
 ```
 
 It is safe to run again. An existing source is approved again and checked; a source with a different owner is refused. Changes that come back `accepted`, `idempotent` or `conflict` are not sent again by the same process. A restart resends them, and EIF answers `conflict` because `occurred_at` is the poll time, which differs each run. This is reported and harmless. Stable timestamps need the change's own modified date (see the gaps in section 2.3).
@@ -601,10 +607,18 @@ Do these after the EIF features are installed.
    ```
 
    To switch the integration off, set `WINDCHILL_MCP_ENABLED=false`. Nothing else needs to change.
-3. Register the PLM source once per environment with the setup script (section 2.4). Its output gives the value for `EIF_PLM_SOURCE_ID`:
+3. Register the PLM source once per environment with the setup script (section 2.4). Set the three values it reads first, in the same PowerShell window (they are not read from `.env.local`):
 
    ```powershell
-   backend\.dt_venv\Scripts\python.exe -m backend.windchill_mcp.setup_source --owner "<identity behind SPEED_EVENT_TOKEN>"
+   $env:SPEED_PATH_APPROVAL_TOKEN = "<approval token>"
+   $env:GRAPH_READ_TOKEN = "<read token>"
+   $env:EIF_PLM_DATA_BASE = "http://10.0.2.16:8019"
+   ```
+
+   Then run the script. Its output gives the value for `EIF_PLM_SOURCE_ID`:
+
+   ```powershell
+   backend\.dt_venv\Scripts\python.exe -m backend.windchill_mcp.setup_source --owner "<identity behind SPEED_EVENT_TOKEN>" --source-id windchill-prod
    ```
 
    **How the source ID is chosen.** Nobody takes it from Windchill. The EIF administrator picks it when the source is first registered: a lowercase name of 3 to 63 characters that starts with a letter and uses only letters, digits and dashes, for example `windchill-prod`. It appears in the event URL, `/api/v1/pipeline/speed/plm/sources/{source_id}/events`, and must match `EIF_PLM_SOURCE_ID` exactly. It is not a Windchill ID and is not sent in the event body. The source must belong to the account behind `SPEED_EVENT_TOKEN`; the script refuses a source owned by someone else. Running the script again with the same name approves and checks the same source.

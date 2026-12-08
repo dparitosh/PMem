@@ -62,7 +62,7 @@ test('source paging requests a bounded next page and removes stale selection',as
   fireEvent.click(screen.getByRole('button',{name:'Select First'}));
   fireEvent.click(screen.getByText('Next sources'));await screen.findByRole('button',{name:'Select Last'});
   expect(api.restSources).toHaveBeenLastCalledWith({params:{limit:50,offset:50}});
-  expect(screen.getByText('Test connection and preview')).toBeDisabled();
+  expect(screen.queryByText('Test connection and preview')).toBeNull();expect(screen.getByText('Select a registered API to test its connection and preview records.')).toBeVisible();
 });
 
 test('source preview does not wait for an unresolved job catalog',async()=>{
@@ -159,7 +159,7 @@ test.each([null,{source_id:'bad',name:{label:'bad'}},{source_id:'bad',name:'Bad'
  render(<RestSourcesPanel/>);
  expect(await screen.findByRole('alert')).toHaveTextContent('invalid records');
  expect(screen.getByText('Source count unavailable')).toBeVisible();
- expect(screen.getByText('Test connection and preview')).toBeDisabled();
+ expect(screen.queryByText('Test connection and preview')).toBeNull();expect(screen.getByText('Select a registered API to test its connection and preview records.')).toBeVisible();
 });
 
 test('invalid preview cannot claim connection success',async()=>{

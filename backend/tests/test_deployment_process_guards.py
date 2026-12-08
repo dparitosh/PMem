@@ -69,6 +69,44 @@ def test_startup_checks_runtime_before_database_and_does_not_migrate():
     assert '$startedService.Module $cleanupDeadline' in source
 
 
+def test_refused_tracked_service_is_stopped_by_the_failure_cleanup():
+    source = (ROOT / 'deploy/infra/windows/start-eif-services.ps1').read_text(encoding='utf-8')
+    record = source.index('$startedServices += @{ ProcessId = $recordedPid')
+    # The record must come before the refusals in the same loop, and after the
+    # startup header, so the try/catch cleanup that follows sees it.
+    assert source.index("Checking tracked processes and launching services") < record
+    assert record < source.index('older or unverified backend code')
+    assert record < source.index('has changed or unverified configuration')
+
+
+@pytest.mark.parametrize('shell', SHELLS)
+def test_windchill_setup_variables_do_not_change_the_service_fingerprint(shell, tmp_path):
+    script = tmp_path / 'windchill-fingerprint.ps1'
+    script.write_text(r'''
+param([string]$Repository, [string]$Fixture)
+$ErrorActionPreference = 'Stop'
+. (Join-Path $Repository 'deploy/infra/windows/runtime-config.ps1')
+. (Join-Path $Repository 'deploy/infra/windows/deployment-process-guards.ps1')
+$config = Join-Path $Fixture 'deployment.env'
+Set-Content -LiteralPath $config -Value 'ADMIN_API_KEY=fixture-key'
+$before = Get-EifConfigurationFingerprint -Root $Fixture -EnvFile $config -Overrides @{BindHost='127.0.0.1'}
+$env:EIF_PLM_DATA_BASE = 'http://10.0.2.16:8019'
+$env:WINDCHILL_MCP_URL = 'https://example.invalid/wc-mcp/mcp'
+$windchill = Get-EifConfigurationFingerprint -Root $Fixture -EnvFile $config -Overrides @{BindHost='127.0.0.1'}
+$env:SPEED_PATH_APPROVAL_TOKEN = 'changed-approval-value'
+$service = Get-EifConfigurationFingerprint -Root $Fixture -EnvFile $config -Overrides @{BindHost='127.0.0.1'}
+@{before=$before; windchill=$windchill; service=$service} | ConvertTo-Json -Compress
+''', encoding='utf-8')
+    result = subprocess.run([shell, '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', str(script),
+                             str(ROOT), str(tmp_path)], capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr
+    value = json.loads(result.stdout)
+    assert value['before'] == value['windchill']
+    # Service-read variables must still trigger a restart.
+    assert value['before'] != value['service']
+    assert 'changed-approval-value' not in result.stdout
+
+
 def test_dependency_guard_runs_before_pip():
     source = (ROOT / 'deploy/infra/windows/install-eif.ps1').read_text(encoding='utf-8')
     assert source.index('Assert-EifRuntimeIdle -Python $venvPython') < source.index('Invoke-EifInstallCommand -Executable')

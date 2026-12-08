@@ -4,13 +4,18 @@ Run once per environment, after EIF is up:
 
     python -m backend.windchill_mcp.setup_source --owner "<identity of SPEED_EVENT_TOKEN>"
 
-It calls the data pipeline (port 8019):
+It calls the data pipeline (port 8019, or EIF_PLM_DATA_BASE):
   1. POST /api/v1/pipeline/speed/sources                  (create, draft, disabled)
+     Bearer SPEED_PATH_APPROVAL_TOKEN
   2. POST /api/v1/pipeline/speed/sources/{id}/approve     (approved, enabled)
+     Bearer SPEED_PATH_APPROVAL_TOKEN
   3. GET  /api/v1/pipeline/speed/sources                  (verify)
+     Bearer GRAPH_READ_TOKEN (the server rejects the approval token on this call)
 
 Credentials come from the environment and are never printed:
   SPEED_PATH_APPROVAL_TOKEN  approval token for creating and approving sources
+  GRAPH_READ_TOKEN           read token for the final listing check
+  EIF_PLM_DATA_BASE          data pipeline address (default http://127.0.0.1:8019)
 
 The owner must be the identity the event token resolves to. Otherwise recording an event returns 404.
 """
@@ -39,8 +44,8 @@ def _headers(token: str) -> dict[str, str]:
     return {'Authorization': f'Bearer {token}', 'Content-Type': 'application/json'}
 
 
-def register_source(*, base: str, token: str, source_id: str, owner: str, standard: str = DEFAULT_STANDARD,
-                    transport: httpx.BaseTransport | None = None) -> dict:
+def register_source(*, base: str, token: str, read_token: str, source_id: str, owner: str,
+                    standard: str = DEFAULT_STANDARD, transport: httpx.BaseTransport | None = None) -> dict:
     """Create (if missing), approve, and return the source as EIF lists it."""
     if not SOURCE_ID.fullmatch(source_id):
         raise SetupError('source_id must be lowercase letters, digits and hyphens, 3 to 63 characters, starting with a letter.')
@@ -48,6 +53,8 @@ def register_source(*, base: str, token: str, source_id: str, owner: str, standa
         raise SetupError('owner is required: the identity behind SPEED_EVENT_TOKEN.')
     if not token:
         raise SetupError('SPEED_PATH_APPROVAL_TOKEN is not set.')
+    if not read_token:
+        raise SetupError('GRAPH_READ_TOKEN is not set.')
 
     base = base.rstrip('/')
     with httpx.Client(timeout=30, transport=transport) as http:
@@ -63,7 +70,7 @@ def register_source(*, base: str, token: str, source_id: str, owner: str, standa
         if approved.status_code != 200:
             raise SetupError(f'Approving the source failed: HTTP {approved.status_code}.')
 
-        listed = http.get(base + SOURCES_PATH, headers=_headers(token))
+        listed = http.get(base + SOURCES_PATH, headers=_headers(read_token))
         if listed.status_code != 200:
             raise SetupError(f'Listing sources failed: HTTP {listed.status_code}.')
         try:
@@ -90,6 +97,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         source = register_source(base=args.base, token=os.getenv('SPEED_PATH_APPROVAL_TOKEN', '').strip(),
+                                 read_token=os.getenv('GRAPH_READ_TOKEN', '').strip(),
                                  source_id=args.source_id, owner=args.owner)
     except (SetupError, httpx.HTTPError) as exc:
         print(f'Setup failed: {exc}', file=sys.stderr)

@@ -85,5 +85,5 @@ def test_setup_listing_that_is_not_json_is_reported_not_raised():
             return httpx.Response(201, json={})
         return httpx.Response(200, content=b'<html>', headers={'content-type': 'text/html'})
     with pytest.raises(setup_source.SetupError, match='not the expected JSON'):
-        setup_source.register_source(base='http://127.0.0.1:8019', token='t', source_id='windchill-changes', owner='o',
-                                     transport=httpx.MockTransport(handler))
+        setup_source.register_source(base='http://127.0.0.1:8019', token='t', read_token='r', source_id='windchill-changes',
+                                     owner='o', transport=httpx.MockTransport(handler))

@@ -126,6 +126,34 @@ def approval_identity(request: Request, payload: dict[str, Any], *, token_env: s
     return identity
 
 
+CHANGE_CONTROL_PROFILE = 'CHANGE_CONTROL_READ_TOKEN'
+
+
+def change_control_identity(request: Request) -> str | None:
+    """Return the Change Control actor when the caller presents its own read profile, else None.
+
+    The profile grants only the corrective-handoff read. It is not a graph read
+    key, so it cannot satisfy graph_read_identity, and GRAPH_READ_TOKEN cannot
+    satisfy this check.
+    """
+    supplied = _request_api_key(request)
+    if not supplied:
+        return None
+    from .credentials import uses_postgres, verify_key
+    if uses_postgres():
+        try:
+            return verify_key(CHANGE_CONTROL_PROFILE, supplied)
+        except HTTPException as exc:
+            if exc.status_code in {401, 403}:
+                return None
+            raise
+    expected = os.getenv(CHANGE_CONTROL_PROFILE, "").strip()
+    if expected and hmac.compare_digest(supplied.encode("utf-8"), expected.encode("utf-8")):
+        require_active_token(CHANGE_CONTROL_PROFILE)
+        return token_actor(CHANGE_CONTROL_PROFILE, 'change-control')
+    return None
+
+
 def graph_read_identity(request: Request) -> str:
     """Authorize graph reads for local, bootstrap-token, or gateway-Entra profiles."""
     mode = os.getenv("AUTH_MODE", "token").lower()

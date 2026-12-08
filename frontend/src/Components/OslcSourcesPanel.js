@@ -5,6 +5,7 @@ import {getCredentialProfile} from '../services/serviceAuth';
 import {createSubmissionId} from '../utils/submissionId';
 import {acquisitionRun} from '../utils/acquisitionReceipt';
 import {apiErrorMessage} from '../utils/apiErrorMessage';
+import {accessProblem,openApiAccess} from '../utils/apiAccess';
 
 function text(value){return typeof value==='string'&&value.trim().length>0;}
 function validSnapshots(rows){
@@ -92,8 +93,8 @@ export default function OslcSourcesPanel(){
  {readState.status==='loading'&&<p role="status">Checking provider snapshots and preparation workflows…</p>}
  {readState.status==='grant_required'&&<div role="status"><h4>Lifecycle snapshot access needs setup</h4><p>Your API sign-in is valid, but this account has not been granted access to review provider snapshots. Ask your deployment administrator to configure lifecycle source access. Revalidating API access alone does not add this permission.</p><a href="#/admin?view=services">Review lifecycle service setup</a></div>}
  {readState.status==='unavailable'&&<p role="alert">{readState.stage==='workflows'?'Preparation workflows':'Provider snapshots'} could not be loaded. Refresh to verify access and service availability before preparing records.</p>}
- {readState.cause&&<details><summary>Request details</summary><p>{apiErrorMessage(readState.cause)}</p></details>}
- {error&&<p role="alert">{error} <a href="#/data-flow?view=runs">Inspect retained processing runs</a> before retrying an unconfirmed submission.</p>}
+ {readState.cause&&<details><summary>Request details</summary><p>{apiErrorMessage(readState.cause)}{accessProblem(apiErrorMessage(readState.cause))&&<> <a href="#/admin" onClick={openApiAccess}>Connect access in Admin → API access</a></>}</p></details>}
+ {error&&<p role="alert">{error}{accessProblem(error)&&<> <a href="#/admin" onClick={openApiAccess}>Connect access in Admin → API access</a></>} <a href="#/data-flow?view=runs">Inspect retained processing runs</a> before retrying an unconfirmed submission.</p>}
  {ready&&<>
   {!snapshots.length?<p>No retained provider snapshots are available. Connect a lifecycle provider and acquire records before preparing them here.</p>:<>
    <div className="connector-source-fields">

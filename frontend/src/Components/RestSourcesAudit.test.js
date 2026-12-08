@@ -33,7 +33,7 @@ test('an empty refresh must clear a previously selected job and source',async()=
   api.definitions.mockResolvedValueOnce({data:{definitions:[]}});
   fireEvent.click(screen.getByText('Refresh sources and jobs'));
   await screen.findByText(/No approved acquisition job loaded/);
-  expect(screen.getByText('Test connection and preview')).toBeDisabled();
+  expect(screen.queryByText('Test connection and preview')).toBeNull();expect(screen.getByText('Select a registered API to test its connection and preview records.')).toBeVisible();
 });
 test('source browsing remains available when only the job catalog fails',async()=>{
   api.definitions.mockRejectedValue(new Error('Job registry unavailable'));

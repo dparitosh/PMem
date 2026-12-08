@@ -191,6 +191,9 @@ foreach ($service in $services) {
       $processDetails.ExecutablePath -eq $python -and
       $processDetails.CommandLine -match [regex]::Escape($service.Module)
     if ($expectedProcess -and ($null -eq $service.Port -or (Test-EifListener $recordedPid $python $service.Module $service.Port $BindHost))) {
+      # This process is refused below, so the failure cleanup must stop it as well;
+      # otherwise the next attempt meets the same stale process.
+      $startedServices += @{ ProcessId = $recordedPid; PidFile = $pidFile; Module = $service.Module; Python = $python }
       if (-not (Test-Path -LiteralPath $fingerprintFile) -or
           (Get-Content -LiteralPath $fingerprintFile -Raw).Trim() -ne $backendFingerprint) {
         throw "Service '$($service.Name)' was launched with older or unverified backend code. Run stop-eif-services.ps1, then start again; deploy the complete matching release first."

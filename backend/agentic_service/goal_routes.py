@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 from backend.routes.admin_routes import require_admin_api_key
 from backend.mesh_store import PostgresRegistry
-from backend.eif_platform.authorization import graph_read_identity
+from backend.eif_platform.authorization import change_control_identity, graph_read_identity
 from backend.eif_platform.network import agent_run_timeout_seconds, bounded_timeout_seconds
 from backend.eif_platform.request_bodies import ToolSuggestionBody
 from . import goal_runner as engine
@@ -726,10 +726,17 @@ async def select_correction(run_id: str, payload: CorrectionSelection, request: 
     return updated['result']
 
 
-@router.get('/plm-decisions/goals/{run_id}/correction-handoff', dependencies=[Depends(graph_read_identity)])
-async def correction_handoff_evidence(run_id: str):
-    record = await asyncio.to_thread(store.get, run_id)
-    if not record or not record.get('correction_selection') or not record.get('rca_signoff'):
+@router.get('/plm-decisions/goals/{run_id}/correction-handoff')
+async def correction_handoff_evidence(run_id: str, request: Request):
+    # The decision owner, or the Change Control service profile, may read the
+    # corrective scope. Other graph readers may not.
+    if await asyncio.to_thread(change_control_identity, request) is None:
+        record = await asyncio.to_thread(owned, run_id, request)
+    else:
+        record = await asyncio.to_thread(store.get, run_id)
+        if not record:
+            raise HTTPException(404, 'Read goal not found')
+    if not record.get('correction_selection') or not record.get('rca_signoff'):
         raise HTTPException(404, 'No retained corrective selection is available')
     evidence = await _reverify_signed_case(
         record['context']['reconciliation_id'], record['plm_check'], record['rca_signoff']['case_digest'],

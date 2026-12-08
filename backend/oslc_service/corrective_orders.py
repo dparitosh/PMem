@@ -52,7 +52,7 @@ def read_handoff(run_id):
     try:
         with httpx.Client(timeout=35, trust_env=False, follow_redirects=False) as client:
             result = client.get(endpoint, headers=service_bearer_headers(
-                'GRAPH_READ_TOKEN', service_name='Corrective order evidence', endpoint=endpoint))
+                'CHANGE_CONTROL_READ_TOKEN', service_name='Corrective order evidence', endpoint=endpoint))
             result.raise_for_status()
             handoff = result.json()
     except httpx.HTTPStatusError as exc:

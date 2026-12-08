@@ -5,6 +5,7 @@ import { apiErrorMessage } from '../utils/apiErrorMessage';
 import { openApiSourceDrafts } from '../services/openApiPreview';
 import { createSubmissionId } from '../utils/submissionId';
 import { acquisitionRun, checkAcquisitionReference, retainAcquisition, clearAcquisition } from '../utils/acquisitionReceipt';
+import { accessProblem, openApiAccess } from '../utils/apiAccess';
 
 const empty = { source_id:'', name:'', endpoint:'', credential_ref:'', auth_header:'Authorization', records_path:'', target_model:'' };
 const events = ['eif:credentials-changed','eif:credentials-cleared','eif:session-replaced','eif:session-expired'];
@@ -18,6 +19,16 @@ function sourceRecord(row) {
 function sourceInventory(data,offset) {
  if(!data||!Array.isArray(data.sources)||!data.sources.every(sourceRecord)||new Set(data.sources.map(r=>r.source_id)).size!==data.sources.length||(data.total!=null&&(!Number.isSafeInteger(data.total)||data.total<offset+data.sources.length))||(data.next_offset!=null&&(!Number.isSafeInteger(data.next_offset)||data.next_offset<=offset)))throw new Error('Source catalog returned invalid records. Refresh sources before selecting an API.');
  return data.sources;
+}
+// Two failed loads can report the same problem with different request IDs.
+// Show each distinct message once, keeping the first request ID for support.
+export function distinctErrors(messages) {
+  const seen = new Map();
+  for (const message of messages) {
+    const base = message.replace(/\s*Request ID: \S+/g, '').trim();
+    if (!seen.has(base)) seen.set(base, message.match(/Request ID: (\S+)/)?.[1]);
+  }
+  return [...seen].map(([base, id]) => (id ? `${base} Request ID: ${id}` : base)).join('; ');
 }
 function previewRecords(data) {
  if(!data||!Number.isSafeInteger(data.record_count)||data.record_count<0||!Array.isArray(data.records)||data.records.length>10||data.record_count<data.records.length||!data.records.every(r=>r&&typeof r==='object'&&!Array.isArray(r)))throw new Error('Preview returned invalid records. Connection results could not be confirmed.');
@@ -75,7 +86,7 @@ export default function RestSourcesPanel() {
           setAvailability(value=>({...value,jobs:'ready'}));setJobs(rows);setJob(old => rows.some(item => `${item.job_id}@${item.version}`===old) ? old : '');
         })).catch(failure => {errors.push(apiErrorMessage(failure,'Job catalog unavailable'));apply(() => {setAvailability(value=>({...value,jobs:'unavailable'}));setJobs([]);setJob('');});}).finally(() => apply(() => setLoadingJobs(false))),
       ]);
-      if(errors.length) apply(() => setError(errors.join('; ')));
+      if(errors.length) apply(() => setError(distinctErrors(errors)));
     })();
   }
   useEffect(()=>{load(0);},[]);
@@ -122,6 +133,8 @@ export default function RestSourcesPanel() {
   }
   const imported=contract?.sourceDrafts.find(row=>row.key===operation);
   const selectedSource=sources.find(row=>row.source_id===source);
+  // Why "Fetch records with worker" is unavailable, shown next to it. Empty while loading or busy.
+  const fetchBlocker=busy||loadingSources||loadingJobs?'':pending?'A retained submission is waiting. Refresh it below before starting another.':!selectedSource?'Select a registered API to fetch its records.':selectedSource.connection_ready===false?'Ask the administrator to allow this endpoint host before fetching.':!chosen?'Select an approved acquisition job.':'';
   const fields=[['source_id','Source ID','parts-api'],['name','Source name','Released parts'],['endpoint','HTTP(S) endpoint','https://plm.example.com/api/parts'],['records_path','Records path (optional)','data.items'],['credential_ref','Server secret reference (optional)','EIF_REST_SECRET_PLM'],['target_model','Target model reference (optional)','Business model reference']];
   const visibleSources=sources.filter(item=>[item.name,item.source_id,item.endpoint].some(value=>String(value||'').toLowerCase().includes(sourceFilter.trim().toLowerCase())));
   return <section className="data-source-section rest-sources" aria-label="REST data sources"><header className="data-source-section-heading"><div><h2>REST data sources</h2></div><div className="data-source-toolbar">
@@ -129,7 +142,7 @@ export default function RestSourcesPanel() {
     <button type="button" disabled={busy||importing} onClick={newSource}>Add source</button>
     <label className="data-source-import">{importing?'Reading OpenAPI...':'Import OpenAPI JSON'}<input aria-label="Import OpenAPI JSON" type="file" accept="application/json,.json" onChange={importContract} disabled={busy||importing}/></label>
     </div></header>
-    {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
+    {error && <p role="alert">{error}{accessProblem(error) && <> <a href="#/admin" onClick={openApiAccess}>Connect access in Admin → API access</a></>}</p>}{message && <p role="status">{message}</p>}
     <div className="rest-source-workspace"><section className="rest-source-registry" aria-label="Source register">
       <h3>Registered REST APIs</h3><label className="data-source-search">Find registered APIs<input type="search" value={sourceFilter} onChange={event=>setSourceFilter(event.target.value)} placeholder="Name, source ID or endpoint" disabled={busy||loadingSources}/></label>
       {availability.sources==='ready'&&<><p className="data-source-hint">{visibleSources.length} shown on this page · {page.total} registered API(s).</p>
@@ -152,13 +165,13 @@ export default function RestSourcesPanel() {
         <label>{imported?.requiresCredential?'Server secret reference':'Server secret reference (optional)'}<input required={imported?.requiresCredential===true} maxLength={81} pattern="EIF_REST_SECRET_[A-Z0-9_]{1,64}" value={form.credential_ref} placeholder="EIF_REST_SECRET_PLM" onChange={event=>setForm(previous=>({...previous,credential_ref:event.target.value}))}/></label>
       </div><details><summary>Additional settings</summary><div className="data-source-form-grid">
         {fields.filter(([key])=>['source_id','records_path','target_model'].includes(key)).map(([key,label,placeholder])=><label key={key}>{label}<input required={key==='source_id'} maxLength={key==='source_id'?63:500} pattern={key==='source_id'?'[a-z](?:[a-z0-9]|-){2,62}':key==='records_path'?'(?:[A-Za-z0-9_]|-)+(?:[.](?:[A-Za-z0-9_]|-)+)*':undefined} value={form[key]} placeholder={placeholder} onChange={event=>setForm(previous=>({...previous,[key]:event.target.value}))}/></label>)}
-      </div></details><div className="data-source-form-actions"><button className="data-source-primary" disabled={busy||loadingSources||importing||Boolean(imported?.issue)||Boolean(contract&&!imported)} type="submit">Register source</button></div></fieldset></form></>}
+      </div></details>{contract&&!imported&&<p className="data-source-hint">Select a GET operation to prepare its source details before registering.</p>}<div className="data-source-form-actions"><button className="data-source-primary" disabled={busy||loadingSources||importing||Boolean(imported?.issue)||Boolean(contract&&!imported)} type="submit">Register source</button></div></fieldset></form></>}
     <div className="rest-source-actions"><label>Approved acquisition job<select disabled={busy||loadingJobs} value={job} onChange={event => setJob(event.target.value)}><option value="">Select an approved job</option>{jobs.map(item => <option key={`${item.job_id}@${item.version}`} value={`${item.job_id}@${item.version}`}>{item.name} · {item.version}</option>)}</select></label>
       <button className="data-source-primary" disabled={busy||loadingSources||loadingJobs||!sourceExists||selectedSource?.connection_ready===false||!chosen||!!pending} onClick={() => {
         try {const value={key:createSubmissionId(),source,jobId:chosen.job_id,version:chosen.version};retain(value,null);reconcile(value,true);}
         catch(failure){setPending(readPending());setError(apiErrorMessage(failure,'Unable to retain a safe submission reference. Enable local browser storage before submitting.'));}
-      }}>Fetch records with worker</button></div>
-    {!selectedSource&&<button disabled type="button">Test connection and preview</button>}
+      }}>Fetch records with worker</button>{fetchBlocker&&<p className="data-source-hint">{fetchBlocker}</p>}</div>
+    {!selectedSource&&<p className="data-source-hint">Select a registered API to test its connection and preview records.</p>}
     </section></div>
     <div className="data-source-pagination" aria-label="Source pages"><span>{availability.sources==='ready'?<>{page.total} sources · page {Math.floor(page.offset/50)+1}</>:availability.sources==='loading'?'Loading sources…':availability.sources==='unavailable'?'Source count unavailable':'Refresh to load sources'}</span> <button disabled={busy||availability.sources!=='ready'||page.offset===0} onClick={() => load(Math.max(0,page.offset-50))}>Previous sources</button> <button disabled={busy||availability.sources!=='ready'||page.next===null} onClick={() => load(page.next)}>Next sources</button></div>
     {pending && <div role="status"><p>Retained submission for {pending.source}: {pending.runId || pending.key} · {pending.status || 'outcome not confirmed'}. Reconnect does not submit a new fetch.</p><button disabled={busy} onClick={() => reconcile(pending)}>Refresh retained submission</button>{!pending.runId&&<button disabled={busy} onClick={()=>reconcile(pending,true)}>Recover same submission</button>}{['completed','failed','quality_warning'].includes(pending.status) && <button disabled={busy} onClick={() => {try{clearAcquisition(pendingKey,pending.key);setPending(null);}catch(failure){setPending(readPending());setError(apiErrorMessage(failure,'Retained submission changed.'));}}}>Prepare another fetch</button>} <a href="#/data-flow">Review runs in Data Flow</a></div>}

@@ -92,7 +92,10 @@ def _plm_status(record):
     }
 
 
-@router.post('/plm/sources/{source_id}/events', status_code=202)
+# The bearer check runs inside _plm_source, not as a dependency, so the generated
+# OpenAPI document cannot infer it. Declare it here so Swagger sends the token.
+@router.post('/plm/sources/{source_id}/events', status_code=202,
+             openapi_extra={'security': [{'BearerKey': []}, {'ApiKey': []}]})
 def capture_plm_event(source_id: str, payload: PLMEvent, request: Request):
     actor = _plm_source(source_id, request)
     return _capture_plm(source_id, payload, actor)
