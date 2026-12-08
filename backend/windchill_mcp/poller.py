@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import ipaddress
 import logging
 import os
 from collections import Counter
@@ -43,12 +44,13 @@ class Settings:
     numbers_file: Path
     interval_seconds: float
     question: str = event_sync.DEFAULT_QUESTION
+    allow_internal_http: bool = False
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] = os.environ) -> 'Settings':
         if env.get('WINDCHILL_MCP_ENABLED', '').strip().lower() != 'true':
             raise SettingsError('WINDCHILL_MCP_ENABLED is not true; the poller is off.')
-        required = ['WINDCHILL_MCP_URL', 'WINDCHILL_MCP_APIM_KEY', 'EIF_PLM_SOURCE_ID', 'SPEED_EVENT_TOKEN',
+        required = ['WINDCHILL_MCP_URL', 'EIF_PLM_SOURCE_ID', 'SPEED_EVENT_TOKEN',
                     'WINDCHILL_MCP_CHANGE_NUMBERS_FILE']
         missing = [name for name in required if not env.get(name, '').strip()]
         if missing:
@@ -61,22 +63,29 @@ class Settings:
             raise SettingsError(f'WINDCHILL_MCP_POLL_SECONDS must be at least {MIN_INTERVAL_SECONDS:g}.')
         mcp_url = env['WINDCHILL_MCP_URL'].strip()
         data_base = env.get('EIF_PLM_DATA_BASE', 'http://127.0.0.1:8019').strip()
-        _require_secure_url('WINDCHILL_MCP_URL', mcp_url)
-        _require_secure_url('EIF_PLM_DATA_BASE', data_base)
+        allow_internal_http = env.get('ALLOW_INSECURE_INTERNAL_HTTP', '').strip().lower() == 'true'
+        _require_secure_url('WINDCHILL_MCP_URL', mcp_url, allow_internal_http)
+        _require_secure_url('EIF_PLM_DATA_BASE', data_base, allow_internal_http)
+        if allow_internal_http and (mcp_url.startswith('http://') or data_base.startswith('http://')):
+            log.warning('Plain HTTP is enabled for a private address. Credentials are not encrypted in transit; use only on a trusted internal network.')
         return cls(
             mcp_url=mcp_url,
-            apim_key=env['WINDCHILL_MCP_APIM_KEY'].strip(),
+            apim_key=env.get('WINDCHILL_MCP_APIM_KEY', '').strip(),
             data_base=data_base,
             source_id=env['EIF_PLM_SOURCE_ID'].strip(),
             event_token=env['SPEED_EVENT_TOKEN'].strip(),
             numbers_file=Path(env['WINDCHILL_MCP_CHANGE_NUMBERS_FILE'].strip()),
             interval_seconds=interval,
             question=env.get('EIF_PLM_DECISION_QUESTION', '').strip() or event_sync.DEFAULT_QUESTION,
+            allow_internal_http=allow_internal_http,
         )
 
     def mcp_headers(self, person_token: str) -> dict[str, str]:
-        """APIM key plus the on-behalf-of token for the person. Windchill applies that person's rights."""
-        return {'Ocp-Apim-Subscription-Key': self.apim_key, 'Authorization': f'Bearer {person_token}'}
+        """Bearer credential for Windchill, plus the APIM key only when one is configured."""
+        headers = {'Authorization': f'Bearer {person_token}'}
+        if self.apim_key:
+            headers['Ocp-Apim-Subscription-Key'] = self.apim_key
+        return headers
 
 
 # Returns a bearer token for the person on whose behalf a run is made (OAuth on-behalf-of, see WINDCHILL_MCP_INTEGRATION.md 3).
@@ -86,14 +95,26 @@ TokenProvider = Callable[[], Awaitable[str]]
 LOOPBACK_HOSTS = {'127.0.0.1', 'localhost', '::1'}
 
 
-def _require_secure_url(name: str, value: str) -> None:
-    """Credentials travel in these requests, so plain http is allowed only to a loopback address."""
+def _is_private_address(host: str | None) -> bool:
+    """True only for an IP literal in a private range. Host names are never trusted as internal."""
+    if not host:
+        return False
+    try:
+        return ipaddress.ip_address(host).is_private
+    except ValueError:
+        return False
+
+
+def _require_secure_url(name: str, value: str, allow_internal_http: bool = False) -> None:
+    """Credentials travel in these requests. Plain http is allowed for loopback, or for a private IP when explicitly enabled."""
     parsed = urlparse(value)
     if parsed.scheme == 'https' and parsed.hostname:
         return
     if parsed.scheme == 'http' and parsed.hostname in LOOPBACK_HOSTS:
         return
-    raise SettingsError(f'{name} must use https (http is allowed only for a loopback address).')
+    if parsed.scheme == 'http' and allow_internal_http and _is_private_address(parsed.hostname):
+        return
+    raise SettingsError(f'{name} must use https. Plain http is allowed only for loopback, or for a private IP when ALLOW_INSECURE_INTERNAL_HTTP=true.')
 
 
 def read_change_numbers(path: Path) -> list[str]:
@@ -167,16 +188,24 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     token_provider = build_token_provider()
     if token_provider is None:
-        log.error('The poller cannot call Windchill yet: the on-behalf-of token for the person is not implemented. '
-                  'Nothing was sent.')
+        log.error('No Windchill credential is configured. Set WINDCHILL_MCP_SERVICE_TOKEN in the environment. Nothing was sent.')
         return 2
     asyncio.run(run(settings, token_provider=token_provider, cycles=1 if args.once else None))
     return 0
 
 
-def build_token_provider() -> TokenProvider | None:
-    """No on-behalf-of implementation exists yet, so there is no provider. Returning None makes the poller refuse to run."""
-    return None
+def build_token_provider(env: Mapping[str, str] = os.environ) -> TokenProvider | None:
+    """A service credential for Windchill, read from WINDCHILL_MCP_SERVICE_TOKEN. None means the poller refuses to run.
+
+    Windchill applies this account's rights to every event, so per-person attribution is not recorded.
+    """
+    token = env.get('WINDCHILL_MCP_SERVICE_TOKEN', '').strip()
+    if not token:
+        return None
+
+    async def provider() -> str:
+        return token
+    return provider
 
 
 if __name__ == '__main__':
