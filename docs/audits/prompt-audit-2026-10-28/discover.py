@@ -1,7 +1,9 @@
-import ast, hashlib, json, re, subprocess, sys
+import ast, hashlib, json, os, re, subprocess, sys
 from pathlib import Path
-ROOT=Path(r'C:\Users\Admin\Documents\Codex\2026-10-18\in\pmem-publish')
-OUT=Path(r'C:\Users\Admin\Documents\Codex\2026-10-18\in\outputs\prompt-audit-20261028')
+# The repository root is found from this file's location (docs/audits/<audit>/discover.py).
+# Set PROMPT_AUDIT_OUT to write results elsewhere; by default they go next to this script.
+ROOT=Path(__file__).resolve().parents[3]
+OUT=Path(os.environ.get('PROMPT_AUDIT_OUT') or Path(__file__).resolve().parent)
 sys.path.insert(0,str(ROOT))
 files=subprocess.check_output(['git','-c','safe.directory='+ROOT.as_posix(),'-C',str(ROOT),'ls-files'],text=True).splitlines()
 files+=['backend/Services/ontology_semantic_runtime.py','backend/graph_service/vocabulary_evidence.py']
