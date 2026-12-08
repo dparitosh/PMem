@@ -78,9 +78,19 @@ def test_service_credential_is_returned_by_the_provider():
 
 
 def test_mcp_managed_mode_runs_without_a_service_credential():
-    provider = poller.build_token_provider({'WINDCHILL_MCP_AUTH': 'mcp-managed'})
+    provider = poller.build_token_provider({'WINDCHILL_MCP_AUTH': 'mcp-managed', 'WINDCHILL_MCP_AUTH_ACKNOWLEDGED': 'true'})
     assert provider is not None
     assert asyncio.run(provider()) == ''
+
+
+def test_mcp_managed_mode_is_refused_without_the_acknowledgement():
+    with pytest.raises(poller.SettingsError, match='WINDCHILL_MCP_AUTH_ACKNOWLEDGED=true'):
+        poller.build_token_provider({'WINDCHILL_MCP_AUTH': 'mcp-managed'})
+
+
+def test_mcp_managed_mode_is_refused_when_the_acknowledgement_is_not_exactly_true():
+    with pytest.raises(poller.SettingsError):
+        poller.build_token_provider({'WINDCHILL_MCP_AUTH': 'mcp-managed', 'WINDCHILL_MCP_AUTH_ACKNOWLEDGED': 'yes'})
 
 
 def test_mcp_managed_mode_sends_no_windchill_authorization_header():

@@ -220,6 +220,10 @@ def build_token_provider(env: Mapping[str, str] = os.environ) -> TokenProvider |
     mode = env.get('WINDCHILL_MCP_AUTH', 'service-token').strip().lower()
     if mode == 'mcp-managed':
         # The MCP server authenticates to Windchill itself; EIF sends no Windchill credential.
+        # Without this explicit acknowledgement, a mistyped or copied setting would silently drop authentication.
+        if env.get('WINDCHILL_MCP_AUTH_ACKNOWLEDGED', '').strip() != 'true':
+            raise SettingsError('WINDCHILL_MCP_AUTH=mcp-managed requires WINDCHILL_MCP_AUTH_ACKNOWLEDGED=true: the MCP server must enforce Windchill authentication.')
+
         async def managed() -> str:
             return ''
         return managed
