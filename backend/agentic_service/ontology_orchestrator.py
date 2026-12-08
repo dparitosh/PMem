@@ -108,6 +108,8 @@ def plan_bridge(instance_metadata: dict[str, Any], ontology_path: str | None = N
         raise ValueError("Bridge planning supports at most 2000 source items; narrow the supplied metadata")
     index = {}
     for term in summary.get("term_index") or []:
+        if not isinstance(term.get("iri"), str):
+            continue  # an index entry without an IRI cannot be matched; skip it
         local_name = term.get("iri", "").rsplit("#", 1)[-1].rstrip("/").rsplit("/", 1)[-1]
         if "/" not in term.get("iri", ""):
             local_name = local_name.rsplit(":", 1)[-1]
@@ -159,7 +161,7 @@ def plan_bridge(instance_metadata: dict[str, Any], ontology_path: str | None = N
         "required_validations": ["class_existence_check", "property_type_check", "domain_range_check", "approval_required"],
         "status": "review_required",
         "publication": "requires_human_approval",
-        "llm": _llm_suggestion(plan, instance_metadata, {"terms": sorted(summary.get("term_index", []), key=lambda term: term["iri"] not in {item["target_iri"] for item in candidates[:20]})[:30], "candidates": candidates[:20],
+        "llm": _llm_suggestion(plan, instance_metadata, {"terms": sorted(summary.get("term_index") or [], key=lambda term: term.get("iri") not in {item["target_iri"] for item in candidates[:20]})[:30], "candidates": candidates[:20],
             "artifact_digest": summary.get("artifact_digest"), "term_index_truncated": summary.get("term_index_truncated", False)}),
     }
     return result

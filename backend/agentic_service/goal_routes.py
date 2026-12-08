@@ -708,10 +708,13 @@ async def select_correction(run_id: str, payload: CorrectionSelection, request: 
         if (existing['option_iri'], existing['rationale'], existing['selected_by']) == (payload.option_iri, note, actor):
             return summary
         raise HTTPException(409, 'A correction is already selected on this decision run')
+    signoff = record.get('rca_signoff') or {}
+    if not isinstance(signoff.get('case_digest'), str):
+        raise HTTPException(409, 'Sign off the RCA before selecting a correction')
     evidence = await _reverify_signed_case(
         record['context']['reconciliation_id'],
         record['plm_check'],
-        record['rca_signoff']['case_digest'],
+        signoff['case_digest'],
     )
     outcome = {'option_iri': payload.option_iri, 'rationale': note, 'selected_by': actor,
                'selected_at': engine.now(), 'evidence_digest': payload.evidence_digest}
@@ -736,10 +739,11 @@ async def correction_handoff_evidence(run_id: str, request: Request):
         record = await asyncio.to_thread(store.get, run_id)
         if not record:
             raise HTTPException(404, 'Read goal not found')
-    if not record.get('correction_selection') or not record.get('rca_signoff'):
+    signoff = record.get('rca_signoff') or {}
+    if not record.get('correction_selection') or not isinstance(signoff.get('case_digest'), str):
         raise HTTPException(404, 'No retained corrective selection is available')
     evidence = await _reverify_signed_case(
-        record['context']['reconciliation_id'], record['plm_check'], record['rca_signoff']['case_digest'],
+        record['context']['reconciliation_id'], record['plm_check'], signoff['case_digest'],
     )
     summary = plm_publication_summary(record, evidence) or {}
     handoff = summary.get('correction_handoff')
