@@ -127,6 +127,32 @@ Remove-Item Env:ONTOLOGY_APPROVAL_TOKEN, Env:GRAPH_READ_TOKEN -ErrorAction Silen
 
 An enabled, funded and authorized customer LLM configuration is needed for model-assisted responses. Offline generation and API publication do not use an LLM, train one or send scenario records to an LLM provider. Starting model-assisted analysis in Engineering Intelligence Fabric uses the customer's configured provider and its data-transfer policy.
 
+## Two dated investigations for the customer demonstration
+
+The package holds two separate investigations. Each has its own config, scenario, output folder, ontology prefix and namespace, so each registers as its own artifact:
+
+| Investigation | Config | Scenario | Assessment date | Questions |
+| --- | --- | --- | --- | --- |
+| Bearing overheating investigation (INV-2026-031), with its historical 8D case | config.example.json | scenario.json | 2026-11-17 | acceptance-questions.txt |
+| Bearing overheating follow-up investigation (INV-2026-044), which recalls INV-2026-031 | config.2026-12-08.json | scenario-2026-12-08.json | 2026-12-08 | acceptance-questions-2026-12-08.txt |
+
+Generate both offline:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\generate-demo-investigations.ps1 -Python '.\.venv\Scripts\python.exe'
+```
+
+The script skips any output folder that already has `load-state.json`, because a registered artifact is never overwritten. Generation for the follow-up writes `generated-2026-12-08/`.
+
+For the customer environment, copy each config (for example `Copy-Item config.2026-12-08.json customer-2026-12-08.json`), then edit only the endpoints, the `output` folder and the identity fields as in section 1. Then register and verify each investigation separately:
+
+```powershell
+& $python eif_ods.py --config customer-2026-12-08.json register
+& $python eif_ods.py --config customer-2026-12-08.json verify --wait 300
+```
+
+Run the lifecycle, release and CR/CO steps from section 3 for each config. In the app, open the follow-up registration and use acceptance-questions-2026-12-08.txt. Its expected unedited result is that option E is the only feasible option at USD 12/unit; option F fails the outer-diameter and lead-time criteria. Both investigations are authored demonstration data, not customer incident facts, and neither is approved.
+
 ## Where memory lives
 
 | Meaning | Durable location in the current app | How populated |

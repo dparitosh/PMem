@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "name": "Engineering ODS - follow-up investigation 2026-12-08",
+  "prefix": "engineering_memory_ods_20261208",
+  "version": "1.0.0",
+  "artifact_sha256": "96f20f04aef151af520157bc59f95ab87ed6c9e20a0aa4cfaed9eec5ae5d0beb",
+  "scenario_sha256": "7736a731f7f006b5e9fbb1e1399d2c6eb1d2cca53392df86bad0f2e303ef60ac",
+  "schema_sha256": "c9da64d680260fb78c1ba276ed3300e3586d66428fc8bc59f77133c42e33fddf",
+  "shapes_sha256": "56b59428e19b71706a2e1cdb94a9b05d09cc92e734bbd9e751cbe6e60cbd0939",
+  "triples": 455,
+  "cases": 1,
+  "records": 24,
+  "historical_records": 2,
+  "relationships": 27,
+  "shacl_conforms": true,
+  "customer_approved": false,
+  "database_written": false
+}

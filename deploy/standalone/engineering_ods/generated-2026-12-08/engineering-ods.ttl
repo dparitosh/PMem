@@ -1,0 +1,611 @@
+@prefix ceim: <https://depo.example.org/ceim/0.1/> .
+@prefix eng: <https://example.org/nexus/engineering-ods/vocabulary/v1/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ceim:Assembly a owl:Class .
+
+ceim:Characteristic a owl:Class .
+
+ceim:Datum a owl:Class .
+
+ceim:DatumReferenceFrame a owl:Class .
+
+ceim:Feature a owl:Class .
+
+ceim:GeometryBody a owl:Class .
+
+ceim:Process a owl:Class .
+
+ceim:Product a owl:Class .
+
+ceim:ProductRevision a owl:Class .
+
+ceim:consumes a owl:ObjectProperty .
+
+ceim:derivedFrom a owl:ObjectProperty .
+
+ceim:externalId a owl:DatatypeProperty .
+
+ceim:hasCharacteristic a owl:ObjectProperty .
+
+ceim:hasFeature a owl:ObjectProperty .
+
+ceim:hasGeometry a owl:ObjectProperty .
+
+ceim:hasPart a owl:ObjectProperty .
+
+ceim:impacts a owl:ObjectProperty .
+
+ceim:produces a owl:ObjectProperty .
+
+ceim:realizes a owl:ObjectProperty .
+
+ceim:satisfies a owl:ObjectProperty .
+
+ceim:traceTo a owl:ObjectProperty .
+
+ceim:usesDatum a owl:ObjectProperty .
+
+ceim:usesReferenceFrame a owl:ObjectProperty .
+
+ceim:validatedBy a owl:ObjectProperty .
+
+ceim:verifiedBy a owl:ObjectProperty .
+
+<https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/06977e8e-46ea-5ee5-9661-af78b3619a27> a owl:NamedIndividual,
+        ceim:Document ;
+    rdfs:label "Earlier recommendation: seat correction and reviewed C3 clearance"^^xsd:string ;
+    ceim:externalId "BEARING-FOLLOWUP-2026-12-08-001:DEC-2026-031"^^xsd:string ;
+    eng:basedOn <https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/f61a0f5f-bc56-5129-84bd-f65bed808e39> ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:documentType "Decision recommendation"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:recommendation "B"^^xsd:string ;
+    eng:recordKind "historical"^^xsd:string ;
+    eng:recordedAt "2026-11-17"^^xsd:date ;
+    eng:status "Recommended; not approved"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/97d609bf-b4c9-507b-be72-2d200faff253> a owl:NamedIndividual,
+        ceim:Change ;
+    rdfs:label "Seat regrind corrective-action package"^^xsd:string ;
+    ceim:externalId "BEARING-FOLLOWUP-2026-12-08-001:CHG-INV-044"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:impacts <https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/2f52bd05-d73a-5850-96cb-991fb4c9b99e> ;
+    eng:implementationStatus "Not implemented"^^xsd:string ;
+    eng:proposedScope "Seat regrind, clearance specification and lot 24-119 inspection"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:status "Prepared evidence only; no application CR/CO created"^^xsd:string ;
+    eng:traceTo <https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/736d7360-451c-5b80-a700-76dcfc959097> .
+
+<https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/c0206484-ccff-5b18-abd9-a4ec97b0cb9c> a owl:NamedIndividual,
+        ceim:Resource ;
+    rdfs:label "Bearing assembly lot 24-117"^^xsd:string ;
+    ceim:externalId "BEARING-FOLLOWUP-2026-12-08-001:LOT-24-117"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:quantity 24 ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:resourceType "Production lot"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/d56770a1-520c-5356-8970-bd2945a3a19b> a owl:NamedIndividual,
+        ceim:Document ;
+    rdfs:label "Pending follow-up lesson"^^xsd:string ;
+    ceim:externalId "BEARING-FOLLOWUP-2026-12-08-001:LESSON-2026-044"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:derivedFrom <https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/736d7360-451c-5b80-a700-76dcfc959097> ;
+    eng:documentType "Lesson candidate"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:status "Pending review; not a validated lesson"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/f7768ecd-0e17-539a-bae5-9faa1c2376c2> a owl:NamedIndividual,
+        ceim:Configuration ;
+    rdfs:label "Active follow-up investigation context"^^xsd:string ;
+    ceim:externalId "BEARING-FOLLOWUP-2026-12-08-001:CTX-INV-044"^^xsd:string ;
+    eng:contains <https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9099a3e6-6d32-5dd8-b8c7-f75957fe2830> ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:evidenceOrigin "Authored follow-up scenario for the 2026-12-08 demonstration"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:status "Active follow-up context"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/ontology> a owl:Ontology ;
+    rdfs:label "Engineering ODS - follow-up investigation 2026-12-08" ;
+    rdfs:comment "Authored Engineering ODS scenario; historical decisions are not customer incidents or engineering approvals." .
+
+eng:allocatedTo a owl:ObjectProperty .
+
+eng:ambientTemperature a owl:DatatypeProperty .
+
+eng:ambientTemperature_unit a owl:DatatypeProperty .
+
+eng:applicability a owl:DatatypeProperty .
+
+eng:appliesRule a owl:ObjectProperty .
+
+eng:asOf a owl:DatatypeProperty .
+
+eng:assessmentDate a owl:DatatypeProperty .
+
+eng:basedOn a owl:ObjectProperty .
+
+eng:belongsToLot a owl:ObjectProperty .
+
+eng:clearanceClass a owl:DatatypeProperty .
+
+eng:comparedWith a owl:ObjectProperty .
+
+eng:considersAlternative a owl:ObjectProperty .
+
+eng:containment a owl:DatatypeProperty .
+
+eng:contains a owl:ObjectProperty .
+
+eng:cost_unit a owl:DatatypeProperty .
+
+eng:dataOrigin a owl:DatatypeProperty .
+
+eng:datum a owl:DatatypeProperty .
+
+eng:description a owl:DatatypeProperty .
+
+eng:diameter a owl:DatatypeProperty .
+
+eng:diameter_unit a owl:DatatypeProperty .
+
+eng:documentType a owl:DatatypeProperty .
+
+eng:dutyCycle a owl:DatatypeProperty .
+
+eng:effectiveFrom a owl:DatatypeProperty .
+
+eng:effectiveTo a owl:DatatypeProperty .
+
+eng:engineeringApproved a owl:DatatypeProperty .
+
+eng:estimatedIncrementalCost a owl:DatatypeProperty .
+
+eng:evidenceOrigin a owl:DatatypeProperty .
+
+eng:finding a owl:DatatypeProperty .
+
+eng:geometryStatus a owl:DatatypeProperty .
+
+eng:geometryType a owl:DatatypeProperty .
+
+eng:hasBOMLine a owl:ObjectProperty .
+
+eng:hasDocument a owl:ObjectProperty .
+
+eng:hasEvidence a owl:ObjectProperty .
+
+eng:hasMeasurement a owl:ObjectProperty .
+
+eng:hasPMI a owl:ObjectProperty .
+
+eng:hasRequirement a owl:ObjectProperty .
+
+eng:hasTestResult a owl:ObjectProperty .
+
+eng:implementationStatus a owl:DatatypeProperty .
+
+eng:leadTime a owl:DatatypeProperty .
+
+eng:leadTime_unit a owl:DatatypeProperty .
+
+eng:lesson a owl:DatatypeProperty .
+
+eng:limit a owl:DatatypeProperty .
+
+eng:lowerLimit a owl:DatatypeProperty .
+
+eng:manufacturedBy a owl:ObjectProperty .
+
+eng:material a owl:DatatypeProperty .
+
+eng:measuredAt a owl:DatatypeProperty .
+
+eng:measuredValue a owl:DatatypeProperty .
+
+eng:measuresCharacteristic a owl:ObjectProperty .
+
+eng:memoryType a owl:DatatypeProperty .
+
+eng:modelType a owl:DatatypeProperty .
+
+eng:nominalDiameter a owl:DatatypeProperty .
+
+eng:nominalValue a owl:DatatypeProperty .
+
+eng:objective a owl:DatatypeProperty .
+
+eng:observation a owl:DatatypeProperty .
+
+eng:operationNumber a owl:DatatypeProperty .
+
+eng:operator a owl:DatatypeProperty .
+
+eng:outerDiameter a owl:DatatypeProperty .
+
+eng:outerDiameter_unit a owl:DatatypeProperty .
+
+eng:partNumber a owl:DatatypeProperty .
+
+eng:proposedPart a owl:ObjectProperty .
+
+eng:proposedScope a owl:DatatypeProperty .
+
+eng:quantity a owl:DatatypeProperty .
+
+eng:radialLoad a owl:DatatypeProperty .
+
+eng:radialLoad_unit a owl:DatatypeProperty .
+
+eng:rationale a owl:DatatypeProperty .
+
+eng:recallsInvestigation a owl:ObjectProperty .
+
+eng:recommendation a owl:DatatypeProperty .
+
+eng:recommendsAlternative a owl:ObjectProperty .
+
+eng:recordFormat a owl:DatatypeProperty .
+
+eng:recordKind a owl:DatatypeProperty .
+
+eng:recordedAt a owl:DatatypeProperty .
+
+eng:resourceType a owl:DatatypeProperty .
+
+eng:result a owl:DatatypeProperty .
+
+eng:revision a owl:DatatypeProperty .
+
+eng:rootCauseStatus a owl:DatatypeProperty .
+
+eng:rule a owl:DatatypeProperty .
+
+eng:selectedLot a owl:DatatypeProperty .
+
+eng:selectedProduct a owl:DatatypeProperty .
+
+eng:speed a owl:DatatypeProperty .
+
+eng:speed_unit a owl:DatatypeProperty .
+
+eng:station a owl:DatatypeProperty .
+
+eng:status a owl:DatatypeProperty .
+
+eng:storageStatus a owl:DatatypeProperty .
+
+eng:temperature a owl:DatatypeProperty .
+
+eng:temperature_unit a owl:DatatypeProperty .
+
+eng:testTime a owl:DatatypeProperty .
+
+eng:toleranceBasis a owl:DatatypeProperty .
+
+eng:unit a owl:DatatypeProperty .
+
+eng:upperLimit a owl:DatatypeProperty .
+
+eng:vibration a owl:DatatypeProperty .
+
+eng:vibration_unit a owl:DatatypeProperty .
+
+eng:width a owl:DatatypeProperty .
+
+ceim:Change a owl:Class .
+
+ceim:Configuration a owl:Class .
+
+ceim:PMIAnnotation a owl:Class .
+
+ceim:QualityMeasurement a owl:Class .
+
+<https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/0f8db066-a8e7-5a50-a56f-5771bad0f83c> a owl:NamedIndividual,
+        ceim:Requirement ;
+    rdfs:label "Bearing envelope shall fit 62 mm housing"^^xsd:string ;
+    ceim:externalId "BEARING-FOLLOWUP-2026-12-08-001:REQ-ENVELOPE-001"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:limit 62.0 ;
+    eng:operator "<="^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:unit "mm"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/2f52bd05-d73a-5850-96cb-991fb4c9b99e> a owl:NamedIndividual,
+        ceim:Part ;
+    rdfs:label "Rotor shaft bearing seat revision B"^^xsd:string ;
+    ceim:externalId "BEARING-FOLLOWUP-2026-12-08-001:SHAFT-1500-B"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:diameter 30.0 ;
+    eng:diameter_unit "mm"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:hasMeasurement <https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/94fa26b4-83e5-5493-a554-77758dc0f848> ;
+    eng:hasPMI <https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/68403462-9efc-58da-b7c6-50535d42dd16> ;
+    eng:material "Steel"^^xsd:string ;
+    eng:partNumber "SHAFT-1500"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:revision "B"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/6d1f74f3-4e5f-538d-9f48-80366637e24c> a owl:NamedIndividual,
+        ceim:Requirement ;
+    rdfs:label "Continuous operating speed shall reach 1500 rpm"^^xsd:string ;
+    ceim:externalId "BEARING-FOLLOWUP-2026-12-08-001:REQ-SPEED-001"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:limit 1500.0 ;
+    eng:operator ">="^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:unit "rpm"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/6ec5fc72-4ffe-581d-a122-f029e2be9c2e> a owl:NamedIndividual,
+        ceim:Requirement ;
+    rdfs:label "Bearing temperature shall not exceed 80 degC"^^xsd:string ;
+    ceim:externalId "BEARING-FOLLOWUP-2026-12-08-001:REQ-TEMP-001"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:limit 80.0 ;
+    eng:operator "<="^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:unit "degC"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/6eccbd0c-aec2-5143-aa7d-670d5d6ad3e2> a owl:NamedIndividual,
+        ceim:Document ;
+    rdfs:label "Option F - Replace with 6306 larger bearing candidate"^^xsd:string ;
+    ceim:externalId "BEARING-FOLLOWUP-2026-12-08-001:OPT-F"^^xsd:string ;
+    eng:cost_unit "USD/unit"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:documentType "Decision alternative"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:estimatedIncrementalCost 30.0 ;
+    eng:leadTime 15 ;
+    eng:leadTime_unit "day"^^xsd:string ;
+    eng:proposedPart <https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9b392541-44bf-594d-88a7-c8e8b99329bf> ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:verifiedBy <https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9f0f26e6-6241-5691-8a96-416bf01b533d> .
+
+<https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/7b6d8435-d85e-569c-9c45-97ece94623c0> a owl:NamedIndividual,
+        ceim:Part ;
+    rdfs:label "6206 bearing C3 clearance revision B"^^xsd:string ;
+    ceim:externalId "BEARING-FOLLOWUP-2026-12-08-001:BRG-6206-C3-B"^^xsd:string ;
+    eng:clearanceClass "C3"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:diameter 30.0 ;
+    eng:diameter_unit "mm"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:material "Bearing steel"^^xsd:string ;
+    eng:outerDiameter 62.0 ;
+    eng:partNumber "BRG-6206-C3"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:revision "B"^^xsd:string ;
+    eng:width 16.0 .
+
+<https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9b392541-44bf-594d-88a7-c8e8b99329bf> a owl:NamedIndividual,
+        ceim:Part ;
+    rdfs:label "6306 larger bearing candidate"^^xsd:string ;
+    ceim:externalId "BEARING-FOLLOWUP-2026-12-08-001:BRG-6306-CN-A"^^xsd:string ;
+    eng:clearanceClass "CN"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:diameter 30.0 ;
+    eng:diameter_unit "mm"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:outerDiameter 72.0 ;
+    eng:partNumber "BRG-6306-CN"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:revision "A"^^xsd:string ;
+    eng:width 19.0 .
+
+<https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9f0f26e6-6241-5691-8a96-416bf01b533d> a owl:NamedIndividual,
+        ceim:Test ;
+    rdfs:label "Option F controlled scenario test"^^xsd:string ;
+    ceim:externalId "BEARING-FOLLOWUP-2026-12-08-001:VALIDATE-F"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:evidenceOrigin "Authored scenario test values; no solver execution"^^xsd:string ;
+    eng:outerDiameter 66.0 ;
+    eng:outerDiameter_unit "mm"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:speed 1500 ;
+    eng:speed_unit "rpm"^^xsd:string ;
+    eng:temperature 74.0 ;
+    eng:temperature_unit "degC"^^xsd:string ;
+    eng:vibration 2.0 ;
+    eng:vibration_unit "mm/s RMS"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9f61f1a7-404c-566d-85b9-471ab8b8fd59> a owl:NamedIndividual,
+        ceim:Document ;
+    rdfs:label "Bearing-seat and clearance review rule"^^xsd:string ;
+    ceim:externalId "BEARING-FOLLOWUP-2026-12-08-001:RULE-FIT-001"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:documentType "Design review rule"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:memoryType "Procedural evidence"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:rule "An out-of-tolerance seat must be corrected before considering a bearing substitution"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/e3803824-31a0-5bf1-87ba-2767eef4e1ca> a owl:NamedIndividual,
+        ceim:Test ;
+    rdfs:label "Option E controlled scenario test"^^xsd:string ;
+    ceim:externalId "BEARING-FOLLOWUP-2026-12-08-001:VALIDATE-E"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:evidenceOrigin "Authored scenario test values; no solver execution"^^xsd:string ;
+    eng:outerDiameter 62.0 ;
+    eng:outerDiameter_unit "mm"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:speed 1500 ;
+    eng:speed_unit "rpm"^^xsd:string ;
+    eng:temperature 78.5 ;
+    eng:temperature_unit "degC"^^xsd:string ;
+    eng:vibration 2.4 ;
+    eng:vibration_unit "mm/s RMS"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/f5139ca0-5eae-5f92-a9ba-0c0c8ee96f51> a owl:NamedIndividual,
+        ceim:Requirement ;
+    rdfs:label "Vibration shall not exceed 2.8 mm/s RMS"^^xsd:string ;
+    ceim:externalId "BEARING-FOLLOWUP-2026-12-08-001:REQ-VIB-001"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:limit 2.8 ;
+    eng:operator "<="^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:unit "mm/s RMS"^^xsd:string .
+
+ceim:Resource a owl:Class .
+
+<https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/133d1e17-78c9-5dc9-996e-b8d05317c579> a owl:NamedIndividual,
+        ceim:Document ;
+    rdfs:label "Option E - Seat regrind with reviewed C3 clearance"^^xsd:string ;
+    ceim:externalId "BEARING-FOLLOWUP-2026-12-08-001:OPT-E"^^xsd:string ;
+    eng:cost_unit "USD/unit"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:documentType "Decision alternative"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:estimatedIncrementalCost 12.0 ;
+    eng:leadTime 8 ;
+    eng:leadTime_unit "day"^^xsd:string ;
+    eng:proposedPart <https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/7b6d8435-d85e-569c-9c45-97ece94623c0> ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:verifiedBy <https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/e3803824-31a0-5bf1-87ba-2767eef4e1ca> .
+
+<https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/68403462-9efc-58da-b7c6-50535d42dd16> a owl:NamedIndividual,
+        ceim:PMIAnnotation ;
+    rdfs:label "Bearing seat dimensional requirement"^^xsd:string ;
+    ceim:externalId "BEARING-FOLLOWUP-2026-12-08-001:PMI-SEAT-B"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:datum "A"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:lowerLimit 30.010 ;
+    eng:nominalValue 30.0 ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:toleranceBasis "Scenario explicit limits; no ISO fit-class assertion"^^xsd:string ;
+    eng:unit "mm"^^xsd:string ;
+    eng:upperLimit 30.020 .
+
+<https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/736d7360-451c-5b80-a700-76dcfc959097> a owl:NamedIndividual,
+        ceim:Document ;
+    rdfs:label "Recommend seat regrind with reviewed C3 clearance"^^xsd:string ;
+    ceim:externalId "BEARING-FOLLOWUP-2026-12-08-001:DEC-2026-044"^^xsd:string ;
+    eng:basedOn <https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9099a3e6-6d32-5dd8-b8c7-f75957fe2830> ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:documentType "Decision recommendation"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:rationale "Only E meets temperature, vibration, speed, envelope and lead-time constraints in the authored evaluation"^^xsd:string ;
+    eng:recommendation "E"^^xsd:string ;
+    eng:recommendsAlternative <https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/133d1e17-78c9-5dc9-996e-b8d05317c579> ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:status "Recommended; not approved"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9099a3e6-6d32-5dd8-b8c7-f75957fe2830> a owl:NamedIndividual,
+        ceim:Document ;
+    rdfs:label "Bearing overheating follow-up investigation"^^xsd:string ;
+    ceim:externalId "BEARING-FOLLOWUP-2026-12-08-001:INV-2026-044"^^xsd:string ;
+    eng:appliesRule <https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9f61f1a7-404c-566d-85b9-471ab8b8fd59> ;
+    eng:comparedWith <https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/d8457301-d402-597f-9ee9-f16c281fe8d9> ;
+    eng:considersAlternative <https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/133d1e17-78c9-5dc9-996e-b8d05317c579>,
+        <https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/6eccbd0c-aec2-5143-aa7d-670d5d6ad3e2> ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:documentType "Reviewed scenario investigation"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:evidenceOrigin "Authored follow-up scenario for the 2026-12-08 demonstration; no solver execution"^^xsd:string ;
+    eng:hasEvidence <https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/94fa26b4-83e5-5493-a554-77758dc0f848>,
+        <https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/d8457301-d402-597f-9ee9-f16c281fe8d9> ;
+    eng:hasRequirement <https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/0f8db066-a8e7-5a50-a56f-5771bad0f83c>,
+        <https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/6d1f74f3-4e5f-538d-9f48-80366637e24c>,
+        <https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/6ec5fc72-4ffe-581d-a122-f029e2be9c2e>,
+        <https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/f5139ca0-5eae-5f92-a9ba-0c0c8ee96f51> ;
+    eng:recallsInvestigation <https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/f61a0f5f-bc56-5129-84bd-f65bed808e39> ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:status "Open; evidence under review"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/94fa26b4-83e5-5493-a554-77758dc0f848> a owl:NamedIndividual,
+        ceim:QualityMeasurement ;
+    rdfs:label "QIF-119-001 shaft-seat inspection after regrind"^^xsd:string ;
+    ceim:externalId "BEARING-FOLLOWUP-2026-12-08-001:QIF-119-001"^^xsd:string ;
+    eng:belongsToLot <https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/f7521b55-7bdb-5328-911d-00aad11ca71b> ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:lowerLimit 30.01 ;
+    eng:measuredAt "2026-12-05T10:00:00Z"^^xsd:string ;
+    eng:measuredValue 30.014 ;
+    eng:measuresCharacteristic <https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/68403462-9efc-58da-b7c6-50535d42dd16> ;
+    eng:nominalValue 30.0 ;
+    eng:recordFormat "QIF-aligned ODS measurement; not an original QIF file"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:result "In tolerance"^^xsd:string ;
+    eng:unit "mm"^^xsd:string ;
+    eng:upperLimit 30.02 .
+
+<https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/d8457301-d402-597f-9ee9-f16c281fe8d9> a owl:NamedIndividual,
+        ceim:Test ;
+    rdfs:label "Lot 24-119 follow-up thermal run at rated speed"^^xsd:string ;
+    ceim:externalId "BEARING-FOLLOWUP-2026-12-08-001:TEST-119-THERMAL"^^xsd:string ;
+    eng:belongsToLot <https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/f7521b55-7bdb-5328-911d-00aad11ca71b> ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:evidenceOrigin "Authored scenario test values; no solver execution"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:speed 1500 ;
+    eng:speed_unit "rpm"^^xsd:string ;
+    eng:temperature 79.2 ;
+    eng:temperature_unit "degC"^^xsd:string ;
+    eng:vibration 2.5 ;
+    eng:vibration_unit "mm/s RMS"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/f61a0f5f-bc56-5129-84bd-f65bed808e39> a owl:NamedIndividual,
+        ceim:Document ;
+    rdfs:label "Earlier bearing overheating investigation (INV-2026-031)"^^xsd:string ;
+    ceim:externalId "BEARING-FOLLOWUP-2026-12-08-001:INV-2026-031"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:documentType "Reviewed scenario investigation"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:lesson "Option B with a reviewed C3 clearance and seat correction was the only recorded option meeting all five criteria"^^xsd:string ;
+    eng:recordKind "historical"^^xsd:string ;
+    eng:recordedAt "2026-11-17"^^xsd:date ;
+    eng:status "Closed in scenario; recommendation not approved"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/f7521b55-7bdb-5328-911d-00aad11ca71b> a owl:NamedIndividual,
+        ceim:Resource ;
+    rdfs:label "Bearing assembly lot 24-119 (regrind follow-up)"^^xsd:string ;
+    ceim:externalId "BEARING-FOLLOWUP-2026-12-08-001:LOT-24-119"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:status "Follow-up lot; authored scenario record"^^xsd:string .
+
+ceim:Part a owl:Class .
+
+ceim:Test a owl:Class .
+
+ceim:Requirement a owl:Class .
+
+ceim:Document a owl:Class .

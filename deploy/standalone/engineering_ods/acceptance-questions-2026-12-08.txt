@@ -1,0 +1,19 @@
+Follow-up investigation dated 2026-12-08 (config.2026-12-08.json, scenario-2026-12-08.json)
+Register this artifact as a second, separate ontology. Do not mix it with the earlier registration.
+
+1. Historical reference — Graph Explorer, selected Earlier bearing overheating investigation (INV-2026-031)
+Show the recorded lesson and recommendation B, and state that the recommendation was not approved. Cite the source record.
+
+2. Current follow-up — selected Bearing overheating follow-up investigation (INV-2026-044)
+Show that it recalls INV-2026-031 and that its alternatives are current options E and F, not the historical ones. Show the separate current test evidence (TEST-119-THERMAL and QIF-119-001). Do not treat the earlier selection as current approval.
+
+3. Decision alternatives — Recommendations, selected Bearing overheating follow-up investigation
+Compare options E and F against: temperature <=80 degC, vibration <=2.8 mm/s RMS, speed >=1500 rpm, outer diameter <=62 mm and lead time <=10 days. Choose the lowest incremental-cost feasible option.
+
+Expected unedited scenario result: E alone meets all five criteria (78.5 degC, 2.4 mm/s RMS, 1500 rpm, 62.0 mm, 8 days) at USD 12/unit incremental cost. F fails outer diameter (66.0 mm) and lead time (15 days). This is authored evaluation evidence, not engineering approval.
+
+4. Date check — Graph Explorer, selected CHG-INV-044 (Seat regrind corrective-action package)
+Confirm the recorded dates: the earlier investigation is dated 2026-11-17 and the follow-up is dated 2026-12-08. Confirm that the change is "Not implemented" and that no CR/CO was created.
+
+5. Saved memory — Memory insights
+Open the saved question and answer for this investigation, the retained business identity and the storage explanation. Evidence counts can change with retrieval scope or edited data; never assert a fixed count without checking the live result.

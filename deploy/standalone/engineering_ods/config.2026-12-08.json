@@ -1,0 +1,14 @@
+{
+  "name": "Engineering ODS - follow-up investigation 2026-12-08",
+  "prefix": "engineering_memory_ods_20261208",
+  "namespace": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/",
+  "case_key": "BEARING-FOLLOWUP-2026-12-08",
+  "family_id": "engineering-memory-ods-followup",
+  "version": "1.0.0",
+  "scenario": "scenario-2026-12-08.json",
+  "output": "generated-2026-12-08",
+  "ontology_api": "http://127.0.0.1:8011/api/v1/ontologies",
+  "oslc_api": "http://127.0.0.1:8015/api/v1/change-control",
+  "read_token_env": "GRAPH_READ_TOKEN",
+  "write_token_env": "ONTOLOGY_APPROVAL_TOKEN"
+}

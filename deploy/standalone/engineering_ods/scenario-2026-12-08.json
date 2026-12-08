@@ -1,0 +1,1020 @@
+{
+  "schema_version": 1,
+  "description": "Authored Engineering ODS follow-up scenario dated 2026-12-08. Demonstration data, not customer incident facts.",
+  "history_date": "2026-11-17",
+  "assessment_date": "2026-12-08",
+  "records": [
+    {
+      "id": "INV-2026-031",
+      "label": "Earlier bearing overheating investigation (INV-2026-031)",
+      "classes": [
+        "https://depo.example.org/ceim/0.1/Document"
+      ],
+      "record_kind": "historical",
+      "properties": {
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/documentType": {
+          "value": "Reviewed scenario investigation",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/lesson": {
+          "value": "Option B with a reviewed C3 clearance and seat correction was the only recorded option meeting all five criteria",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/status": {
+          "value": "Closed in scenario; recommendation not approved",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        }
+      }
+    },
+    {
+      "id": "DEC-2026-031",
+      "label": "Earlier recommendation: seat correction and reviewed C3 clearance",
+      "classes": [
+        "https://depo.example.org/ceim/0.1/Document"
+      ],
+      "record_kind": "historical",
+      "properties": {
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/documentType": {
+          "value": "Decision recommendation",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/recommendation": {
+          "value": "B",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/status": {
+          "value": "Recommended; not approved",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        }
+      }
+    },
+    {
+      "id": "INV-2026-044",
+      "label": "Bearing overheating follow-up investigation",
+      "classes": [
+        "https://depo.example.org/ceim/0.1/Document"
+      ],
+      "record_kind": "current",
+      "properties": {
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/documentType": {
+          "value": "Reviewed scenario investigation",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/status": {
+          "value": "Open; evidence under review",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/evidenceOrigin": {
+          "value": "Authored follow-up scenario for the 2026-12-08 demonstration; no solver execution",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        }
+      }
+    },
+    {
+      "id": "CTX-INV-044",
+      "label": "Active follow-up investigation context",
+      "classes": [
+        "https://depo.example.org/ceim/0.1/Configuration"
+      ],
+      "record_kind": "current",
+      "properties": {
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/status": {
+          "value": "Active follow-up context",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/evidenceOrigin": {
+          "value": "Authored follow-up scenario for the 2026-12-08 demonstration",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        }
+      }
+    },
+    {
+      "id": "LESSON-2026-044",
+      "label": "Pending follow-up lesson",
+      "classes": [
+        "https://depo.example.org/ceim/0.1/Document"
+      ],
+      "record_kind": "current",
+      "properties": {
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/documentType": {
+          "value": "Lesson candidate",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/status": {
+          "value": "Pending review; not a validated lesson",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        }
+      }
+    },
+    {
+      "id": "DEC-2026-044",
+      "label": "Recommend seat regrind with reviewed C3 clearance",
+      "classes": [
+        "https://depo.example.org/ceim/0.1/Document"
+      ],
+      "record_kind": "current",
+      "properties": {
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/documentType": {
+          "value": "Decision recommendation",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/recommendation": {
+          "value": "E",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/rationale": {
+          "value": "Only E meets temperature, vibration, speed, envelope and lead-time constraints in the authored evaluation",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/status": {
+          "value": "Recommended; not approved",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        }
+      }
+    },
+    {
+      "id": "CHG-INV-044",
+      "label": "Seat regrind corrective-action package",
+      "classes": [
+        "https://depo.example.org/ceim/0.1/Change"
+      ],
+      "record_kind": "current",
+      "properties": {
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/proposedScope": {
+          "value": "Seat regrind, clearance specification and lot 24-119 inspection",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/implementationStatus": {
+          "value": "Not implemented",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/status": {
+          "value": "Prepared evidence only; no application CR/CO created",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        }
+      }
+    },
+    {
+      "id": "OPT-E",
+      "label": "Option E - Seat regrind with reviewed C3 clearance",
+      "classes": [
+        "https://depo.example.org/ceim/0.1/Document"
+      ],
+      "record_kind": "current",
+      "properties": {
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/documentType": {
+          "value": "Decision alternative",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/estimatedIncrementalCost": {
+          "value": "12.0",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/cost_unit": {
+          "value": "USD/unit",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/leadTime": {
+          "value": "8",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/leadTime_unit": {
+          "value": "day",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        }
+      }
+    },
+    {
+      "id": "OPT-F",
+      "label": "Option F - Replace with 6306 larger bearing candidate",
+      "classes": [
+        "https://depo.example.org/ceim/0.1/Document"
+      ],
+      "record_kind": "current",
+      "properties": {
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/documentType": {
+          "value": "Decision alternative",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/estimatedIncrementalCost": {
+          "value": "30.0",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/cost_unit": {
+          "value": "USD/unit",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/leadTime": {
+          "value": "15",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/leadTime_unit": {
+          "value": "day",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        }
+      }
+    },
+    {
+      "id": "VALIDATE-E",
+      "label": "Option E controlled scenario test",
+      "classes": [
+        "https://depo.example.org/ceim/0.1/Test"
+      ],
+      "record_kind": "current",
+      "properties": {
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/evidenceOrigin": {
+          "value": "Authored scenario test values; no solver execution",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/temperature": {
+          "value": "78.5",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/temperature_unit": {
+          "value": "degC",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/vibration": {
+          "value": "2.4",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/vibration_unit": {
+          "value": "mm/s RMS",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/speed": {
+          "value": "1500",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/speed_unit": {
+          "value": "rpm",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/outerDiameter": {
+          "value": "62.0",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/outerDiameter_unit": {
+          "value": "mm",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        }
+      }
+    },
+    {
+      "id": "VALIDATE-F",
+      "label": "Option F controlled scenario test",
+      "classes": [
+        "https://depo.example.org/ceim/0.1/Test"
+      ],
+      "record_kind": "current",
+      "properties": {
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/evidenceOrigin": {
+          "value": "Authored scenario test values; no solver execution",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/temperature": {
+          "value": "74.0",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/temperature_unit": {
+          "value": "degC",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/vibration": {
+          "value": "2.0",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/vibration_unit": {
+          "value": "mm/s RMS",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/speed": {
+          "value": "1500",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/speed_unit": {
+          "value": "rpm",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/outerDiameter": {
+          "value": "66.0",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/outerDiameter_unit": {
+          "value": "mm",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        }
+      }
+    },
+    {
+      "id": "TEST-119-THERMAL",
+      "label": "Lot 24-119 follow-up thermal run at rated speed",
+      "classes": [
+        "https://depo.example.org/ceim/0.1/Test"
+      ],
+      "record_kind": "current",
+      "properties": {
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/evidenceOrigin": {
+          "value": "Authored scenario test values; no solver execution",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/temperature": {
+          "value": "79.2",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/temperature_unit": {
+          "value": "degC",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/vibration": {
+          "value": "2.5",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/vibration_unit": {
+          "value": "mm/s RMS",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/speed": {
+          "value": "1500",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/speed_unit": {
+          "value": "rpm",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        }
+      }
+    },
+    {
+      "id": "QIF-119-001",
+      "label": "QIF-119-001 shaft-seat inspection after regrind",
+      "classes": [
+        "https://depo.example.org/ceim/0.1/QualityMeasurement"
+      ],
+      "record_kind": "current",
+      "properties": {
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/recordFormat": {
+          "value": "QIF-aligned ODS measurement; not an original QIF file",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/measuredAt": {
+          "value": "2026-12-05T10:00:00Z",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/nominalValue": {
+          "value": "30.0",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/lowerLimit": {
+          "value": "30.01",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/upperLimit": {
+          "value": "30.02",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/measuredValue": {
+          "value": "30.014",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/unit": {
+          "value": "mm",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/result": {
+          "value": "In tolerance",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        }
+      }
+    },
+    {
+      "id": "LOT-24-119",
+      "label": "Bearing assembly lot 24-119 (regrind follow-up)",
+      "classes": [
+        "https://depo.example.org/ceim/0.1/Resource"
+      ],
+      "record_kind": "current",
+      "properties": {
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/status": {
+          "value": "Follow-up lot; authored scenario record",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        }
+      }
+    },
+    {
+      "id": "REQ-TEMP-001",
+      "label": "Bearing temperature shall not exceed 80 degC",
+      "classes": [
+        "https://depo.example.org/ceim/0.1/Requirement"
+      ],
+      "record_kind": "current",
+      "properties": {
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+          "value": "Engineering ODS scenario",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+          "value": "false",
+          "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/limit": {
+          "value": "80.0",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/operator": {
+          "value": "<=",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/unit": {
+          "value": "degC",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        }
+      }
+    },
+    {
+      "id": "REQ-VIB-001",
+      "label": "Vibration shall not exceed 2.8 mm/s RMS",
+      "classes": [
+        "https://depo.example.org/ceim/0.1/Requirement"
+      ],
+      "record_kind": "current",
+      "properties": {
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+          "value": "Engineering ODS scenario",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+          "value": "false",
+          "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/limit": {
+          "value": "2.8",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/operator": {
+          "value": "<=",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/unit": {
+          "value": "mm/s RMS",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        }
+      }
+    },
+    {
+      "id": "REQ-SPEED-001",
+      "label": "Continuous operating speed shall reach 1500 rpm",
+      "classes": [
+        "https://depo.example.org/ceim/0.1/Requirement"
+      ],
+      "record_kind": "current",
+      "properties": {
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+          "value": "Engineering ODS scenario",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+          "value": "false",
+          "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/limit": {
+          "value": "1500.0",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/operator": {
+          "value": ">=",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/unit": {
+          "value": "rpm",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        }
+      }
+    },
+    {
+      "id": "REQ-ENVELOPE-001",
+      "label": "Bearing envelope shall fit 62 mm housing",
+      "classes": [
+        "https://depo.example.org/ceim/0.1/Requirement"
+      ],
+      "record_kind": "current",
+      "properties": {
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+          "value": "Engineering ODS scenario",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+          "value": "false",
+          "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/limit": {
+          "value": "62.0",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/operator": {
+          "value": "<=",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/unit": {
+          "value": "mm",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        }
+      }
+    },
+    {
+      "id": "RULE-FIT-001",
+      "label": "Bearing-seat and clearance review rule",
+      "classes": [
+        "https://depo.example.org/ceim/0.1/Document"
+      ],
+      "record_kind": "current",
+      "properties": {
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+          "value": "Engineering ODS scenario",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/documentType": {
+          "value": "Design review rule",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+          "value": "false",
+          "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/memoryType": {
+          "value": "Procedural evidence",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/rule": {
+          "value": "An out-of-tolerance seat must be corrected before considering a bearing substitution",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        }
+      }
+    },
+    {
+      "id": "SHAFT-1500-B",
+      "label": "Rotor shaft bearing seat revision B",
+      "classes": [
+        "https://depo.example.org/ceim/0.1/Part"
+      ],
+      "record_kind": "current",
+      "properties": {
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+          "value": "Engineering ODS scenario",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/diameter": {
+          "value": "30.0",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/diameter_unit": {
+          "value": "mm",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+          "value": "false",
+          "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/material": {
+          "value": "Steel",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/partNumber": {
+          "value": "SHAFT-1500",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/revision": {
+          "value": "B",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        }
+      }
+    },
+    {
+      "id": "BRG-6206-C3-B",
+      "label": "6206 bearing C3 clearance revision B",
+      "classes": [
+        "https://depo.example.org/ceim/0.1/Part"
+      ],
+      "record_kind": "current",
+      "properties": {
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/clearanceClass": {
+          "value": "C3",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+          "value": "Engineering ODS scenario",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/diameter": {
+          "value": "30.0",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/diameter_unit": {
+          "value": "mm",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+          "value": "false",
+          "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/material": {
+          "value": "Bearing steel",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/outerDiameter": {
+          "value": "62.0",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/partNumber": {
+          "value": "BRG-6206-C3",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/revision": {
+          "value": "B",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/width": {
+          "value": "16.0",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        }
+      }
+    },
+    {
+      "id": "BRG-6306-CN-A",
+      "label": "6306 larger bearing candidate",
+      "classes": [
+        "https://depo.example.org/ceim/0.1/Part"
+      ],
+      "record_kind": "current",
+      "properties": {
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/clearanceClass": {
+          "value": "CN",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+          "value": "Engineering ODS scenario",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/diameter": {
+          "value": "30.0",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/diameter_unit": {
+          "value": "mm",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+          "value": "false",
+          "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/outerDiameter": {
+          "value": "72.0",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/partNumber": {
+          "value": "BRG-6306-CN",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/revision": {
+          "value": "A",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/width": {
+          "value": "19.0",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        }
+      }
+    },
+    {
+      "id": "PMI-SEAT-B",
+      "label": "Bearing seat dimensional requirement",
+      "classes": [
+        "https://depo.example.org/ceim/0.1/PMIAnnotation"
+      ],
+      "record_kind": "current",
+      "properties": {
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+          "value": "Engineering ODS scenario",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/datum": {
+          "value": "A",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+          "value": "false",
+          "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/lowerLimit": {
+          "value": "30.010",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/nominalValue": {
+          "value": "30.0",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/toleranceBasis": {
+          "value": "Scenario explicit limits; no ISO fit-class assertion",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/unit": {
+          "value": "mm",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/upperLimit": {
+          "value": "30.020",
+          "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+          "language": ""
+        }
+      }
+    },
+    {
+      "id": "LOT-24-117",
+      "label": "Bearing assembly lot 24-117",
+      "classes": [
+        "https://depo.example.org/ceim/0.1/Resource"
+      ],
+      "record_kind": "current",
+      "properties": {
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+          "value": "Engineering ODS scenario",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+          "value": "false",
+          "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/quantity": {
+          "value": "24",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "language": ""
+        },
+        "https://example.org/nexus/engineering-ods/vocabulary/v1/resourceType": {
+          "value": "Production lot",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "language": ""
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "from": "CTX-INV-044",
+      "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/contains",
+      "to": "INV-2026-044"
+    },
+    {
+      "from": "INV-2026-044",
+      "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/recallsInvestigation",
+      "to": "INV-2026-031"
+    },
+    {
+      "from": "INV-2026-044",
+      "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/appliesRule",
+      "to": "RULE-FIT-001"
+    },
+    {
+      "from": "INV-2026-044",
+      "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/hasRequirement",
+      "to": "REQ-TEMP-001"
+    },
+    {
+      "from": "INV-2026-044",
+      "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/hasRequirement",
+      "to": "REQ-VIB-001"
+    },
+    {
+      "from": "INV-2026-044",
+      "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/hasRequirement",
+      "to": "REQ-SPEED-001"
+    },
+    {
+      "from": "INV-2026-044",
+      "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/hasRequirement",
+      "to": "REQ-ENVELOPE-001"
+    },
+    {
+      "from": "INV-2026-044",
+      "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/considersAlternative",
+      "to": "OPT-E"
+    },
+    {
+      "from": "INV-2026-044",
+      "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/considersAlternative",
+      "to": "OPT-F"
+    },
+    {
+      "from": "INV-2026-044",
+      "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/hasEvidence",
+      "to": "TEST-119-THERMAL"
+    },
+    {
+      "from": "INV-2026-044",
+      "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/hasEvidence",
+      "to": "QIF-119-001"
+    },
+    {
+      "from": "INV-2026-044",
+      "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/comparedWith",
+      "to": "TEST-119-THERMAL"
+    },
+    {
+      "from": "DEC-2026-044",
+      "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/basedOn",
+      "to": "INV-2026-044"
+    },
+    {
+      "from": "DEC-2026-044",
+      "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/recommendsAlternative",
+      "to": "OPT-E"
+    },
+    {
+      "from": "DEC-2026-031",
+      "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/basedOn",
+      "to": "INV-2026-031"
+    },
+    {
+      "from": "CHG-INV-044",
+      "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/impacts",
+      "to": "SHAFT-1500-B"
+    },
+    {
+      "from": "CHG-INV-044",
+      "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/traceTo",
+      "to": "DEC-2026-044"
+    },
+    {
+      "from": "LESSON-2026-044",
+      "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/derivedFrom",
+      "to": "DEC-2026-044"
+    },
+    {
+      "from": "OPT-E",
+      "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/verifiedBy",
+      "to": "VALIDATE-E"
+    },
+    {
+      "from": "OPT-E",
+      "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/proposedPart",
+      "to": "BRG-6206-C3-B"
+    },
+    {
+      "from": "OPT-F",
+      "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/verifiedBy",
+      "to": "VALIDATE-F"
+    },
+    {
+      "from": "OPT-F",
+      "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/proposedPart",
+      "to": "BRG-6306-CN-A"
+    },
+    {
+      "from": "SHAFT-1500-B",
+      "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/hasMeasurement",
+      "to": "QIF-119-001"
+    },
+    {
+      "from": "QIF-119-001",
+      "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/measuresCharacteristic",
+      "to": "PMI-SEAT-B"
+    },
+    {
+      "from": "QIF-119-001",
+      "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/belongsToLot",
+      "to": "LOT-24-119"
+    },
+    {
+      "from": "TEST-119-THERMAL",
+      "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/belongsToLot",
+      "to": "LOT-24-119"
+    },
+    {
+      "from": "SHAFT-1500-B",
+      "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/hasPMI",
+      "to": "PMI-SEAT-B"
+    }
+  ]
+}

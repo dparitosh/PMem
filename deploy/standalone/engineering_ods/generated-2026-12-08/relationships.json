@@ -1,0 +1,137 @@
+[
+  {
+    "from": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/f7768ecd-0e17-539a-bae5-9faa1c2376c2",
+    "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/contains",
+    "to": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9099a3e6-6d32-5dd8-b8c7-f75957fe2830"
+  },
+  {
+    "from": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9099a3e6-6d32-5dd8-b8c7-f75957fe2830",
+    "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/recallsInvestigation",
+    "to": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/f61a0f5f-bc56-5129-84bd-f65bed808e39"
+  },
+  {
+    "from": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9099a3e6-6d32-5dd8-b8c7-f75957fe2830",
+    "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/appliesRule",
+    "to": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9f61f1a7-404c-566d-85b9-471ab8b8fd59"
+  },
+  {
+    "from": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9099a3e6-6d32-5dd8-b8c7-f75957fe2830",
+    "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/hasRequirement",
+    "to": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/6ec5fc72-4ffe-581d-a122-f029e2be9c2e"
+  },
+  {
+    "from": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9099a3e6-6d32-5dd8-b8c7-f75957fe2830",
+    "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/hasRequirement",
+    "to": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/f5139ca0-5eae-5f92-a9ba-0c0c8ee96f51"
+  },
+  {
+    "from": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9099a3e6-6d32-5dd8-b8c7-f75957fe2830",
+    "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/hasRequirement",
+    "to": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/6d1f74f3-4e5f-538d-9f48-80366637e24c"
+  },
+  {
+    "from": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9099a3e6-6d32-5dd8-b8c7-f75957fe2830",
+    "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/hasRequirement",
+    "to": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/0f8db066-a8e7-5a50-a56f-5771bad0f83c"
+  },
+  {
+    "from": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9099a3e6-6d32-5dd8-b8c7-f75957fe2830",
+    "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/considersAlternative",
+    "to": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/133d1e17-78c9-5dc9-996e-b8d05317c579"
+  },
+  {
+    "from": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9099a3e6-6d32-5dd8-b8c7-f75957fe2830",
+    "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/considersAlternative",
+    "to": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/6eccbd0c-aec2-5143-aa7d-670d5d6ad3e2"
+  },
+  {
+    "from": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9099a3e6-6d32-5dd8-b8c7-f75957fe2830",
+    "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/hasEvidence",
+    "to": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/d8457301-d402-597f-9ee9-f16c281fe8d9"
+  },
+  {
+    "from": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9099a3e6-6d32-5dd8-b8c7-f75957fe2830",
+    "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/hasEvidence",
+    "to": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/94fa26b4-83e5-5493-a554-77758dc0f848"
+  },
+  {
+    "from": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9099a3e6-6d32-5dd8-b8c7-f75957fe2830",
+    "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/comparedWith",
+    "to": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/d8457301-d402-597f-9ee9-f16c281fe8d9"
+  },
+  {
+    "from": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/736d7360-451c-5b80-a700-76dcfc959097",
+    "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/basedOn",
+    "to": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9099a3e6-6d32-5dd8-b8c7-f75957fe2830"
+  },
+  {
+    "from": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/736d7360-451c-5b80-a700-76dcfc959097",
+    "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/recommendsAlternative",
+    "to": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/133d1e17-78c9-5dc9-996e-b8d05317c579"
+  },
+  {
+    "from": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/06977e8e-46ea-5ee5-9661-af78b3619a27",
+    "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/basedOn",
+    "to": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/f61a0f5f-bc56-5129-84bd-f65bed808e39"
+  },
+  {
+    "from": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/97d609bf-b4c9-507b-be72-2d200faff253",
+    "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/impacts",
+    "to": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/2f52bd05-d73a-5850-96cb-991fb4c9b99e"
+  },
+  {
+    "from": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/97d609bf-b4c9-507b-be72-2d200faff253",
+    "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/traceTo",
+    "to": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/736d7360-451c-5b80-a700-76dcfc959097"
+  },
+  {
+    "from": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/d56770a1-520c-5356-8970-bd2945a3a19b",
+    "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/derivedFrom",
+    "to": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/736d7360-451c-5b80-a700-76dcfc959097"
+  },
+  {
+    "from": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/133d1e17-78c9-5dc9-996e-b8d05317c579",
+    "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/verifiedBy",
+    "to": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/e3803824-31a0-5bf1-87ba-2767eef4e1ca"
+  },
+  {
+    "from": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/133d1e17-78c9-5dc9-996e-b8d05317c579",
+    "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/proposedPart",
+    "to": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/7b6d8435-d85e-569c-9c45-97ece94623c0"
+  },
+  {
+    "from": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/6eccbd0c-aec2-5143-aa7d-670d5d6ad3e2",
+    "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/verifiedBy",
+    "to": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9f0f26e6-6241-5691-8a96-416bf01b533d"
+  },
+  {
+    "from": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/6eccbd0c-aec2-5143-aa7d-670d5d6ad3e2",
+    "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/proposedPart",
+    "to": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9b392541-44bf-594d-88a7-c8e8b99329bf"
+  },
+  {
+    "from": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/2f52bd05-d73a-5850-96cb-991fb4c9b99e",
+    "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/hasMeasurement",
+    "to": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/94fa26b4-83e5-5493-a554-77758dc0f848"
+  },
+  {
+    "from": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/94fa26b4-83e5-5493-a554-77758dc0f848",
+    "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/measuresCharacteristic",
+    "to": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/68403462-9efc-58da-b7c6-50535d42dd16"
+  },
+  {
+    "from": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/94fa26b4-83e5-5493-a554-77758dc0f848",
+    "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/belongsToLot",
+    "to": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/f7521b55-7bdb-5328-911d-00aad11ca71b"
+  },
+  {
+    "from": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/d8457301-d402-597f-9ee9-f16c281fe8d9",
+    "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/belongsToLot",
+    "to": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/f7521b55-7bdb-5328-911d-00aad11ca71b"
+  },
+  {
+    "from": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/2f52bd05-d73a-5850-96cb-991fb4c9b99e",
+    "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/hasPMI",
+    "to": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/68403462-9efc-58da-b7c6-50535d42dd16"
+  }
+]

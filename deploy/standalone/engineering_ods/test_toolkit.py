@@ -66,6 +66,31 @@ class ToolkitTests(unittest.TestCase):
                 feasible.append(letter)
         self.assertEqual(feasible, ['B'])
 
+    def test_follow_up_investigation_is_dated_2026_12_08_and_generates_separately(self):
+        config = ods.configuration(ods.ROOT / 'config.2026-12-08.json')
+        self.assertNotEqual(config['namespace'], self.config['namespace'])
+        self.assertNotEqual(config['prefix'], self.config['prefix'])
+        config['output'] = Path(self.tmp.name) / 'followup'
+        manifest = ods.generate(config)
+        self.assertEqual((manifest['records'], manifest['historical_records'], manifest['relationships']), (24, 2, 27))
+        scenario = ods.read_json(config['scenario'])
+        self.assertEqual(scenario['assessment_date'], '2026-12-08')
+        self.assertLess(scenario['history_date'], scenario['assessment_date'])
+        g = Graph().parse(config['output'] / 'engineering-ods.ttl')
+        dated = {str(g.value(s, ods.ENG.recordedAt)) for s in g.subjects(RDF.type, ods.OWL.NamedIndividual)}
+        self.assertEqual(dated, {'2026-11-17', '2026-12-08'})
+
+    def test_follow_up_decision_fixture_has_only_option_e_feasible(self):
+        scenario = ods.read_json(ods.ROOT / 'scenario-2026-12-08.json')
+        rows = {r['id']: r for r in scenario['records']}
+        def val(key, prop):
+            return float(rows[key]['properties'][str(ods.ENG[prop])]['value'])
+        feasible = [letter for letter in 'EF'
+                    if val('VALIDATE-' + letter, 'temperature') <= 80 and val('VALIDATE-' + letter, 'vibration') <= 2.8
+                    and val('VALIDATE-' + letter, 'speed') >= 1500 and val('VALIDATE-' + letter, 'outerDiameter') <= 62
+                    and val('OPT-' + letter, 'leadTime') <= 10]
+        self.assertEqual(feasible, ['E'])
+
     def test_duplicate_ids_fail(self):
         self.scenario['records'].append(copy.deepcopy(self.scenario['records'][0]))
         p = Path(self.tmp.name) / 'scenario.json'

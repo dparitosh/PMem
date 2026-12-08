@@ -1,0 +1,170 @@
+[
+  {
+    "case": "BEARING-FOLLOWUP-2026-12-08-001",
+    "business_id": "INV-2026-031",
+    "golden_id": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/f61a0f5f-bc56-5129-84bd-f65bed808e39",
+    "label": "Earlier bearing overheating investigation (INV-2026-031)",
+    "kind": "historical"
+  },
+  {
+    "case": "BEARING-FOLLOWUP-2026-12-08-001",
+    "business_id": "DEC-2026-031",
+    "golden_id": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/06977e8e-46ea-5ee5-9661-af78b3619a27",
+    "label": "Earlier recommendation: seat correction and reviewed C3 clearance",
+    "kind": "historical"
+  },
+  {
+    "case": "BEARING-FOLLOWUP-2026-12-08-001",
+    "business_id": "INV-2026-044",
+    "golden_id": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9099a3e6-6d32-5dd8-b8c7-f75957fe2830",
+    "label": "Bearing overheating follow-up investigation",
+    "kind": "current"
+  },
+  {
+    "case": "BEARING-FOLLOWUP-2026-12-08-001",
+    "business_id": "CTX-INV-044",
+    "golden_id": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/f7768ecd-0e17-539a-bae5-9faa1c2376c2",
+    "label": "Active follow-up investigation context",
+    "kind": "current"
+  },
+  {
+    "case": "BEARING-FOLLOWUP-2026-12-08-001",
+    "business_id": "LESSON-2026-044",
+    "golden_id": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/d56770a1-520c-5356-8970-bd2945a3a19b",
+    "label": "Pending follow-up lesson",
+    "kind": "current"
+  },
+  {
+    "case": "BEARING-FOLLOWUP-2026-12-08-001",
+    "business_id": "DEC-2026-044",
+    "golden_id": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/736d7360-451c-5b80-a700-76dcfc959097",
+    "label": "Recommend seat regrind with reviewed C3 clearance",
+    "kind": "current"
+  },
+  {
+    "case": "BEARING-FOLLOWUP-2026-12-08-001",
+    "business_id": "CHG-INV-044",
+    "golden_id": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/97d609bf-b4c9-507b-be72-2d200faff253",
+    "label": "Seat regrind corrective-action package",
+    "kind": "current"
+  },
+  {
+    "case": "BEARING-FOLLOWUP-2026-12-08-001",
+    "business_id": "OPT-E",
+    "golden_id": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/133d1e17-78c9-5dc9-996e-b8d05317c579",
+    "label": "Option E - Seat regrind with reviewed C3 clearance",
+    "kind": "current"
+  },
+  {
+    "case": "BEARING-FOLLOWUP-2026-12-08-001",
+    "business_id": "OPT-F",
+    "golden_id": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/6eccbd0c-aec2-5143-aa7d-670d5d6ad3e2",
+    "label": "Option F - Replace with 6306 larger bearing candidate",
+    "kind": "current"
+  },
+  {
+    "case": "BEARING-FOLLOWUP-2026-12-08-001",
+    "business_id": "VALIDATE-E",
+    "golden_id": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/e3803824-31a0-5bf1-87ba-2767eef4e1ca",
+    "label": "Option E controlled scenario test",
+    "kind": "current"
+  },
+  {
+    "case": "BEARING-FOLLOWUP-2026-12-08-001",
+    "business_id": "VALIDATE-F",
+    "golden_id": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9f0f26e6-6241-5691-8a96-416bf01b533d",
+    "label": "Option F controlled scenario test",
+    "kind": "current"
+  },
+  {
+    "case": "BEARING-FOLLOWUP-2026-12-08-001",
+    "business_id": "TEST-119-THERMAL",
+    "golden_id": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/d8457301-d402-597f-9ee9-f16c281fe8d9",
+    "label": "Lot 24-119 follow-up thermal run at rated speed",
+    "kind": "current"
+  },
+  {
+    "case": "BEARING-FOLLOWUP-2026-12-08-001",
+    "business_id": "QIF-119-001",
+    "golden_id": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/94fa26b4-83e5-5493-a554-77758dc0f848",
+    "label": "QIF-119-001 shaft-seat inspection after regrind",
+    "kind": "current"
+  },
+  {
+    "case": "BEARING-FOLLOWUP-2026-12-08-001",
+    "business_id": "LOT-24-119",
+    "golden_id": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/f7521b55-7bdb-5328-911d-00aad11ca71b",
+    "label": "Bearing assembly lot 24-119 (regrind follow-up)",
+    "kind": "current"
+  },
+  {
+    "case": "BEARING-FOLLOWUP-2026-12-08-001",
+    "business_id": "REQ-TEMP-001",
+    "golden_id": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/6ec5fc72-4ffe-581d-a122-f029e2be9c2e",
+    "label": "Bearing temperature shall not exceed 80 degC",
+    "kind": "current"
+  },
+  {
+    "case": "BEARING-FOLLOWUP-2026-12-08-001",
+    "business_id": "REQ-VIB-001",
+    "golden_id": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/f5139ca0-5eae-5f92-a9ba-0c0c8ee96f51",
+    "label": "Vibration shall not exceed 2.8 mm/s RMS",
+    "kind": "current"
+  },
+  {
+    "case": "BEARING-FOLLOWUP-2026-12-08-001",
+    "business_id": "REQ-SPEED-001",
+    "golden_id": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/6d1f74f3-4e5f-538d-9f48-80366637e24c",
+    "label": "Continuous operating speed shall reach 1500 rpm",
+    "kind": "current"
+  },
+  {
+    "case": "BEARING-FOLLOWUP-2026-12-08-001",
+    "business_id": "REQ-ENVELOPE-001",
+    "golden_id": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/0f8db066-a8e7-5a50-a56f-5771bad0f83c",
+    "label": "Bearing envelope shall fit 62 mm housing",
+    "kind": "current"
+  },
+  {
+    "case": "BEARING-FOLLOWUP-2026-12-08-001",
+    "business_id": "RULE-FIT-001",
+    "golden_id": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9f61f1a7-404c-566d-85b9-471ab8b8fd59",
+    "label": "Bearing-seat and clearance review rule",
+    "kind": "current"
+  },
+  {
+    "case": "BEARING-FOLLOWUP-2026-12-08-001",
+    "business_id": "SHAFT-1500-B",
+    "golden_id": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/2f52bd05-d73a-5850-96cb-991fb4c9b99e",
+    "label": "Rotor shaft bearing seat revision B",
+    "kind": "current"
+  },
+  {
+    "case": "BEARING-FOLLOWUP-2026-12-08-001",
+    "business_id": "BRG-6206-C3-B",
+    "golden_id": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/7b6d8435-d85e-569c-9c45-97ece94623c0",
+    "label": "6206 bearing C3 clearance revision B",
+    "kind": "current"
+  },
+  {
+    "case": "BEARING-FOLLOWUP-2026-12-08-001",
+    "business_id": "BRG-6306-CN-A",
+    "golden_id": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/9b392541-44bf-594d-88a7-c8e8b99329bf",
+    "label": "6306 larger bearing candidate",
+    "kind": "current"
+  },
+  {
+    "case": "BEARING-FOLLOWUP-2026-12-08-001",
+    "business_id": "PMI-SEAT-B",
+    "golden_id": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/68403462-9efc-58da-b7c6-50535d42dd16",
+    "label": "Bearing seat dimensional requirement",
+    "kind": "current"
+  },
+  {
+    "case": "BEARING-FOLLOWUP-2026-12-08-001",
+    "business_id": "LOT-24-117",
+    "golden_id": "https://example.org/nexus/engineering-ods/followup-2026-12-08/v1/c0206484-ccff-5b18-abd9-a4ec97b0cb9c",
+    "label": "Bearing assembly lot 24-117",
+    "kind": "current"
+  }
+]
