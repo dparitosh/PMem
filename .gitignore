@@ -209,3 +209,6 @@ docs/audits/**/*.html
 
 # Local Claude Code / desktop app settings
 .claude/
+
+# Environment-specific Windchill change lists (not source)
+data/windchill/
