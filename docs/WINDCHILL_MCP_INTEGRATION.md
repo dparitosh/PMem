@@ -29,7 +29,7 @@ Use this section to see who does what. The detail behind each row is in sections
 | `WINDCHILL_MCP_POLL_SECONDS` | `120` | Interval between poll cycles | Poller |
 | `EIF_PLM_SOURCE_ID` | `windchill-prod` | Name of the PLM source, chosen by the EIF administrator; appears in the event URL | Poller, sender |
 | `EIF_PLM_SOURCE_OWNER` | `deployment-bootstrap` | Identity behind `SPEED_EVENT_TOKEN`; the source must be owned by it | Source setup |
-| `EIF_PLM_DATA_BASE` | `http://127.0.0.1:8119` | Address of the Data Pipeline service | Poller, source setup |
+| `EIF_PLM_DATA_BASE` | `http://127.0.0.1:8019` | Address of the Data Pipeline service | Poller, source setup |
 | `ALLOW_INSECURE_INTERNAL_HTTP` | `false` | Allows plain HTTP to a private address. Needs customer security approval | Poller |
 | `EIF_PLM_DECISION_QUESTION` | optional | Question sent with each change; a default is used if unset | Poller |
 
@@ -47,26 +47,26 @@ The local test setup currently keeps `SPEED_EVENT_TOKEN` and the other tokens in
 
 ### C. EIF side: endpoints
 
-Ports are from the Windows start order: Data Pipeline 8119, Agentic 8112, OSLC service 8115. Paths start with `/api/v1` unless the row says otherwise.
+Ports are from the Windows start order: Data Pipeline 8019, Agentic 8012, OSLC service 8015. Paths start with `/api/v1` unless the row says otherwise.
 
 | Service | Method and path | Key | Called by | Purpose |
 |---|---|---|---|---|
-| Data Pipeline 8119 | `POST /pipeline/speed/sources` | `SPEED_PATH_APPROVAL_TOKEN` | Source setup | Register a PLM source (draft, disabled) |
-| Data Pipeline 8119 | `POST /pipeline/speed/sources/{source_id}/approve` | `SPEED_PATH_APPROVAL_TOKEN` | Source setup | Approve and enable the source |
-| Data Pipeline 8119 | `POST /pipeline/speed/plm/sources/{source_id}/events` | `SPEED_EVENT_TOKEN` | Poller or sender **[open]** | Record one change; returns `tracking_id` |
-| Data Pipeline 8119 | `GET /pipeline/speed/plm/sources/{source_id}/events/{tracking_id}` | `SPEED_EVENT_TOKEN` | Poller or sender **[open]** | Read the status of one recorded change |
-| Data Pipeline 8119 | `POST /pipeline/speed/plm/sources/{source_id}/events/{tracking_id}/prepare` | `SPEED_EVENT_TOKEN` | Poller or sender **[open]** | Reconcile the event and propose a change request. Body: `job_id`, `version` |
-| Data Pipeline 8119 | `POST /pipeline/speed/plm/sources/{source_id}/file-events` | `SPEED_EVENT_TOKEN` | Not used for Windchill | Event with a PLMXML file only |
-| Agentic 8112 | `POST /plm-events/{tracking_id}/decision` | `GRAPH_READ_TOKEN` | EIF UI or poller | Start the decision run for a recorded change |
-| Agentic 8112 | `GET /plm-events/{tracking_id}/decision` | `GRAPH_READ_TOKEN` | EIF UI | Read the decision result |
-| Agentic 8112 | `GET /goals/{run_id}` | `GRAPH_READ_TOKEN` | EIF UI | Read a run's status |
-| Agentic 8112 | `POST /plm-decisions/goals/{run_id}/rca-signoff` | EIF UI session | Engineer in EIF UI | Sign off the root-cause analysis |
-| Agentic 8112 | `POST /plm-decisions/goals/{run_id}/correction-selection` | EIF UI session | Engineer in EIF UI | Select the correction. Refused until the root-cause analysis is signed off |
-| Agentic 8112 | `GET /plm-decisions/goals/{run_id}/correction-handoff` | `CHANGE_CONTROL_READ_TOKEN` | Change Control | Read the correction for hand-off |
-| OSLC 8115 | `POST /change-control/corrective-orders/{run_id}` | `DATA_JOB_APPROVAL_TOKEN` (reviewer) | Reviewer | Create the corrective order |
-| OSLC 8115 | `POST /change-control/corrective-orders/{run_id}/provider-authorization` | `SPEED_EVENT_TOKEN` | EIF | Check the approval in Windchill through `get_approval` (not yet published on the MCP server) |
-| OSLC 8115 | `GET /change-control/corrective-orders/{run_id}/outcome` | `GRAPH_READ_TOKEN` | EIF UI | Read the outcome |
-| OSLC 8115 | `GET /api/v1/change-control/corrective-orders/{run_id}/provider-outcome` and the `/oslc/...` provider routes (the `/oslc` prefix has no `/api/v1`) | per route | Windchill side (OSLC option only, section 6) | Provider contract, if MCP is not used |
+| Data Pipeline 8019 | `POST /pipeline/speed/sources` | `SPEED_PATH_APPROVAL_TOKEN` | Source setup | Register a PLM source (draft, disabled) |
+| Data Pipeline 8019 | `POST /pipeline/speed/sources/{source_id}/approve` | `SPEED_PATH_APPROVAL_TOKEN` | Source setup | Approve and enable the source |
+| Data Pipeline 8019 | `POST /pipeline/speed/plm/sources/{source_id}/events` | `SPEED_EVENT_TOKEN` | Poller or sender **[open]** | Record one change; returns `tracking_id` |
+| Data Pipeline 8019 | `GET /pipeline/speed/plm/sources/{source_id}/events/{tracking_id}` | `SPEED_EVENT_TOKEN` | Poller or sender **[open]** | Read the status of one recorded change |
+| Data Pipeline 8019 | `POST /pipeline/speed/plm/sources/{source_id}/events/{tracking_id}/prepare` | `SPEED_EVENT_TOKEN` | Poller or sender **[open]** | Reconcile the event and propose a change request. Body: `job_id`, `version` |
+| Data Pipeline 8019 | `POST /pipeline/speed/plm/sources/{source_id}/file-events` | `SPEED_EVENT_TOKEN` | Not used for Windchill | Event with a PLMXML file only |
+| Agentic 8012 | `POST /plm-events/{tracking_id}/decision` | `GRAPH_READ_TOKEN` | EIF UI or poller | Start the decision run for a recorded change |
+| Agentic 8012 | `GET /plm-events/{tracking_id}/decision` | `GRAPH_READ_TOKEN` | EIF UI | Read the decision result |
+| Agentic 8012 | `GET /goals/{run_id}` | `GRAPH_READ_TOKEN` | EIF UI | Read a run's status |
+| Agentic 8012 | `POST /plm-decisions/goals/{run_id}/rca-signoff` | EIF UI session | Engineer in EIF UI | Sign off the root-cause analysis |
+| Agentic 8012 | `POST /plm-decisions/goals/{run_id}/correction-selection` | EIF UI session | Engineer in EIF UI | Select the correction. Refused until the root-cause analysis is signed off |
+| Agentic 8012 | `GET /plm-decisions/goals/{run_id}/correction-handoff` | `CHANGE_CONTROL_READ_TOKEN` | Change Control | Read the correction for hand-off |
+| OSLC 8015 | `POST /change-control/corrective-orders/{run_id}` | `DATA_JOB_APPROVAL_TOKEN` (reviewer) | Reviewer | Create the corrective order |
+| OSLC 8015 | `POST /change-control/corrective-orders/{run_id}/provider-authorization` | `SPEED_EVENT_TOKEN` | EIF | Check the approval in Windchill through `get_approval` (not yet published on the MCP server) |
+| OSLC 8015 | `GET /change-control/corrective-orders/{run_id}/outcome` | `GRAPH_READ_TOKEN` | EIF UI | Read the outcome |
+| OSLC 8015 | `GET /api/v1/change-control/corrective-orders/{run_id}/provider-outcome` and the `/oslc/...` provider routes (the `/oslc` prefix has no `/api/v1`) | per route | Windchill side (OSLC option only, section 6) | Provider contract, if MCP is not used |
 
 EIF also calls its own Data Pipeline endpoint `GET /pipeline/speed/plm/events/{tracking_id}/decision-evidence` (key `GRAPH_READ_TOKEN`) when it starts a decision. This is internal and is not called by Windchill.
 
@@ -244,9 +244,9 @@ In both designs Windchill itself calls no EIF API, and EIF exposes no endpoint t
 
 | EIF API (Implemented) | Earlier purpose | Now |
 |---|---|---|
-| `POST /api/v1/pipeline/speed/plm/sources/{source_id}/events` (Data Pipeline 8119) | A PR/CR event is posted to EIF | Called by the EIF change poller, or by a sender that posts the change. Open decision, see below |
+| `POST /api/v1/pipeline/speed/plm/sources/{source_id}/events` (Data Pipeline 8019) | A PR/CR event is posted to EIF | Called by the EIF change poller, or by a sender that posts the change. Open decision, see below |
 | `POST /api/v1/pipeline/speed/plm/sources/{source_id}/file-events` | Windchill pushes an event with a file | Not used; files arrive through `get_content_link` |
-| `GET /api/v1/change-control/corrective-orders/{run_id}/provider-outcome` (OSLC service 8115) | Windchill pulls the outcome | Replaced by EIF calling `record_outcome` |
+| `GET /api/v1/change-control/corrective-orders/{run_id}/provider-outcome` (OSLC service 8015) | Windchill pulls the outcome | Replaced by EIF calling `record_outcome` |
 | `POST /api/v1/change-control/corrective-orders/{run_id}/provider-outcome/acknowledgment` | Windchill acknowledges the outcome | Replaced by the `record_outcome` result |
 
 ### 2.2 EIF APIs used inside the flow (Implemented, internal)
@@ -255,16 +255,16 @@ Called by EIF components or by people in the EIF UI. None of them is reachable f
 
 | Step | Service | Method and path | Caller |
 |---|---|---|---|
-| Record a detected change | Data Pipeline 8119 | `POST /api/v1/pipeline/speed/plm/sources/{source_id}/events` | EIF change poller, or a sender (open decision, section 2.1) |
-| Prepare evidence | Data Pipeline 8119 | `POST /api/v1/pipeline/speed/plm/sources/{source_id}/events/{tracking_id}/prepare` | Poller / agent |
-| Start the decision | Agentic 8112 | `POST /api/v1/plm-events/{tracking_id}/decision` | Poller |
-| Read decision status | Agentic 8112 | `GET /api/v1/plm-events/{tracking_id}/decision` | EIF UI |
-| Root-cause sign-off | Agentic 8112 | `POST /api/v1/plm-decisions/goals/{run_id}/rca-signoff` | Engineer in EIF UI |
-| Correction selection | Agentic 8112 | `POST /api/v1/plm-decisions/goals/{run_id}/correction-selection` | Engineer in EIF UI |
-| Correction hand-off | Agentic 8112 | `GET /api/v1/plm-decisions/goals/{run_id}/correction-handoff` | Change Control, with `CHANGE_CONTROL_READ_TOKEN`. The decision owner may also read it; other graph readers are refused |
-| Corrective order | OSLC service 8115 | `POST /api/v1/change-control/corrective-orders/{run_id}` | EIF, with `Idempotency-Key` |
-| Approval check | OSLC service 8115 | `POST /api/v1/change-control/corrective-orders/{run_id}/provider-authorization` | EIF; reads the Windchill approval through `get_approval` (Proposed) |
-| Outcome | OSLC service 8115 | `GET /api/v1/change-control/corrective-orders/{run_id}/outcome` | EIF UI |
+| Record a detected change | Data Pipeline 8019 | `POST /api/v1/pipeline/speed/plm/sources/{source_id}/events` | EIF change poller, or a sender (open decision, section 2.1) |
+| Prepare evidence | Data Pipeline 8019 | `POST /api/v1/pipeline/speed/plm/sources/{source_id}/events/{tracking_id}/prepare` | Poller / agent |
+| Start the decision | Agentic 8012 | `POST /api/v1/plm-events/{tracking_id}/decision` | Poller |
+| Read decision status | Agentic 8012 | `GET /api/v1/plm-events/{tracking_id}/decision` | EIF UI |
+| Root-cause sign-off | Agentic 8012 | `POST /api/v1/plm-decisions/goals/{run_id}/rca-signoff` | Engineer in EIF UI |
+| Correction selection | Agentic 8012 | `POST /api/v1/plm-decisions/goals/{run_id}/correction-selection` | Engineer in EIF UI |
+| Correction hand-off | Agentic 8012 | `GET /api/v1/plm-decisions/goals/{run_id}/correction-handoff` | Change Control, with `CHANGE_CONTROL_READ_TOKEN`. The decision owner may also read it; other graph readers are refused |
+| Corrective order | OSLC service 8015 | `POST /api/v1/change-control/corrective-orders/{run_id}` | EIF, with `Idempotency-Key` |
+| Approval check | OSLC service 8015 | `POST /api/v1/change-control/corrective-orders/{run_id}/provider-authorization` | EIF; reads the Windchill approval through `get_approval` (Proposed) |
+| Outcome | OSLC service 8015 | `GET /api/v1/change-control/corrective-orders/{run_id}/outcome` | EIF UI |
 
 The Engineering investigation tab (Analyze investigation and its AI recommendation) reads the ontology and is not part of this event flow. It does not receive Windchill events and uses no source ID.
 
@@ -320,7 +320,7 @@ The change numbers come from a file until a change-list tool is published. `back
 | `WINDCHILL_MCP_SERVICE_TOKEN` | Windchill service credential for `service-token` mode. Environment variable only |
 | `WINDCHILL_MCP_CHANGE_NUMBERS_FILE` | one change number per line; `#` starts a comment |
 | `WINDCHILL_MCP_POLL_SECONDS` | default 120, minimum 10 |
-| `EIF_PLM_DATA_BASE` | default `http://127.0.0.1:8119`. A private address over plain HTTP needs `ALLOW_INSECURE_INTERNAL_HTTP=true`; loopback does not |
+| `EIF_PLM_DATA_BASE` | default `http://127.0.0.1:8019`. A private address over plain HTTP needs `ALLOW_INSECURE_INTERNAL_HTTP=true`; loopback does not |
 | `EIF_PLM_SOURCE_ID` | the source ID chosen when the source is registered (section 8.3); the source must be approved and owned by the token holder |
 | `SPEED_EVENT_TOKEN` | the event token for that source. Environment variable only, for the same reason as the APIM key |
 | `EIF_PLM_DECISION_QUESTION` | optional; default is a generic permanent-correction question |
@@ -337,7 +337,7 @@ Drop `--once` to keep it running. It exits with code 2 if no credential is confi
 
 - `SPEED_PATH_APPROVAL_TOKEN` creates and approves the source.
 - `GRAPH_READ_TOKEN` runs the final listing check. The server rejects the approval token on that call.
-- `EIF_PLM_DATA_BASE` is the address where the Data Pipeline answers. It defaults to `http://127.0.0.1:8119`, which fails if the service listens only on the LAN address.
+- `EIF_PLM_DATA_BASE` is the address where the Data Pipeline answers. It defaults to `http://127.0.0.1:8019`, which fails if the service listens only on the LAN address.
 
 `--owner` must be the identity behind `SPEED_EVENT_TOKEN` (or set `EIF_PLM_SOURCE_OWNER`). `--source-id` sets the name (default `windchill-changes`). Its output names the value for `EIF_PLM_SOURCE_ID`. Section 8.3 explains how the source ID is chosen.
 
@@ -707,7 +707,7 @@ Do these after the EIF features are installed.
    WINDCHILL_MCP_URL=https://azdtapimanager.azure-api.net/wc-mcp/mcp
    WINDCHILL_MCP_CHANGE_NUMBERS_FILE=<file with one change number per line>
    WINDCHILL_MCP_POLL_SECONDS=120
-   EIF_PLM_DATA_BASE=http://127.0.0.1:8119
+   EIF_PLM_DATA_BASE=http://127.0.0.1:8019
    EIF_PLM_SOURCE_ID=<value printed by setup_source>
    WINDCHILL_MCP_AUTH=service-token            # or mcp-managed, which also needs WINDCHILL_MCP_AUTH_ACKNOWLEDGED=true
    EIF_PLM_SOURCE_OWNER=<identity behind SPEED_EVENT_TOKEN>
@@ -719,7 +719,7 @@ Do these after the EIF features are installed.
    ```powershell
    $env:SPEED_PATH_APPROVAL_TOKEN = "<approval token>"
    $env:GRAPH_READ_TOKEN = "<read token>"
-   $env:EIF_PLM_DATA_BASE = "http://<EIF host>:8119"   # plain HTTP to a private address also needs ALLOW_INSECURE_INTERNAL_HTTP=true
+   $env:EIF_PLM_DATA_BASE = "http://<EIF host>:8019"   # plain HTTP to a private address also needs ALLOW_INSECURE_INTERNAL_HTTP=true
    ```
 
    Then run the script. Its output gives the value for `EIF_PLM_SOURCE_ID`:

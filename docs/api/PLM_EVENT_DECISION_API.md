@@ -10,10 +10,10 @@ The live API is also served by each service at `/openapi.json` and `/docs`.
 
 | Service | Port | Base path | Used for |
 | --- | --- | --- | --- |
-| Data pipeline | 8119 | `/api/v1/pipeline/speed` | Record an event, read its status, prepare it |
-| Agentic control plane | 8112 | `/api/v1` | Start and read the decision |
+| Data pipeline | 8019 | `/api/v1/pipeline/speed` | Record an event, read its status, prepare it |
+| Agentic control plane | 8012 | `/api/v1` | Start and read the decision |
 
-Routes are relative to the base URL of the service, for example `http://<EIF host>:8119`.
+Routes are relative to the base URL of the service, for example `http://<EIF host>:8019`.
 
 ## Authentication
 
@@ -36,7 +36,7 @@ Store these keys as described in the installation runbook. The credential store 
 
 ## 1. Record a PLM event
 
-`POST /api/v1/pipeline/speed/plm/sources/{source_id}/events` (data pipeline, 8119)
+`POST /api/v1/pipeline/speed/plm/sources/{source_id}/events` (data pipeline, 8019)
 
 Records one change event for an approved PLM source. The event is stored as a retained JSON artifact.
 
@@ -80,7 +80,7 @@ Two further rules apply:
 
 ## 2. Record a PLM event with a source file
 
-`POST /api/v1/pipeline/speed/plm/sources/{source_id}/file-events` (data pipeline, 8119)
+`POST /api/v1/pipeline/speed/plm/sources/{source_id}/file-events` (data pipeline, 8019)
 
 Same as section 1, plus an attached source file. The request is `multipart/form-data`:
 
@@ -95,7 +95,7 @@ The file is stored as an artifact of kind `plm-event-source`. The response is th
 
 ## 3. Read an event status
 
-`GET /api/v1/pipeline/speed/plm/sources/{source_id}/events/{tracking_id}` (data pipeline, 8119)
+`GET /api/v1/pipeline/speed/plm/sources/{source_id}/events/{tracking_id}` (data pipeline, 8019)
 
 **Authorization:** `SPEED_EVENT_TOKEN`, and the caller must have recorded the event.
 
@@ -119,7 +119,7 @@ When the event has been reconciled, the response may also include `processing`, 
 
 ## 4. Prepare an event for processing
 
-`POST /api/v1/pipeline/speed/plm/sources/{source_id}/events/{tracking_id}/prepare` (data pipeline, 8119)
+`POST /api/v1/pipeline/speed/plm/sources/{source_id}/events/{tracking_id}/prepare` (data pipeline, 8019)
 
 Prepares a retained event as a change request. Approval is handled by Change Control, not by this call.
 
@@ -153,7 +153,7 @@ Prepares a retained event as a change request. Approval is handled by Change Con
 
 ## 5. Start the decision
 
-`POST /api/v1/plm-events/{tracking_id}/decision` (agentic control plane, 8112)
+`POST /api/v1/plm-events/{tracking_id}/decision` (agentic control plane, 8012)
 
 Starts a decision run for a recorded event. The agentic service loads the decision evidence from the data pipeline (see section 8), then starts a goal run.
 
@@ -177,7 +177,7 @@ Starts a decision run for a recorded event. The agentic service loads the decisi
 
 ## 6. Read the decision
 
-`GET /api/v1/plm-events/{tracking_id}/decision` (agentic control plane, 8112)
+`GET /api/v1/plm-events/{tracking_id}/decision` (agentic control plane, 8012)
 
 Optional query parameter: `attempt_id` (UUID), used for a reassessment attempt.
 
@@ -196,7 +196,7 @@ Optional query parameter: `attempt_id` (UUID), used for a reassessment attempt.
 
 ## 7. Reassess a correction decision
 
-`POST /api/v1/plm-events/{tracking_id}/decision/reassess?attempt_id={uuid}` (agentic control plane, 8112)
+`POST /api/v1/plm-events/{tracking_id}/decision/reassess?attempt_id={uuid}` (agentic control plane, 8012)
 
 Starts a new decision attempt. It is only available for correction cases.
 
