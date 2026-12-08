@@ -172,7 +172,8 @@ def describe_security(document, routes):
                 operation.setdefault('responses', {}).setdefault('401', {'description': 'Invalid or missing administrator API key'})
             elif header_required and not public_read:
                 operation['security'] = [{'BearerKey': []}, {'ApiKey': []}]
-            elif approval:
+            elif approval and 'security' not in operation:
+                # An explicit security declaration (for example openapi_extra) is kept as written.
                 operation['security'] = [{'BearerKey': []}, {'ApiKey': []}, {}]
             if profiles and 'security' not in operation:
                 operation['security'] = [{'ApiKey': []}] if profiles == ['ADMIN_API_KEY'] else [{'BearerKey': []}, {'ApiKey': []}]

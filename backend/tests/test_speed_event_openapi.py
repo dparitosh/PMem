@@ -13,5 +13,6 @@ def test_plm_event_operation_declares_the_bearer_scheme():
     app.include_router(speed_router.router, prefix='/api/v1')
     document = describe_security(app.openapi(), app.routes)
     operation = document['paths'][PATH]['post']
-    assert {'BearerKey': []} in operation['security']
+    # Exactly the two accepted credentials: no empty alternative, which would make the key optional in Swagger.
+    assert operation['security'] == [{'BearerKey': []}, {'ApiKey': []}]
     assert 'BearerKey' in document['components']['securitySchemes']
