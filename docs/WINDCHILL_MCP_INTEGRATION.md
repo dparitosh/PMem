@@ -1,6 +1,9 @@
 # Windchill integration runbook
 
-**Status (2026-12-09):** implemented and run against a live Windchill server. EIF **reads** from Windchill through the Windchill MCP server and **writes nothing** to Windchill. EIF publishes its outcome as a JSON file and a PDF in an outbox folder; a Windchill job attaches them to the same change.
+**Status (2026-12-09):** implemented and run against a live Windchill server. EIF **reads** from Windchill through the Windchill MCP server. EIF publishes its outcome as a JSON file and a PDF in an outbox folder. The files are attached to the same change in one of two ways, chosen in `.env.local`:
+
+- `WINDCHILL_ATTACH_ENABLED=false` (default): EIF writes nothing to Windchill; a Windchill job attaches the files.
+- `WINDCHILL_ATTACH_ENABLED=true`: EIF attaches them itself with the MCP tool `wc_attach_file`. This is EIF's only write to Windchill.
 
 ```
 Windchill  ──REST──►  Windchill MCP server (Windchill VM)  ──►  Azure APIM /wc-mcp  ──►  EIF poller
@@ -51,10 +54,11 @@ The poller (`backend/windchill_mcp/poller.py`) starts with EIF services when `WI
 6. **Approve (people).** Reviewers accept, authorize, run and verify it in Change Control. The poller never approves.
 7. **Decide.** The poller starts the decision (`POST /api/v1/plm-events/{tracking_id}/decision`). Before approval EIF answers 404 and the poller retries next cycle.
 8. **Publish.** When the decision completes and `WINDCHILL_OUTBOX_DIR` is set, the poller writes the outcome files (section 6).
+9. **Attach (only if `WINDCHILL_ATTACH_ENABLED=true`).** The poller checks the JSON's SHA-256, then calls `wc_attach_file` for the `.json` and the `.pdf` on the change (`WINDCHILL_ATTACH_OBJECT_TYPE`, default `CR`). Each file is sent once; a failure is retried next cycle. A file changed on disk is not attached and the change goes to `needs_review`.
 
 A recommendation needs both findings: **occurrence cause** (from the EIF investigation) and **escape point** (from the investigation or a CAPA line). Without both, the outcome is **"needs evidence"**.
 
-Progress is kept in `WINDCHILL_MCP_STATE_FILE` (default `data/windchill/poller-state.json`): the checkpoint and each change's stage (`recorded`, `awaiting_approval`, `needs_review`, `decision_started`, `outcome_written`).
+Progress is kept in `WINDCHILL_MCP_STATE_FILE` (default `data/windchill/poller-state.json`): the checkpoint and each change's stage (`recorded`, `awaiting_approval`, `needs_review`, `decision_started`, `outcome_written`, `attached`).
 
 ### What EIF reads from a change
 
@@ -118,7 +122,15 @@ Done when: query 7.3 returns `EIF_SOURCE_ID`.
 
 The **Investigation** tab and **Summary** are not exposed by the Windchill API; EIF cannot read text entered only there. Optional request to the MCP team: expose the Investigation tab.
 
-### Task 6. Attach job (the only build in Windchill)
+### Task 6. Attach the outcome files
+
+Pick one, and set `WINDCHILL_ATTACH_ENABLED` to match.
+
+**Option 1: EIF attaches (`WINDCHILL_ATTACH_ENABLED=true`).** Nothing to build in Windchill. The MCP server must publish `wc_attach_file` with the arguments `object_type` (CR, CN, PR, CAPA, NC, PART, DOCUMENT), `number`, `file_name`, `content_base64`, `confirm`. The Windchill credential the MCP server uses needs **Modify Content** on Change Request. Done when: after a decision, both files are on the change's **Attachments** tab, once.
+
+**Option 2: Windchill job attaches (`WINDCHILL_ATTACH_ENABLED=false`).** EIF stays read-only. Build the job below. The customer script `Send-WcAttachment.ps1` (calls `wc_attach_file`) can be its upload step: `Send-WcAttachment.ps1 -File <file> -ObjectType CR -Number <change>`.
+
+#### Option 2 job
 
 **Input:** the shared outbox folder EIF writes to (`WINDCHILL_OUTBOX_DIR`, for example `\\fileserver\eif-outbox`). See section 6 for the files.
 
@@ -160,7 +172,7 @@ In a test Windchill, 2–3 change requests with affected objects and `EIF_SOURCE
 | 3 | `EIF_SOURCE_ID` | Type and Attribute Management | Value in OData |
 | 4 | Affected objects | User rule | Every EIF change has them |
 | 5 | `Escape point:` line | Quality rule | Line visible in CAPA text fields |
-| 6 | Attach job, `svc_eif_attach` | Development | Attached once; stale skipped |
+| 6 | Attach: EIF (`wc_attach_file`) or Windchill job | Setting or development | Attached once |
 | 7 | Approval | No change | — |
 | 8 | Test changes | Test data | EIF picks them up |
 
@@ -172,7 +184,7 @@ In a test Windchill, 2–3 change requests with affected objects and `EIF_SOURCE
 |---|---|---|
 | 1 | Publish the MCP server at `/wc-mcp` (for example `https://azdtapimanager.azure-api.net/wc-mcp/mcp`) | EIF hosts reach it |
 | 2 | IP allow list for the EIF hosts | Other hosts get 403 |
-| 3 | Subscription key for EIF, handed over through a secure channel | Key set as `WINDCHILL_MCP_APIM_KEY` on the EIF host |
+| 3 | Subscription key for EIF, handed over through a secure channel. The `/wc-mcp` API reads it from the **`api-key`** header | Key set as `WINDCHILL_MCP_APIM_KEY` on the EIF host, and `WINDCHILL_MCP_APIM_HEADER=api-key` |
 | 4 | Rate limit, request size and timeout policies | Windchill VM protected |
 
 ---
@@ -191,7 +203,10 @@ In a test Windchill, 2–3 change requests with affected objects and `EIF_SOURCE
 | `WINDCHILL_MCP_DISCOVER_SINCE` | optional first-run start, UTC `YYYY-MM-DDTHH:MM:SSZ`; default 7 days back |
 | `WINDCHILL_MCP_STATE_FILE` | default `data/windchill/poller-state.json` |
 | `WINDCHILL_MCP_CHANGE_NUMBERS_FILE` | optional extra list, one change number per line |
-| `WINDCHILL_OUTBOX_DIR` | the shared outbox folder the attach job reads |
+| `WINDCHILL_MCP_APIM_HEADER` | header carrying the APIM key; default `Ocp-Apim-Subscription-Key`, customer APIM uses `api-key` |
+| `WINDCHILL_OUTBOX_DIR` | outbox folder for the outcome files (shared with Windchill in option 2) |
+| `WINDCHILL_ATTACH_ENABLED` | `false` (default): EIF only reads. `true`: EIF attaches the files with `wc_attach_file`; needs `WINDCHILL_OUTBOX_DIR` |
+| `WINDCHILL_ATTACH_OBJECT_TYPE` | `CR` (default), `CN`, `PR`, `CAPA` or `NC` |
 | `EIF_PLM_SOURCE_ID` | the PLM source name from 5.3 |
 | `EIF_PLM_SOURCE_OWNER` | identity behind `SPEED_EVENT_TOKEN` |
 | `EIF_PLM_DATA_BASE` | default `http://127.0.0.1:8019`; plain HTTP to a private address needs `ALLOW_INSECURE_INTERNAL_HTTP=true` |
@@ -203,7 +218,7 @@ In a test Windchill, 2–3 change requests with affected objects and `EIF_SOURCE
 
 | Secret | From | Used for |
 |---|---|---|
-| `WINDCHILL_MCP_APIM_KEY` | Azure team | `Ocp-Apim-Subscription-Key` header (only if APIM needs it) |
+| `WINDCHILL_MCP_APIM_KEY` | Azure team | APIM key, sent in the `WINDCHILL_MCP_APIM_HEADER` header (only if APIM needs it) |
 | `WINDCHILL_MCP_SERVICE_TOKEN` | Windchill / MCP team | `Authorization: Bearer` in `service-token` mode |
 | `SPEED_EVENT_TOKEN` | EIF administrator | Post and prepare PLM events |
 | `GRAPH_READ_TOKEN` | EIF administrator | Read the investigation, start and read the decision. Without it the poller stops at `awaiting_approval` |
@@ -326,7 +341,7 @@ Expect the `Escape point:` line and at least one affected part also on the chang
 Secrets come from environment variables; never type them into a command or file.
 
 ```powershell
-$h = @{ "Authorization" = "Bearer $env:WINDCHILL_MCP_SERVICE_TOKEN"; "Ocp-Apim-Subscription-Key" = $env:WINDCHILL_MCP_APIM_KEY; "Accept" = "application/json, text/event-stream" }
+$h = @{ "api-key" = $env:WINDCHILL_MCP_APIM_KEY; "Accept" = "application/json, text/event-stream"; "MCP-Protocol-Version" = "2025-11-25" }
 ```
 
 ```powershell
@@ -341,7 +356,7 @@ Invoke-WebRequest -Method Post -Uri $env:WINDCHILL_MCP_URL -Headers $h -ContentT
 (Invoke-WebRequest -Method Post -Uri $env:WINDCHILL_MCP_URL -Headers $h -ContentType "application/json" -Body '{"jsonrpc":"2.0","id":1,"method":"tools/list"}').Content
 ```
 
-Expect `wc_query` in the list. Send any body from 7.1–7.6 the same way.
+In `service-token` mode also add `"Authorization" = "Bearer $env:WINDCHILL_MCP_SERVICE_TOKEN"` to `$h`. Expect `wc_query` (and `wc_attach_file` for option 1) in the list. Send any body from 7.1–7.6 the same way.
 
 ### 7.8 Metadata and attachments
 
@@ -382,7 +397,7 @@ Do the steps in order; fix a failure before moving on.
 | 4 | Edit a test change (with affected objects and `EIF_SOURCE_ID`) | Windchill user | Within one poll it shows in EIF Change Control |
 | 5 | Approve it in Change Control (accept, authorize, run, verify) | EIF reviewer | Decision starts on the next poll |
 | 6 | Wait for the decision | — | `.json`, `.json.sha256`, `.pdf` in the outbox |
-| 7 | Run the attach job twice | Windchill admin | Both files on the change, once |
+| 7 | Option 1: next poll. Option 2: run the attach job twice | EIF / Windchill admin | Both files on the change, once; stage `attached` (option 1) |
 
 ---
 
@@ -398,6 +413,7 @@ Do the steps in order; fix a failure before moving on.
 | Stage stays `awaiting_approval` | Not yet approved in Change Control, or no `GRAPH_READ_TOKEN` | Approve; set the token |
 | Outcome "needs evidence" | No `EIF_SOURCE_ID`, or no `Escape point:` line on a CAPA sharing a part | Fill in and save; the next poll records a new event |
 | No files in the outbox | `WINDCHILL_OUTBOX_DIR` unset or not writable, or decision not complete | Set the folder and check permissions |
+| Stage stays `outcome_written` with attach on | `wc_attach_file` refused or not published, or no Modify Content right | Read `windchill-poller.err.log`; check the tool list and ACL |
 | No PDF, only JSON | PDF library missing on the EIF host | Run Install/update/repair |
 | Attach job moves a file to `stale\` | Change iteration moved on | Expected; wait for the new outcome |
 | Attach job moves a file to `rejected\` | Checksum mismatch (partial copy or edited file) | Do not attach; tell the EIF admin |
@@ -407,7 +423,8 @@ Do the steps in order; fix a failure before moving on.
 ## 10. Known limits
 
 - The CAPA Investigation tab and Summary are not exposed by the Windchill API; the escape point must be in a CAPA text field.
-- The attach job is built and run by the customer; EIF does not test it.
+- Option 2's attach job is built and run by the customer; EIF does not test it.
+- `wc_attach_file` was taken from the customer's script and is tested only against a stand-in MCP server, not yet live.
 - The person's on-behalf-of token is not used; the poller runs in `service-token` or `mcp-managed` mode.
-- The MCP server also publishes write tools (`wc_write_entity`, `wc_invoke_action` and others). EIF does not call them.
+- The MCP server also publishes other write tools (`wc_write_entity`, `wc_invoke_action` and others). EIF does not call them. `wc_attach_file` is called only when `WINDCHILL_ATTACH_ENABLED=true`.
 - A PLM with an OSLC provider instead of MCP can use EIF's OSLC client (`OSLC_REMOTE_BASE_URL`); that path is not used for Windchill.

@@ -118,3 +118,69 @@ def test_unfinished_decision_writes_nothing(tmp_path):
     handler = lambda request: httpx.Response(200, json={'decision': {'run_id': 'g', 'completed_at': None}})
     asyncio.run(poller.advance(settings, state, transport=httpx.MockTransport(handler)))
     assert state['changes']['00008']['stage'] == 'decision_started' and not (tmp_path / 'outbox').exists()
+
+
+def _outbox(tmp_path):
+    import hashlib
+    box = tmp_path / 'outbox'
+    box.mkdir()
+    (box / '00008-A.1.json').write_bytes(b'{"contract": "eif-windchill-outcome-v1"}')
+    (box / '00008-A.1.pdf').write_bytes(b'%PDF-1.4')
+    return box, hashlib.sha256(b'{"contract": "eif-windchill-outcome-v1"}').hexdigest()
+
+
+def _attach_handler(calls, refuse=False):
+    def handler(request):
+        body = json.loads(request.content)
+        if body.get('method') == 'initialize':
+            return httpx.Response(200, json={'jsonrpc': '2.0', 'id': 1, 'result': {}}, headers={'mcp-session-id': 's'})
+        if body.get('method') != 'tools/call':
+            return httpx.Response(202)
+        calls.append(body['params'])
+        return httpx.Response(200, json={'jsonrpc': '2.0', 'id': body['id'],
+                                         'result': {'isError': refuse, 'content': [{'type': 'text', 'text': 'ok'}]}})
+    return handler
+
+
+def test_attach_is_off_by_default_and_needs_outbox(tmp_path):
+    assert _settings(tmp_path).attach_enabled is False
+    with pytest.raises(poller.SettingsError):
+        _settings(tmp_path, WINDCHILL_ATTACH_ENABLED='true')
+    with pytest.raises(poller.SettingsError):
+        _settings(tmp_path, WINDCHILL_ATTACH_ENABLED='yes', WINDCHILL_OUTBOX_DIR=str(tmp_path))
+    with pytest.raises(poller.SettingsError):
+        _settings(tmp_path, WINDCHILL_ATTACH_OBJECT_TYPE='PART', WINDCHILL_OUTBOX_DIR=str(tmp_path))
+
+
+def test_attach_sends_json_and_pdf_once(tmp_path):
+    box, digest = _outbox(tmp_path)
+    settings = _settings(tmp_path, WINDCHILL_ATTACH_ENABLED='true', WINDCHILL_OUTBOX_DIR=str(box))
+    item = {'stage': 'outcome_written', 'outcome_file': '00008-A.1.json', 'outcome_sha256': digest}
+    calls = []
+    asyncio.run(poller.attach_outcome(settings, '00008', item, {}, transport=httpx.MockTransport(_attach_handler(calls))))
+    assert [c['arguments']['file_name'] for c in calls] == ['00008-A.1.json', '00008-A.1.pdf']
+    assert all(c['name'] == 'wc_attach_file' and c['arguments']['object_type'] == 'CR' and c['arguments']['number'] == '00008' for c in calls)
+    assert item['stage'] == 'attached'
+    asyncio.run(poller.attach_outcome(settings, '00008', item, {}, transport=httpx.MockTransport(_attach_handler(calls))))
+    assert len(calls) == 2
+
+
+def test_attach_refused_or_tampered_is_not_marked_attached(tmp_path):
+    box, digest = _outbox(tmp_path)
+    settings = _settings(tmp_path, WINDCHILL_ATTACH_ENABLED='true', WINDCHILL_OUTBOX_DIR=str(box))
+    item = {'stage': 'outcome_written', 'outcome_file': '00008-A.1.json', 'outcome_sha256': digest}
+    asyncio.run(poller.attach_outcome(settings, '00008', item, {}, transport=httpx.MockTransport(_attach_handler([], refuse=True))))
+    assert item['stage'] == 'outcome_written' and not item.get('attached')
+    item['outcome_sha256'] = '0' * 64
+    calls = []
+    asyncio.run(poller.attach_outcome(settings, '00008', item, {}, transport=httpx.MockTransport(_attach_handler(calls))))
+    assert calls == [] and item['stage'] == 'needs_review'
+
+
+def test_advance_does_not_attach_when_disabled(tmp_path):
+    box, digest = _outbox(tmp_path)
+    settings = _settings(tmp_path, WINDCHILL_OUTBOX_DIR=str(box))
+    state = {'checkpoint': '', 'changes': {'00008': {'stage': 'outcome_written', 'tracking_id': 't', 'outcome_file': '00008-A.1.json', 'outcome_sha256': digest}}}
+    calls = []
+    asyncio.run(poller.advance(settings, state, transport=httpx.MockTransport(_attach_handler(calls)), mcp_headers={}))
+    assert calls == [] and state['changes']['00008']['stage'] == 'outcome_written'

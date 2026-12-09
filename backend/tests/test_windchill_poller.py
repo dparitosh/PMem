@@ -155,3 +155,11 @@ def test_main_refuses_to_run_without_an_on_behalf_of_provider(tmp_path, monkeypa
     with caplog.at_level(logging.ERROR, logger='eif.windchill_poller'):
         assert poller.main(['--once']) == 2
     assert any('Nothing was sent' in record.message for record in caplog.records)
+
+
+def test_apim_key_header_name_follows_customer_apim(tmp_path):
+    settings = poller.Settings.from_env(_env(tmp_path, WINDCHILL_MCP_APIM_HEADER='api-key'))
+    assert settings.mcp_headers('')['api-key'] == SECRET
+    assert 'Ocp-Apim-Subscription-Key' not in settings.mcp_headers('')
+    with pytest.raises(poller.SettingsError):
+        poller.Settings.from_env(_env(tmp_path, WINDCHILL_MCP_APIM_HEADER='Authorization'))

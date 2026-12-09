@@ -42,6 +42,34 @@ class SettingsError(RuntimeError):
     """Configuration is missing or invalid. The message names variables, never their values."""
 
 
+def _apim_header(value: str) -> str:
+    """Header that carries the APIM key: APIM's default, or the name the customer's APIM is set to (for example api-key)."""
+    name = value.strip() or 'Ocp-Apim-Subscription-Key'
+    if not re.fullmatch(r'[A-Za-z][A-Za-z0-9-]{0,63}', name) or name.lower() in {'authorization', 'mcp-session-id', 'host', 'content-type'}:
+        raise SettingsError('WINDCHILL_MCP_APIM_HEADER must be a plain header name, for example api-key.')
+    return name
+
+
+ATTACH_TYPES = ('CR', 'CN', 'PR', 'CAPA', 'NC')
+
+
+def _attach_enabled(env: Mapping[str, str], outbox: str) -> bool:
+    """WINDCHILL_ATTACH_ENABLED=true lets EIF attach its outcome files with wc_attach_file. Off by default: EIF only reads."""
+    value = env.get('WINDCHILL_ATTACH_ENABLED', 'false').strip().lower()
+    if value not in {'true', 'false', ''}:
+        raise SettingsError('WINDCHILL_ATTACH_ENABLED must be true or false.')
+    if value == 'true' and not outbox:
+        raise SettingsError('WINDCHILL_ATTACH_ENABLED=true needs WINDCHILL_OUTBOX_DIR.')
+    return value == 'true'
+
+
+def _attach_type(value: str) -> str:
+    kind = value.strip().upper() or 'CR'
+    if kind not in ATTACH_TYPES:
+        raise SettingsError(f"WINDCHILL_ATTACH_OBJECT_TYPE must be one of {', '.join(ATTACH_TYPES)}.")
+    return kind
+
+
 @dataclass(frozen=True)
 class Settings:
     mcp_url: str
@@ -52,6 +80,9 @@ class Settings:
     numbers_file: Path | None
     interval_seconds: float
     question: str = event_sync.DEFAULT_QUESTION
+    apim_header: str = 'Ocp-Apim-Subscription-Key'
+    attach_enabled: bool = False
+    attach_object_type: str = 'CR'
     allow_internal_http: bool = False
     discover: bool = False
     discover_since: str = ''
@@ -93,15 +124,19 @@ class Settings:
         agentic_base = env.get('EIF_AGENTIC_BASE', 'http://127.0.0.1:8012').strip()
         _require_secure_url('EIF_AGENTIC_BASE', agentic_base, allow_internal_http)
         numbers_file = env.get('WINDCHILL_MCP_CHANGE_NUMBERS_FILE', '').strip()
+        outbox = env.get('WINDCHILL_OUTBOX_DIR', '').strip()
         return cls(
             discover=env.get('WINDCHILL_MCP_DISCOVER', 'true').strip().lower() == 'true',
             discover_since=since,
             state_file=Path(env.get('WINDCHILL_MCP_STATE_FILE', '').strip() or 'data/windchill/poller-state.json'),
             job_id=job_id, job_version=job_version, agentic_base=agentic_base,
             read_token=env.get('GRAPH_READ_TOKEN', '').strip(),
-            outbox_dir=Path(env['WINDCHILL_OUTBOX_DIR'].strip()) if env.get('WINDCHILL_OUTBOX_DIR', '').strip() else None,
+            outbox_dir=Path(outbox) if outbox else None,
             mcp_url=mcp_url,
             apim_key=env.get('WINDCHILL_MCP_APIM_KEY', '').strip(),
+            apim_header=_apim_header(env.get('WINDCHILL_MCP_APIM_HEADER', '')),
+            attach_enabled=_attach_enabled(env, outbox),
+            attach_object_type=_attach_type(env.get('WINDCHILL_ATTACH_OBJECT_TYPE', '')),
             data_base=data_base,
             source_id=env['EIF_PLM_SOURCE_ID'].strip(),
             event_token=env['SPEED_EVENT_TOKEN'].strip(),
@@ -115,7 +150,7 @@ class Settings:
         """Bearer credential for Windchill, plus the APIM key only when one is configured."""
         headers = {'Authorization': f'Bearer {person_token}'} if person_token else {}
         if self.apim_key:
-            headers['Ocp-Apim-Subscription-Key'] = self.apim_key
+            headers[self.apim_header] = self.apim_key
         return headers
 
 
@@ -255,7 +290,8 @@ async def discover_changes(settings: Settings, state: dict, headers: dict[str, s
     return list(dict.fromkeys(numbers))
 
 
-async def advance(settings: Settings, state: dict, *, transport: httpx.AsyncBaseTransport | None = None) -> Counter:
+async def advance(settings: Settings, state: dict, *, transport: httpx.AsyncBaseTransport | None = None,
+                  mcp_headers: dict[str, str] | None = None) -> Counter:
     """Prepare recorded changes and start decisions. Each step is idempotent on the EIF side."""
     stages: Counter = Counter()
     prepare_base = f"{settings.data_base.rstrip('/')}/api/v1/pipeline/speed/plm/sources/{settings.source_id}/events"
@@ -283,6 +319,8 @@ async def advance(settings: Settings, state: dict, *, transport: httpx.AsyncBase
                 # 404 / 409: Change Control has not approved and run the processing yet; try again next cycle.
             if item.get('stage') == 'decision_started' and settings.outbox_dir and settings.read_token:
                 await write_outcome(settings, http, number, item)
+            if item.get('stage') == 'outcome_written' and settings.attach_enabled and mcp_headers is not None:
+                await attach_outcome(settings, number, item, mcp_headers, transport=transport)
             stages[item.get('stage', 'unknown')] += 1
     return stages
 
@@ -346,6 +384,38 @@ async def write_outcome(settings: Settings, http: httpx.AsyncClient, number: str
     log.info('Outcome for change %s written to the outbox.', number)
 
 
+async def attach_outcome(settings: Settings, number: str, item: dict, headers: dict[str, str], *,
+                         transport: httpx.AsyncBaseTransport | None = None) -> None:
+    """Attaches the outcome JSON and PDF to the Windchill change with wc_attach_file. Runs only when
+    WINDCHILL_ATTACH_ENABLED=true. Each file is sent once; a failure is retried next cycle."""
+    attached = set(item.get('attached') or [])
+    json_name = item.get('outcome_file') or ''
+    names = [json_name, json_name[:-5] + '.pdf' if json_name.endswith('.json') else '']
+    for name in [n for n in names if n and n not in attached]:
+        path = settings.outbox_dir / name
+        if not path.is_file():
+            continue
+        content = path.read_bytes()
+        if name == json_name and __import__('hashlib').sha256(content).hexdigest() != item.get('outcome_sha256'):
+            item.update(stage='needs_review', detail='Outcome file changed after it was written; not attached.')
+            log.warning('Outcome for change %s changed on disk; it was not attached.', number)
+            return
+        tool, args = contract.attach_file(settings.attach_object_type, number, name, content)
+        try:
+            result = await client.call_tool(settings.mcp_url, tool, args, headers, transport=transport)
+        except client.WindchillMCPError as exc:
+            log.warning('Attaching %s to change %s failed: %s', name, number, exc)
+            return
+        if result.get('isError'):
+            log.warning('Windchill refused to attach %s to change %s.', name, number)
+            return
+        attached.add(name)
+        item['attached'] = sorted(attached)
+    if all(n in attached for n in names if n and (settings.outbox_dir / n).is_file()):
+        item['stage'] = 'attached'
+        log.info('Outcome files attached to Windchill change %s.', number)
+
+
 async def run(settings: Settings, *, token_provider: TokenProvider, cycles: int | None = None,
               sleep: Callable[[float], Awaitable[None]] = asyncio.sleep) -> None:
     """Run poll cycles every `interval_seconds`. `cycles=None` runs until stopped."""
@@ -370,7 +440,8 @@ async def run(settings: Settings, *, token_provider: TokenProvider, cycles: int 
             for result in await poll_cycle(settings, done, token_provider=token_provider):
                 if result.outcome in DONE_OUTCOMES and result.tracking_id:
                     state['changes'].setdefault(result.change_number, {'stage': 'recorded', 'tracking_id': result.tracking_id})
-            log.info('Change stages: %s', dict(await advance(settings, state)))
+            attach_headers = settings.mcp_headers(await token_provider()) if settings.attach_enabled else None
+            log.info('Change stages: %s', dict(await advance(settings, state, mcp_headers=attach_headers)))
             save_state(settings.state_file, state)
         except OSError as exc:
             log.error('Poll cycle could not read the change number file: %s', type(exc).__name__)

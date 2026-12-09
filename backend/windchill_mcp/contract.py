@@ -75,3 +75,15 @@ def capas_with_affected_objects(top: int = 200) -> tuple[str, dict]:
     """CAPAs with their summary text and affected objects, newest first. Read only."""
     return TOOL_QUERY, {'domain': 'CAPA', 'entity_set': 'CAPAs', 'expand': 'AffectedObjects',
                         'orderby': 'LastModified desc', 'top': max(1, min(int(top), 500))}
+
+
+TOOL_ATTACH = 'wc_attach_file'
+ATTACH_NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,127}\.(json|pdf)$')
+
+
+def attach_file(object_type: str, number: str, file_name: str, content: bytes) -> tuple[str, dict]:
+    """Attach one EIF outcome file to a Windchill object. A write: used only when WINDCHILL_ATTACH_ENABLED=true."""
+    if not ATTACH_NAME.match(file_name):
+        raise ValueError('Attachment name must be a plain .json or .pdf file name.')
+    return TOOL_ATTACH, {'object_type': object_type, 'number': _number(number), 'file_name': file_name,
+                         'content_base64': __import__('base64').b64encode(content).decode('ascii'), 'confirm': True}

@@ -242,5 +242,5 @@ The change-control and engineering-investigation POST calls have their own bodie
 ## What is not implemented here
 
 - The Windchill poller that reads changes and calls section 1 is built (`backend/windchill_mcp/poller.py`), but it refuses to run until the person's on-behalf-of token is implemented.
-- EIF reads Windchill only (`wc_query`) and writes nothing to it; the outcome goes to an outbox folder that a Windchill job attaches. See [WINDCHILL_MCP_INTEGRATION.md](../WINDCHILL_MCP_INTEGRATION.md).
+- EIF reads Windchill with `wc_query`. The outcome goes to an outbox folder; a Windchill job attaches it, or EIF attaches it with `wc_attach_file` when `WINDCHILL_ATTACH_ENABLED=true`. See [WINDCHILL_MCP_INTEGRATION.md](../WINDCHILL_MCP_INTEGRATION.md).
 - The exact set of `status` values and the full `PLMDecisionProjection` model should be read from the source before building a client.
