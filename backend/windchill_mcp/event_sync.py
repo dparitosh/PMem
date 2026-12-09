@@ -72,7 +72,12 @@ def change_to_event(row: dict[str, Any], *, occurred_at: str, question: str = DE
     oid = _first(row, 'ID', 'id')
     if not contract.OID.match(oid):
         raise MappingError(f'Change {number} has no valid object ID.')
-    iteration = _first(row, 'Iteration', 'Revision', 'iteration', 'revision')
+    iteration = _first(row, 'Iteration', 'Revision', 'iteration', 'revision', 'Version')
+    if not iteration:
+        # Change requests that are not revision-controlled return an empty Revision and no Version.
+        # The VersionID still identifies this exact version, so it keeps event ids idempotent.
+        version_id = re.search(r':(\d+)$', _first(row, 'VersionID') or '')
+        iteration = f'v{version_id.group(1)}' if version_id else ''
     if not ITERATION.match(iteration):
         raise MappingError(f'Change {number} has no valid iteration or revision.')
     affected = row.get('AffectedObjects') or []

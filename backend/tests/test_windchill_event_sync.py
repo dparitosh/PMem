@@ -120,3 +120,11 @@ def test_windchill_error_is_reported_and_token_is_not_in_any_result():
     results = _submit(['CR-1'], {'CR-1': [_row('CR-1')]}, is_error=True)
     assert results[0].outcome == 'failed'
     assert TOKEN not in repr(results)
+
+
+def test_change_request_without_revision_uses_its_version_id():
+    # Windchill change requests that are not revision-controlled return Revision '' and Version null.
+    row = _row('00008', Iteration=None, Revision='', Version=None, VersionID='VR:wt.change2.WTChangeRequest2:340726')
+    body = event_sync.change_to_event(row, occurred_at=OCCURRED)
+    assert body['event_id'] == '00008-v340726'
+    assert body['revision'] == 'v340726'
