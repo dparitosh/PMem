@@ -11,6 +11,7 @@ TOOL_QUERY = 'wc_query'
 TOOL_INVOKE_ACTION = 'wc_invoke_action'
 TOOL_BOM = 'wf_get_n_level_bom'
 
+SINCE = re.compile(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$')
 NUMBER = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$')
 OID = re.compile(r'^OR:[A-Za-z0-9_.]{1,200}:[0-9]{1,20}$')
 
@@ -60,3 +61,11 @@ def bom_by_number(number: str, view: str = 'Design') -> tuple[str, dict]:
 def bom_by_oid(oid: str) -> tuple[str, dict]:
     """Multi-level part structure by part OID (GetPartStructure action)."""
     return TOOL_INVOKE_ACTION, {'domain': 'ProdMgmt', 'path': PART_STRUCTURE_PATH.format(oid=_oid(oid)), 'confirm': True}
+
+
+def changed_change_requests(since: str, top: int = 50) -> tuple[str, dict]:
+    """Change requests modified after `since` (UTC, YYYY-MM-DDTHH:MM:SSZ), oldest first. Read only."""
+    if not SINCE.match(since or ''):
+        raise ContractError('since must be a UTC time like 2026-12-01T00:00:00Z')
+    return TOOL_QUERY, {'domain': 'ChangeMgmt', 'entity_set': 'ChangeRequests', 'filter': f'LastModified gt {since}',
+                        'select': 'Number,LastModified', 'orderby': 'LastModified asc', 'top': max(1, min(int(top), 200))}

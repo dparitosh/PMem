@@ -75,7 +75,8 @@ def _settings(tmp_path):
     return poller.Settings.from_env({
         'WINDCHILL_MCP_ENABLED': 'true', 'WINDCHILL_MCP_URL': 'https://example.test/mcp',
         'WINDCHILL_MCP_APIM_KEY': 'k', 'EIF_PLM_SOURCE_ID': 'src-123', 'SPEED_EVENT_TOKEN': 't',
-        'WINDCHILL_MCP_CHANGE_NUMBERS_FILE': str(numbers), 'WINDCHILL_MCP_POLL_SECONDS': '120'})
+        'WINDCHILL_MCP_CHANGE_NUMBERS_FILE': str(numbers), 'WINDCHILL_MCP_POLL_SECONDS': '120',
+        'WINDCHILL_MCP_DISCOVER': 'false', 'WINDCHILL_MCP_STATE_FILE': str(tmp_path / 'state.json')})
 
 
 def test_run_keeps_polling_after_a_number_file_with_invalid_bytes(tmp_path, caplog):

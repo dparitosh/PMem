@@ -80,6 +80,11 @@ def change_to_event(row: dict[str, Any], *, occurred_at: str, question: str = DE
         iteration = f'v{version_id.group(1)}' if version_id else ''
     if not ITERATION.match(iteration):
         raise MappingError(f'Change {number} has no valid iteration or revision.')
+    state_value = row.get('State')
+    state = _first(state_value, 'Value', 'Display') if isinstance(state_value, dict) else _first(row, 'State', 'state')
+    eif_case = _first(row, 'EIF_SOURCE_ID')
+    if eif_case and not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}', eif_case):
+        eif_case = ''
     affected = row.get('AffectedObjects') or []
     if not isinstance(affected, list):
         raise MappingError(f'Change {number} has an unexpected AffectedObjects value.')
@@ -98,12 +103,24 @@ def change_to_event(row: dict[str, Any], *, occurred_at: str, question: str = DE
         'records': {
             'change_number': number,
             'name': _first(row, 'Name')[:512],
-            'state': _first(row, 'State', 'state')[:128],
+            'state': state[:128],
             'affected_object_ids': affected_ids,
+            # CEIM source record (Windchill mapping pack), so EIF can validate and process the change.
+            'entities': [{'source_type': 'ChangeRequest', 'source_id': number,
+                          'attributes': {'name': _first(row, 'Name')[:512], 'state': state[:128]}}],
         },
         'change_id': number[:256],
+        # The case EIF tracks: the linked EIF investigation when Windchill records one, else the change itself.
+        'issue_id': (eif_case or number)[:256],
     }
     return body
+
+
+def tracking_id_for(source_id: str, event_id: str) -> str:
+    """The id EIF gives a recorded event (same digest as the data pipeline), so a repeat submit can still be followed."""
+    import hashlib
+    value = json.dumps([source_id, event_id], sort_keys=True, separators=(',', ':'), default=str)
+    return 'plm-' + hashlib.sha256(value.encode()).hexdigest()
 
 
 def _event_url(data_base: str, source_id: str) -> str:
@@ -113,6 +130,8 @@ def _event_url(data_base: str, source_id: str) -> str:
 async def _post_event(http: httpx.AsyncClient, url: str, body: dict[str, Any], token: str) -> SubmitResult:
     number = body['change_id']
     response = await http.post(url, json=body, headers={'Authorization': f'Bearer {token}'})
+    source_id = url.rstrip('/').rsplit('/', 2)[-2]
+    known = tracking_id_for(source_id, body['event_id'])
     if response.status_code in (200, 202):
         try:
             data = response.json() if response.content else {}
@@ -121,9 +140,9 @@ async def _post_event(http: httpx.AsyncClient, url: str, body: dict[str, Any], t
         if not isinstance(data, dict):
             return SubmitResult(number, 'failed', detail='EIF returned an unexpected response')
         outcome = 'idempotent' if data.get('idempotent') else 'accepted'
-        return SubmitResult(number, outcome, tracking_id=data.get('tracking_id'))
+        return SubmitResult(number, outcome, tracking_id=data.get('tracking_id') or known)
     if response.status_code == 409:
-        return SubmitResult(number, 'conflict', detail='event_id reused with a different payload')
+        return SubmitResult(number, 'conflict', detail='event already recorded for this version', tracking_id=known)
     if response.status_code == 422:
         return SubmitResult(number, 'rejected', detail='EIF rejected the event (validation)')
     if response.status_code == 404:

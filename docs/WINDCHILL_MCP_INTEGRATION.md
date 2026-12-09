@@ -2,7 +2,7 @@
 
 **Status:** design. Items marked **Implemented** exist in this repository today. Items marked **Proposed** are part of the design and still to build; names may change when the Windchill MCP server's real tool list is known.
 
-**Principle:** all PLM communication goes through the Windchill MCP API. The MCP server runs on the Windchill VM and is published through Azure API Management (APIM). EIF is always the caller of the MCP server. How change events reach EIF's event endpoint is an **open design decision** (section 2.1).
+**Principle:** all PLM communication goes through the Windchill MCP API. The MCP server runs on the Windchill VM and is published through Azure API Management (APIM). EIF is always the caller of the MCP server. **EIF pulls change events** from Windchill through the MCP server (decided 2026-12-09, section 2.1).
 
 ```
 EIF (agentic service, change poller, change control)
@@ -15,7 +15,7 @@ Windchill MCP server (Windchill VM)  ──►  Windchill REST services / vault
 
 ## Quick reference: what EIF configures, what Windchill configures, and which endpoints are used
 
-Use this section to see who does what. The detail behind each row is in sections 0 to 8. Rows marked **[open]** depend on the open design decision in section 2.1 (EIF pulls changes, or a sender pushes them).
+Use this section to see who does what. The detail behind each row is in sections 0 to 8. Rows marked **[open]** were written before the pull design was chosen (section 2.1); read them as "EIF pulls".
 
 ### A. EIF side: settings (`.env.local`, set by the EIF administrator)
 
@@ -235,16 +235,13 @@ The MCP server service and its Windchill REST credentials are configured on the 
 
 ### 2.1 EIF APIs shared with Windchill
 
-**Open design decision: who posts change events into EIF.** Two designs are in the repository and in use, and this document must name one before a customer deployment:
+**Decision (2026-12-09): EIF pulls.** The EIF change auto-pull (section 2.4) finds changed Windchill change requests through the MCP server and posts them to EIF's event endpoint. Nobody types change numbers, and Windchill needs no sender. A separate push sender is still possible (it needs its own `SPEED_EVENT_TOKEN` and the CEIM payload), but it is not the supported setup.
 
-1. **EIF pulls.** The poller (section 2.4) reads changes through the MCP server and posts them to EIF's event endpoint.
-2. **A sender pushes.** An external sender posts each change to the event endpoint. This is how the Windchill event tests were run during the 2026-12-08 test. The sender needs its own EIF source key (`SPEED_EVENT_TOKEN`) and the change payload in CEIM form (see the Windchill mapping pack, `data/ceim/mapping-packs/windchill.json`).
-
-In both designs Windchill itself calls no EIF API, and EIF exposes no endpoint to Windchill. The event endpoint below is internal to the EIF network and must **not** be published to Windchill through APIM. The EIF APIs used by the flow are:
+Windchill itself calls no EIF API, and EIF exposes no endpoint to Windchill. The event endpoint below is internal to the EIF network and must **not** be published to Windchill through APIM. The EIF APIs used by the flow are:
 
 | EIF API (Implemented) | Earlier purpose | Now |
 |---|---|---|
-| `POST /api/v1/pipeline/speed/plm/sources/{source_id}/events` (Data Pipeline 8019) | A PR/CR event is posted to EIF | Called by the EIF change poller, or by a sender that posts the change. Open decision, see below |
+| `POST /api/v1/pipeline/speed/plm/sources/{source_id}/events` (Data Pipeline 8019) | A PR/CR event is posted to EIF | Called by the EIF change auto-pull (section 2.4) |
 | `POST /api/v1/pipeline/speed/plm/sources/{source_id}/file-events` | Windchill pushes an event with a file | Not used; files arrive through `get_content_link` |
 | `GET /api/v1/change-control/corrective-orders/{run_id}/provider-outcome` (OSLC service 8015) | Windchill pulls the outcome | Replaced by EIF calling `record_outcome` |
 | `POST /api/v1/change-control/corrective-orders/{run_id}/provider-outcome/acknowledgment` | Windchill acknowledges the outcome | Replaced by the `record_outcome` result |
@@ -294,7 +291,7 @@ Identifiers are validated before they are sent (`Number`: letters, digits, dots,
 
 Transport: the endpoint is streamable HTTP. EIF's client (`backend/windchill_mcp/client.py`) sends `initialize`, then `notifications/initialized`, then `tools/call`, and reuses the `Mcp-Session-Id`. It takes the APIM subscription key and the bearer token from the caller; it does not store them.
 
-### 2.4 Windchill change to PLM event (built, not yet run against Windchill)
+### 2.4 Windchill change auto-pull (run against Windchill on 2026-12-09)
 
 `backend/windchill_mcp/event_sync.py` reads each change with `wc_query` (ChangeRequests with AffectedObjects) and posts it to `POST /api/v1/pipeline/speed/plm/sources/{source_id}/events` (section 1 of [PLM_EVENT_DECISION_API.md](api/PLM_EVENT_DECISION_API.md)).
 
@@ -304,11 +301,23 @@ Transport: the endpoint is streamable HTTP. EIF's client (`backend/windchill_mcp
 | `event_id` | `Number`, `-`, iteration |
 | `object_id` | `ID` (change OID) |
 | `revision` | `Iteration` (or `Revision`) |
-| `records` | number, name, state, affected object IDs (up to 200) |
+| `revision` fallback | when the change has no iteration or revision, `v` plus the number at the end of `VersionID` |
+| `records` | number, name, state, affected object IDs (up to 200), and one CEIM `ChangeRequest` record (mapping pack `windchill.json`) |
+| `issue_id` | `EIF_SOURCE_ID` when Windchill carries the EIF case id, else the change number |
 
-Field names (`ID`, `Iteration`, `AffectedObjects[].ID`, and the `{"value": [...]}` wrapper) are assumptions until one live query confirms them.
+Field names were confirmed by live read-only queries on 2026-12-09. A change with no affected objects is skipped and logged; it is picked up after it is edited in Windchill.
 
-The change numbers come from a file until a change-list tool is published. `backend/windchill_mcp/poller.py` runs the cycle:
+**What starts it.** `start-eif-services.ps1` (Setup-EIF **Start**, **Restart**, and the installer's start step) launches `python -m backend.windchill_mcp.poller` when `WINDCHILL_MCP_ENABLED=true`; **Stop** ends it. It is optional: if it cannot start, EIF keeps running and the start step prints a warning. Each cycle (`backend/windchill_mcp/poller.py`):
+
+1. **Discover.** `wc_query` on `ChangeMgmt/ChangeRequests` with `LastModified gt <checkpoint>` (read only). The first run looks back `WINDCHILL_MCP_DISCOVER_SINCE`, or 7 days.
+2. **Record.** Each change is read with its affected objects and posted as a PLM event.
+3. **Prepare.** `POST .../events/{tracking_id}/prepare` with the approved workflow `EIF_PLM_PROCESSING_JOB` (default `semantic-source-validation:1.1.0`, the first version that accepts Windchill). EIF validates the change and opens an EIF change request.
+4. **Approve (people).** The change request waits in **Change Control**. The poller never approves.
+5. **Decide.** After approval and processing, the poller starts the agent decision (`POST /api/v1/plm-events/{tracking_id}/decision`, `GRAPH_READ_TOKEN`). Before approval EIF answers 404 and the poller tries again next cycle.
+
+Progress is kept in `WINDCHILL_MCP_STATE_FILE` (default `data/windchill/poller-state.json`): the checkpoint and each change's stage (`recorded`, `awaiting_approval`, `decision_started`, `needs_review`). Nothing is written to Windchill.
+
+Settings:
 
 | Variable | Notes |
 |---|---|
@@ -318,7 +327,13 @@ The change numbers come from a file until a change-list tool is published. `back
 | `WINDCHILL_MCP_AUTH` | `service-token` (default) or `mcp-managed`. `service-token`: EIF sends `WINDCHILL_MCP_SERVICE_TOKEN` as a Bearer token. `mcp-managed`: the MCP server authenticates to Windchill itself and EIF sends no Windchill credential. Any other value is refused |
 | `WINDCHILL_MCP_AUTH_ACKNOWLEDGED` | Must be exactly `true` when `WINDCHILL_MCP_AUTH=mcp-managed`. It confirms the MCP server enforces Windchill authentication; without it the poller refuses to start |
 | `WINDCHILL_MCP_SERVICE_TOKEN` | Windchill service credential for `service-token` mode. Environment variable only |
-| `WINDCHILL_MCP_CHANGE_NUMBERS_FILE` | one change number per line; `#` starts a comment |
+| `WINDCHILL_MCP_DISCOVER` | default `true`. `false` turns discovery off (only the numbers file is read) |
+| `WINDCHILL_MCP_DISCOVER_SINCE` | optional first-run start, UTC `YYYY-MM-DDTHH:MM:SSZ`; default 7 days back |
+| `WINDCHILL_MCP_STATE_FILE` | default `data/windchill/poller-state.json` |
+| `EIF_PLM_PROCESSING_JOB` | default `semantic-source-validation:1.1.0` |
+| `EIF_AGENTIC_BASE` | default `http://127.0.0.1:8012` |
+| `GRAPH_READ_TOKEN` | starts the decision. Without it the poller stops at `awaiting_approval` |
+| `WINDCHILL_MCP_CHANGE_NUMBERS_FILE` | optional extra list, one change number per line; `#` starts a comment |
 | `WINDCHILL_MCP_POLL_SECONDS` | default 120, minimum 10 |
 | `EIF_PLM_DATA_BASE` | default `http://127.0.0.1:8019`. A private address over plain HTTP needs `ALLOW_INSECURE_INTERNAL_HTTP=true`; loopback does not |
 | `EIF_PLM_SOURCE_ID` | the source ID chosen when the source is registered (section 8.3); the source must be approved and owned by the token holder |

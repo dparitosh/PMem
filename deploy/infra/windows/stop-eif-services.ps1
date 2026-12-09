@@ -80,4 +80,14 @@ if ($StopPostgres) {
     throw 'Refusing to stop an external or unspecified PostgreSQL instance.'
   }
 }
+$pollerPidFile = Join-Path $stateDir 'windchill-poller.pid'
+if (Test-Path -LiteralPath $pollerPidFile) {
+  $pollerId = 0
+  if ([int]::TryParse(([string](Get-Content -LiteralPath $pollerPidFile -Raw)).Trim(), [ref]$pollerId)) {
+    $pollerProcess = Get-CimInstance Win32_Process -Filter "ProcessId = $pollerId" -ErrorAction SilentlyContinue
+    # Stop only the auto-pull process this file names; a reused PID is left alone.
+    if ($pollerProcess -and $pollerProcess.CommandLine -match 'backend\.windchill_mcp\.poller') { Stop-Process -Id $pollerId -Force -ErrorAction SilentlyContinue }
+  }
+  Remove-Item -LiteralPath $pollerPidFile -Force -ErrorAction SilentlyContinue
+}
 Write-Host "EIF services stopped."

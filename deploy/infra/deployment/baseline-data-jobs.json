@@ -11,6 +11,16 @@
       "retry_policy": {"max_attempts": 2, "backoff_seconds": 30}
     },
     {
+      "job_id": "semantic-source-validation",
+      "name": "Governed engineering-source semantic validation",
+      "version": "1.1.0",
+      "owner": "semantic-platform",
+      "job_type": "validate-semantic-batch",
+      "quality_profile": "semantic-core-v1",
+      "allowed_standards": ["ap242", "plmxml", "qif", "reqif", "windchill"],
+      "retry_policy": {"max_attempts": 2, "backoff_seconds": 30}
+    },
+    {
       "job_id": "rdf-quality-statistics",
       "name": "Distributed RDF quality statistics",
       "version": "1.0.0",

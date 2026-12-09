@@ -242,6 +242,27 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\s
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\setup-eif.ps1 -Action Restart
 ```
 
+### 4.1 Windchill change auto-pull
+
+When `WINDCHILL_MCP_ENABLED=true`, **Start** and **Restart** also start the Windchill change auto-pull, and **Stop** ends it. This is how Windchill changes reach EIF; nobody types change numbers.
+
+Before the first start:
+
+1. Set the Windchill values in `.env.local`: `WINDCHILL_MCP_ENABLED=true`, `WINDCHILL_MCP_URL`, `WINDCHILL_MCP_AUTH`, `EIF_PLM_SOURCE_ID`. Optional: `WINDCHILL_MCP_DISCOVER_SINCE` (how far back the first run looks; default 7 days) and `WINDCHILL_MCP_POLL_SECONDS` (default 120).
+2. Register the PLM source once (`python -m backend.windchill_mcp.setup_source`, see [docs/WINDCHILL_MCP_INTEGRATION.md](docs/WINDCHILL_MCP_INTEGRATION.md) section 2.4).
+3. Run Install/update/repair once, so the workflow `semantic-source-validation:1.1.0` (the first that accepts Windchill) is approved.
+
+What happens next, every cycle:
+
+| Step | Who | Where you see it |
+| --- | --- | --- |
+| Changed Windchill change requests are found and recorded | auto-pull (reads Windchill only) | `logs\windows-services\windchill-poller.err.log` |
+| Each change is validated and an EIF change request is opened | auto-pull | **Change Control** |
+| The change request is approved | the change owner | **Change Control** |
+| The agent decision starts | auto-pull, after approval | **Quality Management** and the decision page |
+
+Progress is kept in `data\windchill\poller-state.json`. To check it, read the log: each cycle prints `Discovered n change(s)` and `Change stages`. A change with no affected objects in Windchill is skipped and logged; edit it in Windchill and it is picked up. If the start step warns that auto-pull did not start, the rest of EIF is running; read the log, fix the setting it names, and choose **Restart**.
+
 ## 5. Update or repair
 
 1. Back up PostgreSQL, Neo4j, durable artifacts and configuration. Confirm the restore procedure for the current schema version.

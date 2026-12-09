@@ -67,8 +67,11 @@ def test_mapping_produces_the_event_body_eif_accepts():
         'revision': 'A.2',
         'decision_question': event_sync.DEFAULT_QUESTION,
         'records': {'change_number': 'CR-0042', 'name': 'Replace bearing seat', 'state': 'UNDER_REVIEW',
-                    'affected_object_ids': [PART_OID]},
+                    'affected_object_ids': [PART_OID],
+                    'entities': [{'source_type': 'ChangeRequest', 'source_id': 'CR-0042',
+                                  'attributes': {'name': 'Replace bearing seat', 'state': 'UNDER_REVIEW'}}]},
         'change_id': 'CR-0042',
+        'issue_id': 'CR-0042',
     }
 
 

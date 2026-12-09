@@ -360,3 +360,33 @@ if ($env:EIF_PIPELINE_EXECUTION_MODE -eq 'worker') {
 }
 
 Write-Host "EIF services are ready on $BindHost. Use deploy/infra/windows/stop-eif-services.ps1 to stop them."
+
+# Optional Windchill change auto-pull (backend/windchill_mcp/poller.py). It runs only when
+# WINDCHILL_MCP_ENABLED=true, reads Windchill only, and is not a platform worker: if it stops,
+# EIF keeps running and the next start launches it again. Log: logs\windows-services\windchill-poller.err.log
+if ($env:WINDCHILL_MCP_ENABLED -eq 'true') {
+  $pollerPidFile = Join-Path $stateDir 'windchill-poller.pid'
+  $pollerRunning = $false
+  if (Test-Path -LiteralPath $pollerPidFile) {
+    $pollerId = 0
+    if ([int]::TryParse(([string](Get-Content -LiteralPath $pollerPidFile -Raw)).Trim(), [ref]$pollerId)) {
+      $pollerProcess = Get-CimInstance Win32_Process -Filter "ProcessId = $pollerId" -ErrorAction SilentlyContinue
+      $pollerRunning = [bool]($pollerProcess -and $pollerProcess.CommandLine -match 'backend\.windchill_mcp\.poller')
+    }
+  }
+  if (-not $pollerRunning) {
+    $pollerPython = Get-EifServicePython -Root $root -ServiceId 'agentic-workflow-worker'
+    $pollerProcess = Start-Process -FilePath $pollerPython -ArgumentList '-m backend.windchill_mcp.poller' -WorkingDirectory $root -WindowStyle Hidden `
+      -RedirectStandardOutput (Join-Path $stateDir 'windchill-poller.out.log') -RedirectStandardError (Join-Path $stateDir 'windchill-poller.err.log') -PassThru
+    Set-Content -LiteralPath $pollerPidFile -Value $pollerProcess.Id -NoNewline
+    Start-Sleep -Seconds 3
+    if ($pollerProcess.HasExited) {
+      Remove-Item -LiteralPath $pollerPidFile -Force -ErrorAction SilentlyContinue
+      Write-Warning "Windchill auto-pull did not start. EIF services are running. Check $stateDir\windchill-poller.err.log (RUNBOOK: Windchill auto-pull)."
+    } else {
+      Write-Host "Windchill auto-pull started. Log: $stateDir\windchill-poller.err.log" -ForegroundColor Cyan
+    }
+  } else {
+    Write-Host 'Windchill auto-pull is already running.'
+  }
+}

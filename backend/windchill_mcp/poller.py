@@ -1,21 +1,28 @@
-"""Runs the Windchill -> EIF event submit on an interval.
+"""Runs the Windchill -> EIF change flow on an interval.
 
-Until the Windchill MCP server publishes a change-list tool, the change numbers come from a text file
-(one change number per line, `#` starts a comment). Run once with `--once`, or leave it running.
+Each cycle:
+1. Discover: change requests modified in Windchill since the last checkpoint (read-only wc_query), plus any
+   numbers listed in the optional change number file (one per line, `#` starts a comment).
+2. Record: read each change through the MCP server and post it to EIF as a PLM event.
+3. Prepare: ask EIF to validate the event and open the governed EIF change request (Change Control approves it).
+4. Decide: start the agent decision once EIF has the verified processing result (after that approval).
+Progress is kept in a state file so a restart continues where it stopped. Run once with `--once`, or leave it running.
 
 Configuration is read from environment variables. Values are never logged; only names of missing variables are.
 """
 from __future__ import annotations
 
 import argparse
+import re
 import asyncio
 import ipaddress
 import logging
 import os
+import json
 import socket
 from collections import Counter
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Awaitable, Callable, Mapping
 from urllib.parse import urlparse
@@ -42,17 +49,23 @@ class Settings:
     data_base: str
     source_id: str
     event_token: str
-    numbers_file: Path
+    numbers_file: Path | None
     interval_seconds: float
     question: str = event_sync.DEFAULT_QUESTION
     allow_internal_http: bool = False
+    discover: bool = False
+    discover_since: str = ''
+    state_file: Path | None = None
+    job_id: str = 'semantic-source-validation'
+    job_version: str = '1.1.0'
+    agentic_base: str = 'http://127.0.0.1:8012'
+    read_token: str = ''
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] = os.environ) -> 'Settings':
         if env.get('WINDCHILL_MCP_ENABLED', '').strip().lower() != 'true':
             raise SettingsError('WINDCHILL_MCP_ENABLED is not true; the poller is off.')
-        required = ['WINDCHILL_MCP_URL', 'EIF_PLM_SOURCE_ID', 'SPEED_EVENT_TOKEN',
-                    'WINDCHILL_MCP_CHANGE_NUMBERS_FILE']
+        required = ['WINDCHILL_MCP_URL', 'EIF_PLM_SOURCE_ID', 'SPEED_EVENT_TOKEN']
         missing = [name for name in required if not env.get(name, '').strip()]
         if missing:
             raise SettingsError('Missing configuration: ' + ', '.join(missing))
@@ -69,13 +82,28 @@ class Settings:
         _require_secure_url('EIF_PLM_DATA_BASE', data_base, allow_internal_http)
         if allow_internal_http and (mcp_url.startswith('http://') or data_base.startswith('http://')):
             log.warning('Plain HTTP is enabled for a private address. Credentials are not encrypted in transit; use only on a trusted internal network.')
+        job = env.get('EIF_PLM_PROCESSING_JOB', 'semantic-source-validation:1.1.0').strip()
+        job_id, _, job_version = job.partition(':')
+        if not contract.NUMBER.match(job_id) or not re.fullmatch(r'\d+\.\d+\.\d+', job_version):
+            raise SettingsError('EIF_PLM_PROCESSING_JOB must look like semantic-source-validation:1.1.0.')
+        since = env.get('WINDCHILL_MCP_DISCOVER_SINCE', '').strip()
+        if since and not contract.SINCE.match(since):
+            raise SettingsError('WINDCHILL_MCP_DISCOVER_SINCE must be a UTC time like 2026-12-01T00:00:00Z.')
+        agentic_base = env.get('EIF_AGENTIC_BASE', 'http://127.0.0.1:8012').strip()
+        _require_secure_url('EIF_AGENTIC_BASE', agentic_base, allow_internal_http)
+        numbers_file = env.get('WINDCHILL_MCP_CHANGE_NUMBERS_FILE', '').strip()
         return cls(
+            discover=env.get('WINDCHILL_MCP_DISCOVER', 'true').strip().lower() == 'true',
+            discover_since=since,
+            state_file=Path(env.get('WINDCHILL_MCP_STATE_FILE', '').strip() or 'data/windchill/poller-state.json'),
+            job_id=job_id, job_version=job_version, agentic_base=agentic_base,
+            read_token=env.get('GRAPH_READ_TOKEN', '').strip(),
             mcp_url=mcp_url,
             apim_key=env.get('WINDCHILL_MCP_APIM_KEY', '').strip(),
             data_base=data_base,
             source_id=env['EIF_PLM_SOURCE_ID'].strip(),
             event_token=env['SPEED_EVENT_TOKEN'].strip(),
-            numbers_file=Path(env['WINDCHILL_MCP_CHANGE_NUMBERS_FILE'].strip()),
+            numbers_file=Path(numbers_file) if numbers_file else None,
             interval_seconds=interval,
             question=env.get('EIF_PLM_DECISION_QUESTION', '').strip() or event_sync.DEFAULT_QUESTION,
             allow_internal_http=allow_internal_http,
@@ -156,8 +184,9 @@ async def poll_cycle(settings: Settings, done: set[str], *, token_provider: Toke
                      occurred_at: Callable[[], str] = utc_now_iso,
                      mcp_transport: httpx.AsyncBaseTransport | None = None,
                      event_transport: httpx.AsyncBaseTransport | None = None) -> list[event_sync.SubmitResult]:
-    """One pass: submit every change number not yet done. `done` is updated in place."""
-    numbers = [number for number in read_change_numbers(settings.numbers_file) if number not in done]
+    """One pass: submit every listed change number not yet done. `done` is updated in place."""
+    listed = read_change_numbers(settings.numbers_file) if settings.numbers_file else []
+    numbers = [number for number in listed if number not in done]
     if not numbers:
         return []
     person_token = await token_provider()
@@ -172,14 +201,98 @@ async def poll_cycle(settings: Settings, done: set[str], *, token_provider: Toke
     return results
 
 
+def load_state(path: Path | None) -> dict:
+    try:
+        state = json.loads(path.read_text(encoding='utf-8')) if path and path.is_file() else {}
+    except (OSError, ValueError):
+        log.warning('The poller state file could not be read; starting from the discovery window.')
+        state = {}
+    return {'checkpoint': state.get('checkpoint') or '', 'changes': dict(state.get('changes') or {})}
+
+
+def save_state(path: Path | None, state: dict) -> None:
+    if not path:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix('.tmp')
+    temporary.write_text(json.dumps(state, indent=1, sort_keys=True), encoding='utf-8')
+    temporary.replace(path)
+
+
+async def discover_changes(settings: Settings, state: dict, headers: dict[str, str],
+                           transport: httpx.AsyncBaseTransport | None = None) -> list[str]:
+    """Change numbers modified in Windchill since the checkpoint. Advances the checkpoint."""
+    since = state['checkpoint'] or settings.discover_since or (
+        datetime.now(timezone.utc) - timedelta(days=7)).strftime('%Y-%m-%dT%H:%M:%SZ')
+    tool, args = contract.changed_change_requests(since)
+    rows = event_sync.rows_from_result(await client.call_tool(settings.mcp_url, tool, args, headers, transport=transport))
+    numbers = []
+    for row in rows:
+        number, modified = str(row.get('Number') or ''), str(row.get('LastModified') or '')
+        if contract.NUMBER.match(number):
+            numbers.append(number)
+        if contract.SINCE.match(modified) and modified > since:
+            since = modified
+    state['checkpoint'] = since
+    return list(dict.fromkeys(numbers))
+
+
+async def advance(settings: Settings, state: dict, *, transport: httpx.AsyncBaseTransport | None = None) -> Counter:
+    """Prepare recorded changes and start decisions. Each step is idempotent on the EIF side."""
+    stages: Counter = Counter()
+    prepare_base = f"{settings.data_base.rstrip('/')}/api/v1/pipeline/speed/plm/sources/{settings.source_id}/events"
+    async with httpx.AsyncClient(timeout=120, transport=transport) as http:
+        for number, item in state['changes'].items():
+            tracking_id = item.get('tracking_id')
+            if not tracking_id:
+                continue
+            if item.get('stage') == 'recorded':
+                response = await http.post(f'{prepare_base}/{tracking_id}/prepare',
+                                           json={'job_id': settings.job_id, 'version': settings.job_version},
+                                           headers={'Authorization': f'Bearer {settings.event_token}'})
+                if response.status_code in (200, 202):
+                    data = response.json()
+                    item.update(stage='awaiting_approval', eif_change_request=data.get('change_request_number'),
+                                processing_change_id=data.get('processing_change_id'))
+                elif response.status_code in (404, 409, 422):
+                    item.update(stage='needs_review', detail=f'EIF refused to prepare the event (HTTP {response.status_code})')
+                    log.warning('Change %s could not be prepared (HTTP %s); review it in Quality Management.', number, response.status_code)
+            if item.get('stage') == 'awaiting_approval' and settings.read_token:
+                response = await http.post(f"{settings.agentic_base.rstrip('/')}/api/v1/plm-events/{tracking_id}/decision",
+                                           headers={'Authorization': f'Bearer {settings.read_token}'})
+                if response.status_code in (200, 202):
+                    item.update(stage='decision_started', decision_run=(response.json() or {}).get('run_id'))
+                # 404 / 409: Change Control has not approved and run the processing yet; try again next cycle.
+            stages[item.get('stage', 'unknown')] += 1
+    return stages
+
+
 async def run(settings: Settings, *, token_provider: TokenProvider, cycles: int | None = None,
               sleep: Callable[[float], Awaitable[None]] = asyncio.sleep) -> None:
     """Run poll cycles every `interval_seconds`. `cycles=None` runs until stopped."""
-    done: set[str] = set()
+    state = load_state(settings.state_file)
+    done: set[str] = {number for number, item in state['changes'].items() if item.get('tracking_id')}
     completed = 0
     while cycles is None or completed < cycles:
         try:
-            await poll_cycle(settings, done, token_provider=token_provider)
+            if settings.discover:
+                headers = settings.mcp_headers(await token_provider())
+                found = [number for number in await discover_changes(settings, state, headers) if number not in done]
+                if found:
+                    results = await event_sync.submit_changes(
+                        found, mcp_url=settings.mcp_url, mcp_headers=headers, data_base=settings.data_base,
+                        source_id=settings.source_id, event_token=settings.event_token, occurred_at=utc_now_iso(),
+                        question=settings.question)
+                    for result in results:
+                        if result.outcome in DONE_OUTCOMES and result.tracking_id:
+                            done.add(result.change_number)
+                            state['changes'].setdefault(result.change_number, {'stage': 'recorded', 'tracking_id': result.tracking_id})
+                    log.info('Discovered %d change(s): %s', len(found), dict(Counter(result.outcome for result in results)))
+            for result in await poll_cycle(settings, done, token_provider=token_provider):
+                if result.outcome in DONE_OUTCOMES and result.tracking_id:
+                    state['changes'].setdefault(result.change_number, {'stage': 'recorded', 'tracking_id': result.tracking_id})
+            log.info('Change stages: %s', dict(await advance(settings, state)))
+            save_state(settings.state_file, state)
         except OSError as exc:
             log.error('Poll cycle could not read the change number file: %s', type(exc).__name__)
         except (ValueError, client.WindchillMCPError, httpx.HTTPError) as exc:

@@ -32,6 +32,8 @@ def _env(tmp_path, **overrides):
         'SPEED_EVENT_TOKEN': EVENT_TOKEN,
         'WINDCHILL_MCP_CHANGE_NUMBERS_FILE': str(numbers),
         'WINDCHILL_MCP_POLL_SECONDS': '120',
+        'WINDCHILL_MCP_DISCOVER': 'false',
+        'WINDCHILL_MCP_STATE_FILE': str(tmp_path / 'state.json'),
     }
     env.update(overrides)
     return {k: v for k, v in env.items() if v is not None}
