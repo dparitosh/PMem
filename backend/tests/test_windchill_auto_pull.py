@@ -184,3 +184,67 @@ def test_advance_does_not_attach_when_disabled(tmp_path):
     calls = []
     asyncio.run(poller.advance(settings, state, transport=httpx.MockTransport(_attach_handler(calls)), mcp_headers={}))
     assert calls == [] and state['changes']['00008']['stage'] == 'outcome_written'
+
+
+def test_new_event_for_known_change_restarts_and_keeps_history():
+    state = {'checkpoint': '', 'changes': {'00008': {'stage': 'needs_review', 'tracking_id': 'plm-old'}}}
+    poller.record_result(state, event_sync.SubmitResult('00008', 'accepted', tracking_id='plm-old', affected_parts=('SHAFT-1500',)))
+    assert state['changes']['00008']['stage'] == 'needs_review' and state['changes']['00008']['parts'] == ['SHAFT-1500']
+    poller.record_result(state, event_sync.SubmitResult('00008', 'accepted', tracking_id='plm-new', affected_parts=('SHAFT-1500',)))
+    item = state['changes']['00008']
+    assert item['stage'] == 'recorded' and item['tracking_id'] == 'plm-new' and item['previous'] == ['plm-old']
+
+
+def test_edited_capa_requeues_changes_sharing_a_part(tmp_path):
+    settings = _settings(tmp_path)
+    state = {'checkpoint': '2026-12-08T00:00:00Z', 'capa_checkpoint': '2026-12-08T00:00:00Z', 'changes': {
+        '00008': {'stage': 'needs_review', 'tracking_id': 'a', 'parts': ['SHAFT-1500', 'OP-020']},
+        '00010': {'stage': 'awaiting_approval', 'tracking_id': 'b', 'parts': ['HS-200003']},
+        '00011': {'stage': 'awaiting_approval', 'tracking_id': 'c'}}}
+    capas = [{'Number': '0000010008', 'LastModified': '2026-12-09T18:00:00Z', 'AffectedObjects': [{'Number': 'SHAFT-1500'}, {'Number': 'IM-1500'}]},
+             {'Number': '0000000006', 'LastModified': '2026-12-02T15:16:17Z', 'AffectedObjects': [{'Number': 'HS-200003'}]}]
+
+    def handler(request):
+        body = json.loads(request.content)
+        if body.get('method') == 'initialize':
+            return httpx.Response(200, json={'jsonrpc': '2.0', 'id': 1, 'result': {}}, headers={'mcp-session-id': 's'})
+        if body.get('method') != 'tools/call':
+            return httpx.Response(202)
+        args = body['params']['arguments']
+        assert body['params']['name'] == 'wc_query' and args['domain'] == 'CAPA' and args['orderby'] == 'LastModified desc'
+        return httpx.Response(200, json={'jsonrpc': '2.0', 'id': body['id'],
+                                         'result': {'content': [{'type': 'text', 'text': json.dumps({'value': capas})}]}})
+    found = asyncio.run(poller.changes_for_edited_capas(settings, state, {}, transport=httpx.MockTransport(handler)))
+    assert found == ['00008', '00011'] and state['capa_checkpoint'] == '2026-12-09T18:00:00Z'
+
+
+def test_changed_capas_query_is_validated():
+    tool, args = contract.changed_capas('2026-12-01T00:00:00Z')
+    assert tool == 'wc_query' and args['entity_set'] == 'CAPAs'
+    with pytest.raises(contract.ContractError):
+        contract.changed_capas("x' or 1 eq 1")
+
+
+def test_run_reads_an_edited_known_change_again(tmp_path, monkeypatch):
+    settings = _settings(tmp_path)
+    poller.save_state(settings.state_file, {'checkpoint': '2026-12-08T00:00:00Z', 'changes': {'00008': {'stage': 'needs_review', 'tracking_id': 'plm-old'}}})
+    sent = []
+
+    async def discover(*_a, **_k): return ['00008']
+    async def capas(*_a, **_k): return ['00008']
+    async def submit(numbers, **_k):
+        sent.append(list(numbers))
+        return [event_sync.SubmitResult('00008', 'accepted', tracking_id='plm-new', affected_parts=('SHAFT-1500',))]
+    async def nothing(*_a, **_k): return []
+    async def advance(*_a, **_k): return poller.Counter()
+    async def token(): return ''
+    async def no_sleep(_s): return None
+    monkeypatch.setattr(poller, 'discover_changes', discover)
+    monkeypatch.setattr(poller, 'changes_for_edited_capas', capas)
+    monkeypatch.setattr(poller.event_sync, 'submit_changes', submit)
+    monkeypatch.setattr(poller, 'poll_cycle', nothing)
+    monkeypatch.setattr(poller, 'advance', advance)
+    asyncio.run(poller.run(settings, token_provider=token, cycles=1, sleep=no_sleep))
+    assert sent == [['00008']]
+    item = poller.load_state(settings.state_file)['changes']['00008']
+    assert item['tracking_id'] == 'plm-new' and item['stage'] == 'recorded' and item['previous'] == ['plm-old']

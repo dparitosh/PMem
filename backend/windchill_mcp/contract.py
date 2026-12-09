@@ -103,3 +103,12 @@ def part_with_links(number: str, view: str, direction: str) -> tuple[str, dict]:
         raise ContractError(f'Windchill view {text!r} is not valid.')
     return TOOL_QUERY, {'domain': 'ProdMgmt', 'entity_set': 'Parts',
                         'filter': f"Number eq '{_number(number)}' and View eq '{text}'", 'expand': PART_LINKS[direction]}
+
+
+def changed_capas(since: str, top: int = 100) -> tuple[str, dict]:
+    """The most recently modified CAPAs with their affected objects, newest first. Read only. The CAPA domain returns
+    no rows for a LastModified filter (checked live on 2026-12-09), so the caller compares LastModified with `since`."""
+    if not SINCE.match(str(since or '')):
+        raise ContractError('since must be a UTC time like 2026-12-01T00:00:00Z.')
+    return TOOL_QUERY, {'domain': 'CAPA', 'entity_set': 'CAPAs', 'expand': 'AffectedObjects',
+                        'orderby': 'LastModified desc', 'top': max(1, min(int(top), 500))}

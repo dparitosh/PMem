@@ -46,7 +46,7 @@ Contents
 
 The poller (`backend/windchill_mcp/poller.py`) starts with EIF services when `WINDCHILL_MCP_ENABLED=true` (`start-eif-services.ps1`; **Stop** ends it). If it cannot start, EIF keeps running and prints a warning. Each cycle (default every 120 s):
 
-1. **Discover.** Reads change requests with `LastModified` after the last checkpoint. The first run looks back `WINDCHILL_MCP_DISCOVER_SINCE`, or 7 days.
+1. **Discover.** Reads change requests with `LastModified` after the last checkpoint. The first run looks back `WINDCHILL_MCP_DISCOVER_SINCE`, or 7 days. A change already recorded is read again when it is edited. It is also read again when a CAPA that shares one of its affected parts is edited (newest 100 CAPAs, compared with a separate CAPA checkpoint; the CAPA service ignores a `LastModified` filter). A new iteration, BOM or evidence makes a new event and the change starts again at `recorded`; the earlier tracking id is kept under `previous`. The same content is answered as already recorded.
 2. **Read.** Reads each change with its affected objects. A change with no affected objects is skipped and logged until it is edited.
 3. **Parts and BOM (only if `WINDCHILL_BOM_ENABLED=true`).** For each affected part, reads the parts it uses (down, `WINDCHILL_BOM_LEVELS_DOWN`) and the parts that use it (where used, `WINDCHILL_BOM_LEVELS_UP`) in `WINDCHILL_BOM_VIEW`, at most `WINDCHILL_BOM_MAX_PARTS` parts (section 2.1).
 4. **Evidence.** If the change has `EIF_SOURCE_ID`, reads that EIF investigation (`GET /api/v1/change-intelligence/investigations/{id}`). Reads CAPAs and takes an `Escape point:` line from any CAPA that shares an affected part number with the change (recorded as `WC-CAPA-<number>`). Builds a CEIM decision projection (`backend/windchill_mcp/decision_projection.py`).
@@ -59,7 +59,7 @@ The poller (`backend/windchill_mcp/poller.py`) starts with EIF services when `WI
 
 A recommendation needs both findings: **occurrence cause** (from the EIF investigation) and **escape point** (from the investigation or a CAPA line). Without both, the outcome is **"needs evidence"**.
 
-Progress is kept in `WINDCHILL_MCP_STATE_FILE` (default `data/windchill/poller-state.json`): the checkpoint and each change's stage (`recorded`, `awaiting_approval`, `needs_review`, `decision_started`, `outcome_written`, `attached`).
+Progress is kept in `WINDCHILL_MCP_STATE_FILE` (default `data/windchill/poller-state.json`): the change and CAPA checkpoints, each change's affected part numbers, and its stage (`recorded`, `awaiting_approval`, `needs_review`, `decision_started`, `outcome_written`, `attached`).
 
 ### What EIF reads from a change
 
@@ -451,7 +451,7 @@ Do the steps in order; fix a failure before moving on.
 | Change never appears in EIF | No affected objects, outside the account's contexts, or older than the checkpoint | Add affected objects, grant read, or edit the change |
 | 404 on the event step | PLM source not approved, disabled or owned by another account | Rerun `setup_source` as the owner |
 | Stage stays `awaiting_approval` | Not yet approved in Change Control, or no `GRAPH_READ_TOKEN` | Approve; set the token |
-| Outcome "needs evidence" | No `EIF_SOURCE_ID`, or no `Escape point:` line on a CAPA sharing a part | Fill in and save; the next poll records a new event |
+| Outcome "needs evidence" | No `EIF_SOURCE_ID`, or no `Escape point:` line on a CAPA sharing a part | Fill in and save (the change or the CAPA); the next poll records a new event, which needs approval in Change Control again |
 | No files in the outbox | `WINDCHILL_OUTBOX_DIR` unset or not writable, or decision not complete | Set the folder and check permissions |
 | Stage stays `outcome_written` with attach on | `wc_attach_file` refused or not published, or no Modify Content right | Read `windchill-poller.err.log`; check the tool list and ACL |
 | No PDF, only JSON | PDF library missing on the EIF host | Run Install/update/repair |

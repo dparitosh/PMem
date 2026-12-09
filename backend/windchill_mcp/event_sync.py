@@ -8,6 +8,7 @@ published by the Windchill MCP server yet, so the caller supplies the change num
 """
 from __future__ import annotations
 
+import dataclasses
 import json
 import re
 from dataclasses import dataclass
@@ -33,6 +34,7 @@ class SubmitResult:
     outcome: str          # accepted | idempotent | conflict | rejected | not_found | failed
     detail: str = ''
     tracking_id: str | None = None
+    affected_parts: tuple[str, ...] = ()   # affected object numbers, so a later CAPA edit can find this change
 
 
 def _text_payload(result: dict[str, Any]) -> Any:
@@ -277,7 +279,9 @@ async def submit_changes(change_numbers: Iterable[str], *, mcp_url: str, mcp_hea
                 except (httpx.HTTPError, ValueError, KeyError, TypeError):
                     pass  # No evidence attached: the decision holds for evidence, which is the safe outcome.
             try:
-                results.append(await _post_event(http, url, body, event_token))
+                posted = await _post_event(http, url, body, event_token)
+                numbers = tuple(sorted({_first(item, 'Number') for item in rows[0].get('AffectedObjects') or [] if isinstance(item, dict)} - {''}))
+                results.append(dataclasses.replace(posted, affected_parts=numbers))
             except httpx.HTTPError:
                 results.append(SubmitResult(number, 'failed', detail='EIF is not reachable'))
     return results

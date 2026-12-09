@@ -296,6 +296,45 @@ def investigation_lookup(settings: Settings):
     return lookup
 
 
+def record_result(state: dict, result: 'event_sync.SubmitResult') -> None:
+    """Track a recorded change. A new event for a known change (new iteration, BOM or evidence) replaces the tracked
+    one and starts again at 'recorded'; the earlier tracking id is kept in 'previous'."""
+    current = state['changes'].get(result.change_number)
+    parts = list(result.affected_parts) or list((current or {}).get('parts') or [])
+    if current and current.get('tracking_id') == result.tracking_id:
+        current['parts'] = parts
+        return
+    item = {'stage': 'recorded', 'tracking_id': result.tracking_id, 'parts': parts}
+    if current and current.get('tracking_id'):
+        item['previous'] = [*(current.get('previous') or []), current['tracking_id']][-10:]
+        log.info('Change %s has a new event (edited in Windchill or new evidence); it starts again.', result.change_number)
+    state['changes'][result.change_number] = item
+
+
+async def changes_for_edited_capas(settings: Settings, state: dict, headers: dict[str, str],
+                                   transport: httpx.AsyncBaseTransport | None = None) -> list[str]:
+    """Tracked changes that share an affected part with a CAPA edited since the CAPA checkpoint, so an escape
+    point quality adds on the CAPA reaches the change. Read only. Advances the CAPA checkpoint."""
+    since = state.get('capa_checkpoint') or state['checkpoint'] or settings.discover_since or (
+        datetime.now(timezone.utc) - timedelta(days=7)).strftime('%Y-%m-%dT%H:%M:%SZ')
+    tool, args = contract.changed_capas(since)
+    rows = event_sync.rows_from_result(await client.call_tool(settings.mcp_url, tool, args, headers, transport=transport))
+    edited: set[str] = set()
+    start = since
+    for row in rows:
+        modified = str(row.get('LastModified') or '')
+        if not (contract.SINCE.match(modified) and modified > start):
+            continue
+        edited |= {str(item.get('Number') or '') for item in row.get('AffectedObjects') or [] if isinstance(item, dict)}
+        since = max(since, modified)
+    state['capa_checkpoint'] = since
+    edited.discard('')
+    if not edited:
+        return []
+    # A change recorded before parts were kept has no 'parts' yet: read it once, which records them.
+    return [number for number, item in state['changes'].items() if 'parts' not in item or edited & set(item['parts'] or [])]
+
+
 async def discover_changes(settings: Settings, state: dict, headers: dict[str, str],
                            transport: httpx.AsyncBaseTransport | None = None) -> list[str]:
     """Change numbers modified in Windchill since the checkpoint. Advances the checkpoint."""
@@ -450,7 +489,10 @@ async def run(settings: Settings, *, token_provider: TokenProvider, cycles: int 
         try:
             if settings.discover:
                 headers = settings.mcp_headers(await token_provider())
-                found = [number for number in await discover_changes(settings, state, headers) if number not in done]
+                # Edited changes come back with a newer LastModified, so they are read again: a new iteration, BOM or
+                # evidence makes a new event; the same content is answered as already recorded.
+                found = await discover_changes(settings, state, headers)
+                found += [n for n in await changes_for_edited_capas(settings, state, headers) if n not in found]
                 if found:
                     results = await event_sync.submit_changes(
                         found, mcp_url=settings.mcp_url, mcp_headers=headers, data_base=settings.data_base,
@@ -460,11 +502,11 @@ async def run(settings: Settings, *, token_provider: TokenProvider, cycles: int 
                     for result in results:
                         if result.outcome in DONE_OUTCOMES and result.tracking_id:
                             done.add(result.change_number)
-                            state['changes'].setdefault(result.change_number, {'stage': 'recorded', 'tracking_id': result.tracking_id})
+                            record_result(state, result)
                     log.info('Discovered %d change(s): %s', len(found), dict(Counter(result.outcome for result in results)))
             for result in await poll_cycle(settings, done, token_provider=token_provider):
                 if result.outcome in DONE_OUTCOMES and result.tracking_id:
-                    state['changes'].setdefault(result.change_number, {'stage': 'recorded', 'tracking_id': result.tracking_id})
+                    record_result(state, result)
             attach_headers = settings.mcp_headers(await token_provider()) if settings.attach_enabled else None
             log.info('Change stages: %s', dict(await advance(settings, state, mcp_headers=attach_headers)))
             save_state(settings.state_file, state)
