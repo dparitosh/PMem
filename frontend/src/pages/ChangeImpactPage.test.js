@@ -5,7 +5,20 @@ import { vi, beforeEach } from 'vitest';
 const api = vi.hoisted(() => ({ changeOrders: vi.fn(), riskEvents: vi.fn(), riskEvent: vi.fn(), recordRiskEvent: vi.fn(), startRun: vi.fn(), runImpact: vi.fn(), runs: vi.fn(), startWorkflow: vi.fn(), recommend: vi.fn(), workflow: vi.fn(), scenario: vi.fn(), investigations: vi.fn(), investigation: vi.fn(), recommendInvestigation: vi.fn() }));
 beforeEach(() => { api.startWorkflow.mockResolvedValue({ data: null }); });
 vi.mock('../services/agenticApi', () => ({ agenticAPI: { changeIntelligence: api } }));
+vi.mock('../features/recommendations/RecommendationsWorkspace.js', () => ({ default: ({ lockedService }) => <div data-testid="search-workspace">{lockedService}</div> }));
 import ChangeImpactPage, { InvestigationsView } from './ChangeImpactPage';
+
+// The page opens on search; the NPI workbench is a second tab when the module answers.
+const renderNpi = async () => { render(<ChangeImpactPage />); fireEvent.click(await screen.findByRole('tab', { name: 'NPI change orders' })); };
+
+test('opens on search-based change impact and hides NPI tabs without the module', async () => {
+  api.changeOrders.mockRejectedValue(new Error('not found'));
+  render(<ChangeImpactPage />);
+  expect(screen.getByTestId('search-workspace')).toHaveTextContent('change-impact');
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(screen.queryByRole('tab', { name: 'NPI change orders' })).not.toBeInTheDocument();
+  expect(screen.queryByText(/NPI change order/)).not.toBeInTheDocument();
+});
 
 const catalog = { change_orders: [{ id: 'ECO-1', title: 'Replace SSD', state: 'In review' }], sites: [{ id: 'SITE-AUS', name: 'Austin' }] };
 const balance = { site_name: 'Austin', time_zone: 'America/Chicago', uom: 'EA', complete: true, old_revision_excess_at_cutover: 300, old_revision_shortage_before_cutover: 0,
@@ -21,7 +34,7 @@ test('analyzes a change order and shows unknown values for missing data', async 
   api.changeOrders.mockResolvedValue({ data: catalog });
   api.startRun.mockResolvedValue({ data: { id: 'AR-1', created_at: 'now' } });
   api.runImpact.mockResolvedValue({ data: impact });
-  render(<ChangeImpactPage />);
+  await renderNpi();
   fireEvent.click(await screen.findByRole('button', { name: 'Analyze impact' }));
   expect(await screen.findByText(/Incomplete: some source data is missing/)).toBeInTheDocument();
   expect(api.startRun).toHaveBeenCalledWith({ change_order: 'ECO-1', sites: [] });
@@ -39,7 +52,7 @@ test('records a supplier notice and reports duplicates', async () => {
   api.riskEvents.mockResolvedValue({ data: { items: [] } });
   api.riskEvent.mockResolvedValue({ data: { event: { id: 'RE-1', kind: 'ProductChangeNotice' }, complete: true, missing: [], where_used: [], affected_baselines: [], change_orders: [], site_exposure: [] } });
   api.recordRiskEvent.mockResolvedValue({ data: { duplicate: true, event: { id: 'RE-1' } } });
-  render(<ChangeImpactPage />);
+  await renderNpi();
   fireEvent.click(screen.getByRole('tab', { name: 'Supplier risk events' }));
   expect(await screen.findByText('No supplier risk events yet.')).toBeInTheDocument();
   for (const [label, value] of [['Supplier ID', 'sup-delta'], ['Part ID', 'bat-56'], ['Revision', 'A'], ['Effective from', '2027-03-01']]) fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -58,7 +71,7 @@ test('shows rule checks, impact paths and risk without a combined score', async 
   api.changeOrders.mockResolvedValue({ data: catalog });
   api.startRun.mockResolvedValue({ data: { id: 'AR-2', created_at: 'now' } });
   api.runImpact.mockResolvedValue({ data: { ...impact, rules, affected_items: [{ ...impact.affected_items[0], graph_impact: graph, risk }] } });
-  render(<ChangeImpactPage />);
+  await renderNpi();
   fireEvent.click(await screen.findByRole('button', { name: 'Analyze impact' }));
   expect(await screen.findByText('SSD 1 TB rev A → plt-nb14 · nb-ssd-1t → GC-NB14-US rev 1')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', { name: 'Risk and rules' }));
@@ -84,7 +97,7 @@ test('summarizes the decision with the agent recommendation, attention items and
   api.recommend.mockResolvedValue({ data: {} });
   api.workflow.mockResolvedValue({ data: recommended });
   api.scenario.mockResolvedValue({ data: { id: 'SC-1', version: 1, kind: 'fixed-date', solver_status: 'OPTIMAL', effectivity_by_site: { 'SITE-AUS': '2027-01-18' }, cost_total: { amount: '138839.00', currency: 'USD', rate_version: 'FX-1' } } });
-  render(<ChangeImpactPage />);
+  await renderNpi();
   fireEvent.click(await screen.findByRole('button', { name: 'Analyze impact' }));
   expect(await screen.findByText('Avoids the competing ECO cutover')).toBeInTheDocument();
   expect(api.recommend).toHaveBeenCalledWith('WF-9');
@@ -101,7 +114,7 @@ test('supplier event shows an exposure summary and grouped tabs', async () => {
   api.riskEvent.mockResolvedValue({ data: { event: { id: 'SN-1', kind: 'DiscontinuationNotice', supplier: 'sup-beta', definition: 'ssd-1t', revision: 'A', effective_from: '2026-12-15', last_time_buy: '2027-02-28' },
     complete: true, missing: [], where_used: [{ platform: 'plt-nb14', option: 'nb-ssd-1t' }], affected_baselines: [{ baseline: 'GC-NB14-US' }], change_orders: [{ id: 'ECO-1', title: 'Replace SSD' }],
     site_exposure: [{ site: 'SITE-PEN', change_order: 'ECO-1', planned_cutover: '2027-03-08', last_time_buy: '2027-02-28', cutover_after_last_time_buy: true, old_revision_shortage_before_cutover: 0, old_revision_excess_at_cutover: 10 }] } });
-  render(<ChangeImpactPage />);
+  await renderNpi();
   fireEvent.click(screen.getByRole('tab', { name: 'Supplier risk events' }));
   fireEvent.click(await screen.findByRole('button', { name: 'SN-1' }));
   expect(await screen.findByText('Cutover after last-time buy at SITE-PEN')).toBeInTheDocument();

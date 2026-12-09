@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import RecommendationsWorkspace from "../features/recommendations/RecommendationsWorkspace.js";
 import { agenticAPI } from '../services/agenticApi';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
 import { ImpactPaths, RiskDimensions, RuleChecks, riskTally } from './ChangeAnalysisPanels';
@@ -433,7 +434,9 @@ export function InvestigationsView() {
 }
 
 export default function ChangeImpactPage() {
-  const [view, setView] = useState('changes');
+  // Search-first: change impact starts from any business object found in the graph.
+  // The Computer OEM NPI change-order workbench appears only when that module answers.
+  const [view, setView] = useState('search');
   const [catalog, setCatalog] = useState(null);
   const [error, setError] = useState('');
   const [focus, setFocus] = useState('');
@@ -442,15 +445,17 @@ export default function ChangeImpactPage() {
     api.changeOrders({ signal: controller.signal }).then(response => setCatalog(response.data)).catch(failure => { if (!controller.signal.aborted) setError(apiErrorMessage(failure)); });
     return () => controller.abort();
   }, []);
+  const npiAvailable = !!catalog;
   const openChange = id => { setFocus(id); setView('changes'); };
+  const views = [['search', 'Search change impact'], ...(npiAvailable ? [['changes', 'NPI change orders'], ['events', 'Supplier risk events']] : [])];
   return <div className="golden-config change-impact">
-    <p className="eif-panel__meta">Resolve an engineering change or a supplier notice to the affected part revisions, where they are used, the golden baselines to reassess and each site's supply and demand around cutover. Read-only: nothing is written back to PLM or ERP.</p>
-    <div className="golden-config__tabs" role="tablist" aria-label="Change impact views">
-      {[['changes', 'NPI change orders'], ['events', 'Supplier risk events']].map(([id, label]) =>
+    <p className="eif-panel__meta">Search for the part, assembly or document that changes and review what it affects: assemblies, requirements, processes and the realization chain. Read-only: nothing is written back to PLM or ERP.</p>
+    {views.length > 1 && <div className="golden-config__tabs" role="tablist" aria-label="Change impact views">
+      {views.map(([id, label]) =>
         <button key={id} type="button" role="tab" aria-selected={view === id} className={view === id ? 'is-active' : ''} onClick={() => setView(id)}>{label}</button>)}
-    </div>
-    {error && <p role="alert">{error}</p>}
-    {view === 'events' ? <RiskEventsView onOpenChange={openChange} />
-      : !catalog ? (!error && <p role="status">Loading NPI change orders…</p>) : <ChangeOrdersView catalog={catalog} focus={focus} />}
+    </div>}
+    {view === 'search' ? <RecommendationsWorkspace lockedService="change-impact" />
+      : view === 'events' ? <RiskEventsView onOpenChange={openChange} />
+      : <>{error && <p role="alert">{error}</p>}{catalog && <ChangeOrdersView catalog={catalog} focus={focus} />}</>}
   </div>;
 }

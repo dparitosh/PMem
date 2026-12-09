@@ -31,8 +31,9 @@ const recordContext = row => [
   row.bom_type,
 ].filter(Boolean).join(' · ');
 
-const RecommendationsWorkspace = ({ initialService = 'decision-alternatives' }) => {
-  const [activeService, setActiveService] = useState(initialService);
+const RecommendationsWorkspace = ({ initialService = 'decision-alternatives', lockedService = '' }) => {
+  // lockedService shows one analysis without the service tabs (e.g. the Change Impact page).
+  const [activeService, setActiveService] = useState(lockedService || initialService);
   const serviceTabs=useRef([]);
   const tabId=useId();
   const [inputValue, setInputValue] = useState('');
@@ -282,8 +283,8 @@ const RecommendationsWorkspace = ({ initialService = 'decision-alternatives' }) 
         <button type="button" onClick={()=>setHealthRevision(value=>value+1)}>Retry recommendation readiness</button>
       </div>
     )}
-    <div className="recommendation-services" role="tablist" aria-label="Recommendation analyses">{services.map((service,index)=><button key={service.id} type="button" role="tab" id={`${tabId}-${service.id}`} aria-controls={`${tabId}-analysis`} aria-selected={activeService===service.id} tabIndex={activeService===service.id?0:-1} ref={node=>{serviceTabs.current[index]=node;}} onClick={()=>handleSelect(service.id)} onKeyDown={event=>navigate(event,index)}><service.Icon size={17} aria-hidden="true"/>{service.label}</button>)}</div>
-    <section role="tabpanel" id={`${tabId}-analysis`} aria-labelledby={`${tabId}-${activeService}`} tabIndex={0}>
+    {!lockedService&&<div className="recommendation-services" role="tablist" aria-label="Recommendation analyses">{services.map((service,index)=><button key={service.id} type="button" role="tab" id={`${tabId}-${service.id}`} aria-controls={`${tabId}-analysis`} aria-selected={activeService===service.id} tabIndex={activeService===service.id?0:-1} ref={node=>{serviceTabs.current[index]=node;}} onClick={()=>handleSelect(service.id)} onKeyDown={event=>navigate(event,index)}><service.Icon size={17} aria-hidden="true"/>{service.label}</button>)}</div>}
+    <section role={lockedService?'region':'tabpanel'} id={`${tabId}-analysis`} aria-labelledby={lockedService?undefined:`${tabId}-${activeService}`} aria-label={lockedService?selectedService?.label:undefined} tabIndex={0}>
       {activeService==='decision-alternatives'?<InvestigationsView/>:<>
       <p className="recommendation-purpose">{activeService==='change-impact'?'Review dependency paths across parts, assemblies, requirements and processes, including configuration and effectivity questions.':activeService==='similar-parts'?'Compare typed parts using engineering properties, units and name similarity. Inspect conflicts and missing evidence before deciding on reuse.':'Inspect process links and operational context around a part or assembly.'}</p>
       {recommendationReady&&(activeServiceReadiness===false||activeServiceReadiness?.ready===false)&&<p role="status" className="recommendation-notice">{activeServiceReadiness?.message||'This analysis is not ready. Review source graph data and retry readiness.'}</p>}
