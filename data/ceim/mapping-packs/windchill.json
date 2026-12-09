@@ -1,10 +1,43 @@
 {
   "id": "windchill-change",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "ceim_version": "0.1.0",
-  "description": "Windchill change-request mapping for PLM events. Maps ChangeRequest rows sent by the Windchill side to CEIM Change entities. Minimal demonstration scope: identifier, name and state only.",
+  "description": "Windchill mapping for PLM events: change requests, the parts and documents they affect, and the BOM (part usage) around those parts.",
   "entities": {
-    "ChangeRequest": {"ceim_type": "Change", "properties": {"$source_id": "external_id", "name": "name", "state": "status"}}
+    "ChangeRequest": {
+      "ceim_type": "Change",
+      "properties": {
+        "$source_id": "external_id",
+        "name": "name",
+        "state": "status"
+      }
+    },
+    "Part": {
+      "ceim_type": "Part",
+      "properties": {
+        "$source_id": "external_id",
+        "name": "name",
+        "part_number": "part_number",
+        "revision": "revision",
+        "state": "status",
+        "view": "view"
+      }
+    },
+    "Document": {
+      "ceim_type": "Document",
+      "properties": {
+        "$source_id": "external_id",
+        "name": "name",
+        "revision": "revision"
+      }
+    }
   },
-  "relationships": {}
+  "relationships": {
+    "PartUse": {
+      "relationship": "HAS_PART"
+    },
+    "AffectedObject": {
+      "relationship": "IMPACTS"
+    }
+  }
 }

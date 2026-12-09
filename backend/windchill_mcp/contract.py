@@ -87,3 +87,19 @@ def attach_file(object_type: str, number: str, file_name: str, content: bytes) -
         raise ValueError('Attachment name must be a plain .json or .pdf file name.')
     return TOOL_ATTACH, {'object_type': object_type, 'number': _number(number), 'file_name': file_name,
                          'content_base64': __import__('base64').b64encode(content).decode('ascii'), 'confirm': True}
+
+
+VIEW = re.compile(r'^[A-Za-z][A-Za-z0-9 _-]{0,39}$')
+# 'Uses' lists usage links (quantity, line number) that each name the child part; 'UsedBy' lists the parent parts.
+PART_LINKS = {'down': 'Uses($expand=Uses)', 'up': 'UsedBy'}
+
+
+def part_with_links(number: str, view: str, direction: str) -> tuple[str, dict]:
+    """One part in one view with its BOM links: 'down' = the parts it uses, 'up' = the parts that use it. Read only (GET)."""
+    if direction not in PART_LINKS:
+        raise ContractError('direction must be down or up.')
+    text = str(view or '').strip()
+    if not VIEW.match(text):
+        raise ContractError(f'Windchill view {text!r} is not valid.')
+    return TOOL_QUERY, {'domain': 'ProdMgmt', 'entity_set': 'Parts',
+                        'filter': f"Number eq '{_number(number)}' and View eq '{text}'", 'expand': PART_LINKS[direction]}

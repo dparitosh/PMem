@@ -29,7 +29,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from . import client, contract, event_sync
+from . import bom_sync, client, contract, event_sync
 
 log = logging.getLogger('eif.windchill_poller')
 
@@ -63,6 +63,27 @@ def _attach_enabled(env: Mapping[str, str], outbox: str) -> bool:
     return value == 'true'
 
 
+def _bom_limits(env: Mapping[str, str]) -> 'bom_sync.BomLimits | None':
+    """WINDCHILL_BOM_ENABLED=true adds the affected parts and their BOM to each change event (read only). Off by default."""
+    enabled = env.get('WINDCHILL_BOM_ENABLED', 'false').strip().lower()
+    if enabled not in {'true', 'false', ''}:
+        raise SettingsError('WINDCHILL_BOM_ENABLED must be true or false.')
+    if enabled != 'true':
+        return None
+    view = env.get('WINDCHILL_BOM_VIEW', '').strip() or 'Design'
+    if not contract.VIEW.match(view):
+        raise SettingsError('WINDCHILL_BOM_VIEW must be a Windchill view name, for example Design.')
+
+    def number(name: str, default: int, low: int, high: int) -> int:
+        raw = env.get(name, '').strip() or str(default)
+        if not raw.isdigit() or not low <= int(raw) <= high:
+            raise SettingsError(f'{name} must be a whole number from {low} to {high}.')
+        return int(raw)
+    return bom_sync.BomLimits(view=view, levels_down=number('WINDCHILL_BOM_LEVELS_DOWN', 3, 0, 10),
+                              levels_up=number('WINDCHILL_BOM_LEVELS_UP', 3, 0, 10),
+                              max_parts=number('WINDCHILL_BOM_MAX_PARTS', 200, 1, 1000))
+
+
 def _attach_type(value: str) -> str:
     kind = value.strip().upper() or 'CR'
     if kind not in ATTACH_TYPES:
@@ -83,6 +104,7 @@ class Settings:
     apim_header: str = 'Ocp-Apim-Subscription-Key'
     attach_enabled: bool = False
     attach_object_type: str = 'CR'
+    bom_limits: 'bom_sync.BomLimits | None' = None
     allow_internal_http: bool = False
     discover: bool = False
     discover_since: str = ''
@@ -137,6 +159,7 @@ class Settings:
             apim_header=_apim_header(env.get('WINDCHILL_MCP_APIM_HEADER', '')),
             attach_enabled=_attach_enabled(env, outbox),
             attach_object_type=_attach_type(env.get('WINDCHILL_ATTACH_OBJECT_TYPE', '')),
+            bom_limits=_bom_limits(env),
             data_base=data_base,
             source_id=env['EIF_PLM_SOURCE_ID'].strip(),
             event_token=env['SPEED_EVENT_TOKEN'].strip(),
@@ -231,7 +254,8 @@ async def poll_cycle(settings: Settings, done: set[str], *, token_provider: Toke
         numbers, mcp_url=settings.mcp_url, mcp_headers=settings.mcp_headers(person_token), data_base=settings.data_base,
         source_id=settings.source_id, event_token=settings.event_token, occurred_at=occurred_at(),
         question=settings.question, mcp_transport=mcp_transport, event_transport=event_transport,
-        investigation_lookup=investigation_lookup(settings) if event_transport is None else None)
+        investigation_lookup=investigation_lookup(settings) if event_transport is None else None,
+        bom_limits=settings.bom_limits)
     for result in results:
         if result.outcome in DONE_OUTCOMES:
             done.add(result.change_number)
@@ -431,7 +455,8 @@ async def run(settings: Settings, *, token_provider: TokenProvider, cycles: int 
                     results = await event_sync.submit_changes(
                         found, mcp_url=settings.mcp_url, mcp_headers=headers, data_base=settings.data_base,
                         source_id=settings.source_id, event_token=settings.event_token, occurred_at=utc_now_iso(),
-                        question=settings.question, investigation_lookup=investigation_lookup(settings))
+                        question=settings.question, investigation_lookup=investigation_lookup(settings),
+                        bom_limits=settings.bom_limits)
                     for result in results:
                         if result.outcome in DONE_OUTCOMES and result.tracking_id:
                             done.add(result.change_number)

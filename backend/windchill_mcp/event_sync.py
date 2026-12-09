@@ -216,11 +216,34 @@ async def _post_event(http: httpx.AsyncClient, url: str, body: dict[str, Any], t
     return SubmitResult(number, 'failed', detail=f'EIF returned HTTP {response.status_code}')
 
 
+async def _attach_structure(body: dict[str, Any], number: str, row: dict[str, Any], mcp_url: str,
+                            mcp_headers: dict[str, str], transport: httpx.AsyncBaseTransport | None, limits: Any) -> dict[str, Any]:
+    """Add the affected parts, documents and BOM links to the event (read only). The event id carries a digest of
+    the structure, so a changed BOM is a new event and the same BOM stays idempotent."""
+    from . import bom_sync
+    import hashlib
+
+    async def read_rows(tool: str, args: dict) -> list[dict[str, Any]]:
+        return rows_from_result(await client.call_tool(mcp_url, tool, args, mcp_headers, transport=transport))
+
+    structure = await bom_sync.collect(number, row.get('AffectedObjects') or [], read_rows, limits)
+    if not structure['entities']:
+        return body
+    records = dict(body['records'])
+    records['entities'] = [*records['entities'], *structure['entities']]
+    records['relationships'] = structure['relationships']
+    if structure['truncated']:
+        records['structure_truncated'] = True
+    digest = hashlib.sha256(json.dumps([structure['entities'], structure['relationships']], sort_keys=True).encode()).hexdigest()[:12]
+    return {**body, 'records': records, 'event_id': f"{body['event_id']}-b{digest}"[:128]}
+
+
 async def submit_changes(change_numbers: Iterable[str], *, mcp_url: str, mcp_headers: dict[str, str],
                          data_base: str, source_id: str, event_token: str, occurred_at: str,
                          question: str = DEFAULT_QUESTION, mcp_transport: httpx.AsyncBaseTransport | None = None,
                          event_transport: httpx.AsyncBaseTransport | None = None,
-                         investigation_lookup: InvestigationLookup | None = None) -> list[SubmitResult]:
+                         investigation_lookup: InvestigationLookup | None = None,
+                         bom_limits: 'Any | None' = None) -> list[SubmitResult]:
     """Read each change through wc_query, map it and post it to EIF. One result per change number; nothing is raised per change."""
     results: list[SubmitResult] = []
     escapes: list[dict[str, Any]] | None = None
@@ -242,6 +265,8 @@ async def submit_changes(change_numbers: Iterable[str], *, mcp_url: str, mcp_hea
             except MappingError as exc:
                 results.append(SubmitResult(number, 'failed', detail=str(exc)))
                 continue
+            if bom_limits is not None:
+                body = await _attach_structure(body, number, rows[0], mcp_url, mcp_headers, mcp_transport, bom_limits)
             if investigation_lookup and body['issue_id'] != body['change_id']:
                 try:
                     if escapes is None:

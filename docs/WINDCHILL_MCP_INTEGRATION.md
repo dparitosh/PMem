@@ -48,13 +48,14 @@ The poller (`backend/windchill_mcp/poller.py`) starts with EIF services when `WI
 
 1. **Discover.** Reads change requests with `LastModified` after the last checkpoint. The first run looks back `WINDCHILL_MCP_DISCOVER_SINCE`, or 7 days.
 2. **Read.** Reads each change with its affected objects. A change with no affected objects is skipped and logged until it is edited.
-3. **Evidence.** If the change has `EIF_SOURCE_ID`, reads that EIF investigation (`GET /api/v1/change-intelligence/investigations/{id}`). Reads CAPAs and takes an `Escape point:` line from any CAPA that shares an affected part number with the change (recorded as `WC-CAPA-<number>`). Builds a CEIM decision projection (`backend/windchill_mcp/decision_projection.py`).
-4. **Record.** Posts the change as a PLM event (`POST /api/v1/pipeline/speed/plm/sources/{source_id}/events`). The event id carries the change iteration and a digest of the evidence, so new evidence makes a new event.
-5. **Prepare.** `POST .../events/{tracking_id}/prepare` with `EIF_PLM_PROCESSING_JOB` (default `semantic-source-validation:1.1.0`). EIF opens a change request in **Change Control**.
-6. **Approve (people).** Reviewers accept, authorize, run and verify it in Change Control. The poller never approves.
-7. **Decide.** The poller starts the decision (`POST /api/v1/plm-events/{tracking_id}/decision`). Before approval EIF answers 404 and the poller retries next cycle.
-8. **Publish.** When the decision completes and `WINDCHILL_OUTBOX_DIR` is set, the poller writes the outcome files (section 6).
-9. **Attach (only if `WINDCHILL_ATTACH_ENABLED=true`).** The poller checks the JSON's SHA-256, then calls `wc_attach_file` for the `.json` and the `.pdf` on the change (`WINDCHILL_ATTACH_OBJECT_TYPE`, default `CR`). Each file is sent once; a failure is retried next cycle. A file changed on disk is not attached and the change goes to `needs_review`.
+3. **Parts and BOM (only if `WINDCHILL_BOM_ENABLED=true`).** For each affected part, reads the parts it uses (down, `WINDCHILL_BOM_LEVELS_DOWN`) and the parts that use it (where used, `WINDCHILL_BOM_LEVELS_UP`) in `WINDCHILL_BOM_VIEW`, at most `WINDCHILL_BOM_MAX_PARTS` parts (section 2.1).
+4. **Evidence.** If the change has `EIF_SOURCE_ID`, reads that EIF investigation (`GET /api/v1/change-intelligence/investigations/{id}`). Reads CAPAs and takes an `Escape point:` line from any CAPA that shares an affected part number with the change (recorded as `WC-CAPA-<number>`). Builds a CEIM decision projection (`backend/windchill_mcp/decision_projection.py`).
+5. **Record.** Posts the change as a PLM event (`POST /api/v1/pipeline/speed/plm/sources/{source_id}/events`). The event id carries the change iteration and digests of the BOM and the evidence, so a changed BOM or new evidence makes a new event.
+6. **Prepare.** `POST .../events/{tracking_id}/prepare` with `EIF_PLM_PROCESSING_JOB` (default `semantic-source-validation:1.1.0`). EIF opens a change request in **Change Control**.
+7. **Approve (people).** Reviewers accept, authorize, run and verify it in Change Control. The poller never approves.
+8. **Decide.** The poller starts the decision (`POST /api/v1/plm-events/{tracking_id}/decision`). Before approval EIF answers 404 and the poller retries next cycle.
+9. **Publish.** When the decision completes and `WINDCHILL_OUTBOX_DIR` is set, the poller writes the outcome files (section 6).
+10. **Attach (only if `WINDCHILL_ATTACH_ENABLED=true`).** The poller checks the JSON's SHA-256, then calls `wc_attach_file` for the `.json` and the `.pdf` on the change (`WINDCHILL_ATTACH_OBJECT_TYPE`, default `CR`). Each file is sent once; a failure is retried next cycle. A file changed on disk is not attached and the change goes to `needs_review`.
 
 A recommendation needs both findings: **occurrence cause** (from the EIF investigation) and **escape point** (from the investigation or a CAPA line). Without both, the outcome is **"needs evidence"**.
 
@@ -70,6 +71,29 @@ Progress is kept in `WINDCHILL_MCP_STATE_FILE` (default `data/windchill/poller-s
 | `revision` | `Iteration`, else `Revision`, else `v` + the number at the end of `VersionID` |
 | `records` | number, name, state, affected object IDs (up to 200), one CEIM `ChangeRequest` record (mapping pack `data/ceim/mapping-packs/windchill.json`) |
 | `issue_id` | `EIF_SOURCE_ID`, else the change number |
+
+### 2.1 Parts and BOM into the graph
+
+With `WINDCHILL_BOM_ENABLED=true` the change event also carries the parts and documents the change affects and the BOM around those parts (`backend/windchill_mcp/bom_sync.py`). They reach the graph through the same governed path as the change: validation against the Windchill mapping pack, approval in **Change Control**, then publication. Nothing reaches the graph without approval, and nothing is written to Windchill.
+
+Windchill reads (GET, `wc_query` on `ProdMgmt/Parts`):
+
+- Down: `Number eq '<part>' and View eq '<view>'`, expand `Uses($expand=Uses)` (usage links naming each child part).
+- Up (where used): the same filter, expand `UsedBy` (the parent parts; only parents in the same view are kept).
+
+Mapping pack `data/ceim/mapping-packs/windchill.json` (version 1.1.0):
+
+| Windchill | Graph (CEIM) | Id |
+|---|---|---|
+| Change request | `Change` | change number |
+| Part (one per view) | `Part`: name, part number, revision, state, view | `<number>@<view>`, for example `SHAFT-1500@Design` |
+| Affected document (for example an operation) | `Document`: name, revision | `doc:<number>` |
+| Usage link | parent `HAS_PART` child | — |
+| Affected object | change `IMPACTS` part or document | — |
+
+Example, read live for change 00008: 00008 `IMPACTS` SHAFT-1500, BRG-6206-CN and OP-020; ASM-ROT-1500 `HAS_PART` SHAFT-1500 and BRG-6206-CN; IM-1500 `HAS_PART` ASM-ROT-1500.
+
+Limits: only the levels and part count set in `.env.local`; siblings of an affected part (other children of its parent) are not read; quantity and line number are not carried, because CEIM 0.1 links have no properties. When the part limit is reached, the event is marked `structure_truncated`.
 
 ---
 
@@ -88,7 +112,7 @@ Done when: the account opens a change, its Affected Objects and a CAPA, and cann
 
 ### Task 2. REST services and MCP server
 
-1. Windchill REST Services (WRS) enabled, with the `ChangeMgmt` and `CAPA` domains.
+1. Windchill REST Services (WRS) enabled, with the `ChangeMgmt` and `CAPA` domains, and `ProdMgmt` if the BOM load is used.
 2. The MCP server on the Windchill VM publishes `wc_query` and calls WRS as the service account (or with its own managed credential).
 3. No EIF URL or token is stored on the Windchill VM.
 
@@ -207,6 +231,10 @@ In a test Windchill, 2–3 change requests with affected objects and `EIF_SOURCE
 | `WINDCHILL_OUTBOX_DIR` | outbox folder for the outcome files (shared with Windchill in option 2) |
 | `WINDCHILL_ATTACH_ENABLED` | `false` (default): EIF only reads. `true`: EIF attaches the files with `wc_attach_file`; needs `WINDCHILL_OUTBOX_DIR` |
 | `WINDCHILL_ATTACH_OBJECT_TYPE` | `CR` (default), `CN`, `PR`, `CAPA` or `NC` |
+| `WINDCHILL_BOM_ENABLED` | `false` (default). `true`: add affected parts and their BOM to each change event, for the graph (section 2.1) |
+| `WINDCHILL_BOM_VIEW` | `Design` (default) or `Manufacturing` |
+| `WINDCHILL_BOM_LEVELS_DOWN`, `WINDCHILL_BOM_LEVELS_UP` | levels below and above each affected part, 0–10, default 3 |
+| `WINDCHILL_BOM_MAX_PARTS` | most parts per change, 1–1000, default 200 |
 | `EIF_PLM_SOURCE_ID` | the PLM source name from 5.3 |
 | `EIF_PLM_SOURCE_OWNER` | identity behind `SPEED_EVENT_TOKEN` |
 | `EIF_PLM_DATA_BASE` | default `http://127.0.0.1:8019`; plain HTTP to a private address needs `ALLOW_INSECURE_INTERNAL_HTTP=true` |
@@ -357,6 +385,18 @@ Invoke-WebRequest -Method Post -Uri $env:WINDCHILL_MCP_URL -Headers $h -ContentT
 ```
 
 In `service-token` mode also add `"Authorization" = "Bearer $env:WINDCHILL_MCP_SERVICE_TOKEN"` to `$h`. Expect `wc_query` (and `wc_attach_file` for option 1) in the list. Send any body from 7.1–7.6 the same way.
+
+### 7.7a Part with its BOM links (BOM load)
+
+A (down): `https://<host>/Windchill/servlet/odata/ProdMgmt/Parts?$filter=Number eq 'ASM-ROT-1500' and View eq 'Design'&$expand=Uses($expand=Uses)`
+
+A (where used): `https://<host>/Windchill/servlet/odata/ProdMgmt/Parts?$filter=Number eq 'SHAFT-1500' and View eq 'Design'&$expand=UsedBy`
+
+B:
+```json
+{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"wc_query","arguments":{"domain":"ProdMgmt","entity_set":"Parts","filter":"Number eq 'SHAFT-1500' and View eq 'Design'","expand":"UsedBy"}}}
+```
+Expect the child parts with quantity and line number (down), or the parent parts (up).
 
 ### 7.8 Metadata and attachments
 

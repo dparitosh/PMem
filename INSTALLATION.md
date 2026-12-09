@@ -257,6 +257,7 @@ What happens next, every cycle:
 | Step | Who | Where you see it |
 | --- | --- | --- |
 | Changed Windchill change requests are found and recorded | auto-pull (reads Windchill only) | `logs\windows-services\windchill-poller.err.log` |
+| With `WINDCHILL_BOM_ENABLED=true`, the affected parts and their BOM (where used and parts used) are added to the change | auto-pull (reads Windchill only) | the graph, after approval |
 | Each change is validated and an EIF change request is opened | auto-pull | **Change Control** |
 | The change request is approved | the change owner | **Change Control** |
 | The agent decision starts | auto-pull, after approval | **Quality Management** and the decision page |
