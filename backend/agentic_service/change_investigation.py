@@ -19,6 +19,7 @@ It computes and never writes. Scenario values are synthetic demo data unless a c
 from __future__ import annotations
 
 import json
+import re
 import os
 from functools import lru_cache
 from pathlib import Path
@@ -300,9 +301,41 @@ def recommendation_context(result: dict[str, Any]) -> dict[str, Any]:
             'options_failing_requirements': [o['id'] for o in result['options'] if not o['passes']], 'engine_choice': result['engine_choice'], 'evidence': evidence}
 
 
+def _evidence_ids(value, known) -> list[str]:
+    """Accept ["E1"], "E1", "E1, E3" or [1, 3]; keep only the id form the gate checks."""
+    items = value if isinstance(value, list) else re.split(r'[,;\s]+', str(value or ''))
+    ids = []
+    for item in items:
+        text = str(item).strip().strip('[]()"\'').upper()
+        if text.isdigit():
+            text = f'E{text}'
+        if text and text not in ids:
+            ids.append(text)
+    return ids
+
+
+def normalize_proposal(proposal, options, known):
+    """Small local models format citations loosely; normalize them before the gate, never invent them."""
+    if not isinstance(proposal, dict):
+        return proposal
+    def option_id(value):
+        text = str(value or '').strip()
+        return next((o for o in options if o.lower() == text.lower()), None) or next((o for o in options if o.lower() in text.lower()), text)
+    proposal = dict(proposal)
+    proposal['option'] = option_id(proposal.get('option'))
+    proposal['rationale'] = [{**r, 'evidence': _evidence_ids(r.get('evidence'), known)} for r in proposal.get('rationale') or [] if isinstance(r, dict)]
+    assessments = proposal.get('assessments') or []
+    if isinstance(assessments, dict):  # {"OPT-A": {...}} or {"OPT-A": "text"}
+        assessments = [{'option': k, **(v if isinstance(v, dict) else {'assessment': v})} for k, v in assessments.items()]
+    proposal['assessments'] = [{**a, 'option': option_id(a.get('option')), 'assessment': a.get('assessment') or a.get('text'),
+                                'evidence': _evidence_ids(a.get('evidence'), known)} for a in assessments if isinstance(a, dict)]
+    return proposal
+
+
 def apply_recommendation(context, proposal, model, error) -> dict[str, Any]:
     """Gate the agent's proposal: a listed option, one meeting every requirement when any does, every reason cited."""
     problems, known = [], {e['id'] for e in context['evidence']}
+    proposal = normalize_proposal(proposal, context['options'], known)
     pick = (proposal or {}).get('option')
     rationale = [r for r in (proposal or {}).get('rationale', []) if isinstance(r, dict) and r.get('text')]
     if error:

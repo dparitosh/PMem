@@ -562,6 +562,18 @@ async def investigation_recommendation(change_id: str, _identity=Depends(graph_r
     except Exception as exc:  # an unavailable model leaves the engine's choice in place
         error = f'The language model ({llm_provider()}) is unavailable ({type(exc).__name__}).'
     result = module.apply_recommendation(context, proposal, model, error)
+    if not result['accepted'] and not error:
+        # One corrective round: tell the model exactly what the gate rejected.
+        try:
+            fix = json.dumps({'context': context, 'your_previous_reply': text[:4000], 'rejected_because': result['problems'],
+                              'instruction': 'Return the corrected JSON only. Cite evidence ids from context.evidence as a list such as ["E1", "E4"], '
+                                             'and give one assessment for each option id in context.options.'})
+            text, model = await llm_chat(system, fix, int(os.getenv('CI_LLM_MAX_OUTPUT_TOKENS', '3000')))
+            retry = _json_object(text)
+            if retry is not None:
+                result = module.apply_recommendation(context, retry, model, None)
+        except Exception as exc:  # keep the first result
+            logger.warning('Investigation %s: corrective AI round failed (%s)', change_id, type(exc).__name__)
     if not result['accepted']:
         # Keep the rejected reply and the failed checks so the gate can be diagnosed; the reply is capped.
         logger.warning('Investigation %s: AI recommendation not used (%s). Model reply (first 4000 chars): %s',
