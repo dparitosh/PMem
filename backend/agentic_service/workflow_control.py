@@ -31,14 +31,24 @@ class WorkflowCancelled(Exception):
     pass
 
 
+CONTENTION_BACKOFF_START = 0.05
+CONTENTION_BACKOFF_MAX = 1.0
+
+
 async def checkpoint(store, run_id):
+    backoff = CONTENTION_BACKOFF_START
     while True:
         control = await asyncio.to_thread(store.get, run_id) or {}
         action = control.get("action", "resume")
         if control and not control.get('acknowledged_at'):
             acknowledged = {**control, 'acknowledged_at': datetime.now(timezone.utc).isoformat(), 'effective_action': action}
             if not await asyncio.to_thread(store.compare_and_put, run_id, control, acknowledged):
-                continue  # A newer control request must be read before dispatch.
+                # A newer control request must be read before dispatch. Back off so a
+                # persistent write failure does not spin the database.
+                await asyncio.sleep(backoff)
+                backoff = min(backoff * 2, CONTENTION_BACKOFF_MAX)
+                continue
+            backoff = CONTENTION_BACKOFF_START
         if action == "cancel":
             raise WorkflowCancelled("Workflow cancelled at a tool boundary")
         if action != "pause":
