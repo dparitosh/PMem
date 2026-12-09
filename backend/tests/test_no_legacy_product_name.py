@@ -22,7 +22,7 @@ ALLOWED = [
     r'DepoBridge(?:Publication|Mapping|Change)', r'idx_depo_\w+', r'depo_bridge_publication_id',
     # Hash- or digest-bound: foundation bundle, verified reasoner, deterministic submission run IDs.
     r'depo_module_\w+', r'depo-business-core(?:\.ttl)?', r'depo-owl-dl(?:\.jar|-)?', r'org[./]depo', r"'depo:' \+ kind",
-    r'depo\.reasoner\.\w+',
+    r'depo\.reasoner\.\w+', r'depo_legacy_archive_\d+',  # stored archive database name
     r'DEPO-owned business reference module', r'depo_compat_router', r'create_depo_compat_router',
     # Link to an existing deliverable file name (deliverables are not renamed).
     r'DEPO-Workflow-Audited\.pptx',
