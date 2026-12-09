@@ -269,8 +269,10 @@ const RecommendationsWorkspace = ({ initialService = 'decision-alternatives', lo
     { id: 'similar-parts',  Icon: Search,  label: 'Similar Parts',        color: C.primaryText },
     { id: 'manufacturing',  Icon: Factory, label: 'Process Context', color: C.green   },
   ];
+  // Change impact is not a tab here (it has its own page) but remains a selectable analysis.
+  const knownServices=[...services,{ id: 'change-impact', Icon: Search, label: 'Change Impact', color: C.orange }];
   const canAnalyse=recommendationReady&&activeServiceReadiness!==false&&activeServiceReadiness?.ready!==false;
-  const selectedService=services.find(service=>service.id===activeService);
+  const selectedService=knownServices.find(service=>service.id===activeService);
   const navigate=(event,index)=>{
     const next=event.key==='Home'?0:event.key==='End'?services.length-1:event.key==='ArrowRight'?(index+1)%services.length:event.key==='ArrowLeft'?(index+services.length-1)%services.length:null;
     if(next===null)return;
