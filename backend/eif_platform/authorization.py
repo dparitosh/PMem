@@ -91,6 +91,22 @@ def service_write_identity(request: Request, *, token_env: str, default_actor: s
     return token_actor(token_env, default_actor)
 
 
+def recorded_approver(credential_actor: str, payload: dict[str, Any]) -> str:
+    """Name the human approver for a token-authorized decision.
+
+    The verified credential proves the caller may approve. In token mode the
+    caller names the person, so the audit trail shows that person rather than
+    the credential's bound actor. Entra and disabled modes keep the identity
+    they already established.
+    """
+    if os.getenv("AUTH_MODE", "token").lower() in {"entra", "disabled"}:
+        return credential_actor
+    declared = payload.get("approved_by")
+    if isinstance(declared, str) and 0 < len(declared.strip()) <= 128:
+        return declared.strip()
+    return credential_actor
+
+
 def approval_identity(request: Request, payload: dict[str, Any], *, token_env: str) -> str:
     mode = os.getenv("AUTH_MODE", "token").lower()
     if mode == "disabled":

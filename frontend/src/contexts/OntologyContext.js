@@ -75,6 +75,9 @@ export const OntologyProvider = ({ children }) => {
           throw new DOMException('Aborted', 'AbortError');
         }));
         const merged = new Map();
+        // Approval state comes only from the native catalog (index 0), never from
+        // the ingestion-owned bridge, whose lifecycle copy can be stale.
+        const nativeStatus = new Map();
         let successes = 0;
         const failedSources = [];
         for (const [index, result] of results.entries()) {
@@ -86,6 +89,7 @@ export const OntologyProvider = ({ children }) => {
           successes += 1;
           for (const row of normalizeOntologyRows(rows)) {
             if (!row.value) continue;
+            if (index === 0) nativeStatus.set(row.value, row.lifecycle_status || '');
             if (!merged.has(row.value)) merged.set(row.value, row);
             else {
               const existing = merged.get(row.value);
@@ -100,7 +104,7 @@ export const OntologyProvider = ({ children }) => {
         if (controller.signal.aborted) return [];
         const ontologyList = [...merged.values()];
         // Approval state is the ontology's own lifecycle_status from the native catalog.
-        for (const row of ontologyList) row.approval_status = row.lifecycle_status || '';
+        for (const row of ontologyList) row.approval_status = nativeStatus.get(row.value) || '';
         if (mountedRef.current) {
           registryFailureRef.current = failedSources.length > 0;
           setOntologies(ontologyList);

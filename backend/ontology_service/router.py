@@ -23,7 +23,7 @@ from .business_context import BusinessContextService
 from .semantica_adapter import semantica
 from backend.Services.ontology_upload_manager import OntologyUploadManager
 import re
-from backend.eif_platform.authorization import approval_identity, graph_read_identity
+from backend.eif_platform.authorization import approval_identity, graph_read_identity, recorded_approver
 from backend.eif_platform.network import service_bearer_headers
 from .vocabulary_service import vocabularies
 from backend.mesh_store import PostgresRegistry
@@ -758,13 +758,14 @@ async def register_ontology(
 
 @router.post("/{ontology_id}/transition", summary="Submit, approve, deprecate, or retire a syntax-validated ontology artifact")
 def transition_ontology(ontology_id: str, payload: TransitionBody, request: Request) -> dict[str, Any]:
-    actor = approval_identity(request, payload, token_env="ONTOLOGY_APPROVAL_TOKEN")
+    credential_actor = approval_identity(request, payload, token_env="ONTOLOGY_APPROVAL_TOKEN")
     try:
         return catalog.transition(
             ontology_id=ontology_id,
             target=str(payload.get("target") or ""),
-            actor=actor,
+            actor=recorded_approver(credential_actor, payload),
             reason=str(payload.get("reason") or ""),
+            credential_actor=credential_actor,
         )
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc

@@ -477,18 +477,24 @@ class OntologyCatalog:
                 return operation()
 
     @ontology_writer
-    def transition(self, *, ontology_id: str, target: str, actor: str, reason: str = "") -> dict[str, Any]:
-        """Move an ontology through the minimal review lifecycle with evidence."""
+    def transition(self, *, ontology_id: str, target: str, actor: str, reason: str = "",
+                   credential_actor: str | None = None) -> dict[str, Any]:
+        """Move an ontology through the minimal review lifecycle with evidence.
+
+        ``actor`` is the recorded human reviewer. ``credential_actor`` is the
+        identity bound to the credential that authorized the change, kept for audit.
+        """
         _safe_token(ontology_id, field="ontology_id")
         with self._operation_lock(f'lifecycle:{ontology_id}'):
             if self._postgres_enabled:
                 with self.registry.advisory_lock(f"lifecycle:{ontology_id}") as acquired:
                     if not acquired:
                         raise ValueError("Ontology lifecycle is being updated; retry")
-                    return self._transition(ontology_id, target, actor, reason)
-            return self._transition(ontology_id, target, actor, reason)
+                    return self._transition(ontology_id, target, actor, reason, credential_actor)
+            return self._transition(ontology_id, target, actor, reason, credential_actor)
 
-    def _transition(self, ontology_id: str, target: str, actor: str, reason: str) -> dict[str, Any]:
+    def _transition(self, ontology_id: str, target: str, actor: str, reason: str,
+                    credential_actor: str | None = None) -> dict[str, Any]:
         metadata = self.get(ontology_id)
         if metadata is None:
             raise LookupError(f"Ontology artifact not found: {ontology_id}")
@@ -510,10 +516,13 @@ class OntologyCatalog:
             parsed = self._parse_ontology(content, metadata["original_filename"])
             metadata["validation"] = {"status": "passed", **parsed}
         metadata["lifecycle_status"] = normalized_target
-        metadata.setdefault("lifecycle_events", []).append({
+        event = {
             "at": _now(), "actor": str(actor), "from": current,
             "to": normalized_target, "reason": str(reason or ""),
-        })
+        }
+        if credential_actor and credential_actor != actor:
+            event["credential_actor"] = str(credential_actor)
+        metadata.setdefault("lifecycle_events", []).append(event)
         return self._save_metadata(metadata)
 
     @ontology_writer
