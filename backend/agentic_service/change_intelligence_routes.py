@@ -13,7 +13,7 @@ import os
 import re
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 
 from backend.eif_platform.authorization import graph_read_identity
@@ -529,12 +529,54 @@ def investigations(_identity=Depends(graph_read_identity)):
         raise HTTPException(404, str(exc)) from exc
 
 
+def _escape_confirmation(change_id: str):
+    from . import escape_point  # noqa: PLC0415
+    try:
+        return escape_point.Store().get(change_id)
+    except Exception:  # storage unavailable: show the proposal only; nothing is treated as confirmed
+        logger.warning('Escape-point confirmations could not be read; showing the proposal only.')
+        return None
+
+
 @router.get('/investigations/{change_id}')
 def investigation(change_id: str, _identity=Depends(graph_read_identity)):
+    from . import escape_point  # noqa: PLC0415
     try:
-        return _investigations().resolve(change_id)
+        result = _investigations().resolve(change_id)
     except LookupError as exc:
         raise HTTPException(404, str(exc)) from exc
+    return escape_point.apply(result, _escape_confirmation(change_id))
+
+
+class EscapePointConfirmation(BaseModel):
+    text: str = Field(min_length=10, max_length=1000)
+    proposal_digest: str | None = Field(default=None, max_length=64)
+    review_note: str = Field(default='', max_length=500)
+    reviewed: bool
+
+
+@router.post('/investigations/{change_id}/escape-point/confirmation')
+def confirm_escape_point(change_id: str, payload: EscapePointConfirmation, request: Request):
+    """A quality reviewer confirms (or rewrites) the proposed escape point. Only this makes it decision evidence."""
+    from backend.eif_platform.project_approval import review_actor  # noqa: PLC0415
+    from . import escape_point  # noqa: PLC0415
+    actor = review_actor(request, 'CEIM_PUBLISH_APPROVAL_TOKEN', 'rca_reviewer')
+    if not payload.reviewed:
+        raise HTTPException(422, 'Confirm that you reviewed the escape point and its evidence.')
+    try:
+        result = _investigations().resolve(change_id)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    proposal = escape_point.propose(result)
+    if payload.proposal_digest and payload.proposal_digest != proposal.get('digest'):
+        raise HTTPException(409, 'The proposal changed; reload the investigation before confirming.')
+    try:
+        record = escape_point.confirmation_record(change_id, payload.text, actor, proposal, payload.review_note)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    escape_point.Store().put(record)
+    logger.info('Escape point for %s confirmed by %s.', change_id, actor)
+    return escape_point.apply(result, record)
 
 
 @router.post('/investigations/{change_id}/recommendation')

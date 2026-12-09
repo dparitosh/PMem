@@ -63,6 +63,13 @@ def _attach_enabled(env: Mapping[str, str], outbox: str) -> bool:
     return value == 'true'
 
 
+def _flag(env: Mapping[str, str], name: str) -> bool:
+    value = env.get(name, 'false').strip().lower()
+    if value not in {'true', 'false', ''}:
+        raise SettingsError(f'{name} must be true or false.')
+    return value == 'true'
+
+
 def _bom_limits(env: Mapping[str, str]) -> 'bom_sync.BomLimits | None':
     """WINDCHILL_BOM_ENABLED=true adds the affected parts and their BOM to each change event (read only). Off by default."""
     enabled = env.get('WINDCHILL_BOM_ENABLED', 'false').strip().lower()
@@ -105,6 +112,7 @@ class Settings:
     attach_enabled: bool = False
     attach_object_type: str = 'CR'
     bom_limits: 'bom_sync.BomLimits | None' = None
+    escape_write_enabled: bool = False
     allow_internal_http: bool = False
     discover: bool = False
     discover_since: str = ''
@@ -160,6 +168,7 @@ class Settings:
             attach_enabled=_attach_enabled(env, outbox),
             attach_object_type=_attach_type(env.get('WINDCHILL_ATTACH_OBJECT_TYPE', '')),
             bom_limits=_bom_limits(env),
+            escape_write_enabled=_flag(env, 'WINDCHILL_ESCAPE_WRITE_ENABLED'),
             data_base=data_base,
             source_id=env['EIF_PLM_SOURCE_ID'].strip(),
             event_token=env['SPEED_EVENT_TOKEN'].strip(),
@@ -303,8 +312,14 @@ def record_result(state: dict, result: 'event_sync.SubmitResult') -> None:
     parts = list(result.affected_parts) or list((current or {}).get('parts') or [])
     if current and current.get('tracking_id') == result.tracking_id:
         current['parts'] = parts
+        if result.case_id:
+            current['case_id'] = result.case_id
         return
     item = {'stage': 'recorded', 'tracking_id': result.tracking_id, 'parts': parts}
+    if result.case_id or (current or {}).get('case_id'):
+        item['case_id'] = result.case_id or current['case_id']
+    if current and current.get('escape_confirmed_at'):
+        item['escape_confirmed_at'] = current['escape_confirmed_at']
     if current and current.get('tracking_id'):
         item['previous'] = [*(current.get('previous') or []), current['tracking_id']][-10:]
         log.info('Change %s has a new event (edited in Windchill or new evidence); it starts again.', result.change_number)
@@ -333,6 +348,72 @@ async def changes_for_edited_capas(settings: Settings, state: dict, headers: dic
         return []
     # A change recorded before parts were kept has no 'parts' yet: read it once, which records them.
     return [number for number, item in state['changes'].items() if 'parts' not in item or edited & set(item['parts'] or [])]
+
+
+PENDING_STAGES = {'recorded', 'awaiting_approval', 'needs_review'}
+
+
+async def changes_with_new_escape_point(settings: Settings, state: dict,
+                                        transport: httpx.AsyncBaseTransport | None = None) -> list[str]:
+    """Pending changes whose EIF case has an escape point confirmed after it was last read, so the new evidence is
+    recorded. Reads EIF only."""
+    if not settings.read_token:
+        return []
+    numbers = []
+    async with httpx.AsyncClient(timeout=30, transport=transport) as http:
+        for number, item in state['changes'].items():
+            case = item.get('case_id') or ''
+            if item.get('stage') not in PENDING_STAGES or not contract.NUMBER.match(case):
+                continue
+            try:
+                response = await http.get(f"{settings.agentic_base.rstrip('/')}/api/v1/change-intelligence/investigations/{case}",
+                                          headers={'Authorization': f'Bearer {settings.read_token}'})
+                confirmation = ((response.json() or {}).get('escape_point') or {}).get('confirmation') if response.status_code == 200 else None
+            except (httpx.HTTPError, ValueError):
+                continue
+            confirmed_at = (confirmation or {}).get('confirmed_at')
+            if confirmed_at and confirmed_at != item.get('escape_confirmed_at'):
+                item['escape_confirmed_at'] = confirmed_at
+                item['escape_text'] = confirmation.get('text', '')[:1000]
+                item['escape_by'] = confirmation.get('confirmed_by', '')[:128]
+                numbers.append(number)
+    return numbers
+
+
+async def write_confirmed_escape_points(settings: Settings, state: dict, numbers: list[str], headers: dict[str, str],
+                                        transport: httpx.AsyncBaseTransport | None = None) -> None:
+    """Adds the confirmed escape point to each CAPA that shares an affected part with the change and has no
+    'Escape point:' line yet (WINDCHILL_ESCAPE_WRITE_ENABLED=true only). Each CAPA is written once."""
+    tool, args = contract.capas_with_affected_objects()
+    try:
+        rows = event_sync.rows_from_result(await client.call_tool(settings.mcp_url, tool, args, headers, transport=transport))
+    except (client.WindchillMCPError, event_sync.MappingError) as exc:
+        log.warning('CAPAs could not be read for the escape-point write: %s', exc)
+        return
+    for number in numbers:
+        item = state['changes'][number]
+        parts = set(item.get('parts') or [])
+        written = set(item.get('escape_written') or [])
+        for row in rows:
+            capa, oid = str(row.get('Number') or ''), str(row.get('ID') or '')
+            row_parts = {str(a.get('Number') or '') for a in row.get('AffectedObjects') or [] if isinstance(a, dict)}
+            if capa in written or not parts & row_parts or event_sync.capa_escape_points([row]):
+                continue
+            line = (f"Escape point: {item.get('escape_text')} (proposed by EIF, confirmed by {item.get('escape_by')}, "
+                    f"{str(item.get('escape_confirmed_at'))[:10]})")
+            description = str(row.get('Description') or '').rstrip()
+            try:
+                tool, args = contract.capa_description_update(oid, (description + chr(10) + line) if description else line)
+                result = await client.call_tool(settings.mcp_url, tool, args, headers, transport=transport)
+            except (contract.ContractError, client.WindchillMCPError) as exc:
+                log.warning('Escape point not written to CAPA %s: %s', capa, exc)
+                continue
+            if result.get('isError'):
+                log.warning('Windchill refused the escape-point write to CAPA %s.', capa)
+                continue
+            written.add(capa)
+            log.info('Confirmed escape point written to Windchill CAPA %s for change %s.', capa, number)
+        item['escape_written'] = sorted(written)
 
 
 async def discover_changes(settings: Settings, state: dict, headers: dict[str, str],
@@ -492,7 +573,14 @@ async def run(settings: Settings, *, token_provider: TokenProvider, cycles: int 
                 # Edited changes come back with a newer LastModified, so they are read again: a new iteration, BOM or
                 # evidence makes a new event; the same content is answered as already recorded.
                 found = await discover_changes(settings, state, headers)
+                if completed == 0:
+                    # Changes recorded before parts and case ids were kept are read once, which records them.
+                    found += [n for n, item in state['changes'].items() if 'parts' not in item and n not in found]
                 found += [n for n in await changes_for_edited_capas(settings, state, headers) if n not in found]
+                confirmed = await changes_with_new_escape_point(settings, state)
+                if confirmed and settings.escape_write_enabled:
+                    await write_confirmed_escape_points(settings, state, confirmed, headers)
+                found += [n for n in confirmed if n not in found]
                 if found:
                     results = await event_sync.submit_changes(
                         found, mcp_url=settings.mcp_url, mcp_headers=headers, data_base=settings.data_base,

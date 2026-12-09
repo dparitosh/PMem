@@ -248,3 +248,53 @@ def test_run_reads_an_edited_known_change_again(tmp_path, monkeypatch):
     assert sent == [['00008']]
     item = poller.load_state(settings.state_file)['changes']['00008']
     assert item['tracking_id'] == 'plm-new' and item['stage'] == 'recorded' and item['previous'] == ['plm-old']
+
+
+def test_confirmed_escape_point_requeues_pending_change_once(tmp_path):
+    settings = _settings(tmp_path)
+    state = {'changes': {'00008': {'stage': 'needs_review', 'case_id': 'CHG-INV-031', 'parts': ['SHAFT-1500']},
+                         '00004': {'stage': 'outcome_written', 'case_id': 'CHG-INV-031'}}}
+    confirmation = {'text': 'final inspection skipped the shaft diameter', 'confirmed_by': 'q.lead', 'confirmed_at': '2026-12-09T20:00:00Z'}
+
+    def handler(request):
+        assert request.headers['authorization'] == 'Bearer read-t'
+        return httpx.Response(200, json={'escape_point': {'confirmation': confirmation}})
+    transport = httpx.MockTransport(handler)
+    assert asyncio.run(poller.changes_with_new_escape_point(settings, state, transport)) == ['00008']
+    assert asyncio.run(poller.changes_with_new_escape_point(settings, state, transport)) == []
+    assert state['changes']['00008']['escape_by'] == 'q.lead'
+
+
+def test_escape_write_is_off_by_default(tmp_path):
+    assert _settings(tmp_path).escape_write_enabled is False
+    assert _settings(tmp_path, WINDCHILL_ESCAPE_WRITE_ENABLED='true').escape_write_enabled is True
+    with pytest.raises(poller.SettingsError):
+        _settings(tmp_path, WINDCHILL_ESCAPE_WRITE_ENABLED='yes')
+
+
+def test_confirmed_escape_point_written_once_to_capa_without_one(tmp_path):
+    settings = _settings(tmp_path, WINDCHILL_ESCAPE_WRITE_ENABLED='true')
+    state = {'changes': {'00008': {'parts': ['SHAFT-1500'], 'escape_text': 'final inspection skipped the diameter',
+                                   'escape_by': 'q.lead', 'escape_confirmed_at': '2026-12-09T20:00:00Z'}}}
+    rows = [{'Number': '0000010008', 'ID': 'OR:com.ptc.qualitymanagement.capa.CAPARequest:1', 'Description': 'Shaft overheating',
+             'AffectedObjects': [{'Number': 'SHAFT-1500'}]},
+            {'Number': '0000000006', 'ID': 'OR:com.ptc.qualitymanagement.capa.CAPARequest:2', 'AffectedObjects': [{'Number': 'HS-1'}]}]
+    calls = []
+
+    def handler(request):
+        body = json.loads(request.content)
+        if body.get('method') == 'initialize':
+            return httpx.Response(200, json={'jsonrpc': '2.0', 'id': 1, 'result': {}}, headers={'mcp-session-id': 's'})
+        if body.get('method') != 'tools/call':
+            return httpx.Response(202)
+        calls.append(body['params'])
+        text = json.dumps({'value': rows}) if body['params']['name'] == 'wc_query' else 'ok'
+        return httpx.Response(200, json={'jsonrpc': '2.0', 'id': body['id'], 'result': {'content': [{'type': 'text', 'text': text}]}})
+    transport = httpx.MockTransport(handler)
+    asyncio.run(poller.write_confirmed_escape_points(settings, state, ['00008'], {}, transport))
+    asyncio.run(poller.write_confirmed_escape_points(settings, state, ['00008'], {}, transport))
+    writes = [c for c in calls if c['name'] == 'wc_write_entity']
+    assert len(writes) == 1 and "CAPARequest:1" in writes[0]['arguments']['path']
+    assert writes[0]['arguments']['body']['Description'] == ('Shaft overheating\nEscape point: final inspection skipped the diameter '
+                                                            '(proposed by EIF, confirmed by q.lead, 2026-12-09)')
+    assert state['changes']['00008']['escape_written'] == ['0000010008']

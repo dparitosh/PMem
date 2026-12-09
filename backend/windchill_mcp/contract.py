@@ -112,3 +112,16 @@ def changed_capas(since: str, top: int = 100) -> tuple[str, dict]:
         raise ContractError('since must be a UTC time like 2026-12-01T00:00:00Z.')
     return TOOL_QUERY, {'domain': 'CAPA', 'entity_set': 'CAPAs', 'expand': 'AffectedObjects',
                         'orderby': 'LastModified desc', 'top': max(1, min(int(top), 500))}
+
+
+TOOL_WRITE = 'wc_write_entity'
+
+
+def capa_description_update(oid: str, description: str) -> tuple[str, dict]:
+    """PATCH one CAPA's Description. A write: used only when WINDCHILL_ESCAPE_WRITE_ENABLED=true, and only with an
+    escape point a quality reviewer confirmed in EIF."""
+    text = str(description or '')
+    if not 0 < len(text) <= 4000:
+        raise ContractError('Description must be 1 to 4000 characters.')
+    return TOOL_WRITE, {'method': 'PATCH', 'domain': 'CAPA', 'path': f"CAPAs('{_oid(oid)}')",
+                        'body': {'Description': text}, 'confirm': True}

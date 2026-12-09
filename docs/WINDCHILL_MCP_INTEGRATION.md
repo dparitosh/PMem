@@ -97,6 +97,18 @@ Limits: only the levels and part count set in `.env.local`; siblings of an affec
 
 ---
 
+
+### 2.2 Escape point: EIF proposes, quality confirms
+
+A permanent correction is recommended only when both the occurrence cause and the escape point (why the defect was not caught) have evidence. Quality can supply the escape point in either of two ways:
+
+1. **In EIF (recommended).** Open the investigation (Change Impact, Engineering investigation, tab Evidence). EIF proposes an escape point from the failed occurrence evidence, for example QIF-117-001 out of tolerance on lot 24-117. A quality reviewer edits it, ticks "I reviewed this escape point and its evidence" and confirms with a personal approval key (role `rca_reviewer`). The confirmation, with the reviewer and time, becomes record `EIF-ESCAPE-<case>`. A proposal on its own is never evidence.
+2. **In Windchill.** Add a line `Escape point: <text>` to the CAPA Description or Request Additional Information and save.
+
+Either way, the next poll reads the change again and records a new event, which needs approval in Change Control.
+
+With `WINDCHILL_ESCAPE_WRITE_ENABLED=true`, EIF also adds the confirmed text to the Description of each CAPA that shares an affected part and has no `Escape point:` line yet, as `Escape point: <text> (proposed by EIF, confirmed by <name>, <date>)`. Each CAPA is written once. This needs edit rights on CAPAs for the MCP account. Default `false`: quality copies the text into Windchill if they want it there.
+
 ## 3. Windchill tasks
 
 Menu names are from Windchill 12 and 13 and may differ slightly in other versions.

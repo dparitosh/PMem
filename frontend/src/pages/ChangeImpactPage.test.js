@@ -2,11 +2,12 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { vi, beforeEach } from 'vitest';
 
-const api = vi.hoisted(() => ({ changeOrders: vi.fn(), riskEvents: vi.fn(), riskEvent: vi.fn(), recordRiskEvent: vi.fn(), startRun: vi.fn(), runImpact: vi.fn(), runs: vi.fn(), startWorkflow: vi.fn(), recommend: vi.fn(), workflow: vi.fn(), scenario: vi.fn(), investigations: vi.fn(), investigation: vi.fn(), recommendInvestigation: vi.fn() }));
+const api = vi.hoisted(() => ({ changeOrders: vi.fn(), riskEvents: vi.fn(), riskEvent: vi.fn(), recordRiskEvent: vi.fn(), startRun: vi.fn(), runImpact: vi.fn(), runs: vi.fn(), startWorkflow: vi.fn(), recommend: vi.fn(), workflow: vi.fn(), scenario: vi.fn(), investigations: vi.fn(), investigation: vi.fn(), recommendInvestigation: vi.fn(), confirmEscapePoint: vi.fn() }));
 beforeEach(() => { api.startWorkflow.mockResolvedValue({ data: null }); });
 vi.mock('../services/agenticApi', () => ({ agenticAPI: { changeIntelligence: api } }));
 vi.mock('../features/recommendations/RecommendationsWorkspace.js', () => ({ default: ({ lockedService }) => <div data-testid="search-workspace">{lockedService}</div> }));
-import ChangeImpactPage, { InvestigationsView } from './ChangeImpactPage';
+vi.mock('../services/serviceAuth', () => ({ getCredentialProfile: () => 'eif_approval_x' }));
+import ChangeImpactPage, { InvestigationsView, EscapePointPanel } from './ChangeImpactPage';
 import { NpiChangeOrders, RiskEventsView } from './NpiChangeViews';
 
 // The page opens on search; the NPI workbench is a second tab when the module answers.
@@ -164,4 +165,20 @@ test('investigation stepper marks AI recommendation done only when the agent is 
   expect(await screen.findByText('AI agent not used: analyst review of the engine choice')).toBeInTheDocument();
   expect(screen.getByText('Impact analysis', { exact: false, selector: 'li' })).toHaveTextContent('(current)');
   expect(screen.getByText('AI recommendation', { exact: false, selector: 'li' })).toHaveTextContent('(pending)');
+});
+
+
+test('escape point is confirmed only after the reviewer ticks the review box', async () => {
+  const result = { change_order: { id: 'CHG-INV-031' }, escape_point: { proposal: { text: 'QIF-117-001 was not stopped before release', basis: ['QIF-117-001'], digest: 'd1' }, confirmation: null } };
+  const confirmed = { ...result, escape_point: { ...result.escape_point, confirmation: { text: 'Final inspection skipped the diameter', confirmed_by: 'q.lead', confirmed_at: '2026-12-09T20:00:00Z' } } };
+  api.confirmEscapePoint.mockResolvedValue({ data: confirmed });
+  const onConfirmed = vi.fn();
+  render(<EscapePointPanel result={result} onConfirmed={onConfirmed} />);
+  const button = screen.getByRole('button', { name: 'Confirm escape point' });
+  expect(button).toBeDisabled();
+  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.click(button);
+  await screen.findByRole('button', { name: 'Confirm escape point' });
+  await vi.waitFor(() => expect(onConfirmed).toHaveBeenCalledWith(confirmed));
+  expect(api.confirmEscapePoint).toHaveBeenCalledWith('CHG-INV-031', { text: 'QIF-117-001 was not stopped before release', proposal_digest: 'd1', review_note: '', reviewed: true }, 'eif_approval_x');
 });

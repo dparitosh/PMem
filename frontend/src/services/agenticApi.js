@@ -80,6 +80,7 @@ export const agenticAPI = {
   changeIntelligence: {
     investigations: (options = {}) => agenticClient.get(agenticUrl('/api/v1/change-intelligence/investigations'), options),
     investigation: (id, options = {}) => agenticClient.get(agenticUrl(`/api/v1/change-intelligence/investigations/${encodeURIComponent(id)}`), options),
+    confirmEscapePoint: (id, body, token) => agenticClient.post(agenticUrl(`/api/v1/change-intelligence/investigations/${encodeURIComponent(id)}/escape-point/confirmation`), body, { headers: { Authorization: 'Bearer ' + token }, timeout: 45000 }),
     recommendInvestigation: id => agenticClient.post(agenticUrl(`/api/v1/change-intelligence/investigations/${encodeURIComponent(id)}/recommendation`), {}),
     changeOrders: (options = {}) => agenticClient.get(agenticUrl('/api/v1/change-intelligence/change-orders'), options),
     riskEvents: (options = {}) => agenticClient.get(agenticUrl('/api/v1/change-intelligence/risk-events'), options),

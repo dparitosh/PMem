@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import RecommendationsWorkspace from "../features/recommendations/RecommendationsWorkspace.js";
 import { agenticAPI } from '../services/agenticApi';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
+import { getCredentialProfile } from '../services/serviceAuth';
 import { ImpactPaths, RuleChecks } from './ChangeAnalysisPanels';
 import MappingProfilePanel from './MappingProfilePanel';
 import EChartPanel from '../Components/EChartPanel';
@@ -68,13 +69,55 @@ function OptionsTab({ result, chosen }) {
   </table></div>;
 }
 
-function EvidenceTab({ result }) {
-  return <div className="golden-config__table-wrap"><table className="golden-config__table ci-table">
+export function EscapePointPanel({ result, onConfirmed }) {
+  const escape = result.escape_point || {};
+  const proposal = escape.proposal || {};
+  const confirmation = escape.confirmation;
+  const [text, setText] = useState(proposal.text || '');
+  const [note, setNote] = useState('');
+  const [reviewed, setReviewed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState('');
+  if (confirmation) return <section className="eif-panel" aria-label="Escape point">
+    <h4>Escape point (why the defect was not caught)</h4>
+    <p>{confirmation.text}</p>
+    <p className="eif-panel__meta">Confirmed by {confirmation.confirmed_by} at {confirmation.confirmed_at}{confirmation.edited ? ' (reworded from the proposal)' : ''}. It is now evidence for the decision.</p>
+  </section>;
+  const submit = async event => {
+    event.preventDefault();
+    const token = getCredentialProfile('PROJECT_APPROVAL_TOKEN') || getCredentialProfile('CEIM_PUBLISH_APPROVAL_TOKEN');
+    if (!token) { setProblem('Connect approval access in Admin before confirming.'); return; }
+    setSaving(true); setProblem('');
+    try {
+      const { data } = await api.confirmEscapePoint(result.change_order.id, { text: text.trim(), proposal_digest: proposal.digest || null, review_note: note.trim(), reviewed }, token);
+      onConfirmed(data);
+    } catch (failure) { setProblem(apiErrorMessage(failure, 'The escape point could not be confirmed.')); }
+    setSaving(false);
+  };
+  return <section className="eif-panel" aria-label="Escape point">
+    <h4>Escape point (why the defect was not caught)</h4>
+    <p className="eif-panel__meta">A permanent correction is recommended only when quality confirms where the defect escaped. {proposal.text ? `Proposed from ${proposal.basis.join(', ')}; check it against the inspection plan and edit it before confirming.` : proposal.reason}</p>
+    <form onSubmit={submit}>
+      <label className="eif-field"><span>Escape point</span>
+        <textarea rows={3} maxLength={1000} value={text} onChange={event => setText(event.target.value)} /></label>
+      <label className="eif-field"><span>Review note (optional)</span>
+        <input maxLength={500} value={note} onChange={event => setNote(event.target.value)} /></label>
+      <label><input type="checkbox" checked={reviewed} onChange={event => setReviewed(event.target.checked)} /> I reviewed this escape point and its evidence</label>
+      <div className="golden-config__actions">
+        <button type="submit" className="eif-button" disabled={saving || !reviewed || text.trim().length < 10}>{saving ? 'Confirming…' : 'Confirm escape point'}</button>
+      </div>
+    </form>
+    {problem && <p role="alert">{problem}</p>}
+  </section>;
+}
+
+function EvidenceTab({ result, onConfirmed }) {
+  return <><EscapePointPanel key={result.escape_point?.proposal?.digest || 'none'} result={result} onConfirmed={onConfirmed} /><div className="golden-config__table-wrap"><table className="golden-config__table ci-table">
     <caption>Investigation evidence</caption>
     <thead><tr><th scope="col">Evidence</th><th scope="col">Type</th><th scope="col">Lot</th><th scope="col">Value</th><th scope="col">Result</th></tr></thead>
     <tbody>{result.evidence.map(item => <tr key={item.id}><th scope="row">{item.id}<br /><span className="eif-panel__meta">{item.title}</span></th>
       <td>{item.class}</td><td>{item.lot || '—'}</td><td>{item.value ?? '—'}</td><td>{item.result || '—'}</td></tr>)}</tbody>
-  </table></div>;
+  </table></div></>;
 }
 
 function AgentTab({ recommendation, busy, onAsk }) {
@@ -150,7 +193,7 @@ export function InvestigationsView() {
       <div role="tabpanel" aria-label={INVESTIGATION_TABS.find(([id]) => id === tab)[1]}>
         {tab === 'impact' && <ImpactTab result={result} />}
         {tab === 'options' && <OptionsTab result={result} chosen={chosen} />}
-        {tab === 'evidence' && <EvidenceTab result={result} />}
+        {tab === 'evidence' && <EvidenceTab result={result} onConfirmed={setResult} />}
         {tab === 'risk' && <RuleChecks rules={result.rules} />}
         {tab === 'governance' && <AgentTab recommendation={recommendation} busy={busy} onAsk={() => ask(changeId)} />}
         {tab === 'mapping' && <MappingProfilePanel onApproved={() => changeId && analyze()} />}

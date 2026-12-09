@@ -35,6 +35,7 @@ class SubmitResult:
     detail: str = ''
     tracking_id: str | None = None
     affected_parts: tuple[str, ...] = ()   # affected object numbers, so a later CAPA edit can find this change
+    case_id: str = ''                      # EIF case (EIF_SOURCE_ID) the change names, if any
 
 
 def _text_payload(result: dict[str, Any]) -> Any:
@@ -281,7 +282,8 @@ async def submit_changes(change_numbers: Iterable[str], *, mcp_url: str, mcp_hea
             try:
                 posted = await _post_event(http, url, body, event_token)
                 numbers = tuple(sorted({_first(item, 'Number') for item in rows[0].get('AffectedObjects') or [] if isinstance(item, dict)} - {''}))
-                results.append(dataclasses.replace(posted, affected_parts=numbers))
+                case = body['issue_id'] if body['issue_id'] != number else ''
+                results.append(dataclasses.replace(posted, affected_parts=numbers, case_id=case))
             except httpx.HTTPError:
                 results.append(SubmitResult(number, 'failed', detail='EIF is not reachable'))
     return results
