@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
-from typing import Any, Iterable
+from typing import Any, Awaitable, Callable, Iterable
 
 import httpx
 
@@ -116,6 +116,64 @@ def change_to_event(row: dict[str, Any], *, occurred_at: str, question: str = DE
     return body
 
 
+# Returns the EIF investigation for a case id (GET /api/v1/change-intelligence/investigations/{id}), or None.
+InvestigationLookup = Callable[[str], Awaitable['dict[str, Any] | None']]
+
+
+def attach_investigation(body: dict[str, Any], investigation: dict[str, Any] | None) -> dict[str, Any]:
+    """Add the investigation's decision projection, so the agent can check recorded evidence.
+
+    The change is referenced by IRI (the projection's change request), and the event id carries a digest of the
+    projection: new evidence is a new event, while the same evidence stays idempotent.
+    """
+    from . import decision_projection
+    if not investigation:
+        return body
+    change_iri = 'urn:windchill:change:' + body['change_id']
+    projection = decision_projection.build(investigation, change_iri)
+    if not projection:
+        return body
+    import hashlib
+    digest = hashlib.sha256(projection['turtle'].encode()).hexdigest()[:12]
+    return {**body, 'change_id': change_iri, 'event_id': f"{body['event_id']}-e{digest}"[:128],
+            'decision_type': 'permanent_correction', 'decision_projection': projection,
+            'configuration_context': 'urn:eif:configuration:' + investigation['configuration']}
+
+
+ESCAPE_FIELDS = ('Description', 'RequestAdditionalInformation', 'ReviewAdditionalInformation')
+ESCAPE_MARK = re.compile(r'(?im)^\s*escape point\s*:\s*(\S.*)$')
+
+
+def capa_escape_points(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """CAPAs whose Summary or Request additional information records an `Escape point:` line.
+
+    The CAPA Investigation tab is not published by the Windchill API, so quality copies the finding into one of
+    these fields. Each result names the CAPA, the finding text and the affected part numbers it applies to.
+    """
+    found = []
+    for row in rows:
+        number = _first(row, 'Number')
+        text = next((m.group(1).strip() for field in ESCAPE_FIELDS
+                     for m in [ESCAPE_MARK.search(str(row.get(field) or ''))] if m), '')
+        parts = {_first(item, 'Number') for item in row.get('AffectedObjects') or [] if isinstance(item, dict)}
+        if contract.NUMBER.match(number) and text and parts - {''}:
+            found.append({'capa': number, 'finding': text[:2000], 'parts': sorted(parts - {''})})
+    return found
+
+
+def add_escape_points(investigation: dict[str, Any] | None, escapes: list[dict[str, Any]],
+                      affected_parts: set[str]) -> dict[str, Any] | None:
+    """Adds each matching CAPA as escape-point evidence (record WC-CAPA-<number>) to the investigation."""
+    if not investigation:
+        return investigation
+    matched = sorted(f"WC-CAPA-{e['capa']}" for e in escapes if affected_parts.intersection(e['parts']))
+    if not matched:
+        return investigation
+    findings = dict(investigation.get('findings') or {})
+    findings['escape_point'] = sorted(set(findings.get('escape_point') or []) | set(matched))
+    return {**investigation, 'findings': findings}
+
+
 def tracking_id_for(source_id: str, event_id: str) -> str:
     """The id EIF gives a recorded event (same digest as the data pipeline), so a repeat submit can still be followed."""
     import hashlib
@@ -123,12 +181,20 @@ def tracking_id_for(source_id: str, event_id: str) -> str:
     return 'plm-' + hashlib.sha256(value.encode()).hexdigest()
 
 
+async def _read_escape_points(mcp_url, headers, transport) -> list[dict[str, Any]]:
+    tool, args = contract.capas_with_affected_objects()
+    try:
+        return capa_escape_points(rows_from_result(await client.call_tool(mcp_url, tool, args, headers, transport=transport)))
+    except (client.WindchillMCPError, MappingError):
+        return []
+
+
 def _event_url(data_base: str, source_id: str) -> str:
     return f"{data_base.rstrip('/')}/api/v1/pipeline/speed/plm/sources/{source_id}/events"
 
 
 async def _post_event(http: httpx.AsyncClient, url: str, body: dict[str, Any], token: str) -> SubmitResult:
-    number = body['change_id']
+    number = body['records']['change_number']
     response = await http.post(url, json=body, headers={'Authorization': f'Bearer {token}'})
     source_id = url.rstrip('/').rsplit('/', 2)[-2]
     known = tracking_id_for(source_id, body['event_id'])
@@ -153,9 +219,11 @@ async def _post_event(http: httpx.AsyncClient, url: str, body: dict[str, Any], t
 async def submit_changes(change_numbers: Iterable[str], *, mcp_url: str, mcp_headers: dict[str, str],
                          data_base: str, source_id: str, event_token: str, occurred_at: str,
                          question: str = DEFAULT_QUESTION, mcp_transport: httpx.AsyncBaseTransport | None = None,
-                         event_transport: httpx.AsyncBaseTransport | None = None) -> list[SubmitResult]:
+                         event_transport: httpx.AsyncBaseTransport | None = None,
+                         investigation_lookup: InvestigationLookup | None = None) -> list[SubmitResult]:
     """Read each change through wc_query, map it and post it to EIF. One result per change number; nothing is raised per change."""
     results: list[SubmitResult] = []
+    escapes: list[dict[str, Any]] | None = None
     url = _event_url(data_base, source_id)
     async with httpx.AsyncClient(timeout=60, transport=event_transport) as http:
         for number in change_numbers:
@@ -174,6 +242,15 @@ async def submit_changes(change_numbers: Iterable[str], *, mcp_url: str, mcp_hea
             except MappingError as exc:
                 results.append(SubmitResult(number, 'failed', detail=str(exc)))
                 continue
+            if investigation_lookup and body['issue_id'] != body['change_id']:
+                try:
+                    if escapes is None:
+                        escapes = await _read_escape_points(mcp_url, mcp_headers, mcp_transport)
+                    parts = {_first(item, 'Number') for item in rows[0].get('AffectedObjects') or [] if isinstance(item, dict)}
+                    investigation = add_escape_points(await investigation_lookup(body['issue_id']), escapes, parts - {''})
+                    body = attach_investigation(body, investigation)
+                except (httpx.HTTPError, ValueError, KeyError, TypeError):
+                    pass  # No evidence attached: the decision holds for evidence, which is the safe outcome.
             try:
                 results.append(await _post_event(http, url, body, event_token))
             except httpx.HTTPError:

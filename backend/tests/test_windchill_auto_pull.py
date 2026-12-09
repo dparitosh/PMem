@@ -78,3 +78,43 @@ def test_advance_prepares_then_starts_decision_after_approval(tmp_path):
 def test_tracking_id_matches_the_data_pipeline():
     from backend.data_pipeline_service import speed_path
     assert event_sync.tracking_id_for('s', 'e') == 'plm-' + speed_path._digest(['s', 'e']).split(':', 1)[1]
+
+
+def test_completed_decision_writes_json_checksum_and_pdf_to_the_outbox(tmp_path):
+    import hashlib
+    settings = _settings(tmp_path, WINDCHILL_OUTBOX_DIR=str(tmp_path / 'outbox'))
+    tid = event_sync.tracking_id_for('windchill-prod', '00008-v1')
+    state = {'checkpoint': '', 'changes': {'00008': {'stage': 'decision_started', 'tracking_id': tid, 'processing_change_id': 'p1'}}}
+    decision = {'tracking_id': tid,
+                'decision': {'run_id': 'goal-1', 'completed_at': '2026-12-09T10:00:00Z',
+                             'result': {'disposition': 'recommend', 'summary': 'Correct the seat', 'recommendation': {'option_iri': 'urn:eif:option:OPT-B'},
+                                        'rationale': 'Both findings verified', 'next_action': 'Release in Windchill',
+                                        'source_references': ['QIF-117-001', 'WC-CAPA-0000010008']}},
+                'decision_case': {'change_request_number': 'CR-2026-000012', 'change_order_number': 'CO-2026-000009', 'source_issue_id': 'CHG-INV-031',
+                                  'affected_item': {'id': 'OR:wt.change2.WTChangeRequest2:340727', 'revision': 'v340726'}}}
+
+    def handler(request):
+        if request.url.path.endswith('/decision'):
+            return httpx.Response(200, json=decision)
+        return httpx.Response(200, json={'change_request': {'history': [
+            {'action': 'submit', 'actor': 'svc'}, {'action': 'accept', 'actor': 'reviewer', 'at': 't1'}, {'action': 'authorize', 'actor': 'authorizer', 'at': 't2'}]}})
+
+    asyncio.run(poller.advance(settings, state, transport=httpx.MockTransport(handler)))
+    item = state['changes']['00008']
+    outbox = tmp_path / 'outbox'
+    content = (outbox / '00008-v340726.json').read_bytes()
+    assert item['stage'] == 'outcome_written' and item['outcome_sha256'] == hashlib.sha256(content).hexdigest()
+    assert (outbox / '00008-v340726.json.sha256').read_text().startswith(item['outcome_sha256'])
+    document = json.loads(content)
+    assert document['windchill'] == {'change_number': '00008', 'object_id': 'OR:wt.change2.WTChangeRequest2:340727', 'iteration': 'v340726'}
+    assert [a['action'] for a in document['approvals']] == ['accept', 'authorize'] and document['advisory_only'] is True
+    assert (outbox / '00008-v340726.pdf').read_bytes().startswith(b'%PDF')
+    assert not list(outbox.glob('*.part'))
+
+
+def test_unfinished_decision_writes_nothing(tmp_path):
+    settings = _settings(tmp_path, WINDCHILL_OUTBOX_DIR=str(tmp_path / 'outbox'))
+    state = {'checkpoint': '', 'changes': {'00008': {'stage': 'decision_started', 'tracking_id': 'plm-x'}}}
+    handler = lambda request: httpx.Response(200, json={'decision': {'run_id': 'g', 'completed_at': None}})
+    asyncio.run(poller.advance(settings, state, transport=httpx.MockTransport(handler)))
+    assert state['changes']['00008']['stage'] == 'decision_started' and not (tmp_path / 'outbox').exists()

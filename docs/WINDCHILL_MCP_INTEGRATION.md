@@ -315,6 +315,10 @@ Field names were confirmed by live read-only queries on 2026-12-09. A change wit
 4. **Approve (people).** The change request waits in **Change Control**. The poller never approves.
 5. **Decide.** After approval and processing, the poller starts the agent decision (`POST /api/v1/plm-events/{tracking_id}/decision`, `GRAPH_READ_TOKEN`). Before approval EIF answers 404 and the poller tries again next cycle.
 
+6. **Publish the outcome.** When the decision completes and `WINDCHILL_OUTBOX_DIR` is set, the poller writes `<change>-<iteration>.json` (contract `eif-windchill-outcome-v1`: Windchill change number, object ID and iteration; EIF CR/CO; disposition, recommendation, rationale, next action, evidence; EIF approvals; `advisory_only: true`), a `.json.sha256` checksum and a readable `.pdf` that prints the same SHA-256. A customer job attaches both files to that Windchill change. EIF calls no Windchill write tool (decided 2026-12-09); the general write tools the MCP server publishes are not used.
+
+**Evidence for a recommendation.** When the change carries `EIF_SOURCE_ID`, the poller reads that EIF investigation (`GET /api/v1/change-intelligence/investigations/{id}`) and attaches a CEIM decision projection (`backend/windchill_mcp/decision_projection.py`). Occurrence-cause evidence comes from the investigation (`hasEvidence`). Escape-point evidence comes from the investigation (`hasEscapePointEvidence`) or from a Windchill CAPA that shares an affected part number with the change and has a line `Escape point: ...` in Description, Request additional information or Review additional information (recorded as `WC-CAPA-<number>`). The CAPA Investigation tab is not exposed by the Windchill API; exposing it is a request for the Windchill MCP team. Without both findings the decision holds at "needs evidence". The event id carries a digest of the projection, so new evidence produces a new event.
+
 Progress is kept in `WINDCHILL_MCP_STATE_FILE` (default `data/windchill/poller-state.json`): the checkpoint and each change's stage (`recorded`, `awaiting_approval`, `decision_started`, `needs_review`). Nothing is written to Windchill.
 
 Settings:
@@ -333,6 +337,7 @@ Settings:
 | `EIF_PLM_PROCESSING_JOB` | default `semantic-source-validation:1.1.0` |
 | `EIF_AGENTIC_BASE` | default `http://127.0.0.1:8012` |
 | `GRAPH_READ_TOKEN` | starts the decision. Without it the poller stops at `awaiting_approval` |
+| `WINDCHILL_OUTBOX_DIR` | optional; folder for the outcome JSON, checksum and PDF that Windchill attaches |
 | `WINDCHILL_MCP_CHANGE_NUMBERS_FILE` | optional extra list, one change number per line; `#` starts a comment |
 | `WINDCHILL_MCP_POLL_SECONDS` | default 120, minimum 10 |
 | `EIF_PLM_DATA_BASE` | default `http://127.0.0.1:8019`. A private address over plain HTTP needs `ALLOW_INSECURE_INTERNAL_HTTP=true`; loopback does not |

@@ -69,3 +69,9 @@ def changed_change_requests(since: str, top: int = 50) -> tuple[str, dict]:
         raise ContractError('since must be a UTC time like 2026-12-01T00:00:00Z')
     return TOOL_QUERY, {'domain': 'ChangeMgmt', 'entity_set': 'ChangeRequests', 'filter': f'LastModified gt {since}',
                         'select': 'Number,LastModified', 'orderby': 'LastModified asc', 'top': max(1, min(int(top), 200))}
+
+
+def capas_with_affected_objects(top: int = 200) -> tuple[str, dict]:
+    """CAPAs with their summary text and affected objects, newest first. Read only."""
+    return TOOL_QUERY, {'domain': 'CAPA', 'entity_set': 'CAPAs', 'expand': 'AffectedObjects',
+                        'orderby': 'LastModified desc', 'top': max(1, min(int(top), 500))}

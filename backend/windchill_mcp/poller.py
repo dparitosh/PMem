@@ -60,6 +60,7 @@ class Settings:
     job_version: str = '1.1.0'
     agentic_base: str = 'http://127.0.0.1:8012'
     read_token: str = ''
+    outbox_dir: Path | None = None
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] = os.environ) -> 'Settings':
@@ -98,6 +99,7 @@ class Settings:
             state_file=Path(env.get('WINDCHILL_MCP_STATE_FILE', '').strip() or 'data/windchill/poller-state.json'),
             job_id=job_id, job_version=job_version, agentic_base=agentic_base,
             read_token=env.get('GRAPH_READ_TOKEN', '').strip(),
+            outbox_dir=Path(env['WINDCHILL_OUTBOX_DIR'].strip()) if env.get('WINDCHILL_OUTBOX_DIR', '').strip() else None,
             mcp_url=mcp_url,
             apim_key=env.get('WINDCHILL_MCP_APIM_KEY', '').strip(),
             data_base=data_base,
@@ -193,7 +195,8 @@ async def poll_cycle(settings: Settings, done: set[str], *, token_provider: Toke
     results = await event_sync.submit_changes(
         numbers, mcp_url=settings.mcp_url, mcp_headers=settings.mcp_headers(person_token), data_base=settings.data_base,
         source_id=settings.source_id, event_token=settings.event_token, occurred_at=occurred_at(),
-        question=settings.question, mcp_transport=mcp_transport, event_transport=event_transport)
+        question=settings.question, mcp_transport=mcp_transport, event_transport=event_transport,
+        investigation_lookup=investigation_lookup(settings) if event_transport is None else None)
     for result in results:
         if result.outcome in DONE_OUTCOMES:
             done.add(result.change_number)
@@ -217,6 +220,21 @@ def save_state(path: Path | None, state: dict) -> None:
     temporary = path.with_suffix('.tmp')
     temporary.write_text(json.dumps(state, indent=1, sort_keys=True), encoding='utf-8')
     temporary.replace(path)
+
+
+def investigation_lookup(settings: Settings):
+    """Reads the EIF investigation a Windchill change names (EIF_SOURCE_ID), with the read token. None without one."""
+    if not settings.read_token:
+        return None
+
+    async def lookup(case_id: str):
+        if not contract.NUMBER.match(case_id):
+            return None
+        async with httpx.AsyncClient(timeout=60) as http:
+            response = await http.get(f"{settings.agentic_base.rstrip('/')}/api/v1/change-intelligence/investigations/{case_id}",
+                                      headers={'Authorization': f'Bearer {settings.read_token}'})
+        return response.json() if response.status_code == 200 else None
+    return lookup
 
 
 async def discover_changes(settings: Settings, state: dict, headers: dict[str, str],
@@ -263,8 +281,69 @@ async def advance(settings: Settings, state: dict, *, transport: httpx.AsyncBase
                 if response.status_code in (200, 202):
                     item.update(stage='decision_started', decision_run=(response.json() or {}).get('run_id'))
                 # 404 / 409: Change Control has not approved and run the processing yet; try again next cycle.
+            if item.get('stage') == 'decision_started' and settings.outbox_dir and settings.read_token:
+                await write_outcome(settings, http, number, item)
             stages[item.get('stage', 'unknown')] += 1
     return stages
+
+
+OUTCOME_CONTRACT = 'eif-windchill-outcome-v1'
+
+
+def outcome_document(number: str, decision: dict, approvals: list[dict]) -> dict:
+    """The JSON Windchill attaches to the change. Advisory: it records EIF's decision, it changes nothing."""
+    run = decision.get('decision') or {}
+    result = run.get('result') or {}
+    case = decision.get('decision_case') or result.get('decision_case') or {}
+    item = case.get('affected_item') or {}
+    return {
+        'contract': OUTCOME_CONTRACT,
+        'windchill': {'change_number': number, 'object_id': item.get('id'), 'iteration': item.get('revision')},
+        'eif': {'change_request_number': case.get('change_request_number'), 'change_order_number': case.get('change_order_number'),
+                'case_id': case.get('source_issue_id'), 'decision_run_id': run.get('run_id'), 'completed_at': run.get('completed_at')},
+        'decision': {key: result.get(key) for key in ('disposition', 'summary', 'rationale', 'next_action', 'recommendation')},
+        'evidence': result.get('source_references') or [],
+        'approvals': approvals,
+        'advisory_only': True,
+    }
+
+
+def _approvals(change: dict) -> list[dict]:
+    request = change.get('change_request') or change
+    return [{'action': row.get('action'), 'by': row.get('actor') or row.get('by'), 'at': row.get('at') or row.get('timestamp')}
+            for row in request.get('history') or [] if isinstance(row, dict) and row.get('action') in {'accept', 'authorize', 'execute'}]
+
+
+async def write_outcome(settings: Settings, http: httpx.AsyncClient, number: str, item: dict) -> None:
+    """Writes <change>-<iteration>.json and its .sha256 to the outbox once the decision has completed."""
+    headers = {'Authorization': f'Bearer {settings.read_token}'}
+    response = await http.get(f"{settings.agentic_base.rstrip('/')}/api/v1/plm-events/{item['tracking_id']}/decision", headers=headers)
+    if response.status_code != 200 or not ((response.json() or {}).get('decision') or {}).get('completed_at'):
+        return
+    approvals: list[dict] = []
+    if item.get('processing_change_id'):
+        change = await http.get(f"{settings.data_base.rstrip('/')}/api/v1/pipeline/speed/event-changes/{item['processing_change_id']}/change", headers=headers)
+        if change.status_code == 200:
+            approvals = _approvals(change.json())
+    document = outcome_document(number, response.json(), approvals)
+    iteration = re.sub(r'[^A-Za-z0-9._-]', '_', str(document['windchill']['iteration'] or 'unknown'))
+    content = json.dumps(document, indent=1, sort_keys=True).encode('utf-8')
+    digest = __import__('hashlib').sha256(content).hexdigest()
+    settings.outbox_dir.mkdir(parents=True, exist_ok=True)
+    target = settings.outbox_dir / f'{number}-{iteration}.json'
+    temporary = target.with_suffix('.part')
+    temporary.write_bytes(content)
+    temporary.replace(target)  # Windchill never sees a half-written file.
+    (settings.outbox_dir / f'{target.name}.sha256').write_text(f'{digest}  {target.name}' + chr(10), encoding='utf-8')
+    try:
+        from . import outcome_pdf
+        pdf = settings.outbox_dir / f'{target.stem}.pdf'
+        pdf.with_suffix('.part').write_bytes(outcome_pdf.render(document, digest))
+        pdf.with_suffix('.part').replace(pdf)
+    except ImportError:
+        log.warning('PDF copy skipped: matplotlib is not installed in this runtime. The JSON outcome was written.')
+    item.update(stage='outcome_written', outcome_file=target.name, outcome_sha256=digest)
+    log.info('Outcome for change %s written to the outbox.', number)
 
 
 async def run(settings: Settings, *, token_provider: TokenProvider, cycles: int | None = None,
@@ -282,7 +361,7 @@ async def run(settings: Settings, *, token_provider: TokenProvider, cycles: int 
                     results = await event_sync.submit_changes(
                         found, mcp_url=settings.mcp_url, mcp_headers=headers, data_base=settings.data_base,
                         source_id=settings.source_id, event_token=settings.event_token, occurred_at=utc_now_iso(),
-                        question=settings.question)
+                        question=settings.question, investigation_lookup=investigation_lookup(settings))
                     for result in results:
                         if result.outcome in DONE_OUTCOMES and result.tracking_id:
                             done.add(result.change_number)

@@ -42,6 +42,7 @@ ROLES: dict[str, str] = {
     'contains': 'A configuration baseline contains a product revision',
     'belongsToLot': 'Evidence belongs to a production lot',
     'hasEvidence': 'An investigation cites evidence',
+    'hasEscapePointEvidence': 'An investigation records why the defect was not detected (escape point)',
     'comparedWith': 'An investigation is compared with a baseline',
     'appliesRule': 'An investigation applies a review rule',
     'recallsInvestigation': 'An investigation recalls a past case',

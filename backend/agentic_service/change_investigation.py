@@ -30,7 +30,7 @@ CATEGORY = {'scope': 'Scope and data quality', 'evidence': 'Investigation eviden
             'history': 'Organizational memory', 'approval': 'Approval and execution'}
 PREDICATES = ('impacts', 'traceTo', 'basedOn', 'recommendsAlternative', 'considersAlternative', 'verifiedBy', 'proposedPart',
               'derivedFrom', 'hasRequirement', 'measuresCharacteristic', 'hasPart', 'produces', 'contains', 'belongsToLot',
-              'hasEvidence', 'comparedWith', 'appliesRule', 'recallsInvestigation')
+              'hasEvidence', 'hasEscapePointEvidence', 'comparedWith', 'appliesRule', 'recallsInvestigation')
 
 
 def _source() -> Path:
@@ -266,7 +266,10 @@ def resolve(change_id: str, data: dict[str, Any] | None = None, evidence_mode: s
     configuration = g.rec(g.one(c for top in tops for c in g.into(top, 'contains')))
     for item in items:
         item['affected_baselines'] = [{'baseline': configuration['id'], 'revision': configuration.get('revision') or g.rec(next(iter(tops), '')).get('revision', '—')}] if configuration else []
-    evidence_ids = set(g.out(investigation.get('id'), 'hasEvidence') + g.out(investigation.get('id'), 'comparedWith'))
+    occurrence_ids = sorted(g.out(investigation.get('id'), 'hasEvidence'))
+    # Why the defect was not caught (8D escape point). Recorded by quality; never inferred from a comparison.
+    escape_ids = sorted(g.out(investigation.get('id'), 'hasEscapePointEvidence'))
+    evidence_ids = set(occurrence_ids + escape_ids + g.out(investigation.get('id'), 'comparedWith'))
     evidence_ids |= {m for e in list(evidence_ids) for m in g.into(g.one(g.out(e, 'belongsToLot')) or '', 'belongsToLot')}
     profile = g.profile and {'id': g.profile['id'], 'version': g.profile['version'], 'decided_by': g.profile.get('decided_by'), 'hash': g.profile['hash']}
     return {'scenario': 'investigation', 'mapping_profile': profile,
@@ -280,6 +283,8 @@ def resolve(change_id: str, data: dict[str, Any] | None = None, evidence_mode: s
             'evidence': [{'id': r['id'], 'title': r['label'], 'class': r['class'], 'lot': g.one(g.out(r['id'], 'belongsToLot')),
                           'value': r.get('measuredValue') or r.get('temperature'), 'result': r.get('result') or r.get('observation')}
                          for r in (g.rec(e) for e in sorted(evidence_ids)) if r],
+            'findings': {'occurrence_cause': occurrence_ids, 'escape_point': escape_ids},
+            'configuration': configuration.get('id') if configuration else None,
             'rules': _rules(g, change, investigation, decision, impacted, opts, engine, configuration)}
 
 

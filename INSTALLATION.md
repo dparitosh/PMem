@@ -260,6 +260,12 @@ What happens next, every cycle:
 | Each change is validated and an EIF change request is opened | auto-pull | **Change Control** |
 | The change request is approved | the change owner | **Change Control** |
 | The agent decision starts | auto-pull, after approval | **Quality Management** and the decision page |
+| The outcome is written to the outbox (`<change>-<iteration>.json`, `.json.sha256`, `.pdf`) | auto-pull, when the decision completes | `WINDCHILL_OUTBOX_DIR` |
+| The JSON and PDF are attached to the same Windchill change | Windchill attach job (customer) | the change in Windchill |
+
+Set `WINDCHILL_OUTBOX_DIR` to the folder the Windchill attach job reads (for example a file share). EIF never writes to Windchill: it only drops files there. Each file is written under a temporary name and renamed when complete, so the job never picks up a partial file. Without the setting, no outcome files are written.
+
+For a change to get a recommendation, not only "needs evidence", Windchill must carry the EIF case id (`EIF_SOURCE_ID`, for example `CHG-INV-031`), and quality must record the escape point on a CAPA that shares an affected part with the change, as a line starting with `Escape point:` in **Description** or **Request additional information**. The CAPA Investigation tab is not published by the Windchill API, so EIF cannot read it there.
 
 Progress is kept in `data\windchill\poller-state.json`. To check it, read the log: each cycle prints `Discovered n change(s)` and `Change stages`. A change with no affected objects in Windchill is skipped and logged; edit it in Windchill and it is picked up. If the start step warns that auto-pull did not start, the rest of EIF is running; read the log, fix the setting it names, and choose **Restart**.
 
