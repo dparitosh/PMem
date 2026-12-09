@@ -148,6 +148,8 @@ def test_run_loops_with_the_interval_and_survives_a_missing_file(tmp_path, caplo
 def test_main_refuses_to_run_without_an_on_behalf_of_provider(tmp_path, monkeypatch, caplog):
     for name, value in _env(tmp_path).items():
         monkeypatch.setenv(name, value)
+    # A developer's shell may export the service token; this test needs it absent.
+    monkeypatch.delenv('WINDCHILL_MCP_SERVICE_TOKEN', raising=False)
     with caplog.at_level(logging.ERROR, logger='eif.windchill_poller'):
         assert poller.main(['--once']) == 2
     assert any('Nothing was sent' in record.message for record in caplog.records)

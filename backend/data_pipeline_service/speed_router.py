@@ -7,7 +7,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from fastapi import APIRouter, HTTPException, Request, Query, Depends, File, Form, UploadFile
 from starlette.concurrency import run_in_threadpool
-from backend.eif_platform.authorization import approval_identity, graph_read_identity
+from backend.eif_platform.authorization import approval_identity, graph_read_identity, recorded_approver
 from . import speed_path
 
 router = APIRouter(prefix="/pipeline/speed", tags=["speed-path"])
@@ -25,7 +25,9 @@ def create_source(payload: SpeedSourceBody, request: Request) -> dict[str, Any]:
 
 @router.post("/sources/{source_id}/approve")
 def approve_source(source_id: str, payload: ApprovalBody, request: Request) -> dict[str, Any]:
-    actor = approval_identity(request, payload, token_env="SPEED_PATH_APPROVAL_TOKEN")
+    # The credential authorizes the approval; the named approver is recorded as approved_by.
+    # Ownership (the field event sync checks) is unchanged.
+    actor = recorded_approver(approval_identity(request, payload, token_env="SPEED_PATH_APPROVAL_TOKEN"), payload)
     try: return speed_path.approve_source(source_id, actor)
     except LookupError as exc: raise HTTPException(404, str(exc)) from exc
 
