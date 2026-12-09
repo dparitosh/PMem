@@ -2,7 +2,7 @@
 
 This page describes the EIF endpoints that receive a PLM change event, prepare it for processing, and start and read a decision. It is taken from the implementation in `backend/data_pipeline_service/speed_router.py` and `backend/agentic_service/goal_routes.py`.
 
-It does not describe the Windchill MCP server. The Windchill read tools EIF uses (`wc_query`, `wc_invoke_action`, `wf_get_n_level_bom`) run on the customer's Windchill MCP server and are described in [WINDCHILL_MCP_INTEGRATION.md](../WINDCHILL_MCP_INTEGRATION.md). Nothing in this page is called by Windchill.
+It does not describe the Windchill MCP server. The Windchill read tool EIF uses (`wc_query`) runs on the customer's Windchill MCP server and are described in [WINDCHILL_MCP_INTEGRATION.md](../WINDCHILL_MCP_INTEGRATION.md). Nothing in this page is called by Windchill.
 
 The live API is also served by each service at `/openapi.json` and `/docs`.
 
@@ -242,5 +242,5 @@ The change-control and engineering-investigation POST calls have their own bodie
 ## What is not implemented here
 
 - The Windchill poller that reads changes and calls section 1 is built (`backend/windchill_mcp/poller.py`), but it refuses to run until the person's on-behalf-of token is implemented.
-- The Windchill MCP tools used by EIF are listed in section 2.3; the outcome write and change polling are not yet published by the server. See [WINDCHILL_MCP_INTEGRATION.md](../WINDCHILL_MCP_INTEGRATION.md).
+- EIF reads Windchill only (`wc_query`) and writes nothing to it; the outcome goes to an outbox folder that a Windchill job attaches. See [WINDCHILL_MCP_INTEGRATION.md](../WINDCHILL_MCP_INTEGRATION.md).
 - The exact set of `status` values and the full `PLMDecisionProjection` model should be read from the source before building a client.
