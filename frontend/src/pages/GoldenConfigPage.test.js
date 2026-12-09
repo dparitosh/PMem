@@ -10,7 +10,8 @@ const assessment = { explanation: { feasible: false }, feasible_space: 4, repair
   assessment: { stages: { S1: 'failed' }, recommendation: { recommendation: 'NO_GO', stage: 'Release/launch', authorization: 'Recommendation only.' },
     findings: [{ rule: 'PW01', stage: 'S1', severity: 'blocker', outcome: 'FAIL', explanation: 'Charger too small.' }] } };
 const api = vi.hoisted(() => ({ model: vi.fn(), assess: vi.fn(), rules: vi.fn() }));
-vi.mock('../services/agenticApi', () => ({ agenticAPI: { goldenConfig: api } }));
+vi.mock('../services/agenticApi', () => { const agenticAPI = { goldenConfig: api, changeIntelligence: {} }; return { agenticAPI, default: agenticAPI }; });
+vi.mock('../features/recommendations/RecommendationsWorkspace.js', () => ({ default: () => null }));
 vi.mock('../services/serviceAuth', () => ({ getCredentialProfile: () => '' }));
 import GoldenConfigPage from './GoldenConfigPage';
 

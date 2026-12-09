@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { agenticAPI } from '../services/agenticApi';
 import { getCredentialProfile } from '../services/serviceAuth';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
+import { NpiChangeOrders, RiskEventsView } from './NpiChangeViews';
 import './GoldenConfigPage.css';
 
 const OUTCOME_LABEL = { PASS: 'Pass', FAIL: 'Fail', UNKNOWN: 'Not enough evidence', NOT_APPLICABLE: 'Not applicable', ADVISORY: 'Advisory' };
@@ -152,6 +153,7 @@ function RulesView() {
 
 export default function GoldenConfigPage() {
   const [view, setView] = useState('assess');
+  const [changeFocus, setChangeFocus] = useState('');
   const [model, setModel] = useState(null);
   const [error, setError] = useState('');
   const [platformId, setPlatformId] = useState('');
@@ -197,11 +199,13 @@ export default function GoldenConfigPage() {
   return <div className="golden-config">
     <p className="eif-panel__meta">Check a product configuration against the golden baselines and governed NPI rules. Results are recommendations; release still needs an authorized human approval.</p>
     <div className="golden-config__tabs" role="tablist" aria-label="Golden configuration views">
-      {[['assess', 'Configuration check'], ['rules', 'Rules and proposals']].map(([id, label]) =>
+      {[['assess', 'Configuration check'], ['rules', 'Rules and proposals'], ['changes', 'NPI change orders'], ['events', 'Supplier risk events']].map(([id, label]) =>
         <button key={id} type="button" role="tab" aria-selected={view === id} className={view === id ? 'is-active' : ''} onClick={() => setView(id)}>{label}</button>)}
     </div>
     {error && <p role="alert">{error}</p>}
-    {view === 'rules' ? <RulesView /> : !model ? (!error && <p role="status">Loading configuration model…</p>) : <>
+    {view === 'changes' ? <NpiChangeOrders key={changeFocus} focus={changeFocus} />
+      : view === 'events' ? <RiskEventsView onOpenChange={id => { setChangeFocus(id); setView('changes'); }} />
+      : view === 'rules' ? <RulesView /> : !model ? (!error && <p role="status">Loading configuration model…</p>) : <>
       <section className="eif-panel">
         <div className="golden-config__row">
           <label className="eif-field"><span>Platform</span>
