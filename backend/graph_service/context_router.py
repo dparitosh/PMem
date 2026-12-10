@@ -132,15 +132,39 @@ def resolve_recommendation_object(payload: ContextBody) -> dict:
                 'revision': 'revision', 'finding': 'finding',
             }.items() if field in facts})
         matches.append(match)
+    if analysis == 'change-impact':
+        matches, dropped = _changeable_matches(matches, query)
+        excluded += dropped
     if analysis:
-        matches.sort(key=lambda row: not any(
-            str(row.get(field, '')).casefold() == query.casefold()
-            for field in ('name', 'part_number', 'external_id')
+        matches.sort(key=lambda row: (
+            not any(str(row.get(field, '')).casefold() == query.casefold() for field in ('name', 'part_number', 'external_id')),
+            analysis == 'change-impact' and row.get('business_type') not in {'part', 'assembly'},
         ))
     result = {'matches': matches, 'truncated': bool((graph.get('view') or {}).get('truncated'))}
     if analysis:
-        result.update(filtered_out=excluded, selection_scope='Declared parts and assemblies within bounded name matches' if analysis == 'similar-parts' else 'Business objects within bounded name matches')
+        result.update(filtered_out=excluded, selection_scope=SELECTION_SCOPE.get(analysis, 'Business objects within bounded name matches'))
     return result
+
+
+SELECTION_SCOPE = {
+    'similar-parts': 'Declared parts and assemblies within bounded name matches',
+    'change-impact': 'Items that can change (parts, assemblies, documents, processes, requirements) matching every word of the name',
+}
+# Records that are evidence about a change, not an item that changes.
+EVIDENCE_TYPES = {'measurement', 'test', 'carrier'}
+
+
+def _changeable_matches(matches, query):
+    """Change Impact starts from the item that changes: drop evidence records and, when some matches contain every
+    word of the name (or the part number), drop the looser matches that share only one word."""
+    words = [word for word in query.casefold().split() if word]
+    def full(row):
+        text = ' '.join(str(row.get(field, '')) for field in ('name', 'part_number', 'external_id')).casefold()
+        return all(word in text for word in words)
+    kept = [row for row in matches if row.get('business_type') not in EVIDENCE_TYPES]
+    if any(full(row) for row in kept):
+        kept = [row for row in kept if full(row)]
+    return kept, len(matches) - len(kept)
 
 
 @router.get("/api/v1/graph/contextual-subgraph", summary="Search a bounded contextual engineering subgraph")

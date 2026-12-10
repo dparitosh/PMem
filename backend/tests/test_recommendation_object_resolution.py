@@ -61,6 +61,24 @@ def test_change_impact_still_offers_requirements():
     assert result['matches'][0]['business_type'] == 'requirement'
 
 
+def test_change_impact_keeps_items_matching_every_word_and_ranks_parts_first():
+    process = {**node('op', 'Fasten rear housing to front assembly', 'hs'), 'labels': ['Process']}
+    part = {**node('rear', 'Rear Assembly revision A', 'hs')}
+    rotor = {**node('rotor', 'Rotor bearing assembly revision B', 'rotor'), 'labels': ['Assembly']}
+    test = {**node('drop', 'Rear assembly drop test', 'hs'), 'labels': ['TestResult']}
+    with patch.object(api.publisher, 'search', return_value={'nodes': [process, rotor, test, part], 'view': {}}):
+        result = api.resolve_recommendation_object({'part_name': 'Rear Assembly', 'analysis': 'change-impact'})
+    assert [row['node_id'] for row in result['matches']] == ['rear', 'op']
+    assert result['filtered_out'] == 2
+
+
+def test_change_impact_keeps_loose_matches_when_none_matches_every_word():
+    rotor = {**node('rotor', 'Rotor bearing assembly', 'rotor'), 'labels': ['Assembly']}
+    with patch.object(api.publisher, 'search', return_value={'nodes': [rotor], 'view': {}}):
+        result = api.resolve_recommendation_object({'part_name': 'Bearing housing', 'analysis': 'change-impact'})
+    assert [row['node_id'] for row in result['matches']] == ['rotor']
+
+
 def test_bounded_business_search_exposes_selectable_identities_without_picking_one():
     graph = {'nodes': [node('revision-1', 'Induction Motor', 'plant-a'), node('revision-2', 'Induction Motor', 'plant-b')], 'view': {'truncated': True}}
     with patch.object(api.publisher, 'search', return_value=graph) as search:
