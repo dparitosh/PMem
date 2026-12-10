@@ -151,7 +151,20 @@ EIF_ATTRIBUTES = {'CAPA': {'EIF_SOURCE_ID', 'EIF_STATUS', 'EIF_INV_SUMMAY', 'EIF
 EIF_TARGETS = {'CAPA': ('CAPA', 'CAPAs'), 'CR': ('ChangeMgmt', 'ChangeRequests')}
 
 
-def eif_attributes_update(kind: str, oid: str, values: dict) -> tuple[str, dict]:
+def last_modified(kind: str, number: str) -> tuple[str, dict]:
+    """LastModified of one CAPA or change request. Read only."""
+    domain, entity_set = EIF_TARGETS[kind]
+    return TOOL_QUERY, {'domain': domain, 'entity_set': entity_set, 'filter': f"Number eq '{_number(number)}'",
+                        'select': 'Number,LastModified'}
+
+
+def change_reservation(oid: str, reserve: bool) -> tuple[str, dict]:
+    """Reserve (or release) a change request: Windchill updates a change only while the caller has it reserved."""
+    action = 'Reserve' if reserve else 'UndoReservation'
+    return TOOL_INVOKE_ACTION, {'domain': 'ChangeMgmt', 'path': f"ChangeRequests('{_oid(oid)}')/PTC.ChangeMgmt.{action}", 'confirm': True}
+
+
+def eif_attributes_update(kind: str, oid: str, values: dict, odata_type: str = '') -> tuple[str, dict]:
     """PATCH the EIF attributes of one CAPA or change request. A write: used only when
     WINDCHILL_ATTRIBUTE_WRITE_ENABLED=true, and only with results a person approved in EIF (or a PENDING/FAILED status)."""
     if kind not in EIF_TARGETS:
@@ -162,8 +175,13 @@ def eif_attributes_update(kind: str, oid: str, values: dict) -> tuple[str, dict]
     body = {}
     for key, value in values.items():
         text = str(value or '')
-        if not 0 < len(text) <= 4000:
-            raise ContractError(f'{key} must be 1 to 4000 characters.')
-        body[key] = text
+        if not 0 < len(text) <= 500:
+            raise ContractError(f'{key} must be 1 to 500 characters (Windchill limit).')
+        body[key] = {'Value': text} if key == 'EIF_STATUS' else text  # EIF_STATUS is an enumeration in Windchill
+    if odata_type:
+        # A change request subtype (for example #PTC.ChangeMgmt.REQUEST) holds the EIF attributes; the base type does not.
+        if not re.fullmatch(r'#PTC\.[A-Za-z]+\.[A-Za-z0-9_]+', odata_type):
+            raise ContractError(f'OData type {odata_type!r} is not valid.')
+        body = {'@odata.type': odata_type, **body}
     domain, entity_set = EIF_TARGETS[kind]
     return TOOL_WRITE, {'method': 'PATCH', 'domain': domain, 'path': f"{entity_set}('{_oid(oid)}')", 'body': body, 'confirm': True}

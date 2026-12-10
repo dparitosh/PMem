@@ -71,7 +71,7 @@ def _flag(env: Mapping[str, str], name: str) -> bool:
 
 
 def _status_value(value: str) -> str:
-    text = value.strip().upper() or 'COMPLETED_SOLUTION'
+    text = value.strip().upper() or 'COMPLETED_RCA'
     if not re.fullmatch(r'[A-Z_]{3,40}', text):
         raise SettingsError('WINDCHILL_EIF_SOLUTION_STATUS must be upper-case letters and underscores.')
     return text
@@ -110,7 +110,7 @@ class Settings:
     escape_write_enabled: bool = False
     orchestrator_enabled: bool = False
     attribute_write_enabled: bool = False
-    eif_solution_status: str = 'COMPLETED_SOLUTION'
+    eif_solution_status: str = 'COMPLETED_RCA'
     allow_internal_http: bool = False
     discover: bool = False
     discover_since: str = ''
@@ -328,6 +328,11 @@ def record_result(state: dict, result: 'event_sync.SubmitResult') -> None:
     state['changes'][result.change_number] = item
 
 
+def own_write(state: dict, kind: str, number: str, modified: str) -> bool:
+    """True when this LastModified is EIF's own attribute write (attribute_sync), not a user's edit."""
+    return bool(modified) and (state.get('eif_writes') or {}).get(f'{kind}:{number}') == modified
+
+
 async def changes_for_edited_capas(settings: Settings, state: dict, headers: dict[str, str],
                                    transport: httpx.AsyncBaseTransport | None = None) -> list[str]:
     """Tracked changes that share an affected part with a CAPA edited since the CAPA checkpoint, so an escape
@@ -341,6 +346,9 @@ async def changes_for_edited_capas(settings: Settings, state: dict, headers: dic
     for row in rows:
         modified = str(row.get('LastModified') or '')
         if not (contract.SINCE.match(modified) and modified > start):
+            continue
+        since = max(since, modified)
+        if own_write(state, 'CAPA', str(row.get('Number') or ''), modified):
             continue
         edited |= {str(item.get('Number') or '') for item in row.get('AffectedObjects') or [] if isinstance(item, dict)}
         since = max(since, modified)
@@ -432,7 +440,7 @@ async def discover_changes(settings: Settings, state: dict, headers: dict[str, s
         # The query is by day; only changes edited after the checkpoint itself are new.
         if not (contract.SINCE.match(modified) and modified > start):
             continue
-        if contract.NUMBER.match(number):
+        if contract.NUMBER.match(number) and not own_write(state, 'CR', number, modified):
             numbers.append(number)
         since = max(since, modified)
     state['checkpoint'] = since

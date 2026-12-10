@@ -174,6 +174,8 @@ async def cycle(settings: Any, state: dict, headers: dict[str, str], transport: 
             entry.update(kind=kind, number=number, title=str(row.get('Name') or '')[:300], state=display or value)
             if row.get('ID'):
                 entry['oid'] = str(row['ID'])
+            if row.get('@odata.type'):
+                entry['odata_type'] = str(row['@odata.type'])
             if row.get('CreatedBy'):
                 entry['owner'] = str(row['CreatedBy'])[:128]  # approves agent results (agentic orchestration)
             if not rule:
@@ -182,7 +184,7 @@ async def cycle(settings: Any, state: dict, headers: dict[str, str], transport: 
                 continue
             modified = str(row.get('LastModified') or '')
             same = entry.get('agent') == rule.agent and entry.get('modified') == modified
-            if entry.pop('eif_write_pending', False) and entry.get('agent') == rule.agent and not same:
+            if not same and entry.get('agent') == rule.agent and (state.get('eif_writes') or {}).get(key) == modified:
                 # The edit is EIF's own attribute write (attribute_sync), not a user's: no new agent run.
                 entry['modified'], same = modified, True
             # Finished, or not built yet: wait for an edit or a new state. Waiting or failed: check again.

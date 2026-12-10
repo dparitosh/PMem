@@ -42,9 +42,13 @@ def test_impact_needs_outcome():
 
 
 def test_clip_and_contract():
-    assert len(a.clip('x' * 5000)) == 4000
+    assert len(a.clip('x' * 5000)) == 500
     tool, args = contract.eif_attributes_update('CR', 'OR:wt.change2.WTChangeRequest2:1', {'EIF_STATUS': 'PENDING'})
     assert tool == 'wc_write_entity' and args['domain'] == 'ChangeMgmt' and args['method'] == 'PATCH'
+    assert args['body'] == {'EIF_STATUS': {'Value': 'PENDING'}}
+    _, args = contract.eif_attributes_update('CR', 'OR:wt.change2.WTChangeRequest2:1', {'EIF_STATUS': 'PENDING'}, '#PTC.ChangeMgmt.REQUEST')
+    assert args['body']['@odata.type'] == '#PTC.ChangeMgmt.REQUEST'
+    assert contract.change_reservation('OR:wt.change2.WTChangeRequest2:1', False)[1]['path'].endswith('/PTC.ChangeMgmt.UndoReservation')
     with pytest.raises(contract.ContractError):
         contract.eif_attributes_update('CR', 'OR:wt.change2.WTChangeRequest2:1', {'EIF_STATUS': 'x', 'EIF_RCA': 'y'})
 
@@ -53,6 +57,8 @@ def test_writeback_writes_once(monkeypatch):
     calls = []
 
     async def call_tool(url, tool, args, headers, transport=None):
+        if tool == 'wc_query':
+            return {'content': [{'text': json.dumps({'value': [{'LastModified': '2026-12-10T12:00:00Z'}]})}]}
         calls.append(args)
         return {}
     monkeypatch.setattr(a.client, 'call_tool', call_tool)
@@ -65,6 +71,25 @@ def test_writeback_writes_once(monkeypatch):
                                     'oid': 'OR:com.ptc.qualitymanagement.capa.CAPA:5'}}}
     run = lambda: asyncio.run(a.writeback(settings, state, {}, agent_transport=httpx.MockTransport(agent)))
     assert run() == {'written': 1}
-    assert calls[0]['body']['EIF_STATUS'] == 'COMPLETED_RCA' and state['process']['CAPA:1']['eif_write_pending']
+    assert calls[0]['body']['EIF_STATUS'] == {'Value': 'COMPLETED_RCA'} and state['eif_writes'] == {'CAPA:1': '2026-12-10T12:00:00Z'}
     assert run() == {'unchanged': 1} and len(calls) == 1
     json.dumps(state)
+
+
+def test_change_write_reserves_and_releases(monkeypatch):
+    calls = []
+
+    async def call_tool(url, tool, args, headers, transport=None):
+        calls.append(args.get('path', '').rsplit('.', 1)[-1] if tool == 'wc_invoke_action' else 'PATCH')
+        return {'isError': True} if calls[-1] == 'PATCH' else {}
+    monkeypatch.setattr(a.client, 'call_tool', call_tool)
+    entry = {'kind': 'CR', 'number': '9', 'oid': 'OR:wt.change2.WTChangeRequest2:1', 'odata_type': '#PTC.ChangeMgmt.REQUEST'}
+    result = asyncio.run(a._write(SimpleNamespace(mcp_url='m'), entry, {'EIF_STATUS': 'PENDING'}, {}, None))
+    assert result['isError'] and calls == ['Reserve', 'PATCH', 'UndoReservation']
+
+
+def test_own_write_is_not_an_edit():
+    from backend.windchill_mcp import poller
+    state = {'eif_writes': {'CR:9': '2026-12-10T12:00:00Z'}}
+    assert poller.own_write(state, 'CR', '9', '2026-12-10T12:00:00Z')
+    assert not poller.own_write(state, 'CR', '9', '2026-12-10T12:05:00Z') and not poller.own_write({}, 'CR', '9', 'x')

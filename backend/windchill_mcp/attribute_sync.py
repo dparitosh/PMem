@@ -3,7 +3,7 @@
 | Object | State          | Agent          | Attributes                                               | EIF_STATUS when complete |
 |--------|----------------|----------------|----------------------------------------------------------|--------------------------|
 | CAPA   | Investigation  | RCA            | EIF_INV_SUMMAY (spelled so in Windchill), EIF_RCA, EIF_SOURCE_ID, EIF_STATUS      | COMPLETED_RCA            |
-| CAPA   | Implementation | Solution       | EIF_SOLU_OPTIONS, EIF_RECOMM_OPTION, EIF_SOURCE_ID, ...  | WINDCHILL_EIF_SOLUTION_STATUS (COMPLETED_SOLUTION) |
+| CAPA   | Implementation | Solution       | EIF_SOLU_OPTIONS, EIF_RECOMM_OPTION, EIF_SOURCE_ID, ...  | WINDCHILL_EIF_SOLUTION_STATUS (COMPLETED_RCA) |
 | Change | Open           | Impact         | EIF_IMPACT_SUMMARY, EIF_SOURCE_ID, EIF_STATUS            | COMPLETED_IMPACT         |
 
 A write: runs only when WINDCHILL_ATTRIBUTE_WRITE_ENABLED=true (off by default). Agentic orchestration: an
@@ -24,7 +24,7 @@ from . import client, contract
 
 log = logging.getLogger('eif.windchill_attributes')
 
-MAX_TEXT = 4000
+MAX_TEXT = 500  # Windchill limit for every EIF text attribute (checked live 2026-12-10)
 MORE = ' ... (full report in EIF)'
 AGENTS = ('rca', 'solution', 'impact')
 
@@ -150,22 +150,57 @@ async def writeback(settings: Any, state: dict, headers: dict[str, str], transpo
             counts['unchanged'] = counts.get('unchanged', 0) + 1
             continue
         try:
-            tool, args = contract.eif_attributes_update(entry['kind'], entry['oid'], values)
-            result = await client.call_tool(settings.mcp_url, tool, args, headers, transport=transport)
+            result = await _write(settings, entry, values, headers, transport)
         except (contract.ContractError, client.WindchillMCPError) as exc:
             log.warning('EIF attributes not written to %s: %s', key, exc)
             counts['failed'] = counts.get('failed', 0) + 1
             continue
         if result.get('isError'):
-            log.warning('Windchill refused the EIF attributes for %s.', key)
+            log.warning('Windchill refused the EIF attributes for %s: %s', key, _error(result))
             counts['failed'] = counts.get('failed', 0) + 1
             continue
-        # Our write changes LastModified; the orchestrator must not take it for a user edit and run the agent again.
-        entry['eif_write_pending'] = True
+        # Our write changes LastModified: kept, so the poller and orchestrator do not take it for a user's edit.
+        modified = await _modified_after(settings, entry, result, headers, transport)
+        if modified:
+            state.setdefault('eif_writes', {})[key] = modified
         entry['eif_attributes'] = {'digest': digest, 'status': values['EIF_STATUS'], 'written_at': _now()}
         log.info('EIF attributes written to %s: EIF_STATUS=%s.', key, values['EIF_STATUS'])
         counts['written'] = counts.get('written', 0) + 1
     return counts
+
+
+async def _write(settings: Any, entry: dict, values: dict, headers: dict, transport) -> dict:
+    tool, args = contract.eif_attributes_update(entry['kind'], entry['oid'], values,
+                                                entry.get('odata_type', '') if entry['kind'] == 'CR' else '')
+    if entry['kind'] != 'CR':
+        return await client.call_tool(settings.mcp_url, tool, args, headers, transport=transport)
+    # A change is updated only while reserved: reserve, write, and always release it again.
+    reserved = await client.call_tool(settings.mcp_url, *contract.change_reservation(entry['oid'], True), headers, transport=transport)
+    if reserved.get('isError'):
+        return reserved
+    try:
+        return await client.call_tool(settings.mcp_url, tool, args, headers, transport=transport)
+    finally:
+        released = await client.call_tool(settings.mcp_url, *contract.change_reservation(entry['oid'], False), headers, transport=transport)
+        if released.get('isError'):
+            log.warning('Change %s could not be released after the EIF write: %s', entry.get('number'), _error(released))
+
+
+async def _modified_after(settings: Any, entry: dict, result: dict, headers: dict, transport) -> str:
+    """LastModified after EIF's write (and release), read back from Windchill."""
+    tool, args = contract.last_modified(entry['kind'], entry['number'])
+    try:
+        row = await client.call_tool(settings.mcp_url, tool, args, headers, transport=transport)
+        data = row.get('structuredContent') or json.loads(row['content'][0]['text'])
+        rows = data.get('value') or data.get('rows') or []
+        return str((rows[0] if rows else {}).get('LastModified') or '')
+    except (client.WindchillMCPError, KeyError, IndexError, ValueError, TypeError) as exc:
+        log.warning('LastModified of %s could not be read after the EIF write: %s', entry.get('number'), type(exc).__name__)
+        return ''
+
+
+def _error(result: dict) -> str:
+    return ' '.join(str(c.get('text') or '') for c in result.get('content') or [] if isinstance(c, dict))[:300]
 
 
 def _now() -> str:
