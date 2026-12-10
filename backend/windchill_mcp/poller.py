@@ -266,7 +266,8 @@ def load_state(path: Path | None) -> dict:
     except (OSError, ValueError):
         log.warning('The poller state file could not be read; starting from the discovery window.')
         state = {}
-    return {'checkpoint': state.get('checkpoint') or '', 'changes': dict(state.get('changes') or {})}
+    return {'checkpoint': state.get('checkpoint') or '', 'capa_checkpoint': state.get('capa_checkpoint') or '',
+            'changes': dict(state.get('changes') or {})}
 
 
 def save_state(path: Path | None, state: dict) -> None:

@@ -117,6 +117,7 @@ Use [INSTALLATION.md](../../INSTALLATION.md) for installation and [CUSTOMER_RELE
 
 </details>
 
+- [Windchill process coverage audit](windchill-process-coverage-2026-12-10.md): five-stage CAPA/change process against live Windchill; stage 3 works, stage 1 agent works but is not state-triggered, stage 2 partial, stages 4-5 missing; parts and documents page at 25 and EIF does not page; CAPA checkpoint lost on restart fixed; 137 Windchill tests passed.
 - [Windchill escape point and BOM audit](windchill-escape-point-and-bom-2026-12-10.md): edited-change re-read, escape point propose/confirm/write, batched whole-BOM read; 2 findings fixed (agent ignored confirmed escape point; failed CAPA write not retried); 224 targeted tests passed; full suites and live write not run.
 - [Decision flow, agent memory and ODS investigation audit](agent-memory-and-ods-investigation-2026-12-08.md): decision goal runner proposals are not checked against the offered action list; long-term bridge memory is written to Neo4j but read from PostgreSQL, so mappings are never reused; ODS investigation falls back to synthetic demo data; recommendation gate raises on malformed evidence; 47 related tests passed.
 - [Customer deployment audit](customer-deployment-audit-2026-12-08.md): pre-delivery audit on `EIF` commits `be81580`–`4d51d31`; full backend (3980 passed) and frontend (1299 passed) suites on final code; not ready for delivery until token rotation, docs exposure, Windchill settings and target-server release gates are closed.

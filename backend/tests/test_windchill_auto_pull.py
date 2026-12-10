@@ -307,3 +307,9 @@ def test_reread_requests_are_queued_validated_and_taken_once(tmp_path):
     assert poller.request_reread(settings, ['00008', "x' or 1", '00008']) == ['00008', '00008']
     assert poller.take_reread_requests(settings) == ['00008']
     assert poller.take_reread_requests(settings) == []
+
+
+def test_capa_checkpoint_survives_a_restart(tmp_path):
+    settings = _settings(tmp_path)
+    poller.save_state(settings.state_file, {'checkpoint': '2026-12-10T04:03:38Z', 'capa_checkpoint': '2026-12-10T03:56:41Z', 'changes': {}})
+    assert poller.load_state(settings.state_file)['capa_checkpoint'] == '2026-12-10T03:56:41Z'
