@@ -2,11 +2,12 @@
 
 | Object | State          | Agent    | Attributes                                                  | EIF_STATUS when complete |
 |--------|----------------|----------|-------------------------------------------------------------|--------------------------|
-| CAPA   | Investigation  | RCA      | EIF_INV_SUMMAY (spelled so in Windchill), EIF_RCA           | WINDCHILL_EIF_RCA_STATUS (COMPLETED_RCA) |
-| CAPA   | Implementation | Solution | EIF_SOLU_OPTIONS, EIF_RECOMM_OPTION                         | WINDCHILL_EIF_SOLUTION_STATUS (COMPLETED_RCA) |
+| CAPA   | Investigation  | RCA      | EIF_INV_SUMMAY (spelled so in Windchill), EIF_RCA           | COMPLETED_INVESTIGATION  |
+| CAPA   | Implementation | Solution | EIF_SOLU_OPTIONS, EIF_RECOMM_OPTION                         | COMPLETED_IMPLEMENTATION |
 | Change | Open           | Impact   | EIF_IMPACT_SUMMARY                                          | COMPLETED_IMPACT         |
 
-Every write also sets EIF_STATUS and EIF_SOURCE_ID. Runs only when WINDCHILL_ATTRIBUTE_WRITE_ENABLED=true.
+Every write also sets EIF_STATUS and EIF_SOURCE_ID. Windchill sequence (Windchill team, 2026-12-10): outcome
+attributes, then the report attachment (RCA or solution PDF on the CAPA, outcome PDF on the change), then COMPLETED_*. Runs only when WINDCHILL_ATTRIBUTE_WRITE_ENABLED=true.
 Agentic orchestration: an accepted agent result is written at once, approved under the Windchill object's owner
 (CreatedBy); a reviewer's own confirmation in EIF takes precedence when there is one. Impact waits for the Change
 Control outcome. Until a result exists the record shows PENDING; an agent that could not produce one shows FAILED.
@@ -20,7 +21,7 @@ import hashlib
 import json
 import logging
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Callable
 
 import httpx
 
@@ -50,17 +51,33 @@ def _cause(analysis: dict, cause_id: Any) -> str | None:
     return f"{c['id']}: {c.get('statement')}" if c else None
 
 
+def rca_confirmation(found: dict | None, approver: str) -> dict | None:
+    """A reviewer's confirmation, or (agentic orchestration) the accepted draft approved under the object's owner."""
+    if not found or not found.get('accepted'):
+        return None
+    if found.get('confirmation') or not approver:
+        return found.get('confirmation')
+    a = found.get('analysis') or {}
+    return {'occurrence_cause': _cause(a, a.get('occurrence_cause')),
+            'escape_point': _cause(a, a.get('escape_point')) or 'not shown by the evidence',
+            'confirmed_by': approver, 'confirmed_at': found.get('created_at')}
+
+
+def solution_selection(found: dict | None, approver: str) -> dict | None:
+    """A reviewer's selection, or (agentic orchestration) the recommended options selected under the object's owner."""
+    if not found or not found.get('accepted'):
+        return None
+    if found.get('selection') or not approver:
+        return found.get('selection')
+    return {'options': ((found.get('solution') or {}).get('recommendation') or {}).get('options') or [],
+            'selected_by': approver, 'selected_at': found.get('created_at')}
+
+
 def rca_attributes(number: str, found: dict | None, failed: bool, approver: str = '',
-                   done_status: str = 'COMPLETED_RCA') -> dict[str, str]:
+                   done_status: str = 'COMPLETED_INVESTIGATION') -> dict[str, str]:
     if failed or (found and not found.get('accepted')):
         return {'EIF_STATUS': 'FAILED', 'EIF_SOURCE_ID': f'EIF-RCA:CAPA:{number}'}
-    confirmation = (found or {}).get('confirmation')
-    if found and not confirmation and approver:
-        # Agentic orchestration: the accepted draft stands as the finding, under the configured approver.
-        a = found.get('analysis') or {}
-        confirmation = {'occurrence_cause': _cause(a, a.get('occurrence_cause')),
-                        'escape_point': _cause(a, a.get('escape_point')) or 'not shown by the evidence',
-                        'confirmed_by': approver, 'confirmed_at': found.get('created_at')}
+    confirmation = rca_confirmation(found, approver)
     if not found or not confirmation:
         return {'EIF_STATUS': 'PENDING', 'EIF_SOURCE_ID': f'EIF-RCA:CAPA:{number}'}
     analysis = found.get('analysis') or {}
@@ -78,11 +95,7 @@ def rca_attributes(number: str, found: dict | None, failed: bool, approver: str 
 def solution_attributes(number: str, found: dict | None, failed: bool, done_status: str, approver: str = '') -> dict[str, str]:
     if failed or (found and not found.get('accepted')):
         return {'EIF_STATUS': 'FAILED', 'EIF_SOURCE_ID': f'EIF-SOL:CAPA:{number}'}
-    selection = (found or {}).get('selection')
-    if found and not selection and approver:
-        # Agentic orchestration: the recommended options are selected under the configured approver.
-        selection = {'options': ((found.get('solution') or {}).get('recommendation') or {}).get('options') or [],
-                     'selected_by': approver, 'selected_at': found.get('created_at')}
+    selection = solution_selection(found, approver)
     if not found or not selection:
         return {'EIF_STATUS': 'PENDING', 'EIF_SOURCE_ID': f'EIF-SOL:CAPA:{number}'}
     solution = found.get('solution') or {}
@@ -128,17 +141,30 @@ def _outcome(settings: Any, item: dict | None) -> dict | None:
         return None
 
 
-async def values_for(entry: dict, settings: Any, state: dict, transport=None) -> dict[str, str]:
-    number, agent = entry['number'], entry['agent']
+Attachment = Callable[[], tuple[str, bytes]]   # built only when it is about to be sent
+
+
+async def values_for(entry: dict, settings: Any, state: dict, transport=None) -> tuple[dict[str, str], Attachment | None]:
+    """Attribute values, and the report to attach before a COMPLETED status (None while PENDING or FAILED)."""
+    from . import capa_reports
+    number, agent, owner = entry['number'], entry['agent'], entry.get('owner') or ''
     failed = entry.get('status') == 'failed' and entry.get('attempts', 0) >= MAX_ATTEMPTS
     if agent == 'rca':
-        return rca_attributes(number, await _stored(settings, f'rca/CAPA/{number}', transport), failed, entry.get('owner') or '',
-                              settings.eif_rca_status)
+        found = await _stored(settings, f'rca/CAPA/{number}', transport)
+        values = rca_attributes(number, found, failed, owner, settings.eif_rca_status)
+        return values, (lambda: capa_reports.rca_report(number, found, rca_confirmation(found, owner)))
     if agent == 'solution':
-        return solution_attributes(number, await _stored(settings, f'solution/CAPA/{number}', transport), failed,
-                                   settings.eif_solution_status, entry.get('owner') or '')
+        found = await _stored(settings, f'solution/CAPA/{number}', transport)
+        values = solution_attributes(number, found, failed, settings.eif_solution_status, owner)
+        return values, (lambda: capa_reports.solution_report(number, found, solution_selection(found, owner)))
     item = state.get('changes', {}).get(number)
-    return impact_attributes(number, item, _outcome(settings, item))
+    return impact_attributes(number, item, _outcome(settings, item)), (lambda: _outcome_pdf(settings, item))
+
+
+def _outcome_pdf(settings: Any, item: dict) -> tuple[str, bytes]:
+    """The change outcome PDF the poller wrote to the outbox."""
+    name = str(item.get('outcome_file') or '')[:-5] + '.pdf'
+    return name, (settings.outbox_dir / name).read_bytes()
 
 
 async def writeback(settings: Any, state: dict, headers: dict[str, str], transport: httpx.AsyncBaseTransport | None = None,
@@ -149,7 +175,7 @@ async def writeback(settings: Any, state: dict, headers: dict[str, str], transpo
         if entry.get('agent') not in AGENTS or not entry.get('oid') or entry.get('status') == 'not_available':
             continue
         try:
-            values = await values_for(entry, settings, state, agent_transport)
+            values, attachment = await values_for(entry, settings, state, agent_transport)
         except (httpx.HTTPError, ValueError) as exc:
             log.warning('EIF result for %s could not be read: %s', key, type(exc).__name__)
             counts['unreadable'] = counts.get('unreadable', 0) + 1
@@ -166,11 +192,7 @@ async def writeback(settings: Any, state: dict, headers: dict[str, str], transpo
         if failures.get('digest') == digest and failures.get('count', 0) >= MAX_ATTEMPTS:
             counts['gave_up'] = counts.get('gave_up', 0) + 1   # waits for new values (a new agent result)
             continue
-        try:
-            result = await _write(settings, entry, values, headers, transport)
-            problem = _error(result) if result.get('isError') else ''
-        except (contract.ContractError, client.WindchillMCPError) as exc:
-            problem = str(exc)[:300]
+        problem = await _complete(settings, state, key, entry, values, attachment, digest, headers, transport)
         if problem:
             log.warning('EIF attributes not written to %s: %s', key, problem)
             count = failures.get('count', 0) + 1 if failures.get('digest') == digest else 1
@@ -178,14 +200,63 @@ async def writeback(settings: Any, state: dict, headers: dict[str, str], transpo
             counts['failed'] = counts.get('failed', 0) + 1
             continue
         entry.pop('eif_attribute_failures', None)
-        # Our write changes LastModified: kept, so the poller and orchestrator do not take it for a user's edit.
-        modified = await _modified_after(settings, entry, headers, transport)
-        if modified:
-            state.setdefault('eif_writes', {})[key] = modified
         entry['eif_attributes'] = {'digest': digest, 'status': values['EIF_STATUS'], 'written_at': _now()}
         log.info('EIF attributes written to %s: EIF_STATUS=%s.', key, values['EIF_STATUS'])
         counts['written'] = counts.get('written', 0) + 1
     return counts
+
+
+async def _complete(settings: Any, state: dict, key: str, entry: dict, values: dict, attachment: Attachment | None,
+                    digest: str, headers: dict, transport) -> str:
+    """Windchill sequence: the outcome attributes (status still PENDING), then the report attachment, then the
+    COMPLETED status. PENDING and FAILED are one write. Progress is kept per value set, so a retry resumes.
+    Returns an error text, or '' when done."""
+    done = values['EIF_STATUS'].startswith('COMPLETED')
+    progress = entry.get('eif_progress') if (entry.get('eif_progress') or {}).get('digest') == digest else {'digest': digest}
+    entry['eif_progress'] = progress
+    steps = [('attributes', {**values, 'EIF_STATUS': 'PENDING'} if done else values)]
+    if done:
+        steps += [('attachment', None), ('status', {'EIF_STATUS': values['EIF_STATUS'], 'EIF_SOURCE_ID': values['EIF_SOURCE_ID']})]
+    for step, body in steps:
+        if progress.get(step):
+            continue
+        try:
+            if step == 'attachment':
+                problem = await _attach(settings, state, entry, attachment, headers, transport)
+            else:
+                result = await _write(settings, entry, body, headers, transport)
+                problem = _error(result) if result.get('isError') else ''
+        except (contract.ContractError, client.WindchillMCPError, OSError, ValueError) as exc:
+            problem = f'{type(exc).__name__}: {str(exc)[:250]}'
+        if problem:
+            return f'{step}: {problem}'
+        progress[step] = _now()
+        # Our write changes LastModified: kept, so the poller and orchestrator do not take it for a user's edit.
+        modified = await _modified_after(settings, entry, headers, transport)
+        if modified:
+            state.setdefault('eif_writes', {})[key] = modified
+    entry.pop('eif_progress', None)
+    return ''
+
+
+async def _attach(settings: Any, state: dict, entry: dict, attachment: Attachment | None, headers: dict, transport) -> str:
+    """Attaches the report once (by file name). A change outcome PDF the poller already attached is not sent again."""
+    if attachment is None:
+        return 'no report to attach'
+    name, content = attachment()
+    item = state.get('changes', {}).get(entry['number']) if entry['kind'] == 'CR' else None
+    sent = set((item or {}).get('attached') or []) | set(entry.get('eif_attached') or [])
+    if name in sent:
+        return ''
+    tool, args = contract.attach_file(entry['kind'], entry['number'], name, content)
+    result = await client.call_tool(settings.mcp_url, tool, args, headers, transport=transport)
+    if result.get('isError'):
+        return _error(result)
+    entry['eif_attached'] = sorted({*(entry.get('eif_attached') or []), name})[-20:]
+    if item is not None:
+        item['attached'] = sorted({*(item.get('attached') or []), name})
+    log.info('EIF report %s attached to %s %s.', name, entry['kind'], entry['number'])
+    return ''
 
 
 async def _write(settings: Any, entry: dict, values: dict, headers: dict, transport) -> dict:

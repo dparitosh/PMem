@@ -70,9 +70,9 @@ def _flag(env: Mapping[str, str], name: str) -> bool:
     return value == 'true'
 
 
-def _status_value(value: str, name: str) -> str:
+def _status_value(value: str, name: str, default: str) -> str:
     """EIF_STATUS value for a completed result; the Windchill enumeration decides which values exist."""
-    text = value.strip().upper() or 'COMPLETED_RCA'
+    text = value.strip().upper() or default
     if not re.fullmatch(r'[A-Z_]{3,40}', text):
         raise SettingsError(f'{name} must be upper-case letters and underscores.')
     return text
@@ -111,8 +111,8 @@ class Settings:
     escape_write_enabled: bool = False
     orchestrator_enabled: bool = False
     attribute_write_enabled: bool = False
-    eif_solution_status: str = 'COMPLETED_RCA'
-    eif_rca_status: str = 'COMPLETED_RCA'
+    eif_solution_status: str = 'COMPLETED_IMPLEMENTATION'
+    eif_rca_status: str = 'COMPLETED_INVESTIGATION'
     allow_internal_http: bool = False
     discover: bool = False
     discover_since: str = ''
@@ -171,8 +171,8 @@ class Settings:
             escape_write_enabled=_flag(env, 'WINDCHILL_ESCAPE_WRITE_ENABLED'),
             orchestrator_enabled=_flag(env, 'WINDCHILL_ORCHESTRATOR_ENABLED'),
             attribute_write_enabled=_flag(env, 'WINDCHILL_ATTRIBUTE_WRITE_ENABLED'),
-            eif_solution_status=_status_value(env.get('WINDCHILL_EIF_SOLUTION_STATUS', ''), 'WINDCHILL_EIF_SOLUTION_STATUS'),
-            eif_rca_status=_status_value(env.get('WINDCHILL_EIF_RCA_STATUS', ''), 'WINDCHILL_EIF_RCA_STATUS'),
+            eif_solution_status=_status_value(env.get('WINDCHILL_EIF_SOLUTION_STATUS', ''), 'WINDCHILL_EIF_SOLUTION_STATUS', 'COMPLETED_IMPLEMENTATION'),
+            eif_rca_status=_status_value(env.get('WINDCHILL_EIF_RCA_STATUS', ''), 'WINDCHILL_EIF_RCA_STATUS', 'COMPLETED_INVESTIGATION'),
             data_base=data_base,
             source_id=env['EIF_PLM_SOURCE_ID'].strip(),
             event_token=env['SPEED_EVENT_TOKEN'].strip(),

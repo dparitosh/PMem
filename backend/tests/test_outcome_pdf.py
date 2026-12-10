@@ -12,8 +12,6 @@ DOC = {'contract': 'eif-windchill-outcome-v1', 'windchill': {'change_number': '0
 def test_structured_sections_and_pages():
     titles = [b[1] for b in outcome_pdf.blocks(DOC, 'f' * 64) if b[0] == 'section']
     assert titles[0].startswith('1  Purpose') and titles[-1].startswith('6  Record integrity')
-    pages = outcome_pdf._Pages(DOC, 'f' * 64)
-    for block in outcome_pdf.blocks(DOC, 'f' * 64):
-        getattr(pages, block[0])(*block[1:])
+    pages = outcome_pdf.layout(outcome_pdf.outcome_meta(DOC, 'f' * 64), outcome_pdf.blocks(DOC, 'f' * 64))
     assert len(pages.figures) >= 2   # long content flows onto further pages, each framed
     assert outcome_pdf.render(DOC, 'f' * 64).startswith(b'%PDF')

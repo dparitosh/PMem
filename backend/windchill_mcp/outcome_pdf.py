@@ -62,18 +62,26 @@ def blocks(document: dict[str, Any], json_sha256: str) -> list[tuple]:
         ('section', '4  Evidence references'),
         ('rows', evidence or [('Evidence', None)]),
         ('section', '5  Approvals (EIF Change Control)'),
-        ('table', ('#', 'Step', 'By', 'Date / time'), approvals or [('-', 'None recorded', '', '')]),
+        ('table', ('#', 'Step', 'By', 'Date / time'), approvals or [('-', 'None recorded', '', '')], (0.06, 0.25, 0.35, 0.34)),
         ('section', '6  Record integrity'),
         ('rows', [('Record format', document.get('contract')), ('JSON SHA-256', json_sha256),
                   ('Decision run', e.get('decision_run_id'))]),
     ]
 
 
+def outcome_meta(document: dict[str, Any], json_sha256: str) -> dict[str, str]:
+    w, e = document.get('windchill') or {}, document.get('eif') or {}
+    return {'title': TITLE, 'record_number': f"EIF-IA-{w.get('change_number')}-{w.get('iteration')}",
+            'prepared_by': 'EIF impact analysis agent', 'approved_in': 'EIF Change Control',
+            'reference': f"Windchill change {w.get('change_number')}", 'eif_reference': f"EIF {e.get('change_request_number') or ''}",
+            'fingerprint': json_sha256,
+            'note': 'Advisory record - uncontrolled when printed. The JSON outcome is the record of truth.'}
+
+
 class _Pages:
-    def __init__(self, document: dict[str, Any], json_sha256: str):
+    def __init__(self, meta: dict[str, str]):
         self.figures: list = []
-        self.w, self.e = document.get('windchill') or {}, document.get('eif') or {}
-        self.sha = json_sha256
+        self.meta = meta
         self.generated = datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
         self.y = 0.0
         self.new_page()
@@ -103,11 +111,12 @@ class _Pages:
                       family='DejaVu Sans')
 
     def control_block(self):
-        self.put(LEFT, self.y, TITLE, 15, True, ACCENT)
+        m = self.meta
+        self.put(LEFT, self.y, m['title'], 15, True, ACCENT)
         self.y -= 0.03
-        rows = [('Record number', f"EIF-IA-{self.w.get('change_number')}-{self.w.get('iteration')}", 'Revision', '1'),
-                ('Prepared by', 'EIF impact analysis agent', 'Classification', 'Advisory - internal'),
-                ('Approved in', 'EIF Change Control', 'Issued', self.generated)]
+        rows = [('Record number', m['record_number'], 'Revision', '1'),
+                ('Prepared by', m['prepared_by'], 'Classification', 'Advisory - internal'),
+                ('Approved in', m['approved_in'], 'Issued', self.generated)]
         top = self.y
         for label, value, label2, value2 in rows:
             self.band(self.y + 0.004, 0.019, BAND)
@@ -151,18 +160,24 @@ class _Pages:
             self.rule(self.y + 0.003, RULE, 0.4)
         self.y -= 0.01
 
-    def table(self, head: tuple, rows: list):
-        cols = [LEFT + 0.008, LEFT + 0.05, LEFT + 0.25, LEFT + 0.56]
+    def table(self, head: tuple, rows: list, widths: tuple = (0.06, 0.25, 0.35, 0.34)):
+        """Columns as fractions of the body width; cells wrap and the row grows to the tallest cell."""
+        body = RIGHT - LEFT
+        xs = [LEFT + 0.008 + body * sum(widths[:i]) for i in range(len(widths))]
+        chars = [max(4, int(w * FULL_CHARS) - 2) for w in widths]
         self.need(LINE * 3)
         self.band(self.y + 0.004, LINE + 0.006, '#d9e1ee')
-        for x, h in zip(cols, head):
+        for x, h in zip(xs, head):
             self.put(x, self.y, h, 8.5, True)
         self.y -= LINE + 0.006
         for row in rows:
-            self.need(LINE + 0.006)
-            for x, cell in zip(cols, row):
-                self.put(x, self.y, textwrap.shorten(str(cell), 40, placeholder='...'))
-            self.y -= LINE + 0.006
+            cells = [textwrap.wrap(_text(c) if c not in (None, '') else '', n, break_long_words=True) or [''] for c, n in zip(row, chars)]
+            height = max(len(c) for c in cells) * LINE + 0.006
+            self.need(height)
+            for x, lines in zip(xs, cells):
+                for j, line in enumerate(lines):
+                    self.put(x, self.y - j * LINE, line)
+            self.y -= height
             self.rule(self.y + 0.003, RULE, 0.4)
         self.y -= 0.01
 
@@ -172,28 +187,36 @@ class _Pages:
             self.fig = fig
             # Header
             self.put(LEFT, 0.962, 'Enterprise Intelligence Framework  |  Quality management record', 8, True, ACCENT)
-            self.put(RIGHT, 0.962, f"Windchill change {self.w.get('change_number')}  |  Rev 1", 8, False, MUTED, 'right')
-            self.put(LEFT, 0.945, TITLE, 7.5, False, MUTED)
-            self.put(RIGHT, 0.945, f"EIF {self.e.get('change_request_number') or ''}", 7.5, False, MUTED, 'right')
+            self.put(RIGHT, 0.962, f"{self.meta['reference']}  |  Rev 1", 8, False, MUTED, 'right')
+            self.put(LEFT, 0.945, self.meta['title'], 7.5, False, MUTED)
+            self.put(RIGHT, 0.945, self.meta['eif_reference'], 7.5, False, MUTED, 'right')
             self.rule(0.927, ACCENT, 1.0)
             # Footer
             self.rule(0.062, RULE, 0.6)
-            self.put(LEFT, 0.054, 'Advisory record - uncontrolled when printed. The JSON outcome is the record of truth.', 7, False, MUTED)
+            self.put(LEFT, 0.054, self.meta['note'][:120], 7, False, MUTED)
             self.put(RIGHT, 0.054, f'Page {n} of {total}', 7.5, True, INK, 'right')
-            self.put(LEFT, 0.040, f'Generated {self.generated}  |  JSON SHA-256 {self.sha[:16]}...', 7, False, MUTED)
+            self.put(LEFT, 0.040, f"Generated {self.generated}  |  Fingerprint {self.meta['fingerprint'][:16]}...", 7, False, MUTED)
 
 
 def render(document: dict[str, Any], json_sha256: str) -> bytes:
     """PDF bytes. Raises ImportError when matplotlib is not installed in this runtime."""
-    from matplotlib.backends.backend_pdf import PdfPages
+    return render_record(outcome_meta(document, json_sha256), blocks(document, json_sha256))
 
-    pages = _Pages(document, json_sha256)
-    for block in blocks(document, json_sha256):
+
+def layout(meta: dict[str, str], content: list[tuple]) -> '_Pages':
+    pages = _Pages(meta)
+    for block in content:
         getattr(pages, block[0])(*block[1:])
     pages.frame()
+    return pages
+
+
+def render_record(meta: dict[str, str], content: list[tuple]) -> bytes:
+    """PDF bytes for any EIF quality record (same header, footer and document-control block)."""
+    from matplotlib.backends.backend_pdf import PdfPages
+    pages = layout(meta, content)
     buffer = io.BytesIO()
-    title = f"{TITLE} - Windchill change {(document.get('windchill') or {}).get('change_number')}"
-    with PdfPages(buffer, metadata={'Title': title, 'Creator': 'EIF', 'Subject': 'Change impact assessment'}) as pdf:
+    with PdfPages(buffer, metadata={'Title': f"{meta['title']} - {meta['reference']}", 'Creator': 'EIF'}) as pdf:
         for figure in pages.figures:
             pdf.savefig(figure)
     return buffer.getvalue()

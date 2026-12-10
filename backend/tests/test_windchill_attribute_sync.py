@@ -8,7 +8,7 @@ import pytest
 from backend.windchill_mcp import attribute_sync as a
 from backend.windchill_mcp import contract
 
-RCA = {'accepted': True, 'analysis_digest': 'abc123def4567890', 'created_at': '2026-12-10T10:00:00Z', 'evidence': [1, 2],
+RCA = {'accepted': True, 'analysis_digest': 'abc123def4567890', 'created_at': '2026-12-10T10:00:00Z', 'evidence': [{'id': 'E1', 'source': 'Windchill', 'text': 'Seat 30.032'}, {'id': 'E2', 'source': 'EIF', 'text': 'Lot'}],
        'analysis': {'problem_statement': {'text': 'Bearing noise'}, 'occurrence_cause': 'C1', 'escape_point': None,
                     'causes': [{'id': 'C1', 'category': 'machine', 'status': 'supported', 'statement': 'Seat out of tolerance'}]},
        'confirmation': None}
@@ -20,7 +20,7 @@ SOL = {'accepted': True, 'solution_digest': 'fff000', 'created_at': '2026-12-10T
 def test_rca_pending_without_approver_then_completed_with_it():
     assert a.rca_attributes('1', RCA, False)['EIF_STATUS'] == 'PENDING'
     done = a.rca_attributes('1', RCA, False, 'Approver')
-    assert done['EIF_STATUS'] == 'COMPLETED_RCA' and 'C1: Seat out of tolerance' in done['EIF_RCA']
+    assert done['EIF_STATUS'] == 'COMPLETED_INVESTIGATION' and 'C1: Seat out of tolerance' in done['EIF_RCA']
     assert 'Confirmed by Approver' in done['EIF_RCA'] and 'not shown by the evidence' in done['EIF_RCA']
     assert 'C1 [machine, supported]' in done['EIF_INV_SUMMAY']
     assert a.rca_attributes('1', {**RCA, 'accepted': False}, False, 'Approver')['EIF_STATUS'] == 'FAILED'
@@ -53,27 +53,49 @@ def test_clip_and_contract():
         contract.eif_attributes_update('CR', 'OR:wt.change2.WTChangeRequest2:1', {'EIF_STATUS': 'x', 'EIF_RCA': 'y'})
 
 
-def test_writeback_writes_once(monkeypatch):
+def test_writeback_attributes_then_attachment_then_status(monkeypatch):
     calls = []
 
     async def call_tool(url, tool, args, headers, transport=None):
         if tool == 'wc_query':
             return {'content': [{'text': json.dumps({'value': [{'LastModified': '2026-12-10T12:00:00Z'}]})}]}
-        calls.append(args)
+        calls.append((tool, args))
         return {}
     monkeypatch.setattr(a.client, 'call_tool', call_tool)
 
     def agent(request):
         return httpx.Response(200, json=RCA)
     settings = SimpleNamespace(agentic_base='http://x', read_token='t', mcp_url='http://m', outbox_dir=None,
-                               eif_solution_status='COMPLETED_SOLUTION', eif_rca_status='COMPLETED_RCA')
+                               eif_solution_status='COMPLETED_IMPLEMENTATION', eif_rca_status='COMPLETED_INVESTIGATION')
     state = {'process': {'CAPA:1': {'kind': 'CAPA', 'number': '1', 'agent': 'rca', 'status': 'done', 'owner': 'Approver',
                                     'oid': 'OR:com.ptc.qualitymanagement.capa.CAPA:5'}}}
     run = lambda: asyncio.run(a.writeback(settings, state, {}, agent_transport=httpx.MockTransport(agent)))
     assert run() == {'written': 1}
-    assert calls[0]['body']['EIF_STATUS'] == {'Value': 'COMPLETED_RCA'} and state['eif_writes'] == {'CAPA:1': '2026-12-10T12:00:00Z'}
-    assert run() == {'unchanged': 1} and len(calls) == 1
-    json.dumps(state)
+    (t1, first), (t2, attach), (t3, last) = calls
+    assert first['body']['EIF_STATUS'] == {'Value': 'PENDING'} and first['body']['EIF_RCA'].startswith('Occurrence cause')
+    assert t2 == 'wc_attach_file' and attach['object_type'] == 'CAPA' and attach['file_name'].startswith('EIF-RCA-1-')
+    assert last['body'] == {'EIF_STATUS': {'Value': 'COMPLETED_INVESTIGATION'}, 'EIF_SOURCE_ID': first['body']['EIF_SOURCE_ID']}
+    assert state['eif_writes'] == {'CAPA:1': '2026-12-10T12:00:00Z'} and state['process']['CAPA:1']['eif_attached']
+    assert run() == {'unchanged': 1} and len(calls) == 3
+
+
+def test_failed_attachment_resumes_without_rewriting(monkeypatch):
+    calls, refuse = [], {'attach': True}
+
+    async def call_tool(url, tool, args, headers, transport=None):
+        if tool == 'wc_query':
+            return {'content': [{'text': json.dumps({'value': [{'LastModified': 'x'}]})}]}
+        calls.append(tool)
+        return {'isError': True, 'content': [{'text': 'busy'}]} if tool == 'wc_attach_file' and refuse['attach'] else {}
+    monkeypatch.setattr(a.client, 'call_tool', call_tool)
+    settings = SimpleNamespace(agentic_base='http://x', read_token='t', mcp_url='m', outbox_dir=None,
+                               eif_solution_status='COMPLETED_IMPLEMENTATION', eif_rca_status='COMPLETED_INVESTIGATION')
+    state = {'process': {'CAPA:1': {'kind': 'CAPA', 'number': '1', 'agent': 'rca', 'status': 'done', 'owner': 'O',
+                                    'oid': 'OR:com.ptc.qualitymanagement.capa.CAPA:5'}}}
+    run = lambda: asyncio.run(a.writeback(settings, state, {}, agent_transport=httpx.MockTransport(lambda r: httpx.Response(200, json=RCA))))
+    assert run() == {'failed': 1} and calls == ['wc_write_entity', 'wc_attach_file']
+    refuse['attach'] = False
+    assert run() == {'written': 1} and calls[2:] == ['wc_attach_file', 'wc_write_entity']
 
 
 def test_change_write_reserves_and_releases(monkeypatch):
@@ -99,7 +121,7 @@ def test_refused_write_gives_up_after_three(monkeypatch):
     async def call_tool(url, tool, args, headers, transport=None):
         return {'isError': True, 'content': [{'text': 'HTTP 400'}]}
     monkeypatch.setattr(a.client, 'call_tool', call_tool)
-    settings = SimpleNamespace(agentic_base='http://x', read_token='t', mcp_url='m', outbox_dir=None, eif_solution_status='COMPLETED_RCA', eif_rca_status='COMPLETED_RCA')
+    settings = SimpleNamespace(agentic_base='http://x', read_token='t', mcp_url='m', outbox_dir=None, eif_solution_status='COMPLETED_IMPLEMENTATION', eif_rca_status='COMPLETED_INVESTIGATION')
     state = {'process': {'CAPA:1': {'kind': 'CAPA', 'number': '1', 'agent': 'rca', 'status': 'done', 'owner': 'O',
                                     'oid': 'OR:com.ptc.qualitymanagement.capa.CAPA:5'}}}
     run = lambda: asyncio.run(a.writeback(settings, state, {}, agent_transport=httpx.MockTransport(lambda r: httpx.Response(200, json=RCA))))
@@ -116,7 +138,7 @@ def test_failed_after_completed_clears_text(monkeypatch):
         calls.append(args['body'])
         return {}
     monkeypatch.setattr(a.client, 'call_tool', call_tool)
-    settings = SimpleNamespace(agentic_base='http://x', read_token='t', mcp_url='m', outbox_dir=None, eif_solution_status='COMPLETED_RCA', eif_rca_status='COMPLETED_RCA')
+    settings = SimpleNamespace(agentic_base='http://x', read_token='t', mcp_url='m', outbox_dir=None, eif_solution_status='COMPLETED_IMPLEMENTATION', eif_rca_status='COMPLETED_INVESTIGATION')
     entry = {'kind': 'CAPA', 'number': '1', 'agent': 'rca', 'status': 'done', 'owner': 'O', 'oid': 'OR:com.ptc.qualitymanagement.capa.CAPA:5',
              'eif_attributes': {'digest': 'old', 'status': 'COMPLETED_RCA'}}
     rejected = {**RCA, 'accepted': False}

@@ -158,23 +158,17 @@ Live 2026-12-10, CAPA-IM-0001: 30 facts, where-used SHAFT-1500 → ASM-ROT-1500 
 
 `backend/agentic_service/summary_agent.py`, panel **Summary reports** in the Root cause analysis tab, started by the orchestrator when a change is Resolved or a CAPA reaches Closure. The change summary reads the change and affected objects, the EIF impact outcome from the outbox (decision, rationale, Change Control steps), related NC, PR and CAPA records on the same parts, and their RCA and solutions in EIF. The CAPA summary reads the CAPA, its plan and actions with effectiveness measures, the confirmed RCA, the selected options and related changes with their outcomes. The model writes a cited summary, sections, an outcome (change: implemented as assessed, with deviations, not shown; CAPA: effective, partly, not effective, not shown) and lessons tied to parts. A reviewer (`rca_reviewer`) approves the report and chooses the lessons to keep (namespace `windchill_lessons`, by part); kept lessons are added as evidence to later RCA and solution runs on those parts. Reports: namespace `windchill_summary_reports`. API: `POST|GET /api/v1/change-intelligence/summary/{CR|CAPA}/{number}`, `POST .../approval`.
 
-### 2.7 EIF attributes written back to Windchill
+### 2.7 EIF attributes and reports written back to Windchill
 
-`backend/windchill_mcp/attribute_sync.py`, with `WINDCHILL_ATTRIBUTE_WRITE_ENABLED=true` (off by default), after each orchestrator cycle. It uses the attributes the Windchill team defined (all checked live on 2026-12-10; the CAPA attribute is spelled `EIF_INV_SUMMAY` in Windchill):
+`backend/windchill_mcp/attribute_sync.py`, with `WINDCHILL_ATTRIBUTE_WRITE_ENABLED=true` (off by default), after each orchestrator cycle. Sequence agreed with the Windchill team (2026-12-10): write the outcome attributes (EIF_STATUS stays PENDING), attach the report, then set the completed status.
 
-| Object / state | Attributes | EIF_STATUS |
-|---|---|---|
-| CAPA Investigation (RCA) | `EIF_INV_SUMMAY` (problem and causes), `EIF_RCA` (occurrence cause, escape point, approver), `EIF_SOURCE_ID` | PENDING, FAILED, COMPLETED_RCA |
-| CAPA Implementation (solution) | `EIF_SOLU_OPTIONS`, `EIF_RECOMM_OPTION`, `EIF_SOURCE_ID` | PENDING, FAILED, `WINDCHILL_EIF_SOLUTION_STATUS` (COMPLETED_RCA; Windchill refuses COMPLETED_SOLUTION) |
-| Change Open (impact) | `EIF_IMPACT_SUMMARY` (disposition, rationale, next action, EIF CR/CO, approvals), `EIF_SOURCE_ID` (EIF CR number) | PENDING, COMPLETED_IMPACT |
+| Object / state | Attributes | Report attached | EIF_STATUS when done |
+|---|---|---|---|
+| CAPA Investigation (RCA agent) | `EIF_INV_SUMMAY` (spelled so in Windchill), `EIF_RCA`, `EIF_SOURCE_ID` | Investigation Outcome Report PDF (`EIF-RCA-<capa>-<id>.pdf`) | COMPLETED_INVESTIGATION (`WINDCHILL_EIF_RCA_STATUS`) |
+| CAPA Implementation (solution agent) | `EIF_SOLU_OPTIONS`, `EIF_RECOMM_OPTION`, `EIF_SOURCE_ID` | Solution Options Report PDF (`EIF-SOL-<capa>-<id>.pdf`) | COMPLETED_IMPLEMENTATION (`WINDCHILL_EIF_SOLUTION_STATUS`) |
+| Change request Open (impact) | `EIF_IMPACT_SUMMARY`, `EIF_SOURCE_ID` (EIF CR number) | Change Impact Assessment Record PDF (outbox) | COMPLETED_IMPACT |
 
-Agentic orchestration: an accepted agent result is approved under the Windchill object's owner (`CreatedBy`) and written at once; a reviewer's own confirmation or selection in EIF, when there is one, is used instead. The impact summary is written once the change outcome is in the outbox. Windchill accepts at most 500 characters per text attribute and EIF_STATUS only PENDING, FAILED, COMPLETED_INVESTIGATION, COMPLETED_RCA (CAPA) and COMPLETED_IMPACT (change); text is cut at 500 characters with a pointer to the full EIF report; the PDF stays the outcome attachment (`WINDCHILL_ATTACH_ENABLED`). Each value set is written once; A change request is reserved for the write and released after it (Windchill rule), and the write names its subtype (`@odata.type`). EIF's own write is not taken for a user edit, so it does not restart the agent. Change resolved and CAPA closure (learning agent) write nothing back.
-
-Live 2026-12-10: CAPA 0000000001 (Closure, test data): 7 facts, outcome "not shown". Change 00008: 17 facts including the EIF decision "needs_evidence" and the related NC/PR/CAPA, outcome "not shown" (still Under Review), 3 lessons on SHAFT-1500, BRG-6206-CN and OP-020.
-
-## 3. Windchill tasks
-
-Menu names are from Windchill 12 and 13 and may differ slightly in other versions.
+Until a result exists the status is PENDING; an agent that could not produce one gives FAILED (earlier text is cleared). Agentic orchestration: accepted results are approved under the Windchill object's owner (`CreatedBy`); a reviewer's confirmation in EIF is used when there is one. The change result needs the Change Control outcome. Windchill rules (checked live 2026-12-10): EIF_STATUS is an enumeration, text holds 500 characters (cut with a pointer to the EIF report), a change request is written only while reserved and with its subtype. Each step is recorded, so a failed attachment resumes without rewriting the attributes; a refused value set stops after 3 attempts. EIF's own writes are not taken for user edits. Change resolved and CAPA closure (learning agent) write nothing back.
 
 ### Task 1. Read-only service account
 

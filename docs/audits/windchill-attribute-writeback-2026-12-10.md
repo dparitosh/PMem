@@ -27,11 +27,11 @@ and the clean-up in this audit.
 | 7 | Earlier summary text stayed beside FAILED/PENDING after a COMPLETED write | Medium | Fixed: the text attributes are cleared (null) in the same write |
 | 8 | Poll cycle errors logged by type only (19:17 MappingError not diagnosable) | Low | Mapping errors now logged with their message (change number and missing field; no secrets) |
 | 9 | At 19:39 Windchill refused COMPLETED_RCA on new CAPA 0000010011; the CAPA enumeration now accepts PENDING, FAILED, COMPLETED_INVESTIGATION (COMPLETED_RCA, COMPLETED_SOLUTION, COMPLETED_IMPACT, COMPLETED refused; earlier CAPAs keep COMPLETED_RCA as a legacy value) | High | Completed status is a setting (`WINDCHILL_EIF_RCA_STATUS`, `WINDCHILL_EIF_SOLUTION_STATUS`); set to COMPLETED_INVESTIGATION here until the Windchill team confirms the list |
+| 10 | Windchill team sequence: attributes, then attachment, then COMPLETED_INVESTIGATION / COMPLETED_IMPLEMENTATION / COMPLETED_IMPACT | Change | Implemented: RCA and solution PDF reports on the CAPA (`capa_reports.py`), change outcome PDF on the change; resumable steps |
 | 6 | Probe writes on CAPA 0000000008 while finding the limits re-ran its RCA | Info | Accepted draft now written; no further probes |
 
 ## Open points
 
-- `COMPLETED_RCA` is used for a completed solution because Windchill refuses `COMPLETED_SOLUTION`; ask the Windchill team to add a value (then set `WINDCHILL_EIF_SOLUTION_STATUS`).
 - Ask the Windchill team to fix the `EIF_INV_SUMMAY` spelling; EIF must then change with it.
 - Results are approved under `CreatedBy` (today "Site, Administrator"); there is no Owner field on these types.
 - PDFs attached before a36ba1e keep the old layout.
