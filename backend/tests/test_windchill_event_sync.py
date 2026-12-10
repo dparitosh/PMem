@@ -131,3 +131,28 @@ def test_change_request_without_revision_uses_its_version_id():
     body = event_sync.change_to_event(row, occurred_at=OCCURRED)
     assert body['event_id'] == '00008-v340726'
     assert body['revision'] == 'v340726'
+
+
+def test_read_all_follows_windchill_paging():
+    import asyncio
+    import json as _json
+    import httpx as _httpx
+    from backend.windchill_mcp import event_sync as es
+    data = [{'Number': f'P-{i}'} for i in range(60)]
+    seen = []
+
+    def handler(request):
+        body = _json.loads(request.content)
+        if body.get('method') == 'initialize':
+            return _httpx.Response(200, json={'jsonrpc': '2.0', 'id': 1, 'result': {}}, headers={'mcp-session-id': 's'})
+        if body.get('method') != 'tools/call':
+            return _httpx.Response(202)
+        args = body['params']['arguments']; seen.append(args)
+        skip = args.get('skip', 0); page = data[skip:skip + min(25, args['top'])]
+        payload = {'value': page, **({'@odata.nextLink': 'x'} if skip + len(page) < len(data) else {})}
+        return _httpx.Response(200, json={'jsonrpc': '2.0', 'id': body['id'], 'result': {'content': [{'type': 'text', 'text': _json.dumps(payload)}]}})
+    t = _httpx.MockTransport(handler)
+    rows = asyncio.run(es.read_all('https://example.test/mcp', 'wc_query', {'domain': 'ProdMgmt', 'entity_set': 'Parts', 'top': 1000}, {}, t))
+    assert [r['Number'] for r in rows] == [d['Number'] for d in data] and [a.get('skip', 0) for a in seen] == [0, 25, 50]
+    few = asyncio.run(es.read_all('https://example.test/mcp', 'wc_query', {'domain': 'ProdMgmt', 'entity_set': 'Parts', 'top': 30}, {}, t))
+    assert len(few) == 30

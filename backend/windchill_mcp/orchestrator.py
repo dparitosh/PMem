@@ -1,0 +1,149 @@
+"""Starts the EIF agent for each Windchill CAPA and change according to its lifecycle state (the quality process).
+
+| Object | Windchill state            | Agent                          | Output                                 |
+|--------|----------------------------|--------------------------------|----------------------------------------|
+| CAPA   | Investigation              | RCA agent                      | Investigation outcome                  |
+| CAPA   | Implementation             | Solution recommendation agent  | Solution options and recommendation    |
+| Change | Open                       | Impact analysis agent          | Change impact assessment               |
+| Change | Resolved (post audit)      | Learning agent (data)          | Change summary report                  |
+| CAPA   | Closure (post effectiveness)| Learning agent (data)         | CAPA summary report                    |
+
+Runs inside the poller each cycle (WINDCHILL_ORCHESTRATOR_ENABLED=true). Reads Windchill only. An agent runs once per
+record, state and Windchill edit: the same record in the same state runs again only after it is edited. The
+progress of every record is kept in the poller state under `process`, so a restart does not repeat work.
+Agent output is a draft for people to review; nothing here approves or writes anything.
+"""
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from typing import Any, Awaitable, Callable
+
+import httpx
+
+from . import contract, event_sync
+
+log = logging.getLogger('eif.windchill_orchestrator')
+
+
+@dataclass(frozen=True)
+class Rule:
+    kind: str          # CAPA or CR
+    states: tuple      # Windchill state values (upper case) that start the agent
+    agent: str
+    label: str
+    output: str
+
+
+RULES = (
+    Rule('CAPA', ('INVESTIGATION',), 'rca', 'RCA agent', 'Investigation outcome'),
+    Rule('CAPA', ('IMPLEMENTATION',), 'solution', 'Solution recommendation agent', 'Solution options and recommendation'),
+    Rule('CR', ('OPEN',), 'impact', 'Impact analysis agent', 'Change impact assessment'),
+    Rule('CR', ('RESOLVED',), 'change_summary', 'Learning agent (data)', 'Change summary report'),
+    Rule('CAPA', ('CLOSURE', 'CLOSED'), 'capa_summary', 'Learning agent (data)', 'CAPA summary report'),
+)
+MAX_ATTEMPTS = 3   # a failing agent is tried at most this often per record edit (then it waits for an edit)
+SOURCES = {'CAPA': {'domain': 'CAPA', 'entity_set': 'CAPAs'},
+           'CR': {'domain': 'ChangeMgmt', 'entity_set': 'ChangeRequests'}}
+
+# agent -> async (number, settings, state) -> (status, detail). Status: done, waiting, failed, not_available.
+Runner = Callable[[str, Any, dict], Awaitable[tuple[str, str]]]
+
+
+def _state(row: dict) -> tuple[str, str]:
+    value = row.get('State')
+    if isinstance(value, dict):
+        return str(value.get('Value') or '').upper(), str(value.get('Display') or value.get('Value') or '')
+    return str(value or '').upper(), str(value or '')
+
+
+def rule_for(kind: str, state_value: str) -> Rule | None:
+    return next((r for r in RULES if r.kind == kind and state_value in r.states), None)
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+async def run_rca(number: str, settings: Any, state: dict, transport: httpx.AsyncBaseTransport | None = None) -> tuple[str, str]:
+    """CAPA in Investigation: the RCA agent drafts cited causes (stored in EIF for the quality reviewer)."""
+    if not settings.read_token:
+        return 'failed', 'GRAPH_READ_TOKEN is needed to start the RCA agent.'
+    async with httpx.AsyncClient(timeout=600, transport=transport) as http:
+        response = await http.post(f"{settings.agentic_base.rstrip('/')}/api/v1/change-intelligence/rca/CAPA/{number}",
+                                   headers={'Authorization': f'Bearer {settings.read_token}'})
+    if response.status_code != 200:
+        return 'failed', f'RCA agent returned HTTP {response.status_code}.'
+    body = response.json() or {}
+    if body.get('accepted'):
+        return 'done', f"Draft ready for review: {len((body.get('analysis') or {}).get('causes') or [])} causes, {len(body.get('evidence') or [])} evidence items."
+    return 'done', f"Evidence collected ({len(body.get('evidence') or [])} items); no draft: {body.get('error') or ' '.join(body.get('problems') or [])}"[:300]
+
+
+async def run_impact(number: str, settings: Any, state: dict, transport=None) -> tuple[str, str]:
+    """Change Open: the impact assessment runs through the change event (poller), after approval in Change Control."""
+    item = state.get('changes', {}).get(number)
+    if not item:
+        return 'waiting', 'Not yet recorded as a change event; the next poll records it.'
+    stage = item.get('stage')
+    if stage in ('outcome_written', 'attached'):
+        return 'done', f'Impact assessment written ({stage}).'
+    if stage == 'awaiting_approval':
+        return 'waiting', 'Waiting for approval in Change Control.'
+    return 'waiting', f'Change event at stage {stage}.'
+
+
+async def not_available(number: str, settings: Any, state: dict, transport=None) -> tuple[str, str]:
+    return 'not_available', 'This agent is not built yet; the record is tracked and runs when it is.'
+
+
+RUNNERS: dict[str, Runner] = {'rca': run_rca, 'impact': run_impact, 'solution': not_available,
+                              'change_summary': not_available, 'capa_summary': not_available}
+
+
+async def cycle(settings: Any, state: dict, headers: dict[str, str], transport: httpx.AsyncBaseTransport | None = None,
+                agent_transport: httpx.AsyncBaseTransport | None = None, runners: dict[str, Runner] | None = None) -> dict[str, int]:
+    """One pass over all CAPAs and change requests. Returns counts by status."""
+    runners = runners or RUNNERS
+    process = state.setdefault('process', {})
+    counts: dict[str, int] = {}
+    for kind, source in SOURCES.items():
+        try:
+            rows = await event_sync.read_all(settings.mcp_url, contract.TOOL_QUERY,
+                                             {**source, 'select': 'Number,Name,State,LastModified'}, headers, transport)
+        except Exception as exc:  # one unreadable set leaves the other in place; tried again next cycle
+            log.warning('%s records could not be read: %s', kind, type(exc).__name__)
+            continue
+        for row in rows:
+            number = str(row.get('Number') or '')
+            if not contract.NUMBER.match(number):
+                continue
+            value, display = _state(row)
+            rule = rule_for(kind, value)
+            key = f'{kind}:{number}'
+            entry = process.get(key) or {}
+            entry.update(kind=kind, number=number, title=str(row.get('Name') or '')[:300], state=display or value)
+            if not rule:
+                entry.update(agent=None, status='no_agent_for_state', detail=f'No agent runs in state {display or value}.')
+                process[key] = entry
+                continue
+            modified = str(row.get('LastModified') or '')
+            same = entry.get('agent') == rule.agent and entry.get('modified') == modified
+            # Finished, or not built yet: wait for an edit or a new state. Waiting or failed: check again.
+            if same and (entry.get('status') in ('done', 'not_available') or
+                         (entry.get('status') == 'failed' and entry.get('attempts', 0) >= MAX_ATTEMPTS)):
+                counts[entry['status']] = counts.get(entry['status'], 0) + 1
+                continue
+            try:
+                status, detail = await runners[rule.agent](number, settings, state, agent_transport)
+            except (httpx.HTTPError, ValueError) as exc:
+                status, detail = 'failed', f'{type(exc).__name__}'
+            if status != entry.get('status') or not same:
+                log.info('%s %s (%s): %s -> %s. %s', kind, number, display, rule.label, status, detail)
+            attempts = (entry.get('attempts', 0) + 1) if same and status == 'failed' else (1 if status == 'failed' else 0)
+            entry.update(agent=rule.agent, agent_label=rule.label, output=rule.output, modified=modified,
+                         status=status, detail=detail, checked_at=now(), attempts=attempts)
+            process[key] = entry
+            counts[status] = counts.get(status, 0) + 1
+    return counts

@@ -142,6 +142,12 @@ API (agentic service): `GET /api/v1/change-intelligence/rca/records`, `POST /rca
 
 Live run on 2026-12-10: NC-IM-0001 (29 facts) and CAPA-IM-0001 (28 facts) both passed the gate. Both name the occurrence cause as the shaft bearing seat on lot 24-117 ground out of tolerance (30.032; comparison lot 24-118 at 30.015 conforming). For NC-IM-0001 the escape point is left open because the evidence does not show it. For CAPA-IM-0001 it is a "possible" cause.
 
+### 2.4 Quality process orchestration
+
+With `WINDCHILL_ORCHESTRATOR_ENABLED=true` the poller reads every CAPA and change request each cycle (all pages) and starts the agent for its Windchill state (`backend/windchill_mcp/orchestrator.py`): CAPA Investigation runs the RCA agent; change Open reports its impact assessment stage; CAPA Implementation, change Resolved and CAPA Closure are tracked as "agent not built yet". An agent runs once per record, state and Windchill edit; a failing agent is tried at most 3 times per edit. Progress is in the poller state under `process` and shown in the Root cause analysis tab (`GET /api/v1/change-intelligence/process/status`).
+
+All Windchill reads follow paging (`event_sync.read_all`): parts and documents come 25 per page.
+
 ## 3. Windchill tasks
 
 Menu names are from Windchill 12 and 13 and may differ slightly in other versions.

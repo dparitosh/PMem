@@ -101,6 +101,7 @@ class Settings:
     attach_object_type: str = 'CR'
     bom_limits: 'bom_sync.BomLimits | None' = None
     escape_write_enabled: bool = False
+    orchestrator_enabled: bool = False
     allow_internal_http: bool = False
     discover: bool = False
     discover_since: str = ''
@@ -157,6 +158,7 @@ class Settings:
             attach_object_type=_attach_type(env.get('WINDCHILL_ATTACH_OBJECT_TYPE', '')),
             bom_limits=_bom_limits(env),
             escape_write_enabled=_flag(env, 'WINDCHILL_ESCAPE_WRITE_ENABLED'),
+            orchestrator_enabled=_flag(env, 'WINDCHILL_ORCHESTRATOR_ENABLED'),
             data_base=data_base,
             source_id=env['EIF_PLM_SOURCE_ID'].strip(),
             event_token=env['SPEED_EVENT_TOKEN'].strip(),
@@ -267,7 +269,7 @@ def load_state(path: Path | None) -> dict:
         log.warning('The poller state file could not be read; starting from the discovery window.')
         state = {}
     return {'checkpoint': state.get('checkpoint') or '', 'capa_checkpoint': state.get('capa_checkpoint') or '',
-            'changes': dict(state.get('changes') or {})}
+            'changes': dict(state.get('changes') or {}), 'process': dict(state.get('process') or {})}
 
 
 def save_state(path: Path | None, state: dict) -> None:
@@ -322,7 +324,7 @@ async def changes_for_edited_capas(settings: Settings, state: dict, headers: dic
     since = state.get('capa_checkpoint') or state['checkpoint'] or settings.discover_since or (
         datetime.now(timezone.utc) - timedelta(days=7)).strftime('%Y-%m-%dT%H:%M:%SZ')
     tool, args = contract.changed_capas(since)
-    rows = event_sync.rows_from_result(await client.call_tool(settings.mcp_url, tool, args, headers, transport=transport))
+    rows = await event_sync.read_all(settings.mcp_url, tool, args, headers, transport)
     edited: set[str] = set()
     start = since
     for row in rows:
@@ -375,7 +377,7 @@ async def write_confirmed_escape_points(settings: Settings, state: dict, numbers
     'Escape point:' line yet (WINDCHILL_ESCAPE_WRITE_ENABLED=true only). Each CAPA is written once."""
     tool, args = contract.capas_with_affected_objects()
     try:
-        rows = event_sync.rows_from_result(await client.call_tool(settings.mcp_url, tool, args, headers, transport=transport))
+        rows = await event_sync.read_all(settings.mcp_url, tool, args, headers, transport)
     except (client.WindchillMCPError, event_sync.MappingError) as exc:
         log.warning('CAPAs could not be read for the escape-point write: %s', exc)
         return
@@ -411,7 +413,7 @@ async def discover_changes(settings: Settings, state: dict, headers: dict[str, s
     since = state['checkpoint'] or settings.discover_since or (
         datetime.now(timezone.utc) - timedelta(days=7)).strftime('%Y-%m-%dT%H:%M:%SZ')
     tool, args = contract.changed_change_requests(since)
-    rows = event_sync.rows_from_result(await client.call_tool(settings.mcp_url, tool, args, headers, transport=transport))
+    rows = await event_sync.read_all(settings.mcp_url, tool, args, headers, transport)
     numbers = []
     start = since
     for row in rows:
@@ -593,6 +595,10 @@ async def run(settings: Settings, *, token_provider: TokenProvider, cycles: int 
                     record_result(state, result)
             attach_headers = settings.mcp_headers(await token_provider()) if settings.attach_enabled else None
             log.info('Change stages: %s', dict(await advance(settings, state, mcp_headers=attach_headers)))
+            if settings.orchestrator_enabled:
+                from . import orchestrator
+                counts = await orchestrator.cycle(settings, state, settings.mcp_headers(await token_provider()))
+                log.info('Process agents: %s', counts)
             save_state(settings.state_file, state)
         except OSError as exc:
             log.error('Poll cycle could not read the change number file: %s', type(exc).__name__)

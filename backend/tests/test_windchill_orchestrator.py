@@ -1,0 +1,92 @@
+"""State-driven agents: each CAPA and change starts the agent for its Windchill state, once per state and edit."""
+import asyncio
+import json
+
+import httpx
+
+from backend.windchill_mcp import orchestrator, poller
+
+CAPAS = [{'Number': 'CAPA-IM-0001', 'Name': 'Micro slip', 'State': {'Value': 'INVESTIGATION', 'Display': 'Investigation'}, 'LastModified': '2026-12-08T15:45:16Z'},
+         {'Number': 'CAPA-IM-0003', 'Name': 'Fix', 'State': {'Value': 'IMPLEMENTATION', 'Display': 'Implementation'}, 'LastModified': '2026-12-09T00:00:00Z'},
+         {'Number': 'CAPA-IM-0002', 'Name': 'Outer race', 'State': {'Value': 'INTAKE', 'Display': 'Intake'}, 'LastModified': '2026-12-10T03:56:41Z'}]
+CHANGES = [{'Number': 'CR-IM-0002', 'Name': 'Housing', 'State': {'Value': 'OPEN', 'Display': 'Open'}, 'LastModified': '2026-12-10T04:03:38Z'}]
+
+
+def _settings(tmp_path):
+    return poller.Settings.from_env({'WINDCHILL_MCP_ENABLED': 'true', 'WINDCHILL_MCP_URL': 'https://example.test/mcp',
+                                     'EIF_PLM_SOURCE_ID': 'windchill-prod', 'SPEED_EVENT_TOKEN': 'e', 'GRAPH_READ_TOKEN': 'read-t',
+                                     'WINDCHILL_MCP_STATE_FILE': str(tmp_path / 's.json'), 'WINDCHILL_ORCHESTRATOR_ENABLED': 'true'})
+
+
+def _windchill(capas, changes):
+    def handler(request):
+        body = json.loads(request.content)
+        if body.get('method') == 'initialize':
+            return httpx.Response(200, json={'jsonrpc': '2.0', 'id': 1, 'result': {}}, headers={'mcp-session-id': 's'})
+        if body.get('method') != 'tools/call':
+            return httpx.Response(202)
+        args = body['params']['arguments']
+        assert body['params']['name'] == 'wc_query'  # read only
+        rows = capas if args['entity_set'] == 'CAPAs' else changes
+        return httpx.Response(200, json={'jsonrpc': '2.0', 'id': body['id'], 'result': {'content': [{'type': 'text', 'text': json.dumps({'value': rows})}]}})
+    return httpx.MockTransport(handler)
+
+
+def _agent(calls, accepted=True, status=200):
+    def handler(request):
+        calls.append(request.url.path)
+        assert request.headers['authorization'] == 'Bearer read-t'
+        return httpx.Response(status, json={'accepted': accepted, 'analysis': {'causes': [{}, {}]}, 'evidence': [{}] * 5})
+    return httpx.MockTransport(handler)
+
+
+def test_rules_follow_the_quality_process():
+    assert orchestrator.rule_for('CAPA', 'INVESTIGATION').agent == 'rca'
+    assert orchestrator.rule_for('CAPA', 'IMPLEMENTATION').agent == 'solution'
+    assert orchestrator.rule_for('CR', 'OPEN').agent == 'impact'
+    assert orchestrator.rule_for('CR', 'RESOLVED').agent == 'change_summary'
+    assert orchestrator.rule_for('CAPA', 'CLOSURE').agent == 'capa_summary'
+    assert orchestrator.rule_for('CAPA', 'INTAKE') is None
+
+
+def test_investigation_runs_rca_once_until_edited(tmp_path):
+    settings, state, calls = _settings(tmp_path), {'changes': {}}, []
+    wc = _windchill(CAPAS, CHANGES)
+
+    def run():
+        return asyncio.run(orchestrator.cycle(settings, state, {}, transport=wc, agent_transport=_agent(calls)))
+    first = run()
+    assert calls == ['/api/v1/change-intelligence/rca/CAPA/CAPA-IM-0001']
+    assert state['process']['CAPA:CAPA-IM-0001']['status'] == 'done'
+    assert state['process']['CAPA:CAPA-IM-0003']['status'] == 'not_available'
+    assert state['process']['CR:CR-IM-0002']['status'] == 'waiting'
+    assert state['process']['CAPA:CAPA-IM-0002']['status'] == 'no_agent_for_state'
+    assert first['done'] == 1
+    run()
+    assert len(calls) == 1  # same state, not edited: not run again
+    CAPAS[0]['LastModified'] = '2026-12-11T00:00:00Z'
+    run()
+    assert len(calls) == 2  # edited in Windchill: run again
+    CAPAS[0]['LastModified'] = '2026-12-08T15:45:16Z'
+
+
+def test_failing_agent_is_tried_at_most_three_times_per_edit(tmp_path):
+    settings, state, calls = _settings(tmp_path), {'changes': {}}, []
+    wc = _windchill(CAPAS[:1], [])
+    for _ in range(5):
+        asyncio.run(orchestrator.cycle(settings, state, {}, transport=wc, agent_transport=_agent(calls, status=500)))
+    assert len(calls) == 3 and state['process']['CAPA:CAPA-IM-0001']['status'] == 'failed'
+
+
+def test_open_change_reports_its_event_stage(tmp_path):
+    settings = _settings(tmp_path)
+    state = {'changes': {'CR-IM-0002': {'stage': 'outcome_written'}}}
+    asyncio.run(orchestrator.cycle(settings, state, {}, transport=_windchill([], CHANGES), agent_transport=_agent([])))
+    assert state['process']['CR:CR-IM-0002']['status'] == 'done'
+
+
+def test_setting_and_state_survive_restart(tmp_path):
+    settings = _settings(tmp_path)
+    assert settings.orchestrator_enabled is True
+    poller.save_state(settings.state_file, {'checkpoint': '', 'changes': {}, 'process': {'CAPA:X': {'status': 'done'}}})
+    assert poller.load_state(settings.state_file)['process'] == {'CAPA:X': {'status': 'done'}}

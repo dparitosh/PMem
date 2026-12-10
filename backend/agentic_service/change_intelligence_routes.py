@@ -730,7 +730,7 @@ async def _windchill_reader():
     headers = settings.mcp_headers(await provider())
 
     async def read(tool, args):
-        return event_sync.rows_from_result(await client.call_tool(settings.mcp_url, tool, args, headers))
+        return await event_sync.read_all(settings.mcp_url, tool, args, headers)
     return settings, read
 
 
@@ -824,3 +824,21 @@ def confirm_rca(kind: RCA_KIND, number: str, payload: RcaConfirmation, request: 
     store.put(updated)
     logger.info('RCA for %s %s confirmed by %s.', kind, number, actor)
     return updated
+
+
+@router.get('/process/status')
+def process_status(_identity=Depends(graph_read_identity)):
+    """Where each Windchill CAPA and change is in the quality process, and what its agent did (from the poller)."""
+    import json  # noqa: PLC0415
+    from pathlib import Path  # noqa: PLC0415
+    from backend.windchill_mcp import orchestrator  # noqa: PLC0415
+    path = Path(os.getenv('WINDCHILL_MCP_STATE_FILE', '').strip() or 'data/windchill/poller-state.json')
+    try:
+        state = json.loads(path.read_text(encoding='utf-8')) if path.is_file() else {}
+    except (OSError, ValueError) as exc:
+        raise HTTPException(503, 'The Windchill process state could not be read.') from exc
+    rules = [{'kind': r.kind, 'states': list(r.states), 'agent': r.agent, 'label': r.label, 'output': r.output,
+              'available': orchestrator.RUNNERS.get(r.agent) is not orchestrator.not_available} for r in orchestrator.RULES]
+    enabled = os.getenv('WINDCHILL_ORCHESTRATOR_ENABLED', 'false').strip().lower() == 'true'
+    records = sorted((state.get('process') or {}).values(), key=lambda e: (e.get('kind', ''), e.get('number', '')))
+    return {'enabled': enabled, 'rules': rules, 'records': records}

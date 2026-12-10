@@ -59,6 +59,35 @@ def rows_from_result(result: dict[str, Any]) -> list[dict[str, Any]]:
     return rows
 
 
+MAX_ROWS = 10000   # safety stop for one paged read
+SERVER_PAGE = 25   # Windchill's page size for large sets (parts, documents)
+
+
+async def read_all(mcp_url: str, tool: str, args: dict[str, Any], headers: dict[str, str],
+                   transport: httpx.AsyncBaseTransport | None = None, max_rows: int = MAX_ROWS) -> list[dict[str, Any]]:
+    """All rows of a wc_query, following Windchill paging. Windchill returns some sets 25 rows at a time (parts and
+    documents, checked live 2026-12-10) with a next link; `skip` reads the following page. Other tools: one call.
+    `top` in args stays the caller's total limit."""
+    if tool != contract.TOOL_QUERY:
+        return rows_from_result(await client.call_tool(mcp_url, tool, args, headers, transport=transport))
+    limit = min(int(args.get('top') or max_rows), max_rows)
+    start = int(args.get('skip') or 0)
+    rows: list[dict[str, Any]] = []
+    while len(rows) < limit:
+        asked = limit - len(rows)
+        result = await client.call_tool(mcp_url, tool, {**args, 'top': asked, **({'skip': start + len(rows)} if rows or start else {})},
+                                        headers, transport=transport)
+        page = rows_from_result(result)
+        rows.extend(page)
+        payload = _text_payload(result)
+        if isinstance(payload, dict) and payload.get('@odata.nextLink'):
+            continue                      # Windchill says there is more
+        if not page or len(page) >= asked or len(page) % SERVER_PAGE:
+            break                         # empty, everything asked for, or a short last page
+        # A full server page with no link: ask once more; an empty page ends the read.
+    return rows[:limit]
+
+
 def _first(row: dict[str, Any], *keys: str) -> str:
     for key in keys:
         value = row.get(key)
@@ -187,7 +216,7 @@ def tracking_id_for(source_id: str, event_id: str) -> str:
 async def _read_escape_points(mcp_url, headers, transport) -> list[dict[str, Any]]:
     tool, args = contract.capas_with_affected_objects()
     try:
-        return capa_escape_points(rows_from_result(await client.call_tool(mcp_url, tool, args, headers, transport=transport)))
+        return capa_escape_points(await read_all(mcp_url, tool, args, headers, transport))
     except (client.WindchillMCPError, MappingError):
         return []
 
@@ -227,7 +256,7 @@ async def _attach_structure(body: dict[str, Any], number: str, row: dict[str, An
     import hashlib
 
     async def read_rows(tool: str, args: dict) -> list[dict[str, Any]]:
-        return rows_from_result(await client.call_tool(mcp_url, tool, args, mcp_headers, transport=transport))
+        return await read_all(mcp_url, tool, args, mcp_headers, transport)
 
     structure = await bom_sync.collect(number, row.get('AffectedObjects') or [], read_rows, limits)
     if not structure['entities']:

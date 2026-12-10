@@ -80,6 +80,7 @@ export const agenticAPI = {
   changeIntelligence: {
     investigations: (options = {}) => agenticClient.get(agenticUrl('/api/v1/change-intelligence/investigations'), options),
     investigation: (id, options = {}) => agenticClient.get(agenticUrl(`/api/v1/change-intelligence/investigations/${encodeURIComponent(id)}`), options),
+    processStatus: (options = {}) => agenticClient.get(agenticUrl('/api/v1/change-intelligence/process/status'), options),
     rcaRecords: (options = {}) => agenticClient.get(agenticUrl('/api/v1/change-intelligence/rca/records'), { timeout: 120000, ...options }),
     rcaAnalysis: (kind, number, options = {}) => agenticClient.get(agenticUrl(`/api/v1/change-intelligence/rca/${encodeURIComponent(kind)}/${encodeURIComponent(number)}`), options),
     runRca: (kind, number) => agenticClient.post(agenticUrl(`/api/v1/change-intelligence/rca/${encodeURIComponent(kind)}/${encodeURIComponent(number)}`), {}, { timeout: 300000 }),

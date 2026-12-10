@@ -82,6 +82,37 @@ export function RcaResult({ result, onConfirmed }) {
   </section>;
 }
 
+const STATUS_TEXT = { done: 'Done', waiting: 'Waiting', failed: 'Failed', not_available: 'Agent not built yet', no_agent_for_state: 'No agent for this state' };
+
+export function ProcessStatus() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    api.processStatus({ signal: controller.signal }).then(r => setData(r.data)).catch(f => { if (!controller.signal.aborted) setError(apiErrorMessage(f)); });
+    return () => controller.abort();
+  }, []);
+  if (error) return <p role="alert">{error}</p>;
+  if (!data) return <p role="status">Loading quality process status…</p>;
+  const active = data.records.filter(r => r.agent);
+  return <section className="eif-panel" aria-label="Quality process">
+    <h3>Quality process</h3>
+    <p className="eif-panel__meta">{data.enabled ? 'Agents start automatically from the Windchill state of each CAPA and change.' : 'Automatic start is off (WINDCHILL_ORCHESTRATOR_ENABLED). Agents run only when started here.'}</p>
+    <div className="golden-config__table-wrap"><table className="golden-config__table ci-table">
+      <caption>Process stages</caption>
+      <thead><tr><th scope="col">Object</th><th scope="col">Windchill state</th><th scope="col">Agent</th><th scope="col">Output</th><th scope="col">Available</th></tr></thead>
+      <tbody>{data.rules.map(r => <tr key={r.agent}><th scope="row">{r.kind === 'CR' ? 'Change' : r.kind}</th><td>{r.states.join(', ')}</td><td>{r.label}</td><td>{r.output}</td><td>{r.available ? 'Yes' : 'Not yet'}</td></tr>)}</tbody>
+    </table></div>
+    <div className="golden-config__table-wrap"><table className="golden-config__table ci-table">
+      <caption>Records with an agent for their current state</caption>
+      <thead><tr><th scope="col">Record</th><th scope="col">State</th><th scope="col">Agent</th><th scope="col">Status</th><th scope="col">Detail</th><th scope="col">Checked</th></tr></thead>
+      <tbody>{active.length ? active.map(r => <tr key={`${r.kind}:${r.number}`}><th scope="row">{r.kind === 'CR' ? 'Change' : r.kind} {r.number}<br /><span className="eif-panel__meta">{r.title}</span></th>
+        <td>{r.state}</td><td>{r.agent_label}</td><td>{STATUS_TEXT[r.status] || r.status}</td><td>{r.detail}</td><td>{r.checked_at || '—'}</td></tr>)
+        : <tr><td colSpan={6}>No CAPA or change is in a state with an agent yet.</td></tr>}</tbody>
+    </table></div>
+  </section>;
+}
+
 export default function RootCauseAnalysis() {
   const [records, setRecords] = useState(null);
   const [selected, setSelected] = useState('');
@@ -108,6 +139,7 @@ export default function RootCauseAnalysis() {
   };
   if (!records) return error ? <p role="alert">{error}</p> : <p role="status">Loading quality records from Windchill…</p>;
   return <>
+    <ProcessStatus />
     <section className="eif-panel ci-command">
       <label className="eif-field ci-field"><span>Quality record</span>
         <select value={selected} onChange={e => { setSelected(e.target.value); setResult(null); setError(''); }}>

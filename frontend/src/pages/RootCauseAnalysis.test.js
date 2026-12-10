@@ -1,8 +1,9 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { vi } from 'vitest';
+import { vi, beforeEach } from 'vitest';
 
-const api = vi.hoisted(() => ({ rcaRecords: vi.fn(), rcaAnalysis: vi.fn(), runRca: vi.fn(), confirmRca: vi.fn() }));
+const api = vi.hoisted(() => ({ rcaRecords: vi.fn(), rcaAnalysis: vi.fn(), runRca: vi.fn(), confirmRca: vi.fn(), processStatus: vi.fn() }));
+beforeEach(() => { api.processStatus.mockResolvedValue({ data: { enabled: true, rules: [{ kind: 'CAPA', states: ['INVESTIGATION'], agent: 'rca', label: 'RCA agent', output: 'Investigation outcome', available: true }], records: [{ kind: 'CAPA', number: 'CAPA-IM-0001', title: 'Micro slip', state: 'Investigation', agent: 'rca', agent_label: 'RCA agent', status: 'done', detail: 'Draft ready', checked_at: 'now' }] } }); });
 vi.mock('../services/agenticApi', () => ({ agenticAPI: { changeIntelligence: api } }));
 vi.mock('../services/serviceAuth', () => ({ getCredentialProfile: () => 'eif_approval_x' }));
 import RootCauseAnalysis from './RootCauseAnalysis';
@@ -44,4 +45,11 @@ test('a rejected draft still shows the evidence', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Run root cause analysis' }));
   expect(await screen.findByText(/draft was not used/)).toBeInTheDocument();
   expect(screen.getByText('Evidence from Windchill and EIF')).toBeInTheDocument();
+});
+
+test('shows where each record is in the quality process', async () => {
+  api.rcaRecords.mockResolvedValue({ data: { records: [] } });
+  render(<RootCauseAnalysis />);
+  expect(await screen.findByText('Records with an agent for their current state')).toBeInTheDocument();
+  expect(screen.getByText('Draft ready')).toBeInTheDocument();
 });
