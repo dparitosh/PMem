@@ -781,6 +781,8 @@ async def run_rca(kind: RCA_KIND, number: str, _identity=Depends(graph_read_iden
         evidence = await rca_evidence.collect(kind, number, read, poller.investigation_lookup(settings))
     except LookupError as exc:
         raise HTTPException(404, str(exc)) from exc
+    from . import summary_agent  # noqa: PLC0415
+    evidence = summary_agent.add_lessons(evidence)
 
     async def chat(system, prompt):
         # An RCA (several causes, why-chains, citations) is longer than a recommendation: its own output budget.
@@ -857,6 +859,8 @@ async def run_capa_solution(number: str, _identity=Depends(graph_read_identity))
         evidence = await solution_agent.collect(number, read, poller.investigation_lookup(settings))
     except LookupError as exc:
         raise HTTPException(404, str(exc)) from exc
+    from . import summary_agent  # noqa: PLC0415
+    evidence = summary_agent.add_lessons(evidence)
 
     async def chat(system, prompt):
         return await llm_chat(system, prompt, int(os.getenv('RCA_LLM_MAX_OUTPUT_TOKENS', '8000')))
@@ -895,6 +899,79 @@ def select_capa_solution(number: str, payload: SolutionSelection, request: Reque
         raise HTTPException(422, str(exc)) from exc
     updated = {**found, 'selection': selection}
     store.put(updated)
+    return updated
+
+
+SUMMARY_KIND = Literal['CR', 'CAPA']
+
+
+def _summary_store():
+    from . import summary_agent  # noqa: PLC0415
+    return summary_agent.Store()
+
+
+@router.get('/summary/{kind}/{number}')
+def summary_report(kind: SUMMARY_KIND, number: str, _identity=Depends(graph_read_identity)):
+    try:
+        found = _summary_store().get(kind, number)
+    except Exception as exc:
+        raise HTTPException(503, 'Stored reports could not be read.') from exc
+    if not found:
+        raise HTTPException(404, f'No summary report yet for {kind} {number}.')
+    return found
+
+
+@router.post('/summary/{kind}/{number}')
+async def run_summary_report(kind: SUMMARY_KIND, number: str, _identity=Depends(graph_read_identity)):
+    """Change Resolved or CAPA Closure: cited summary report and lessons learned (learning agent)."""
+    from backend.windchill_mcp import contract  # noqa: PLC0415
+    from . import summary_agent  # noqa: PLC0415
+    if not contract.NUMBER.match(number):
+        raise HTTPException(422, 'Invalid record number.')
+    _, read = await _windchill_reader()
+    try:
+        evidence = await summary_agent.collect(kind, number, read)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+    async def chat(system, prompt):
+        return await llm_chat(system, prompt, int(os.getenv('RCA_LLM_MAX_OUTPUT_TOKENS', '8000')))
+    result = await summary_agent.draft(evidence, chat)
+    try:
+        _summary_store().put(result)
+    except Exception:
+        logger.warning('Summary report for %s %s could not be stored.', kind, number)
+    return result
+
+
+class SummaryApproval(BaseModel):
+    lessons: list[int] = Field(default_factory=list, max_length=8)
+    review_note: str = Field(default='', max_length=500)
+    report_digest: str | None = Field(default=None, max_length=64)
+    reviewed: bool
+
+
+@router.post('/summary/{kind}/{number}/approval')
+def approve_summary_report(kind: SUMMARY_KIND, number: str, payload: SummaryApproval, request: Request):
+    """A quality reviewer approves the report and chooses the lessons EIF keeps for later work on the same parts."""
+    from backend.eif_platform.project_approval import review_actor  # noqa: PLC0415
+    from . import summary_agent  # noqa: PLC0415
+    actor = review_actor(request, 'CEIM_PUBLISH_APPROVAL_TOKEN', 'rca_reviewer')
+    if not payload.reviewed:
+        raise HTTPException(422, 'Confirm that you reviewed the report and its evidence.')
+    store = _summary_store()
+    found = store.get(kind, number)
+    if not found:
+        raise HTTPException(404, f'No summary report yet for {kind} {number}.')
+    try:
+        approval = summary_agent.approval_record(found, actor, payload.lessons, payload.review_note, payload.report_digest)
+    except LookupError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    updated = {**found, 'approval': approval}
+    store.put(updated)
+    store.keep_lessons(updated)
     return updated
 
 

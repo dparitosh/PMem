@@ -107,6 +107,24 @@ async def run_solution(number: str, settings: Any, state: dict, transport: httpx
     return 'done', f"No accepted options: {body.get('error') or ' '.join(body.get('problems') or [])}"[:300]
 
 
+def _summary_runner(kind: str):
+    async def run(number: str, settings: Any, state: dict, transport: httpx.AsyncBaseTransport | None = None) -> tuple[str, str]:
+        """Change Resolved / CAPA Closure: the learning agent drafts the summary report and lessons for review."""
+        if not settings.read_token:
+            return 'failed', 'GRAPH_READ_TOKEN is needed to start the learning agent.'
+        async with httpx.AsyncClient(timeout=600, transport=transport) as http:
+            response = await http.post(f"{settings.agentic_base.rstrip('/')}/api/v1/change-intelligence/summary/{kind}/{number}",
+                                       headers={'Authorization': f'Bearer {settings.read_token}'})
+        if response.status_code != 200:
+            return 'failed', f'Learning agent returned HTTP {response.status_code}.'
+        body = response.json() or {}
+        if body.get('accepted'):
+            r = body.get('report') or {}
+            return 'done', f"Report ready for review: outcome {(r.get('outcome') or {}).get('value')}, {len(r.get('lessons') or [])} lessons."
+        return 'done', f"No accepted report: {body.get('error') or ' '.join(body.get('problems') or [])}"[:300]
+    return run
+
+
 async def run_impact(number: str, settings: Any, state: dict, transport=None) -> tuple[str, str]:
     """Change Open: the impact assessment runs through the change event (poller), after approval in Change Control."""
     item = state.get('changes', {}).get(number)
@@ -125,7 +143,7 @@ async def not_available(number: str, settings: Any, state: dict, transport=None)
 
 
 RUNNERS: dict[str, Runner] = {'rca': run_rca, 'impact': run_impact, 'solution': run_solution,
-                              'change_summary': not_available, 'capa_summary': not_available}
+                              'change_summary': _summary_runner('CR'), 'capa_summary': _summary_runner('CAPA')}
 
 
 async def cycle(settings: Any, state: dict, headers: dict[str, str], transport: httpx.AsyncBaseTransport | None = None,

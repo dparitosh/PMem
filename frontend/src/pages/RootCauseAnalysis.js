@@ -84,12 +84,12 @@ export function RcaResult({ result, onConfirmed }) {
 
 const STATUS_TEXT = { done: 'Done', waiting: 'Waiting', failed: 'Failed', not_available: 'Agent not built yet', no_agent_for_state: 'No agent for this state' };
 
-export function ProcessStatus() {
+export function ProcessStatus({ onRecords }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
     const controller = new AbortController();
-    api.processStatus({ signal: controller.signal }).then(r => setData(r.data)).catch(f => { if (!controller.signal.aborted) setError(apiErrorMessage(f)); });
+    api.processStatus({ signal: controller.signal }).then(r => { setData(r.data); onRecords?.(r.data.records); }).catch(f => { if (!controller.signal.aborted) setError(apiErrorMessage(f)); });
     return () => controller.abort();
   }, []);
   if (error) return <p role="alert">{error}</p>;
@@ -162,6 +162,76 @@ export function SolutionResult({ result, onSelected }) {
   </section>;
 }
 
+export function SummaryReport({ result, onApproved }) {
+  const r = result.report;
+  const [kept, setKept] = useState(r ? r.lessons.map((_, i) => i + 1) : []);
+  const [reviewed, setReviewed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState('');
+  const cite = ids => ids?.length ? ` (${ids.join(', ')})` : '';
+  const submit = async event => {
+    event.preventDefault();
+    const token = getCredentialProfile('PROJECT_APPROVAL_TOKEN') || getCredentialProfile('CEIM_PUBLISH_APPROVAL_TOKEN');
+    if (!token) { setProblem('Connect approval access in Admin before approving.'); return; }
+    setSaving(true); setProblem('');
+    try { onApproved((await api.approveSummaryReport(result.record.kind, result.record.number, { lessons: kept, review_note: '', report_digest: result.report_digest, reviewed }, token)).data); }
+    catch (failure) { setProblem(apiErrorMessage(failure, 'The report could not be approved.')); }
+    setSaving(false);
+  };
+  return <section className="eif-panel" aria-label="Summary report">
+    <h3>{result.title}: {result.record.kind === 'CR' ? 'Change' : 'CAPA'} {result.record.number}</h3>
+    <p className="eif-panel__meta">{result.record.title} · {result.record.state}. Read only: nothing is written to Windchill.</p>
+    {!r && <p role="alert">The agent's draft was not used: {result.error || result.problems.join(' ')}</p>}
+    {r && <>
+      <p>{r.summary.text}{cite(r.summary.evidence)}</p>
+      {r.sections.map(x => <div key={x.heading}><h4>{x.heading}</h4><p>{x.text}{cite(x.evidence)}</p></div>)}
+      <p><strong>Outcome: {r.outcome.value}.</strong> {r.outcome.text}{cite(r.outcome.evidence)}</p>
+      {r.gaps?.length > 0 && <><h4>Not shown by the evidence</h4><ul>{r.gaps.map(g => <li key={g}>{g}</li>)}</ul></>}
+      {result.approval ? <p>Approved by {result.approval.approved_by} on {result.approval.approved_at}; lessons kept: {result.approval.lessons_kept.join(', ') || 'none'}.</p> :
+        <form onSubmit={submit} aria-label="Approve report">
+          <fieldset><legend>Lessons learned to keep for later work on the same parts</legend>
+            {r.lessons.length ? r.lessons.map((l, i) => <label key={l.lesson} style={{ display: 'block' }}>
+              <input type="checkbox" aria-label={`Keep lesson ${i + 1}`} checked={kept.includes(i + 1)} onChange={e => setKept(e.target.checked ? [...kept, i + 1] : kept.filter(x => x !== i + 1))} /> {l.lesson} ({l.parts.join(', ')}){cite(l.evidence)}</label>) : <p>No lessons proposed.</p>}
+          </fieldset>
+          <label><input type="checkbox" checked={reviewed} onChange={e => setReviewed(e.target.checked)} /> I reviewed this report and its evidence</label>
+          <div className="golden-config__actions"><button type="submit" className="eif-button" disabled={saving || !reviewed}>{saving ? 'Approving…' : 'Approve report'}</button></div>
+          {problem && <p role="alert">{problem}</p>}
+        </form>}
+    </>}
+    <details><summary>Evidence ({result.evidence.length})</summary><ul>{result.evidence.map(e => <li key={e.id}>{e.id} · {e.source}: {e.text}</li>)}</ul></details>
+  </section>;
+}
+
+export function SummaryReports({ records }) {
+  const [selected, setSelected] = useState('');
+  const [result, setResult] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const go = async view => {
+    const [kind, ...rest] = selected.split(':'); const number = rest.join(':');
+    setBusy(true); setError(''); setResult(null);
+    try { setResult((await (view ? api.summaryReport(kind, number) : api.runSummaryReport(kind, number))).data); }
+    catch (failure) { setError(failure?.response?.status === 404 ? 'No summary report yet for this record.' : apiErrorMessage(failure)); }
+    setBusy(false);
+  };
+  return <>
+    <section className="eif-panel ci-command" aria-label="Summary reports">
+      <label className="eif-field ci-field"><span>Change or CAPA for a summary report</span>
+        <select value={selected} onChange={e => { setSelected(e.target.value); setResult(null); setError(''); }}>
+          <option value="">Select a change or CAPA</option>
+          {records.map(r => <option key={`${r.kind}:${r.number}`} value={`${r.kind}:${r.number}`}>{r.kind === 'CR' ? 'Change' : 'CAPA'} {r.number} · {r.title} ({r.state})</option>)}
+        </select></label>
+      <div className="golden-config__actions">
+        <button type="button" className="eif-button" disabled={busy || !selected} onClick={() => go(false)}>{busy ? 'Writing…' : 'Write summary report'}</button>
+        <button type="button" className="eif-button eif-button--secondary" disabled={busy || !selected} onClick={() => go(true)}>View last report</button>
+        <span className="eif-panel__meta">Change summary when a change is Resolved; CAPA summary at Closure. Approved lessons are used by later analyses on the same parts.</span>
+      </div>
+    </section>
+    {error && <p role="alert">{error}</p>}
+    {result && <SummaryReport result={result} onApproved={setResult} />}
+  </>;
+}
+
 export default function RootCauseAnalysis() {
   const [records, setRecords] = useState(null);
   const [selected, setSelected] = useState('');
@@ -169,6 +239,7 @@ export default function RootCauseAnalysis() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [solution, setSolution] = useState(null);
+  const [processRecords, setProcessRecords] = useState([]);
   useEffect(() => {
     const controller = new AbortController();
     api.rcaRecords({ signal: controller.signal }).then(response => setRecords(response.data.records))
@@ -197,7 +268,7 @@ export default function RootCauseAnalysis() {
   const isCapa = selected.startsWith('CAPA:');
   if (!records) return error ? <p role="alert">{error}</p> : <p role="status">Loading quality records from Windchill…</p>;
   return <>
-    <ProcessStatus />
+    <ProcessStatus onRecords={setProcessRecords} />
     <section className="eif-panel ci-command">
       <label className="eif-field ci-field"><span>Quality record</span>
         <select value={selected} onChange={e => { setSelected(e.target.value); setResult(null); setSolution(null); setError(''); }}>
@@ -215,5 +286,6 @@ export default function RootCauseAnalysis() {
     {error && <p role="alert">{error}</p>}
     {result && <RcaResult result={result} onConfirmed={setResult} />}
     {solution && <SolutionResult result={solution} onSelected={setSolution} />}
+    <SummaryReports records={processRecords} />
   </>;
 }

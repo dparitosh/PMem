@@ -30,7 +30,8 @@ proposal and any confirmation) and `POST .../investigations/{id}/escape-point/co
 personal approval key, role `rca_reviewer`; confirmations stored in PostgreSQL namespace
 `change_investigation_escape_points`). Root cause analysis for Windchill NC, problem report and CAPA records is served under `/api/v1/change-intelligence/rca/...`
 (Windchill read only; analyses in PostgreSQL namespace `windchill_rca_analyses`; confirmation by `rca_reviewer`); CAPA solution options under `/api/v1/change-intelligence/solution/CAPA/...`
-(namespace `windchill_capa_solutions`).
+(namespace `windchill_capa_solutions`); summary reports under `/api/v1/change-intelligence/summary/...`
+(namespaces `windchill_summary_reports`, `windchill_lessons`).
 The Windchill poller (`backend.windchill_mcp.poller`) is a portless worker.
 
 ## Compatibility ownership

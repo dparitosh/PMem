@@ -111,3 +111,11 @@ def test_record_waiting_for_an_agent_runs_once_it_is_built(tmp_path):
     state = {'changes': {}, 'process': {'CAPA:CAPA-IM-0003': {'agent': 'solution', 'status': 'not_available', 'modified': CAPAS[1]['LastModified']}}}
     asyncio.run(orchestrator.cycle(settings, state, {}, transport=_windchill(CAPAS[1:2], []), agent_transport=_agent(calls)))
     assert calls == ['/api/v1/change-intelligence/solution/CAPA/CAPA-IM-0003']
+
+
+def test_resolved_change_and_closed_capa_start_the_learning_agent(tmp_path):
+    settings, state, calls = _settings(tmp_path), {'changes': {}}, []
+    capa = [{**CAPAS[0], 'Number': 'CAPA-IM-0009', 'State': {'Value': 'CLOSURE', 'Display': 'Closure'}}]
+    cr = [{**CHANGES[0], 'State': {'Value': 'RESOLVED', 'Display': 'Resolved'}}]
+    asyncio.run(orchestrator.cycle(settings, state, {}, transport=_windchill(capa, cr), agent_transport=_agent(calls)))
+    assert sorted(calls) == ['/api/v1/change-intelligence/summary/CAPA/CAPA-IM-0009', '/api/v1/change-intelligence/summary/CR/CR-IM-0002']
