@@ -290,6 +290,11 @@ def resolve(change_id: str, data: dict[str, Any] | None = None, evidence_mode: s
                       'warnings': ['Engineering approval is not recorded.'] if _is_false(record.get('engineeringApproved')) else [],
                       'effectivity': [], 'risk': None, 'disposition_hint': None})
     configuration = g.rec(g.one(c for top in tops for c in g.into(top, 'contains')))
+    # Each scenario has its own assessment date; its configuration baseline carries it.
+    if configuration.get('assessmentDate'):
+        g.as_of = configuration['assessmentDate']
+        for item in items:
+            item['graph_impact']['as_of'] = g.as_of
     for item in items:
         item['affected_baselines'] = [{'baseline': configuration['id'], 'revision': configuration.get('revision') or g.rec(next(iter(tops), '')).get('revision', '—')}] if configuration else []
     occurrence_ids = sorted(g.out(investigation.get('id'), 'hasEvidence'))

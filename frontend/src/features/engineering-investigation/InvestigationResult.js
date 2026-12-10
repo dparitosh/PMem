@@ -55,7 +55,7 @@ function ImpactTab({ result }) {
       <thead><tr><th scope="col">Item</th><th scope="col">Change</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Used in</th><th scope="col">Golden baselines to reassess</th><th scope="col">Structure paths</th><th scope="col">Warnings</th></tr></thead>
       <tbody>{items.map(item => <tr key={item.id}>
         <th scope="row">{item.id}</th>
-        <td>{item.change_type === 'replace' ? 'Replace part' : 'Revise part'}</td>
+        <td>{item.change_type === 'replace' ? 'Replace part' : item.old?.class === 'Process' ? 'Revise process' : 'Revise part'}</td>
         <td><VersionCell version={item.old} /></td>
         <td><VersionCell version={item.new} /></td>
         <td>{item.where_used?.length ? item.where_used.map(use => `${use.platform} (${use.option} ×${use.quantity})`).join(', ') : 'No released platform'}</td>
