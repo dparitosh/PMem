@@ -815,6 +815,46 @@ def _signed_measurement_comparison(evidence, options):
         return None
 
 
+def _linked_investigation(case):
+    """The Engineering ODS investigation recorded for the case's Windchill change, if any."""
+    number = case.get('source_issue_id') or case.get('change_number')
+    if not isinstance(number, str) or not number:
+        return None
+    from . import change_workspace  # noqa: PLC0415
+    try:
+        return change_workspace.investigation_for(number)
+    except (LookupError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _clip(text, limit):
+    text = ' '.join(str(text).split())
+    return text if len(text) <= limit else text[:limit - 1].rstrip() + '…'
+
+
+def _investigation_result(inv):
+    """Advisory decision from the linked investigation: the option that meets every requirement at the lowest cost.
+    Still review_required: an engineer confirms the evidence and signs off before any correction."""
+    chosen = next((o for o in inv['options'] if o['id'] == inv.get('engine_choice')), None)
+    evidence = [e['id'] for e in inv.get('evidence', [])]
+    failing = [o for o in inv['options'] if not o['passes']]
+    options = [{'option_iri': o['id'], 'finding_coverage': 'verified' if o['passes'] else 'incomplete',
+                'evidence': ([o['validation']] if o.get('validation') else []) + (evidence if o is chosen else [])}
+               for o in inv['options']]
+    if not chosen:
+        return 'needs_evidence', {'summary': 'No corrective option meets every requirement.',
+                                  'rationale': _clip(f"Investigation {inv['change']}: {inv.get('reason') or ''}", 320),
+                                  'next_action': 'Revise the options in the engineering investigation.'}, options
+    recorded = (inv.get('recorded_decision') or {}).get('option')
+    rationale = (f"{(inv.get('reason') or '').rstrip('.')}. {chosen['id']} meets all {len(chosen['checks'])} requirements "
+                 f"at the lowest cost; {', '.join(o['id'] for o in failing) or 'no other option'} fail.")
+    return 'review_required', {
+        'summary': _clip(f"Recommend {chosen['title']}" + (' (matches the recorded decision).' if recorded == chosen['id'] else '.'), 240),
+        'rationale': _clip(rationale, 320),
+        'next_action': _clip(f"Engineering review: confirm {chosen['id']} by controlled testing, then approve the change.", 240),
+    }, options
+
+
 def plm_publication_summary(decision, evidence):
     if decision.get('status') != 'completed':
         return None
@@ -855,6 +895,9 @@ def plm_publication_summary(decision, evidence):
             'summary': 'Hold permanent correction.',
             'rationale': reason[0], 'next_action': reason[1],
         }
+        investigation = _linked_investigation(case) if check.get('status') == 'projection_missing' else None
+        if investigation:
+            disposition, result, options = _investigation_result(investigation)
         signoff = decision.get('rca_signoff') or {}
         if (_rca_reviewable(check) and signoff.get('evidence_digest') == engine.fingerprint(check)
                 and signoff.get('case_digest') == _plm_check_fingerprint(evidence)):
