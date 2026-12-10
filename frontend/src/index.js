@@ -6,6 +6,8 @@ import { IxApplicationContext } from '@siemens/ix-react';
 import './index.css';
 import App from './App';
 import { startPerformanceProbe } from './app/performanceProbe';
+import { installStaleBuildReload } from './app/staleBuildReload';
+installStaleBuildReload();
 void startPerformanceProbe();
 
 const root = ReactDOM.createRoot(document.getElementById('root'));

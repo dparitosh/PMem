@@ -1,4 +1,5 @@
 import React from 'react';
+import { isStaleBuildError, reloadForNewBuild } from '../app/staleBuildReload';
 import { UI_COLORS } from '../styles/uiTokens';
 
 const isDevelopment = Boolean(import.meta.env?.DEV);
@@ -23,6 +24,7 @@ class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, errorInfo) {
+    if (isStaleBuildError(error) && reloadForNewBuild()) return;
     // Log error details for debugging
     console.error('ErrorBoundary caught:', error);
     console.error('Error details:', errorInfo);
