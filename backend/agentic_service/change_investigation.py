@@ -302,6 +302,10 @@ def recommendation_context(result: dict[str, Any]) -> dict[str, Any]:
             add(option['historical']['id'], f"Past {option['historical']['title']}: {option['historical']['status']}.")
     for rule in result['rules']['rules']:
         add(rule['rule'], f"{rule['rule']} {rule['outcome']}: {rule['explanation']}")
+    escape = set((result.get('findings') or {}).get('escape_point') or [])
+    for item in result.get('evidence') or []:
+        if item.get('id') in escape and item.get('value'):
+            add(item['id'], f"Escape point ({item.get('result') or 'recorded'}): {item['value']}")
     return {'change': result['change_order'], 'options': [o['id'] for o in result['options']],
             'options_failing_requirements': [o['id'] for o in result['options'] if not o['passes']], 'engine_choice': result['engine_choice'], 'evidence': evidence}
 

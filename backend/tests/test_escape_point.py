@@ -43,3 +43,11 @@ def test_capa_write_is_patch_with_confirm():
     assert tool == 'wc_write_entity' and args['method'] == 'PATCH' and args['confirm'] is True and args['body'] == {'Description': 'Escape point: x'}
     with pytest.raises(contract.ContractError):
         contract.capa_description_update('OR:x:1', '')
+
+
+def test_confirmed_escape_point_is_a_fact_the_agent_can_cite():
+    from backend.agentic_service import change_investigation as ci
+    record = ep.confirmation_record('CHG-INV-031', 'final inspection skipped the shaft diameter', 'q.lead', ep.propose(RESULT))
+    result = ep.apply({**RESULT, 'options': [], 'rules': {'rules': []}, 'engine_choice': None}, record)
+    facts = ci.recommendation_context(result)['evidence']
+    assert any(f['source'] == 'EIF-ESCAPE-CHG-INV-031' and 'shaft diameter' in f['text'] for f in facts)

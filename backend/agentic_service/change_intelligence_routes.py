@@ -583,9 +583,10 @@ def confirm_escape_point(change_id: str, payload: EscapePointConfirmation, reque
 async def investigation_recommendation(change_id: str, _identity=Depends(graph_read_identity)):
     """The GenAI agent weighs the corrective options; its pick is gated like the NPI recommendation."""
     import json  # noqa: PLC0415
+    from . import escape_point  # noqa: PLC0415
     module = _investigations()
     try:
-        context = module.recommendation_context(module.resolve(change_id))
+        context = module.recommendation_context(escape_point.apply(module.resolve(change_id), _escape_confirmation(change_id)))
     except LookupError as exc:
         raise HTTPException(404, str(exc)) from exc
     system = ('You are the recommendation agent for an engineering corrective-action decision. Choose ONE option from options, '

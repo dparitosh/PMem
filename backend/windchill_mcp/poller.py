@@ -566,8 +566,11 @@ async def run(settings: Settings, *, token_provider: TokenProvider, cycles: int 
                     found += [n for n, item in state['changes'].items() if 'parts' not in item and n not in found]
                 found += [n for n in await changes_for_edited_capas(settings, state, headers) if n not in found]
                 confirmed = await changes_with_new_escape_point(settings, state)
-                if confirmed and settings.escape_write_enabled:
-                    await write_confirmed_escape_points(settings, state, confirmed, headers)
+                if settings.escape_write_enabled:
+                    # Every confirmed escape point not yet written, so a failed write is tried again next cycle.
+                    unwritten = [n for n, item in state['changes'].items() if item.get('escape_text') and not item.get('escape_written')]
+                    if unwritten:
+                        await write_confirmed_escape_points(settings, state, unwritten, headers)
                 found += [n for n in confirmed if n not in found]
                 if found:
                     results = await event_sync.submit_changes(

@@ -25,6 +25,11 @@ PostgreSQL-leased data jobs. Spark/JVM work runs only in the latter when
 The React/Vite frontend is in `frontend`, with service routing in
 `frontend/src/config.js`. It normally listens on 3000 during development.
 
+The agentic service also serves `/api/v1/change-intelligence/investigations/{id}` (read, with the escape-point
+proposal and any confirmation) and `POST .../investigations/{id}/escape-point/confirmation` (quality reviewer,
+personal approval key, role `rca_reviewer`; confirmations stored in PostgreSQL namespace
+`change_investigation_escape_points`). The Windchill poller (`backend.windchill_mcp.poller`) is a portless worker.
+
 ## Compatibility ownership
 
 The `/api/v1/ontology` namespace is split during migration: upload, registered
