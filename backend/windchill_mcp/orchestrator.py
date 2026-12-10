@@ -11,7 +11,8 @@
 Runs inside the poller each cycle (WINDCHILL_ORCHESTRATOR_ENABLED=true). Reads Windchill only. An agent runs once per
 record, state and Windchill edit: the same record in the same state runs again only after it is edited. The
 progress of every record is kept in the poller state under `process`, so a restart does not repeat work.
-Agent output is a draft for people to review; nothing here approves or writes anything.
+Agent output is a draft for people to review; nothing here approves or writes anything. Approved results are
+written back to the EIF attributes by attribute_sync (WINDCHILL_ATTRIBUTE_WRITE_ENABLED=true only).
 """
 from __future__ import annotations
 
@@ -158,7 +159,7 @@ async def cycle(settings: Any, state: dict, headers: dict[str, str], transport: 
     for kind, source in SOURCES.items():
         try:
             rows = await event_sync.read_all(settings.mcp_url, contract.TOOL_QUERY,
-                                             {**source, 'select': 'Number,Name,State,LastModified'}, headers, transport)
+                                             {**source, 'select': 'ID,Number,Name,State,LastModified,CreatedBy'}, headers, transport)
         except Exception as exc:  # one unreadable set leaves the other in place; tried again next cycle
             log.warning('%s records could not be read: %s', kind, type(exc).__name__)
             continue
@@ -171,12 +172,19 @@ async def cycle(settings: Any, state: dict, headers: dict[str, str], transport: 
             key = f'{kind}:{number}'
             entry = process.get(key) or {}
             entry.update(kind=kind, number=number, title=str(row.get('Name') or '')[:300], state=display or value)
+            if row.get('ID'):
+                entry['oid'] = str(row['ID'])
+            if row.get('CreatedBy'):
+                entry['owner'] = str(row['CreatedBy'])[:128]  # approves agent results (agentic orchestration)
             if not rule:
                 entry.update(agent=None, status='no_agent_for_state', detail=f'No agent runs in state {display or value}.')
                 process[key] = entry
                 continue
             modified = str(row.get('LastModified') or '')
             same = entry.get('agent') == rule.agent and entry.get('modified') == modified
+            if entry.pop('eif_write_pending', False) and entry.get('agent') == rule.agent and not same:
+                # The edit is EIF's own attribute write (attribute_sync), not a user's: no new agent run.
+                entry['modified'], same = modified, True
             # Finished, or not built yet: wait for an edit or a new state. Waiting or failed: check again.
             built_since = entry.get('status') == 'not_available' and runners[rule.agent] is not not_available
             if same and not built_since and (entry.get('status') in ('done', 'not_available') or

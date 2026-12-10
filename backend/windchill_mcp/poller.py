@@ -70,6 +70,13 @@ def _flag(env: Mapping[str, str], name: str) -> bool:
     return value == 'true'
 
 
+def _status_value(value: str) -> str:
+    text = value.strip().upper() or 'COMPLETED_SOLUTION'
+    if not re.fullmatch(r'[A-Z_]{3,40}', text):
+        raise SettingsError('WINDCHILL_EIF_SOLUTION_STATUS must be upper-case letters and underscores.')
+    return text
+
+
 def _bom_limits(env: Mapping[str, str]) -> 'bom_sync.BomLimits | None':
     """WINDCHILL_BOM_ENABLED=true adds the affected parts and their whole BOM to each change event (read only, in
     batches). Off by default. Levels and views are not settings: the full structure is read in each part's own view."""
@@ -102,6 +109,8 @@ class Settings:
     bom_limits: 'bom_sync.BomLimits | None' = None
     escape_write_enabled: bool = False
     orchestrator_enabled: bool = False
+    attribute_write_enabled: bool = False
+    eif_solution_status: str = 'COMPLETED_SOLUTION'
     allow_internal_http: bool = False
     discover: bool = False
     discover_since: str = ''
@@ -159,6 +168,8 @@ class Settings:
             bom_limits=_bom_limits(env),
             escape_write_enabled=_flag(env, 'WINDCHILL_ESCAPE_WRITE_ENABLED'),
             orchestrator_enabled=_flag(env, 'WINDCHILL_ORCHESTRATOR_ENABLED'),
+            attribute_write_enabled=_flag(env, 'WINDCHILL_ATTRIBUTE_WRITE_ENABLED'),
+            eif_solution_status=_status_value(env.get('WINDCHILL_EIF_SOLUTION_STATUS', '')),
             data_base=data_base,
             source_id=env['EIF_PLM_SOURCE_ID'].strip(),
             event_token=env['SPEED_EVENT_TOKEN'].strip(),
@@ -599,6 +610,9 @@ async def run(settings: Settings, *, token_provider: TokenProvider, cycles: int 
                 from . import orchestrator
                 counts = await orchestrator.cycle(settings, state, settings.mcp_headers(await token_provider()))
                 log.info('Process agents: %s', counts)
+            if settings.attribute_write_enabled:
+                from . import attribute_sync
+                log.info('EIF attributes: %s', await attribute_sync.writeback(settings, state, settings.mcp_headers(await token_provider())))
             save_state(settings.state_file, state)
         except OSError as exc:
             log.error('Poll cycle could not read the change number file: %s', type(exc).__name__)

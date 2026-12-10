@@ -32,7 +32,7 @@ personal approval key, role `rca_reviewer`; confirmations stored in PostgreSQL n
 (Windchill read only; analyses in PostgreSQL namespace `windchill_rca_analyses`; confirmation by `rca_reviewer`); CAPA solution options under `/api/v1/change-intelligence/solution/CAPA/...`
 (namespace `windchill_capa_solutions`); summary reports under `/api/v1/change-intelligence/summary/...`
 (namespaces `windchill_summary_reports`, `windchill_lessons`).
-The Windchill poller (`backend.windchill_mcp.poller`) is a portless worker.
+The Windchill poller (`backend.windchill_mcp.poller`) is a portless worker; with `WINDCHILL_ATTRIBUTE_WRITE_ENABLED=true` it writes agent results to the EIF_* attributes on CAPAs and change requests (`attribute_sync`).
 
 ## Compatibility ownership
 

@@ -1,0 +1,70 @@
+import asyncio
+import json
+from types import SimpleNamespace
+
+import httpx
+import pytest
+
+from backend.windchill_mcp import attribute_sync as a
+from backend.windchill_mcp import contract
+
+RCA = {'accepted': True, 'analysis_digest': 'abc123def4567890', 'created_at': '2026-12-10T10:00:00Z', 'evidence': [1, 2],
+       'analysis': {'problem_statement': {'text': 'Bearing noise'}, 'occurrence_cause': 'C1', 'escape_point': None,
+                    'causes': [{'id': 'C1', 'category': 'machine', 'status': 'supported', 'statement': 'Seat out of tolerance'}]},
+       'confirmation': None}
+SOL = {'accepted': True, 'solution_digest': 'fff000', 'created_at': '2026-12-10T11:00:00Z',
+       'solution': {'options': [{'id': 'O1', 'action_type': 'corrective', 'title': 'Regrind seat', 'addresses': ['C1']}],
+                    'recommendation': {'options': ['O1'], 'rationale': 'Removes C1.'}}, 'selection': None}
+
+
+def test_rca_pending_without_approver_then_completed_with_it():
+    assert a.rca_attributes('1', RCA, False)['EIF_STATUS'] == 'PENDING'
+    done = a.rca_attributes('1', RCA, False, 'Approver')
+    assert done['EIF_STATUS'] == 'COMPLETED_RCA' and 'C1: Seat out of tolerance' in done['EIF_RCA']
+    assert 'Confirmed by Approver' in done['EIF_RCA'] and 'not shown by the evidence' in done['EIF_RCA']
+    assert 'C1 [machine, supported]' in done['EIF_INV_SUMMAY']
+    assert a.rca_attributes('1', {**RCA, 'accepted': False}, False, 'Approver')['EIF_STATUS'] == 'FAILED'
+    assert a.rca_attributes('1', None, True)['EIF_STATUS'] == 'FAILED'
+
+
+def test_solution_selects_recommendation_under_approver():
+    assert a.solution_attributes('1', SOL, False, 'COMPLETED_SOLUTION')['EIF_STATUS'] == 'PENDING'
+    done = a.solution_attributes('1', SOL, False, 'COMPLETED_SOLUTION', 'Approver')
+    assert done['EIF_STATUS'] == 'COMPLETED_SOLUTION' and 'O1 [corrective] Regrind seat' in done['EIF_SOLU_OPTIONS']
+    assert done['EIF_RECOMM_OPTION'].startswith('Selected: O1 by Approver')
+
+
+def test_impact_needs_outcome():
+    assert a.impact_attributes('9', {'stage': 'awaiting_approval', 'tracking_id': 't'}, None)['EIF_STATUS'] == 'PENDING'
+    outcome = {'eif': {'change_request_number': 'CR-1'}, 'decision': {'disposition': 'approve'}, 'approvals': [{'action': 'accept', 'by': 'x'}]}
+    done = a.impact_attributes('9', {'stage': 'attached'}, outcome)
+    assert done == {'EIF_STATUS': 'COMPLETED_IMPACT', 'EIF_SOURCE_ID': 'CR-1', 'EIF_IMPACT_SUMMARY': done['EIF_IMPACT_SUMMARY']}
+
+
+def test_clip_and_contract():
+    assert len(a.clip('x' * 5000)) == 4000
+    tool, args = contract.eif_attributes_update('CR', 'OR:wt.change2.WTChangeRequest2:1', {'EIF_STATUS': 'PENDING'})
+    assert tool == 'wc_write_entity' and args['domain'] == 'ChangeMgmt' and args['method'] == 'PATCH'
+    with pytest.raises(contract.ContractError):
+        contract.eif_attributes_update('CR', 'OR:wt.change2.WTChangeRequest2:1', {'EIF_STATUS': 'x', 'EIF_RCA': 'y'})
+
+
+def test_writeback_writes_once(monkeypatch):
+    calls = []
+
+    async def call_tool(url, tool, args, headers, transport=None):
+        calls.append(args)
+        return {}
+    monkeypatch.setattr(a.client, 'call_tool', call_tool)
+
+    def agent(request):
+        return httpx.Response(200, json=RCA)
+    settings = SimpleNamespace(agentic_base='http://x', read_token='t', mcp_url='http://m', outbox_dir=None,
+                               eif_solution_status='COMPLETED_SOLUTION')
+    state = {'process': {'CAPA:1': {'kind': 'CAPA', 'number': '1', 'agent': 'rca', 'status': 'done', 'owner': 'Approver',
+                                    'oid': 'OR:com.ptc.qualitymanagement.capa.CAPA:5'}}}
+    run = lambda: asyncio.run(a.writeback(settings, state, {}, agent_transport=httpx.MockTransport(agent)))
+    assert run() == {'written': 1}
+    assert calls[0]['body']['EIF_STATUS'] == 'COMPLETED_RCA' and state['process']['CAPA:1']['eif_write_pending']
+    assert run() == {'unchanged': 1} and len(calls) == 1
+    json.dumps(state)

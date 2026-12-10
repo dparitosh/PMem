@@ -144,3 +144,26 @@ def capa_description_update(oid: str, description: str) -> tuple[str, dict]:
         raise ContractError('Description must be 1 to 4000 characters.')
     return TOOL_WRITE, {'method': 'PATCH', 'domain': 'CAPA', 'path': f"CAPAs('{_oid(oid)}')",
                         'body': {'Description': text}, 'confirm': True}
+
+
+EIF_ATTRIBUTES = {'CAPA': {'EIF_SOURCE_ID', 'EIF_STATUS', 'EIF_INV_SUMMAY', 'EIF_RCA', 'EIF_SOLU_OPTIONS', 'EIF_RECOMM_OPTION'},
+                  'CR': {'EIF_SOURCE_ID', 'EIF_STATUS', 'EIF_IMPACT_SUMMARY'}}
+EIF_TARGETS = {'CAPA': ('CAPA', 'CAPAs'), 'CR': ('ChangeMgmt', 'ChangeRequests')}
+
+
+def eif_attributes_update(kind: str, oid: str, values: dict) -> tuple[str, dict]:
+    """PATCH the EIF attributes of one CAPA or change request. A write: used only when
+    WINDCHILL_ATTRIBUTE_WRITE_ENABLED=true, and only with results a person approved in EIF (or a PENDING/FAILED status)."""
+    if kind not in EIF_TARGETS:
+        raise ContractError(f'EIF attributes are written to CAPA or CR, not {kind!r}.')
+    unknown = set(values) - EIF_ATTRIBUTES[kind]
+    if unknown or 'EIF_STATUS' not in values:
+        raise ContractError(f'EIF attributes for {kind} must include EIF_STATUS and only {sorted(EIF_ATTRIBUTES[kind])}.')
+    body = {}
+    for key, value in values.items():
+        text = str(value or '')
+        if not 0 < len(text) <= 4000:
+            raise ContractError(f'{key} must be 1 to 4000 characters.')
+        body[key] = text
+    domain, entity_set = EIF_TARGETS[kind]
+    return TOOL_WRITE, {'method': 'PATCH', 'domain': domain, 'path': f"{entity_set}('{_oid(oid)}')", 'body': body, 'confirm': True}
