@@ -163,3 +163,47 @@ def test_apim_key_header_name_follows_customer_apim(tmp_path):
     assert 'Ocp-Apim-Subscription-Key' not in settings.mcp_headers('')
     with pytest.raises(poller.SettingsError):
         poller.Settings.from_env(_env(tmp_path, WINDCHILL_MCP_APIM_HEADER='Authorization'))
+
+
+def _approval_settings(**extra):
+    return poller.Settings(mcp_url='https://wc.example/mcp', apim_key='', data_base='https://eif.example', source_id='s',
+                           event_token='t', numbers_file=None, interval_seconds=120, approval_token='job-token', read_token='read', **extra)
+
+
+def test_auto_approval_drives_the_event_change_to_execution():
+    states = iter(['submitted', 'accepted', 'authorized'])
+    sent = []
+
+    def handler(request):
+        assert request.headers['Authorization'] == ('Bearer read' if request.method == 'GET' else 'Bearer job-token')
+        if request.method == 'GET':
+            return httpx.Response(200, json={'current_plan_digest': 'd', 'change_request': {'state': next(states), 'revision': len(sent)}})
+        sent.append(json.loads(request.content)['action'])
+        return httpx.Response(200, json={})
+
+    item = {'processing_change_id': 'pc-1'}
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            await poller.auto_approve(_approval_settings(auto_approve=True), http, '00009', item)
+    asyncio.run(run())
+    assert sent == ['accept', 'authorize', 'execute']
+
+
+def test_auto_approval_is_off_by_default_and_reports_a_refusal():
+    calls = []
+
+    def handler(request):
+        calls.append(request.method)
+        if request.method == 'GET':
+            return httpx.Response(200, json={'current_plan_digest': 'd', 'change_request': {'state': 'submitted', 'revision': 1}})
+        return httpx.Response(403, json={'detail': 'Enter your personal project approval key'})
+
+    async def run(settings, item):
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            await poller.auto_approve(settings, http, '00009', item)
+    off, on = {'processing_change_id': 'pc-1'}, {'processing_change_id': 'pc-1'}
+    asyncio.run(run(_approval_settings(), off))
+    assert calls == []
+    asyncio.run(run(_approval_settings(auto_approve=True), on))
+    assert on['detail'] == 'Automatic accept refused (HTTP 403)'

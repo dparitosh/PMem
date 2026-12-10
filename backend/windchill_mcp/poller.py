@@ -122,6 +122,9 @@ class Settings:
     agentic_base: str = 'http://127.0.0.1:8012'
     read_token: str = ''
     outbox_dir: Path | None = None
+    auto_approve: bool = False
+    approval_token: str = ''
+    oslc_base: str = 'http://127.0.0.1:8015'
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] = os.environ) -> 'Settings':
@@ -162,6 +165,9 @@ class Settings:
             job_id=job_id, job_version=job_version, agentic_base=agentic_base,
             read_token=env.get('GRAPH_READ_TOKEN', '').strip(),
             outbox_dir=Path(outbox) if outbox else None,
+            auto_approve=_flag(env, 'WINDCHILL_AUTO_APPROVE'),
+            approval_token=env.get('DATA_JOB_EXECUTION_TOKEN', '').strip(),
+            oslc_base=env.get('EIF_OSLC_BASE', 'http://127.0.0.1:8015').strip(),
             mcp_url=mcp_url,
             apim_key=env.get('WINDCHILL_MCP_APIM_KEY', '').strip(),
             apim_header=_apim_header(env.get('WINDCHILL_MCP_APIM_HEADER', '')),
@@ -460,6 +466,37 @@ async def discover_changes(settings: Settings, state: dict, headers: dict[str, s
     return list(dict.fromkeys(numbers))
 
 
+NEXT_ACTION = {'submitted': 'accept', 'accepted': 'authorize', 'authorized': 'execute'}
+AUTO_REASON = 'Automated approval by the Windchill orchestration (WINDCHILL_AUTO_APPROVE)'
+
+
+async def auto_approve(settings: Settings, http: httpx.AsyncClient, number: str, item: dict) -> None:
+    """Opt-in unattended approval: accept, authorize and execute the change's event processing with the
+    installation credential. Off by default; with an approval directory configured EIF refuses it (named approvers)."""
+    change_id = item.get('processing_change_id')
+    if not (settings.auto_approve and settings.approval_token and settings.read_token and change_id):
+        return
+    url = f"{settings.oslc_base.rstrip('/')}/api/v1/change-control/event_changes/{change_id}/request"
+    headers = {'Authorization': f'Bearer {settings.approval_token}'}
+    for _ in range(len(NEXT_ACTION)):
+        view = await http.get(url, headers={'Authorization': f'Bearer {settings.read_token}'})
+        if view.status_code != 200:
+            log.warning('Change %s: its approval request could not be read (HTTP %s).', number, view.status_code)
+            return
+        data = view.json()
+        change = data.get('change_request') or {}
+        action = NEXT_ACTION.get(change.get('state'))
+        if not action:
+            return
+        response = await http.post(url, headers=headers, json={'action': action, 'reason': AUTO_REASON,
+                                   'expected_revision': change.get('revision', 0), 'expected_plan_digest': data.get('current_plan_digest')})
+        if response.status_code not in (200, 202):
+            item['detail'] = f'Automatic {action} refused (HTTP {response.status_code})'
+            log.warning('Change %s: automatic %s refused (HTTP %s).', number, action, response.status_code)
+            return
+        log.info('Change %s: %s (%s) by automated approval.', number, action, change.get('request_number'))
+
+
 async def advance(settings: Settings, state: dict, *, transport: httpx.AsyncBaseTransport | None = None,
                   mcp_headers: dict[str, str] | None = None) -> Counter:
     """Prepare recorded changes and start decisions. Each step is idempotent on the EIF side."""
@@ -481,6 +518,8 @@ async def advance(settings: Settings, state: dict, *, transport: httpx.AsyncBase
                 elif response.status_code in (404, 409, 422):
                     item.update(stage='needs_review', detail=f'EIF refused to prepare the event (HTTP {response.status_code})')
                     log.warning('Change %s could not be prepared (HTTP %s); review it in Quality Management.', number, response.status_code)
+            if item.get('stage') == 'awaiting_approval':
+                await auto_approve(settings, http, number, item)
             if item.get('stage') == 'awaiting_approval' and settings.read_token:
                 response = await http.post(f"{settings.agentic_base.rstrip('/')}/api/v1/plm-events/{tracking_id}/decision",
                                            headers={'Authorization': f'Bearer {settings.read_token}'})

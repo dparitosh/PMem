@@ -1,0 +1,310 @@
+[
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "HS-100000",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/67087886-4135-51e5-bec3-7d1827aa4575",
+    "label": "HeartSense ECG Monitor - Top Assembly revision A",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "HS-101000",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/ee752ecf-2b7f-551d-a946-eb05d6f60bfc",
+    "label": "HeartSense Final Assembly revision A",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "HS-102000",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/352e49f1-ca17-572e-baf0-6213915a7040",
+    "label": "Enclosure Assembly revision A",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "HS-110000",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/8e6f6b62-a125-58e0-8d03-936ff82f35c3",
+    "label": "Front Assembly revision A",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "HS-120000",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/1de8714e-86dc-57e3-8a66-e2e30a42c29e",
+    "label": "Rear Assembly revision A (PC/ABS housing)",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "HS-120000-B",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/e4a8691b-c51e-598d-9625-153158b2ab6f",
+    "label": "Rear Assembly revision B (PC/ABS, controlled boss process)",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "HS-120000-PC",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/d1cc6b6f-44c9-5bcf-80c1-a2bf4a6b60b4",
+    "label": "Rear Assembly in glass-filled PC (new tool)",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "HS-400006",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/fdbf6b35-f684-587b-8150-c153280d41fa",
+    "label": "4-40 Mount Screw 0.50",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "HS-400003",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/5480f34c-540f-5310-b566-f3afb8c99bac",
+    "label": "M3 Screw",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "HS-INSERT-440",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/6cdaeac0-db1a-5c13-8b68-5dbaa22e0c59",
+    "label": "4-40 brass heat-set insert",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "CFG-HS100000-A",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/deb12dd5-fa1d-54d8-8d26-d4a6114dc235",
+    "label": "HeartSense HS-100000 revision A investigation baseline",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "OP-MOLD-010",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/2562d74d-431c-5855-a5ce-1574c546a08f",
+    "label": "Mould rear housing (resin dried 4 h at 100 degC)",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "OP-ASSY-040",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/c2e6d42e-01d0-5841-9be3-012a0600d872",
+    "label": "Fasten rear housing to front assembly (4x 4-40 screws)",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "LOT-26-117",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/7cad335a-9b68-5e6d-b2a1-6276eddb7d47",
+    "label": "Rear housing moulding lot 26-117",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "LOT-26-118",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/bb15ff35-e887-5d85-a98b-8b5735e55fb9",
+    "label": "Rear housing moulding lot 26-118",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "REQ-HS-DROP-001",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/525819ec-4635-5b57-89aa-f35c67a2b51e",
+    "label": "Enclosure shall survive a 1.2 m drop onto concrete without cracking",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "REQ-HS-CRACK-001",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/a6f658f6-703b-5153-bc91-aa8c2b2ac3ea",
+    "label": "Boss crack rate after 72 h torque hold shall not exceed 0 %",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "REQ-HS-WALL-001",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/ceec0901-fecd-5987-a859-6923ff59fdd8",
+    "label": "Screw-boss wall shall be at least 1.40 mm",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "REQ-HS-LEAD-001",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/7feeaefc-67be-5d3f-9d02-d3015348f709",
+    "label": "Field fix shall be available within 30 days",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "PMI-HS-BOSS-WALL",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/abe3adc9-c60a-5cc2-9fb1-7f31b09b898a",
+    "label": "Rear housing screw-boss wall thickness",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "QIF-HS-118-001",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/8515de07-c77d-5119-bb36-af59bfd4d2cf",
+    "label": "QIF-HS-118-001 boss wall inspection, lot 26-118",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "QIF-HS-117-001",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/0bb7e2c7-73e0-5ca9-923a-d50a8aa0635c",
+    "label": "QIF-HS-117-001 boss wall inspection, lot 26-117",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "TEST-HS-118-DROP",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/dbd18f34-a3d7-53b6-bac3-d54f7c5c8cc3",
+    "label": "Lot 26-118 drop and torque-hold test",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "TEST-HS-117-DROP",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/cbaebe68-69fc-5380-a260-132608e83be5",
+    "label": "Comparison lot 26-117 drop and torque-hold test",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "INSP-PLAN-HS-020",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/51925435-4b2f-57a0-93cf-88b755114afc",
+    "label": "Final inspection plan HS-102000 (cosmetic and fit only)",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "8D-2023-044",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/9c76b108-15e0-5dd8-a5d9-05a21a01608e",
+    "label": "Previous enclosure boss-crack investigation (monitor generation 1)",
+    "kind": "historical"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "8D-2023-044-OPT-A",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/776c80c6-eb91-54e0-bd6f-e2cbbd5ba127",
+    "label": "Past option A - Change to glass-filled PC",
+    "kind": "historical"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "8D-2023-044-OPT-B",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/c2bfea72-ebbc-55c0-bf45-a574e81a1aa2",
+    "label": "Past option B - Control resin drying and assembly torque",
+    "kind": "historical"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "8D-2023-044-OPT-C",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/d4d1c640-9b20-555d-91e5-cfa69ba609fa",
+    "label": "Past option C - Switch to M3 thread-forming screw",
+    "kind": "historical"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "8D-2023-044-OPT-D",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/648bf76f-d31b-5493-a279-640aade5933c",
+    "label": "Past option D - Add brass heat-set inserts",
+    "kind": "historical"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "INV-2026-045",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/0b749fa7-8559-55f0-899c-c147cd4bbcd5",
+    "label": "Rear housing boss-crack investigation",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "RULE-HS-BOSS-001",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/4aa3a1a0-4fde-54b3-b0d3-098701878bd2",
+    "label": "Boss design and fastening review rule",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "OPT-HS-A",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/e7822e76-b49a-594f-aa65-6ac334f75a55",
+    "label": "Option A - Change rear housing to glass-filled PC (new tool)",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "VALIDATE-HS-A",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/53997eb6-05ec-5add-bb16-01e992a4b51b",
+    "label": "Option A controlled scenario test",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "OPT-HS-B",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/e45c3ad3-f497-52fe-a5e3-f2bb030fc103",
+    "label": "Option B - Control resin drying and use torque-limited drivers at 0.55 N.m",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "VALIDATE-HS-B",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/c412492b-81f1-588a-8e78-72b76bc0d118",
+    "label": "Option B controlled scenario test",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "OPT-HS-C",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/51d3fed1-0281-5c02-abcc-6d66efaf6793",
+    "label": "Option C - Switch to M3 thread-forming screw",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "VALIDATE-HS-C",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/5883c798-bf1a-5173-ab07-8dc2eb704ca2",
+    "label": "Option C controlled scenario test",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "OPT-HS-D",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/aaa1bb05-d403-5bd9-8068-4bdee6a5c3da",
+    "label": "Option D - Add brass heat-set inserts in the bosses",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "VALIDATE-HS-D",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/76939d4f-88ec-5a57-9197-28b2b66c0116",
+    "label": "Option D controlled scenario test",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "DEC-2026-045",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/6895e608-0186-5921-b0cf-a0406c5d7d80",
+    "label": "Recommend resin drying control and torque-limited fastening",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "LESSON-2026-045",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/55739fba-a2e6-554a-bcd8-757e5fc95de2",
+    "label": "Pending enclosure boss-crack lesson",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "CHG-INV-045",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/805151e6-8bed-57d8-923d-044914aa262b",
+    "label": "Enclosure boss-crack corrective-action package",
+    "kind": "current"
+  },
+  {
+    "case": "HEARTSENSE-ENCLOSURE-001",
+    "business_id": "CTX-INV-045",
+    "golden_id": "https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/88f10de6-1842-5cb2-bb49-3c7742a37b64",
+    "label": "Active enclosure investigation context",
+    "kind": "current"
+  }
+]
