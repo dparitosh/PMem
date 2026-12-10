@@ -172,3 +172,20 @@ Historical recording limitation: earlier graph-chat turns retained the business 
 - sample-output contains an offline generated example, not a publication receipt or saved conversation.
 - The bundled tests run offline with a mocked HTTP transport, including non-followed redirects, registration-only behavior, state/environment boundaries and exact publication receipts.
 - The package was generated and tested locally on 19 November 2026. It has not been executed against a customer environment. API/gateway routing, privileges, multi-person approval, worker readiness and live agent retrieval require customer acceptance.
+
+## Second demo scenario: HeartSense enclosure (Windchill change 00009)
+
+`scenarios/heartsense-enclosure.json` (built by `scenarios/build_heartsense.py`) is a second authored case using the Windchill HS-* part numbers. The agentic service loads every file in `scenarios/` alongside the default scenario (`CI_INVESTIGATION_SCENARIO_DIR`), and the change workspace links a scenario change to its Windchill change through `windchillChange`. Publish it to the graph with its own configuration and output folder:
+
+```powershell
+$cfg = 'config.heartsense.json'
+python eif_ods.py --config $cfg generate
+python eif_ods.py --config $cfg register
+python eif_ods.py --config $cfg lifecycle --target in_review --reason '<review reason>'
+python eif_ods.py --config $cfg lifecycle --target approved --reason '<approval reason>'
+python eif_ods.py --config $cfg release
+python eif_ods.py --config $cfg change --action submit --reason '<business reason>'
+# accept and authorize are approvals by a member of the approval matrix; then:
+python eif_ods.py --config $cfg change --action execute --reason '<execution reason>'
+python eif_ods.py --config $cfg verify --wait 300
+```

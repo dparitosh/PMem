@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "name": "Engineering ODS - HeartSense enclosure investigation",
+  "prefix": "engineering_ods_heartsense",
+  "version": "1.0.0",
+  "artifact_sha256": "90c1b2e8e386faf04ce4559a097ca51ca6fc9a760cd2c56ba419a4cf529404df",
+  "scenario_sha256": "7f9a70c73510e8d84499525dcfdde0bea48c2a480f5fa03fa474ce4430510660",
+  "schema_sha256": "c9da64d680260fb78c1ba276ed3300e3586d66428fc8bc59f77133c42e33fddf",
+  "shapes_sha256": "56b59428e19b71706a2e1cdb94a9b05d09cc92e734bbd9e751cbe6e60cbd0939",
+  "triples": 744,
+  "cases": 1,
+  "records": 44,
+  "historical_records": 5,
+  "relationships": 58,
+  "shacl_conforms": true,
+  "customer_approved": false,
+  "database_written": false
+}

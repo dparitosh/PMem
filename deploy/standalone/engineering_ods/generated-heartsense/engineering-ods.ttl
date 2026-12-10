@@ -1,0 +1,920 @@
+@prefix ceim: <https://depo.example.org/ceim/0.1/> .
+@prefix eng: <https://example.org/nexus/engineering-ods/vocabulary/v1/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ceim:Characteristic a owl:Class .
+
+ceim:Datum a owl:Class .
+
+ceim:DatumReferenceFrame a owl:Class .
+
+ceim:Feature a owl:Class .
+
+ceim:GeometryBody a owl:Class .
+
+ceim:Product a owl:Class .
+
+ceim:consumes a owl:ObjectProperty .
+
+ceim:derivedFrom a owl:ObjectProperty .
+
+ceim:externalId a owl:DatatypeProperty .
+
+ceim:hasCharacteristic a owl:ObjectProperty .
+
+ceim:hasFeature a owl:ObjectProperty .
+
+ceim:hasGeometry a owl:ObjectProperty .
+
+ceim:hasPart a owl:ObjectProperty .
+
+ceim:impacts a owl:ObjectProperty .
+
+ceim:produces a owl:ObjectProperty .
+
+ceim:realizes a owl:ObjectProperty .
+
+ceim:satisfies a owl:ObjectProperty .
+
+ceim:traceTo a owl:ObjectProperty .
+
+ceim:usesDatum a owl:ObjectProperty .
+
+ceim:usesReferenceFrame a owl:ObjectProperty .
+
+ceim:validatedBy a owl:ObjectProperty .
+
+ceim:verifiedBy a owl:ObjectProperty .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/55739fba-a2e6-554a-bcd8-757e5fc95de2> a owl:NamedIndividual,
+        ceim:Document ;
+    rdfs:label "Pending enclosure boss-crack lesson"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:LESSON-2026-045"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:derivedFrom <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/6895e608-0186-5921-b0cf-a0406c5d7d80> ;
+    eng:documentType "Lesson proposal"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:memoryType "Proposed long-term memory"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:status "Awaiting reviewed decision and measured post-release outcome"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/805151e6-8bed-57d8-923d-044914aa262b> a owl:NamedIndividual,
+        ceim:Change ;
+    rdfs:label "Enclosure boss-crack corrective-action package"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:CHG-INV-045"^^xsd:string ;
+    ceim:impacts <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/1de8714e-86dc-57e3-8a66-e2e30a42c29e>,
+        <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/2562d74d-431c-5855-a5ce-1574c546a08f>,
+        <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/c2e6d42e-01d0-5841-9be3-012a0600d872>,
+        <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/fdbf6b35-f684-587b-8150-c153280d41fa> ;
+    ceim:traceTo <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/6895e608-0186-5921-b0cf-a0406c5d7d80> ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:implementationStatus "Not implemented"^^xsd:string ;
+    eng:proposedScope "Rear housing moulding (drying), assembly torque control and boss inspection"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:status "Open"^^xsd:string ;
+    eng:windchillChange "00009"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/88f10de6-1842-5cb2-bb49-3c7742a37b64> a owl:NamedIndividual,
+        ceim:Configuration ;
+    rdfs:label "Active enclosure investigation context"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:CTX-INV-045"^^xsd:string ;
+    eng:asOf "2026-12-08"^^xsd:string ;
+    eng:contains <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/0b749fa7-8559-55f0-899c-c147cd4bbcd5>,
+        <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/deb12dd5-fa1d-54d8-8d26-d4a6114dc235> ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:memoryType "Contextual selection"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:selectedLot "26-118"^^xsd:string ;
+    eng:selectedProduct "HS-100000"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/ontology> a owl:Ontology ;
+    rdfs:label "Engineering ODS - HeartSense enclosure investigation" ;
+    rdfs:comment "Authored Engineering ODS scenario; historical decisions are not customer incidents or engineering approvals." .
+
+eng:allocatedTo a owl:ObjectProperty .
+
+eng:ambientTemperature a owl:DatatypeProperty .
+
+eng:ambientTemperature_unit a owl:DatatypeProperty .
+
+eng:applicability a owl:DatatypeProperty .
+
+eng:appliesRule a owl:ObjectProperty .
+
+eng:asOf a owl:DatatypeProperty .
+
+eng:assessmentDate a owl:DatatypeProperty .
+
+eng:basedOn a owl:ObjectProperty .
+
+eng:belongsToLot a owl:ObjectProperty .
+
+eng:clearanceClass a owl:DatatypeProperty .
+
+eng:comparedWith a owl:ObjectProperty .
+
+eng:considersAlternative a owl:ObjectProperty .
+
+eng:containment a owl:DatatypeProperty .
+
+eng:contains a owl:ObjectProperty .
+
+eng:cost_unit a owl:DatatypeProperty .
+
+eng:dataOrigin a owl:DatatypeProperty .
+
+eng:datum a owl:DatatypeProperty .
+
+eng:description a owl:DatatypeProperty .
+
+eng:diameter a owl:DatatypeProperty .
+
+eng:diameter_unit a owl:DatatypeProperty .
+
+eng:documentType a owl:DatatypeProperty .
+
+eng:dutyCycle a owl:DatatypeProperty .
+
+eng:effectiveFrom a owl:DatatypeProperty .
+
+eng:effectiveTo a owl:DatatypeProperty .
+
+eng:engineeringApproved a owl:DatatypeProperty .
+
+eng:estimatedIncrementalCost a owl:DatatypeProperty .
+
+eng:evidenceOrigin a owl:DatatypeProperty .
+
+eng:finding a owl:DatatypeProperty .
+
+eng:geometryStatus a owl:DatatypeProperty .
+
+eng:geometryType a owl:DatatypeProperty .
+
+eng:hasBOMLine a owl:ObjectProperty .
+
+eng:hasDocument a owl:ObjectProperty .
+
+eng:hasEvidence a owl:ObjectProperty .
+
+eng:hasMeasurement a owl:ObjectProperty .
+
+eng:hasPMI a owl:ObjectProperty .
+
+eng:hasRequirement a owl:ObjectProperty .
+
+eng:hasTestResult a owl:ObjectProperty .
+
+eng:implementationStatus a owl:DatatypeProperty .
+
+eng:leadTime a owl:DatatypeProperty .
+
+eng:leadTime_unit a owl:DatatypeProperty .
+
+eng:lesson a owl:DatatypeProperty .
+
+eng:limit a owl:DatatypeProperty .
+
+eng:lowerLimit a owl:DatatypeProperty .
+
+eng:manufacturedBy a owl:ObjectProperty .
+
+eng:material a owl:DatatypeProperty .
+
+eng:measuredAt a owl:DatatypeProperty .
+
+eng:measuredValue a owl:DatatypeProperty .
+
+eng:measuresCharacteristic a owl:ObjectProperty .
+
+eng:memoryType a owl:DatatypeProperty .
+
+eng:modelType a owl:DatatypeProperty .
+
+eng:nominalDiameter a owl:DatatypeProperty .
+
+eng:nominalValue a owl:DatatypeProperty .
+
+eng:objective a owl:DatatypeProperty .
+
+eng:observation a owl:DatatypeProperty .
+
+eng:operationNumber a owl:DatatypeProperty .
+
+eng:operator a owl:DatatypeProperty .
+
+eng:outerDiameter a owl:DatatypeProperty .
+
+eng:outerDiameter_unit a owl:DatatypeProperty .
+
+eng:partNumber a owl:DatatypeProperty .
+
+eng:proposedPart a owl:ObjectProperty .
+
+eng:proposedScope a owl:DatatypeProperty .
+
+eng:quantity a owl:DatatypeProperty .
+
+eng:radialLoad a owl:DatatypeProperty .
+
+eng:radialLoad_unit a owl:DatatypeProperty .
+
+eng:rationale a owl:DatatypeProperty .
+
+eng:recallsInvestigation a owl:ObjectProperty .
+
+eng:recommendation a owl:DatatypeProperty .
+
+eng:recommendsAlternative a owl:ObjectProperty .
+
+eng:recordFormat a owl:DatatypeProperty .
+
+eng:recordKind a owl:DatatypeProperty .
+
+eng:recordedAt a owl:DatatypeProperty .
+
+eng:resourceType a owl:DatatypeProperty .
+
+eng:result a owl:DatatypeProperty .
+
+eng:revision a owl:DatatypeProperty .
+
+eng:rootCauseStatus a owl:DatatypeProperty .
+
+eng:rule a owl:DatatypeProperty .
+
+eng:selectedLot a owl:DatatypeProperty .
+
+eng:selectedProduct a owl:DatatypeProperty .
+
+eng:speed a owl:DatatypeProperty .
+
+eng:speed_unit a owl:DatatypeProperty .
+
+eng:station a owl:DatatypeProperty .
+
+eng:status a owl:DatatypeProperty .
+
+eng:storageStatus a owl:DatatypeProperty .
+
+eng:temperature a owl:DatatypeProperty .
+
+eng:temperature_unit a owl:DatatypeProperty .
+
+eng:testTime a owl:DatatypeProperty .
+
+eng:toleranceBasis a owl:DatatypeProperty .
+
+eng:unit a owl:DatatypeProperty .
+
+eng:upperLimit a owl:DatatypeProperty .
+
+eng:vibration a owl:DatatypeProperty .
+
+eng:vibration_unit a owl:DatatypeProperty .
+
+eng:width a owl:DatatypeProperty .
+
+ceim:Change a owl:Class .
+
+ceim:PMIAnnotation a owl:Class .
+
+ceim:ProductRevision a owl:Class .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/0bb7e2c7-73e0-5ca9-923a-d50a8aa0635c> a owl:NamedIndividual,
+        ceim:QualityMeasurement ;
+    rdfs:label "QIF-HS-117-001 boss wall inspection, lot 26-117"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:QIF-HS-117-001"^^xsd:string ;
+    eng:belongsToLot <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/7cad335a-9b68-5e6d-b2a1-6276eddb7d47> ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:lowerLimit "1.40"^^xsd:string ;
+    eng:measuredAt "2026-12-05T09:45:00Z"^^xsd:string ;
+    eng:measuredValue "1.49"^^xsd:string ;
+    eng:measuresCharacteristic <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/abe3adc9-c60a-5cc2-9fb1-7f31b09b898a> ;
+    eng:nominalValue "1.50"^^xsd:string ;
+    eng:recordFormat "QIF-aligned ODS measurement; not an original QIF file"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:result "Conforming"^^xsd:string ;
+    eng:unit "mm"^^xsd:string ;
+    eng:upperLimit "1.60"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/4aa3a1a0-4fde-54b3-b0d3-098701878bd2> a owl:NamedIndividual,
+        ceim:Document ;
+    rdfs:label "Boss design and fastening review rule"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:RULE-HS-BOSS-001"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:documentType "Design review rule"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:memoryType "Procedural evidence"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:rule "Correct the moulding and fastening process before changing material or adding inserts"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/51925435-4b2f-57a0-93cf-88b755114afc> a owl:NamedIndividual,
+        ceim:Document ;
+    rdfs:label "Final inspection plan HS-102000 (cosmetic and fit only)"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:INSP-PLAN-HS-020"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:documentType "Inspection plan"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:finding "Boss wall thickness and assembly torque are not checked at final inspection, so lot 26-118 shipped"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/51d3fed1-0281-5c02-abcc-6d66efaf6793> a owl:NamedIndividual,
+        ceim:Document ;
+    rdfs:label "Option C - Switch to M3 thread-forming screw"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:OPT-HS-C"^^xsd:string ;
+    eng:cost_unit "USD/unit"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:derivedFrom <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/d4d1c640-9b20-555d-91e5-cfa69ba609fa> ;
+    eng:description "Switch to M3 thread-forming screw"^^xsd:string ;
+    eng:documentType "Decision alternative"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:estimatedIncrementalCost "0.05"^^xsd:string ;
+    eng:leadTime "5"^^xsd:string ;
+    eng:leadTime_unit "day"^^xsd:string ;
+    eng:proposedPart <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/5480f34c-540f-5310-b566-f3afb8c99bac> ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:verifiedBy <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/5883c798-bf1a-5173-ab07-8dc2eb704ca2> .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/525819ec-4635-5b57-89aa-f35c67a2b51e> a owl:NamedIndividual,
+        ceim:Requirement ;
+    rdfs:label "Enclosure shall survive a 1.2 m drop onto concrete without cracking"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:REQ-HS-DROP-001"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:limit "1.2"^^xsd:string ;
+    eng:operator ">="^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:unit "m"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/53997eb6-05ec-5add-bb16-01e992a4b51b> a owl:NamedIndividual,
+        ceim:Test ;
+    rdfs:label "Option A controlled scenario test"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:VALIDATE-HS-A"^^xsd:string ;
+    eng:bossWall "1.5"^^xsd:string ;
+    eng:bossWall_unit "mm"^^xsd:string ;
+    eng:crackRate "0"^^xsd:string ;
+    eng:crackRate_unit "%"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:dropHeight "1.5"^^xsd:string ;
+    eng:dropHeight_unit "m"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:leadTime "42"^^xsd:string ;
+    eng:leadTime_unit "day"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/5480f34c-540f-5310-b566-f3afb8c99bac> a owl:NamedIndividual,
+        ceim:Part ;
+    rdfs:label "M3 Screw"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:HS-400003"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:partNumber "HS-400003"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:revision "A"^^xsd:string ;
+    eng:windchillPart "HS-400003"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/5883c798-bf1a-5173-ab07-8dc2eb704ca2> a owl:NamedIndividual,
+        ceim:Test ;
+    rdfs:label "Option C controlled scenario test"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:VALIDATE-HS-C"^^xsd:string ;
+    eng:bossWall "1.18"^^xsd:string ;
+    eng:bossWall_unit "mm"^^xsd:string ;
+    eng:crackRate "20"^^xsd:string ;
+    eng:crackRate_unit "%"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:dropHeight "1.0"^^xsd:string ;
+    eng:dropHeight_unit "m"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:leadTime "5"^^xsd:string ;
+    eng:leadTime_unit "day"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/67087886-4135-51e5-bec3-7d1827aa4575> a owl:NamedIndividual,
+        ceim:ProductRevision ;
+    rdfs:label "HeartSense ECG Monitor - Top Assembly revision A"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:HS-100000"^^xsd:string ;
+    ceim:hasPart <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/ee752ecf-2b7f-551d-a946-eb05d6f60bfc> ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:effectiveFrom "2026-10-01"^^xsd:string ;
+    eng:effectiveTo "2027-03-31"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:partNumber "HS-100000"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:revision "A"^^xsd:string ;
+    eng:windchillPart "HS-100000"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/6cdaeac0-db1a-5c13-8b68-5dbaa22e0c59> a owl:NamedIndividual,
+        ceim:Part ;
+    rdfs:label "4-40 brass heat-set insert"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:HS-INSERT-440"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:material "Brass"^^xsd:string ;
+    eng:partNumber "HS-INSERT-440"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:revision "A"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/76939d4f-88ec-5a57-9197-28b2b66c0116> a owl:NamedIndividual,
+        ceim:Test ;
+    rdfs:label "Option D controlled scenario test"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:VALIDATE-HS-D"^^xsd:string ;
+    eng:bossWall "1.48"^^xsd:string ;
+    eng:bossWall_unit "mm"^^xsd:string ;
+    eng:crackRate "0"^^xsd:string ;
+    eng:crackRate_unit "%"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:dropHeight "1.4"^^xsd:string ;
+    eng:dropHeight_unit "m"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:leadTime "21"^^xsd:string ;
+    eng:leadTime_unit "day"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/7feeaefc-67be-5d3f-9d02-d3015348f709> a owl:NamedIndividual,
+        ceim:Requirement ;
+    rdfs:label "Field fix shall be available within 30 days"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:REQ-HS-LEAD-001"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:limit "30"^^xsd:string ;
+    eng:operator "<="^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:unit "day"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/8e6f6b62-a125-58e0-8d03-936ff82f35c3> a owl:NamedIndividual,
+        ceim:Part ;
+    rdfs:label "Front Assembly revision A"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:HS-110000"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:material "PC/ABS"^^xsd:string ;
+    eng:partNumber "HS-110000"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:revision "A"^^xsd:string ;
+    eng:windchillPart "HS-110000"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/9c76b108-15e0-5dd8-a5d9-05a21a01608e> a owl:NamedIndividual,
+        ceim:Document ;
+    rdfs:label "Previous enclosure boss-crack investigation (monitor generation 1)"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:8D-2023-044"^^xsd:string ;
+    eng:applicability "Same PC/ABS housing family and 4-40 fasteners; verify wall thickness and tool revision"^^xsd:string ;
+    eng:considersAlternative <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/648bf76f-d31b-5493-a279-640aade5933c>,
+        <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/776c80c6-eb91-54e0-bd6f-e2cbbd5ba127>,
+        <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/c2bfea72-ebbc-55c0-bf45-a574e81a1aa2>,
+        <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/d4d1c640-9b20-555d-91e5-cfa69ba609fa> ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:documentType "Reviewed scenario investigation"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:lesson "Resin drying control plus torque-limited drivers resolved the earlier boss cracks"^^xsd:string ;
+    eng:memoryType "Long-term episodic evidence"^^xsd:string ;
+    eng:recordKind "historical"^^xsd:string ;
+    eng:recordedAt "2023-06-12"^^xsd:date .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/a6f658f6-703b-5153-bc91-aa8c2b2ac3ea> a owl:NamedIndividual,
+        ceim:Requirement ;
+    rdfs:label "Boss crack rate after 72 h torque hold shall not exceed 0 %"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:REQ-HS-CRACK-001"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:limit "0"^^xsd:string ;
+    eng:operator "<="^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:unit "%"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/aaa1bb05-d403-5bd9-8068-4bdee6a5c3da> a owl:NamedIndividual,
+        ceim:Document ;
+    rdfs:label "Option D - Add brass heat-set inserts in the bosses"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:OPT-HS-D"^^xsd:string ;
+    eng:cost_unit "USD/unit"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:derivedFrom <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/648bf76f-d31b-5493-a279-640aade5933c> ;
+    eng:description "Add brass heat-set inserts in the bosses"^^xsd:string ;
+    eng:documentType "Decision alternative"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:estimatedIncrementalCost "0.90"^^xsd:string ;
+    eng:leadTime "21"^^xsd:string ;
+    eng:leadTime_unit "day"^^xsd:string ;
+    eng:proposedPart <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/6cdaeac0-db1a-5c13-8b68-5dbaa22e0c59> ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:verifiedBy <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/76939d4f-88ec-5a57-9197-28b2b66c0116> .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/c2e6d42e-01d0-5841-9be3-012a0600d872> a owl:NamedIndividual,
+        ceim:Process ;
+    rdfs:label "Fasten rear housing to front assembly (4x 4-40 screws)"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:OP-ASSY-040"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:operationNumber "OP-ASSY-040"^^xsd:string ;
+    eng:produces <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/352e49f1-ca17-572e-baf0-6213915a7040> ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:revision "A"^^xsd:string ;
+    eng:station "A-02"^^xsd:string ;
+    eng:torqueSpec "0.50-0.60 N.m"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/c412492b-81f1-588a-8e78-72b76bc0d118> a owl:NamedIndividual,
+        ceim:Test ;
+    rdfs:label "Option B controlled scenario test"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:VALIDATE-HS-B"^^xsd:string ;
+    eng:bossWall "1.48"^^xsd:string ;
+    eng:bossWall_unit "mm"^^xsd:string ;
+    eng:crackRate "0"^^xsd:string ;
+    eng:crackRate_unit "%"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:dropHeight "1.3"^^xsd:string ;
+    eng:dropHeight_unit "m"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:leadTime "7"^^xsd:string ;
+    eng:leadTime_unit "day"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/cbaebe68-69fc-5380-a260-132608e83be5> a owl:NamedIndividual,
+        ceim:Test ;
+    rdfs:label "Comparison lot 26-117 drop and torque-hold test"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:TEST-HS-117-DROP"^^xsd:string ;
+    eng:assemblyTorque "0.55"^^xsd:string ;
+    eng:assemblyTorque_unit "N.m"^^xsd:string ;
+    eng:belongsToLot <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/7cad335a-9b68-5e6d-b2a1-6276eddb7d47> ;
+    eng:crackRate "0"^^xsd:string ;
+    eng:crackRate_unit "%"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:dropHeight "1.2"^^xsd:string ;
+    eng:dropHeight_unit "m"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:observation "No cracks"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/ceec0901-fecd-5987-a859-6923ff59fdd8> a owl:NamedIndividual,
+        ceim:Requirement ;
+    rdfs:label "Screw-boss wall shall be at least 1.40 mm"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:REQ-HS-WALL-001"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:limit "1.40"^^xsd:string ;
+    eng:operator ">="^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:unit "mm"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/d1cc6b6f-44c9-5bcf-80c1-a2bf4a6b60b4> a owl:NamedIndividual,
+        ceim:Part ;
+    rdfs:label "Rear Assembly in glass-filled PC (new tool)"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:HS-120000-PC"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:material "PC GF10"^^xsd:string ;
+    eng:partNumber "HS-120000-PC"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:revision "A"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/dbd18f34-a3d7-53b6-bac3-d54f7c5c8cc3> a owl:NamedIndividual,
+        ceim:Test ;
+    rdfs:label "Lot 26-118 drop and torque-hold test"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:TEST-HS-118-DROP"^^xsd:string ;
+    eng:assemblyTorque "0.85"^^xsd:string ;
+    eng:assemblyTorque_unit "N.m"^^xsd:string ;
+    eng:belongsToLot <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/bb15ff35-e887-5d85-a98b-8b5735e55fb9> ;
+    eng:crackRate "30"^^xsd:string ;
+    eng:crackRate_unit "%"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:dropHeight "0.8"^^xsd:string ;
+    eng:dropHeight_unit "m"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:observation "Cracks at 3 of 10 bosses after 72 h torque hold"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:testTime "2026-12-06T14:00:00Z"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/deb12dd5-fa1d-54d8-8d26-d4a6114dc235> a owl:NamedIndividual,
+        ceim:Configuration ;
+    rdfs:label "HeartSense HS-100000 revision A investigation baseline"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:CFG-HS100000-A"^^xsd:string ;
+    eng:assessmentDate "2026-12-08"^^xsd:string ;
+    eng:contains <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/67087886-4135-51e5-bec3-7d1827aa4575> ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:effectiveFrom "2026-10-01"^^xsd:string ;
+    eng:effectiveTo "2027-03-31"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/e4a8691b-c51e-598d-9625-153158b2ab6f> a owl:NamedIndividual,
+        ceim:Part ;
+    rdfs:label "Rear Assembly revision B (PC/ABS, controlled boss process)"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:HS-120000-B"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:material "PC/ABS"^^xsd:string ;
+    eng:partNumber "HS-120000"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:revision "B"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/e7822e76-b49a-594f-aa65-6ac334f75a55> a owl:NamedIndividual,
+        ceim:Document ;
+    rdfs:label "Option A - Change rear housing to glass-filled PC (new tool)"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:OPT-HS-A"^^xsd:string ;
+    eng:cost_unit "USD/unit"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:derivedFrom <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/776c80c6-eb91-54e0-bd6f-e2cbbd5ba127> ;
+    eng:description "Change rear housing to glass-filled PC (new tool)"^^xsd:string ;
+    eng:documentType "Decision alternative"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:estimatedIncrementalCost "1.60"^^xsd:string ;
+    eng:leadTime "42"^^xsd:string ;
+    eng:leadTime_unit "day"^^xsd:string ;
+    eng:proposedPart <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/d1cc6b6f-44c9-5bcf-80c1-a2bf4a6b60b4> ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:verifiedBy <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/53997eb6-05ec-5add-bb16-01e992a4b51b> .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/ee752ecf-2b7f-551d-a946-eb05d6f60bfc> a owl:NamedIndividual,
+        ceim:Assembly ;
+    rdfs:label "HeartSense Final Assembly revision A"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:HS-101000"^^xsd:string ;
+    ceim:hasPart <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/352e49f1-ca17-572e-baf0-6213915a7040> ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:partNumber "HS-101000"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:revision "A"^^xsd:string ;
+    eng:windchillPart "HS-101000"^^xsd:string .
+
+ceim:Assembly a owl:Class .
+
+ceim:Configuration a owl:Class .
+
+ceim:Process a owl:Class .
+
+ceim:QualityMeasurement a owl:Class .
+
+ceim:Resource a owl:Class .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/0b749fa7-8559-55f0-899c-c147cd4bbcd5> a owl:NamedIndividual,
+        ceim:Document ;
+    rdfs:label "Rear housing boss-crack investigation"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:INV-2026-045"^^xsd:string ;
+    eng:appliesRule <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/4aa3a1a0-4fde-54b3-b0d3-098701878bd2> ;
+    eng:comparedWith <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/cbaebe68-69fc-5380-a260-132608e83be5> ;
+    eng:considersAlternative <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/51d3fed1-0281-5c02-abcc-6d66efaf6793>,
+        <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/aaa1bb05-d403-5bd9-8068-4bdee6a5c3da>,
+        <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/e45c3ad3-f497-52fe-a5e3-f2bb030fc103>,
+        <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/e7822e76-b49a-594f-aa65-6ac334f75a55> ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:documentType "Investigation"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:finding "Under-dried PC/ABS in lot 26-118 (thin, brittle bosses at 1.18 mm) combined with over-torque at OP-ASSY-040 (0.85 N.m vs 0.50-0.60) cracks the screw bosses"^^xsd:string ;
+    eng:hasEscapePointEvidence <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/51925435-4b2f-57a0-93cf-88b755114afc> ;
+    eng:hasEvidence <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/8515de07-c77d-5119-bb36-af59bfd4d2cf>,
+        <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/dbd18f34-a3d7-53b6-bac3-d54f7c5c8cc3> ;
+    eng:recallsInvestigation <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/9c76b108-15e0-5dd8-a5d9-05a21a01608e> ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:rootCauseStatus "Hypothesis supported by scenario evidence; confirm by controlled moulding trial"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/2562d74d-431c-5855-a5ce-1574c546a08f> a owl:NamedIndividual,
+        ceim:Process ;
+    rdfs:label "Mould rear housing (resin dried 4 h at 100 degC)"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:OP-MOLD-010"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:operationNumber "OP-MOLD-010"^^xsd:string ;
+    eng:produces <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/1de8714e-86dc-57e3-8a66-e2e30a42c29e> ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:revision "A"^^xsd:string ;
+    eng:station "IM-04"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/352e49f1-ca17-572e-baf0-6213915a7040> a owl:NamedIndividual,
+        ceim:Assembly ;
+    rdfs:label "Enclosure Assembly revision A"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:HS-102000"^^xsd:string ;
+    ceim:hasPart <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/1de8714e-86dc-57e3-8a66-e2e30a42c29e>,
+        <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/8e6f6b62-a125-58e0-8d03-936ff82f35c3>,
+        <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/fdbf6b35-f684-587b-8150-c153280d41fa> ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:hasRequirement <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/525819ec-4635-5b57-89aa-f35c67a2b51e>,
+        <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/7feeaefc-67be-5d3f-9d02-d3015348f709>,
+        <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/a6f658f6-703b-5153-bc91-aa8c2b2ac3ea>,
+        <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/ceec0901-fecd-5987-a859-6923ff59fdd8> ;
+    eng:partNumber "HS-102000"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:revision "A"^^xsd:string ;
+    eng:windchillPart "HS-102000"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/648bf76f-d31b-5493-a279-640aade5933c> a owl:NamedIndividual,
+        ceim:Document ;
+    rdfs:label "Past option D - Add brass heat-set inserts"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:8D-2023-044-OPT-D"^^xsd:string ;
+    eng:applicability "Housing family; check current material, tool revision and validation evidence"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:description "Add brass heat-set inserts"^^xsd:string ;
+    eng:documentType "Historical corrective-action option"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:memoryType "Long-term option evidence"^^xsd:string ;
+    eng:recordKind "historical"^^xsd:string ;
+    eng:recordedAt "2023-06-12"^^xsd:date ;
+    eng:status "Deferred: cost, kept as fallback"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/6895e608-0186-5921-b0cf-a0406c5d7d80> a owl:NamedIndividual,
+        ceim:Document ;
+    rdfs:label "Recommend resin drying control and torque-limited fastening"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:DEC-2026-045"^^xsd:string ;
+    eng:basedOn <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/0b749fa7-8559-55f0-899c-c147cd4bbcd5> ;
+    eng:containment "Quarantine lot 26-118 and 100 % torque audit at OP-ASSY-040 until B is released"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:documentType "Decision recommendation"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:objective "Minimize incremental cost among alternatives satisfying every recorded constraint"^^xsd:string ;
+    eng:rationale "Only B and D meet drop, crack, wall and lead-time requirements; B is the lower cost"^^xsd:string ;
+    eng:recommendation "B"^^xsd:string ;
+    eng:recommendsAlternative <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/e45c3ad3-f497-52fe-a5e3-f2bb030fc103> ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:status "Recommended; not approved"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/776c80c6-eb91-54e0-bd6f-e2cbbd5ba127> a owl:NamedIndividual,
+        ceim:Document ;
+    rdfs:label "Past option A - Change to glass-filled PC"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:8D-2023-044-OPT-A"^^xsd:string ;
+    eng:applicability "Housing family; check current material, tool revision and validation evidence"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:description "Change to glass-filled PC"^^xsd:string ;
+    eng:documentType "Historical corrective-action option"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:memoryType "Long-term option evidence"^^xsd:string ;
+    eng:recordKind "historical"^^xsd:string ;
+    eng:recordedAt "2023-06-12"^^xsd:date ;
+    eng:status "Not selected: new tool and 6-week validation"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/7cad335a-9b68-5e6d-b2a1-6276eddb7d47> a owl:NamedIndividual,
+        ceim:Resource ;
+    rdfs:label "Rear housing moulding lot 26-117"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:LOT-26-117"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:quantity "400"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:resourceType "Production lot"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/8515de07-c77d-5119-bb36-af59bfd4d2cf> a owl:NamedIndividual,
+        ceim:QualityMeasurement ;
+    rdfs:label "QIF-HS-118-001 boss wall inspection, lot 26-118"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:QIF-HS-118-001"^^xsd:string ;
+    eng:belongsToLot <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/bb15ff35-e887-5d85-a98b-8b5735e55fb9> ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:lowerLimit "1.40"^^xsd:string ;
+    eng:measuredAt "2026-12-05T09:30:00Z"^^xsd:string ;
+    eng:measuredValue "1.18"^^xsd:string ;
+    eng:measuresCharacteristic <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/abe3adc9-c60a-5cc2-9fb1-7f31b09b898a> ;
+    eng:nominalValue "1.50"^^xsd:string ;
+    eng:recordFormat "QIF-aligned ODS measurement; not an original QIF file"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:result "Out of tolerance"^^xsd:string ;
+    eng:unit "mm"^^xsd:string ;
+    eng:upperLimit "1.60"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/bb15ff35-e887-5d85-a98b-8b5735e55fb9> a owl:NamedIndividual,
+        ceim:Resource ;
+    rdfs:label "Rear housing moulding lot 26-118"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:LOT-26-118"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:note "Resin dryer alarm logged; drying time 1.5 h"^^xsd:string ;
+    eng:quantity "400"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:resourceType "Production lot"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/c2bfea72-ebbc-55c0-bf45-a574e81a1aa2> a owl:NamedIndividual,
+        ceim:Document ;
+    rdfs:label "Past option B - Control resin drying and assembly torque"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:8D-2023-044-OPT-B"^^xsd:string ;
+    eng:applicability "Housing family; check current material, tool revision and validation evidence"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:description "Control resin drying and assembly torque"^^xsd:string ;
+    eng:documentType "Historical corrective-action option"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:memoryType "Long-term option evidence"^^xsd:string ;
+    eng:recordKind "historical"^^xsd:string ;
+    eng:recordedAt "2023-06-12"^^xsd:date ;
+    eng:status "Selected in the historical case; applicability must be rechecked"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/d4d1c640-9b20-555d-91e5-cfa69ba609fa> a owl:NamedIndividual,
+        ceim:Document ;
+    rdfs:label "Past option C - Switch to M3 thread-forming screw"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:8D-2023-044-OPT-C"^^xsd:string ;
+    eng:applicability "Housing family; check current material, tool revision and validation evidence"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:description "Switch to M3 thread-forming screw"^^xsd:string ;
+    eng:documentType "Historical corrective-action option"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:memoryType "Long-term option evidence"^^xsd:string ;
+    eng:recordKind "historical"^^xsd:string ;
+    eng:recordedAt "2023-06-12"^^xsd:date ;
+    eng:status "Rejected: higher hoop stress in the boss"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/e45c3ad3-f497-52fe-a5e3-f2bb030fc103> a owl:NamedIndividual,
+        ceim:Document ;
+    rdfs:label "Option B - Control resin drying and use torque-limited drivers at 0.55 N.m"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:OPT-HS-B"^^xsd:string ;
+    eng:cost_unit "USD/unit"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:derivedFrom <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/c2bfea72-ebbc-55c0-bf45-a574e81a1aa2> ;
+    eng:description "Control resin drying and use torque-limited drivers at 0.55 N.m"^^xsd:string ;
+    eng:documentType "Decision alternative"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:estimatedIncrementalCost "0.35"^^xsd:string ;
+    eng:leadTime "7"^^xsd:string ;
+    eng:leadTime_unit "day"^^xsd:string ;
+    eng:proposedPart <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/e4a8691b-c51e-598d-9625-153158b2ab6f> ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:verifiedBy <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/c412492b-81f1-588a-8e78-72b76bc0d118> .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/fdbf6b35-f684-587b-8150-c153280d41fa> a owl:NamedIndividual,
+        ceim:Part ;
+    rdfs:label "4-40 Mount Screw 0.50"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:HS-400006"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:partNumber "HS-400006"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:revision "A"^^xsd:string ;
+    eng:windchillPart "HS-400006"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/1de8714e-86dc-57e3-8a66-e2e30a42c29e> a owl:NamedIndividual,
+        ceim:Part ;
+    rdfs:label "Rear Assembly revision A (PC/ABS housing)"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:HS-120000"^^xsd:string ;
+    eng:bossWall "1.50"^^xsd:string ;
+    eng:bossWall_unit "mm"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:hasMeasurement <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/0bb7e2c7-73e0-5ca9-923a-d50a8aa0635c>,
+        <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/8515de07-c77d-5119-bb36-af59bfd4d2cf> ;
+    eng:hasPMI <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/abe3adc9-c60a-5cc2-9fb1-7f31b09b898a> ;
+    eng:manufacturedBy <https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/2562d74d-431c-5855-a5ce-1574c546a08f> ;
+    eng:material "PC/ABS"^^xsd:string ;
+    eng:partNumber "HS-120000"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:revision "A"^^xsd:string ;
+    eng:windchillPart "HS-120000"^^xsd:string .
+
+<https://example.org/nexus/engineering-ods/heartsense-enclosure/v1/abe3adc9-c60a-5cc2-9fb1-7f31b09b898a> a owl:NamedIndividual,
+        ceim:PMIAnnotation ;
+    rdfs:label "Rear housing screw-boss wall thickness"^^xsd:string ;
+    ceim:externalId "HEARTSENSE-ENCLOSURE-001:PMI-HS-BOSS-WALL"^^xsd:string ;
+    eng:dataOrigin "Engineering ODS scenario"^^xsd:string ;
+    eng:datum "B"^^xsd:string ;
+    eng:engineeringApproved false ;
+    eng:lowerLimit "1.40"^^xsd:string ;
+    eng:nominalValue "1.50"^^xsd:string ;
+    eng:recordKind "current"^^xsd:string ;
+    eng:recordedAt "2026-12-08"^^xsd:date ;
+    eng:toleranceBasis "Scenario explicit limits"^^xsd:string ;
+    eng:unit "mm"^^xsd:string ;
+    eng:upperLimit "1.60"^^xsd:string .
+
+ceim:Requirement a owl:Class .
+
+ceim:Test a owl:Class .
+
+ceim:Part a owl:Class .
+
+ceim:Document a owl:Class .
