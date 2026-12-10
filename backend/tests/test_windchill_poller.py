@@ -171,7 +171,7 @@ def _approval_settings(**extra):
 
 
 def test_auto_approval_drives_the_event_change_to_execution():
-    states = iter(['submitted', 'accepted', 'authorized'])
+    states = iter(['submitted', 'accepted', 'authorized', 'executing', 'executed'])
     sent = []
 
     def handler(request):
@@ -187,7 +187,7 @@ def test_auto_approval_drives_the_event_change_to_execution():
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
             await poller.auto_approve(_approval_settings(auto_approve=True), http, '00009', item)
     asyncio.run(run())
-    assert sent == ['accept', 'authorize', 'execute']
+    assert sent == ['accept', 'authorize', 'execute', 'reconcile']
 
 
 def test_auto_approval_is_off_by_default_and_reports_a_refusal():

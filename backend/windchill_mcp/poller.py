@@ -466,7 +466,8 @@ async def discover_changes(settings: Settings, state: dict, headers: dict[str, s
     return list(dict.fromkeys(numbers))
 
 
-NEXT_ACTION = {'submitted': 'accept', 'accepted': 'authorize', 'authorized': 'execute'}
+# After execute, reconcile records the finished processing run; until the run completes EIF answers 409.
+NEXT_ACTION = {'submitted': 'accept', 'accepted': 'authorize', 'authorized': 'execute', 'executing': 'reconcile', 'needs_recovery': 'reconcile'}
 AUTO_REASON = 'Automated approval by the Windchill orchestration (WINDCHILL_AUTO_APPROVE)'
 
 
@@ -490,6 +491,8 @@ async def auto_approve(settings: Settings, http: httpx.AsyncClient, number: str,
             return
         response = await http.post(url, headers=headers, json={'action': action, 'reason': AUTO_REASON,
                                    'expected_revision': change.get('revision', 0), 'expected_plan_digest': data.get('current_plan_digest')})
+        if action == 'reconcile' and response.status_code == 409:
+            return  # the processing run is still in progress
         if response.status_code not in (200, 202):
             item['detail'] = f'Automatic {action} refused (HTTP {response.status_code})'
             log.warning('Change %s: automatic %s refused (HTTP %s).', number, action, response.status_code)
