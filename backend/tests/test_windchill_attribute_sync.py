@@ -66,7 +66,7 @@ def test_writeback_writes_once(monkeypatch):
     def agent(request):
         return httpx.Response(200, json=RCA)
     settings = SimpleNamespace(agentic_base='http://x', read_token='t', mcp_url='http://m', outbox_dir=None,
-                               eif_solution_status='COMPLETED_SOLUTION')
+                               eif_solution_status='COMPLETED_SOLUTION', eif_rca_status='COMPLETED_RCA')
     state = {'process': {'CAPA:1': {'kind': 'CAPA', 'number': '1', 'agent': 'rca', 'status': 'done', 'owner': 'Approver',
                                     'oid': 'OR:com.ptc.qualitymanagement.capa.CAPA:5'}}}
     run = lambda: asyncio.run(a.writeback(settings, state, {}, agent_transport=httpx.MockTransport(agent)))
@@ -99,7 +99,7 @@ def test_refused_write_gives_up_after_three(monkeypatch):
     async def call_tool(url, tool, args, headers, transport=None):
         return {'isError': True, 'content': [{'text': 'HTTP 400'}]}
     monkeypatch.setattr(a.client, 'call_tool', call_tool)
-    settings = SimpleNamespace(agentic_base='http://x', read_token='t', mcp_url='m', outbox_dir=None, eif_solution_status='COMPLETED_RCA')
+    settings = SimpleNamespace(agentic_base='http://x', read_token='t', mcp_url='m', outbox_dir=None, eif_solution_status='COMPLETED_RCA', eif_rca_status='COMPLETED_RCA')
     state = {'process': {'CAPA:1': {'kind': 'CAPA', 'number': '1', 'agent': 'rca', 'status': 'done', 'owner': 'O',
                                     'oid': 'OR:com.ptc.qualitymanagement.capa.CAPA:5'}}}
     run = lambda: asyncio.run(a.writeback(settings, state, {}, agent_transport=httpx.MockTransport(lambda r: httpx.Response(200, json=RCA))))
@@ -116,9 +116,13 @@ def test_failed_after_completed_clears_text(monkeypatch):
         calls.append(args['body'])
         return {}
     monkeypatch.setattr(a.client, 'call_tool', call_tool)
-    settings = SimpleNamespace(agentic_base='http://x', read_token='t', mcp_url='m', outbox_dir=None, eif_solution_status='COMPLETED_RCA')
+    settings = SimpleNamespace(agentic_base='http://x', read_token='t', mcp_url='m', outbox_dir=None, eif_solution_status='COMPLETED_RCA', eif_rca_status='COMPLETED_RCA')
     entry = {'kind': 'CAPA', 'number': '1', 'agent': 'rca', 'status': 'done', 'owner': 'O', 'oid': 'OR:com.ptc.qualitymanagement.capa.CAPA:5',
              'eif_attributes': {'digest': 'old', 'status': 'COMPLETED_RCA'}}
     rejected = {**RCA, 'accepted': False}
     asyncio.run(a.writeback(settings, {'process': {'CAPA:1': entry}}, {}, agent_transport=httpx.MockTransport(lambda r: httpx.Response(200, json=rejected))))
     assert calls[0]['EIF_STATUS'] == {'Value': 'FAILED'} and calls[0]['EIF_INV_SUMMAY'] is None and calls[0]['EIF_RCA'] is None
+
+
+def test_rca_status_is_configurable():
+    assert a.rca_attributes('1', RCA, False, 'O', 'COMPLETED_INVESTIGATION')['EIF_STATUS'] == 'COMPLETED_INVESTIGATION'

@@ -2,7 +2,7 @@
 
 | Object | State          | Agent    | Attributes                                                  | EIF_STATUS when complete |
 |--------|----------------|----------|-------------------------------------------------------------|--------------------------|
-| CAPA   | Investigation  | RCA      | EIF_INV_SUMMAY (spelled so in Windchill), EIF_RCA           | COMPLETED_RCA            |
+| CAPA   | Investigation  | RCA      | EIF_INV_SUMMAY (spelled so in Windchill), EIF_RCA           | WINDCHILL_EIF_RCA_STATUS (COMPLETED_RCA) |
 | CAPA   | Implementation | Solution | EIF_SOLU_OPTIONS, EIF_RECOMM_OPTION                         | WINDCHILL_EIF_SOLUTION_STATUS (COMPLETED_RCA) |
 | Change | Open           | Impact   | EIF_IMPACT_SUMMARY                                          | COMPLETED_IMPACT         |
 
@@ -50,7 +50,8 @@ def _cause(analysis: dict, cause_id: Any) -> str | None:
     return f"{c['id']}: {c.get('statement')}" if c else None
 
 
-def rca_attributes(number: str, found: dict | None, failed: bool, approver: str = '') -> dict[str, str]:
+def rca_attributes(number: str, found: dict | None, failed: bool, approver: str = '',
+                   done_status: str = 'COMPLETED_RCA') -> dict[str, str]:
     if failed or (found and not found.get('accepted')):
         return {'EIF_STATUS': 'FAILED', 'EIF_SOURCE_ID': f'EIF-RCA:CAPA:{number}'}
     confirmation = (found or {}).get('confirmation')
@@ -70,7 +71,7 @@ def rca_attributes(number: str, found: dict | None, failed: bool, approver: str 
     rca = [f"Occurrence cause: {confirmation.get('occurrence_cause') or 'not confirmed'}",
            f"Escape point: {confirmation.get('escape_point') or 'not confirmed'}",
            f"Confirmed by {confirmation.get('confirmed_by')} on {str(confirmation.get('confirmed_at'))[:10]}."]
-    return {'EIF_STATUS': 'COMPLETED_RCA', 'EIF_SOURCE_ID': f"EIF-RCA:CAPA:{number}:{str(found.get('analysis_digest'))[:12]}",
+    return {'EIF_STATUS': done_status, 'EIF_SOURCE_ID': f"EIF-RCA:CAPA:{number}:{str(found.get('analysis_digest'))[:12]}",
             'EIF_INV_SUMMAY': clip(chr(10).join(lines)), 'EIF_RCA': clip(chr(10).join(rca))}
 
 
@@ -131,7 +132,8 @@ async def values_for(entry: dict, settings: Any, state: dict, transport=None) ->
     number, agent = entry['number'], entry['agent']
     failed = entry.get('status') == 'failed' and entry.get('attempts', 0) >= MAX_ATTEMPTS
     if agent == 'rca':
-        return rca_attributes(number, await _stored(settings, f'rca/CAPA/{number}', transport), failed, entry.get('owner') or '')
+        return rca_attributes(number, await _stored(settings, f'rca/CAPA/{number}', transport), failed, entry.get('owner') or '',
+                              settings.eif_rca_status)
     if agent == 'solution':
         return solution_attributes(number, await _stored(settings, f'solution/CAPA/{number}', transport), failed,
                                    settings.eif_solution_status, entry.get('owner') or '')
