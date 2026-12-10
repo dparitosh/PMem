@@ -64,7 +64,7 @@ def _state(row: dict) -> tuple[str, str]:
 
 HEX64 = re.compile(r'[0-9a-f]{64}')
 # Not the record's content: EIF's own write-back, Windchill bookkeeping (attachments and reservations change these).
-NOT_CONTENT = ('EIF_', '@', 'LastModified', 'ModifiedBy', 'ReservedBy', 'IsReservedByMe')
+NOT_CONTENT = ('EIF_', '@', 'LastModified', 'ModifiedBy', 'ReservedBy', 'IsReservedByMe', 'Ai', 'AI_')  # Ai*: Windchill's own AI jobs
 
 
 def content_fingerprint(row: dict) -> str:

@@ -28,6 +28,10 @@ and the clean-up in this audit.
 | 8 | Poll cycle errors logged by type only (19:17 MappingError not diagnosable) | Low | Mapping errors now logged with their message (change number and missing field; no secrets) |
 | 9 | At 19:39 Windchill refused COMPLETED_RCA on new CAPA 0000010011; the CAPA enumeration now accepts PENDING, FAILED, COMPLETED_INVESTIGATION (COMPLETED_RCA, COMPLETED_SOLUTION, COMPLETED_IMPACT, COMPLETED refused; earlier CAPAs keep COMPLETED_RCA as a legacy value) | High | Completed status is a setting (`WINDCHILL_EIF_RCA_STATUS`, `WINDCHILL_EIF_SOLUTION_STATUS`); set to COMPLETED_INVESTIGATION here until the Windchill team confirms the list |
 | 10 | Windchill team sequence: attributes, then attachment, then COMPLETED_INVESTIGATION / COMPLETED_IMPLEMENTATION / COMPLETED_IMPACT | Change | Implemented: RCA and solution PDF reports on the CAPA (`capa_reports.py`), change outcome PDF on the change; resumable steps |
+| 11 | Code review: EIF's own writes forgotten on restart (state dropped `eif_writes`) and missed when Windchill updates LastModified after an attachment | High | `eif_writes` kept; own-write check also compares the record content fingerprint |
+| 12 | Code review: an unexpected error in the agent steps stopped the poller | High | Agent steps and each record caught and logged; the next cycle retries |
+| 13 | Code review: report attachments ignored `WINDCHILL_ATTACH_ENABLED` | High | Attachments only with the flag; without it the outcome attributes are written and the status stays PENDING |
+| 14 | Code review: missing outcome PDF blocked COMPLETED_IMPACT; paging could loop; text limit counted characters; Windchill Ai* fields counted as edits | Medium | PDF rendered from the JSON when missing; paging bounded and stops on an empty or repeated page; text cut at 500 UTF-8 bytes; Ai* fields left out of the fingerprint |
 | 6 | Probe writes on CAPA 0000000008 while finding the limits re-ran its RCA | Info | Accepted draft now written; no further probes |
 
 ## Open points
@@ -38,4 +42,4 @@ and the clean-up in this audit.
 
 ## Tests
 
-`test_windchill_attribute_sync.py`, `test_outcome_pdf.py`, orchestrator, auto-pull, escape-point and event-sync suites: 64 passed.
+`test_windchill_attribute_sync.py`, `test_outcome_pdf.py`, orchestrator, auto-pull, escape-point and event-sync suites: 81 passed.

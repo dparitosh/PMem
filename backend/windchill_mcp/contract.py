@@ -178,7 +178,7 @@ def eif_attributes_update(kind: str, oid: str, values: dict, odata_type: str = '
             body[key] = None   # clears text left from an earlier result
             continue
         text = str(value or '')
-        if not 0 < len(text) <= 500:
+        if not 0 < len(text.encode('utf-8')) <= 500:
             raise ContractError(f'{key} must be 1 to 500 characters (Windchill limit).')
         body[key] = {'Value': text} if key == 'EIF_STATUS' else text  # EIF_STATUS is an enumeration in Windchill
     if odata_type:

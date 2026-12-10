@@ -163,3 +163,17 @@ def test_eif_own_source_id_is_not_a_case_link():
     row = {'Number': '00009', 'ID': 'OR:wt.change2.WTChangeRequest2:1', 'VersionID': 'VR:x:5', 'Name': 'n',
            'State': {'Value': 'OPEN'}, 'AffectedObjects': [{'ID': 'OR:wt.part.WTPart:2'}], 'EIF_SOURCE_ID': 'EIF-IMPACT:CR-2026-000021'}
     assert event_sync.change_to_event(row, occurred_at='2026-12-10T00:00:00Z', question='q')['issue_id'] == '00009'
+
+
+def test_read_all_stops_on_repeated_page(monkeypatch):
+    import asyncio, json
+    from backend.windchill_mcp import event_sync
+    page = [{'Number': str(i)} for i in range(25)]
+    calls = []
+
+    async def call_tool(url, tool, args, headers, transport=None):
+        calls.append(args.get('skip'))
+        return {'content': [{'type': 'text', 'text': json.dumps({'value': page, '@odata.nextLink': 'next'})}]}
+    monkeypatch.setattr(event_sync.client, 'call_tool', call_tool)
+    rows = asyncio.run(event_sync.read_all('u', 'wc_query', {'domain': 'ProdMgmt', 'entity_set': 'Parts'}, {}))
+    assert len(rows) == 25 and len(calls) == 2

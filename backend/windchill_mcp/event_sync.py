@@ -73,16 +73,22 @@ async def read_all(mcp_url: str, tool: str, args: dict[str, Any], headers: dict[
     limit = min(int(args.get('top') or max_rows), max_rows)
     start = int(args.get('skip') or 0)
     rows: list[dict[str, Any]] = []
-    while len(rows) < limit:
+    previous_first = None
+    for _ in range(limit // SERVER_PAGE + 2):   # bounded: never more calls than pages that can fit the limit
+        if len(rows) >= limit:
+            break
         asked = limit - len(rows)
         result = await client.call_tool(mcp_url, tool, {**args, 'top': asked, **({'skip': start + len(rows)} if rows or start else {})},
                                         headers, transport=transport)
         page = rows_from_result(result)
+        if not page or (previous_first is not None and page[0] == previous_first):
+            break                         # empty page, or Windchill ignored skip and repeated the page
+        previous_first = page[0]
         rows.extend(page)
         payload = _text_payload(result)
         if isinstance(payload, dict) and payload.get('@odata.nextLink'):
             continue                      # Windchill says there is more
-        if not page or len(page) >= asked or len(page) % SERVER_PAGE:
+        if len(page) >= asked or len(page) % SERVER_PAGE:
             break                         # empty, everything asked for, or a short last page
         # A full server page with no link: ask once more; an empty page ends the read.
     return rows[:limit]

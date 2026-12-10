@@ -283,7 +283,8 @@ def load_state(path: Path | None) -> dict:
         log.warning('The poller state file could not be read; starting from the discovery window.')
         state = {}
     return {'checkpoint': state.get('checkpoint') or '', 'capa_checkpoint': state.get('capa_checkpoint') or '',
-            'changes': dict(state.get('changes') or {}), 'process': dict(state.get('process') or {})}
+            'changes': dict(state.get('changes') or {}), 'process': dict(state.get('process') or {}),
+            'eif_writes': dict(state.get('eif_writes') or {})}
 
 
 def save_state(path: Path | None, state: dict) -> None:
@@ -331,9 +332,19 @@ def record_result(state: dict, result: 'event_sync.SubmitResult') -> None:
     state['changes'][result.change_number] = item
 
 
-def own_write(state: dict, kind: str, number: str, modified: str) -> bool:
-    """True when this LastModified is EIF's own attribute write (attribute_sync), not a user's edit."""
-    return bool(modified) and (state.get('eif_writes') or {}).get(f'{kind}:{number}') == modified
+def own_write(state: dict, kind: str, number: str, modified: str, row: dict | None = None) -> bool:
+    """True when the record's edit is EIF's own write-back (attribute_sync), not a user's: the same LastModified
+    EIF read back after its write, or (Windchill updates LastModified again a little after an attachment) the same
+    content as when the orchestrator last saw it."""
+    key = f'{kind}:{number}'
+    if not (state.get('eif_writes') or {}).get(key) and not ((state.get('process') or {}).get(key) or {}).get('eif_attributes'):
+        return False   # EIF never wrote this record
+    if modified and state['eif_writes'].get(key) == modified:
+        return True
+    if row is None:
+        return False
+    from .orchestrator import content_fingerprint
+    return ((state.get('process') or {}).get(key) or {}).get('modified') == content_fingerprint(row)
 
 
 async def changes_for_edited_capas(settings: Settings, state: dict, headers: dict[str, str],
@@ -351,10 +362,9 @@ async def changes_for_edited_capas(settings: Settings, state: dict, headers: dic
         if not (contract.SINCE.match(modified) and modified > start):
             continue
         since = max(since, modified)
-        if own_write(state, 'CAPA', str(row.get('Number') or ''), modified):
+        if own_write(state, 'CAPA', str(row.get('Number') or ''), modified, row):
             continue
         edited |= {str(item.get('Number') or '') for item in row.get('AffectedObjects') or [] if isinstance(item, dict)}
-        since = max(since, modified)
     state['capa_checkpoint'] = since
     edited.discard('')
     if not edited:
@@ -443,7 +453,7 @@ async def discover_changes(settings: Settings, state: dict, headers: dict[str, s
         # The query is by day; only changes edited after the checkpoint itself are new.
         if not (contract.SINCE.match(modified) and modified > start):
             continue
-        if contract.NUMBER.match(number) and not own_write(state, 'CR', number, modified):
+        if contract.NUMBER.match(number) and not own_write(state, 'CR', number, modified, row):
             numbers.append(number)
         since = max(since, modified)
     state['checkpoint'] = since
@@ -617,13 +627,19 @@ async def run(settings: Settings, *, token_provider: TokenProvider, cycles: int 
                     record_result(state, result)
             attach_headers = settings.mcp_headers(await token_provider()) if settings.attach_enabled else None
             log.info('Change stages: %s', dict(await advance(settings, state, mcp_headers=attach_headers)))
+            # The agent steps must not stop the poller: an unexpected error is logged and the next cycle tries again.
             if settings.orchestrator_enabled:
                 from . import orchestrator
-                counts = await orchestrator.cycle(settings, state, settings.mcp_headers(await token_provider()))
-                log.info('Process agents: %s', counts)
+                try:
+                    log.info('Process agents: %s', await orchestrator.cycle(settings, state, settings.mcp_headers(await token_provider())))
+                except Exception:  # noqa: BLE001
+                    log.exception('Process agents failed this cycle.')
             if settings.attribute_write_enabled:
                 from . import attribute_sync
-                log.info('EIF attributes: %s', await attribute_sync.writeback(settings, state, settings.mcp_headers(await token_provider())))
+                try:
+                    log.info('EIF attributes: %s', await attribute_sync.writeback(settings, state, settings.mcp_headers(await token_provider()), attach=settings.attach_enabled))
+                except Exception:  # noqa: BLE001
+                    log.exception('EIF attribute write-back failed this cycle.')
             save_state(settings.state_file, state)
         except OSError as exc:
             log.error('Poll cycle could not read the change number file: %s', type(exc).__name__)

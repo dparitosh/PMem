@@ -29,7 +29,7 @@ from . import client, contract
 
 log = logging.getLogger('eif.windchill_attributes')
 
-MAX_TEXT = 500  # Windchill limit for every EIF text attribute (checked live 2026-12-10)
+MAX_TEXT = 500  # Windchill limit for every EIF text attribute (checked live 2026-12-10), counted here in UTF-8 bytes
 MORE = ' ... (full report in EIF)'
 AGENTS = ('rca', 'solution', 'impact')
 TEXT = {'rca': ('EIF_INV_SUMMAY', 'EIF_RCA'), 'solution': ('EIF_SOLU_OPTIONS', 'EIF_RECOMM_OPTION'),
@@ -38,8 +38,12 @@ MAX_ATTEMPTS = 3   # same limit as the orchestrator's agent retries
 
 
 def clip(text: str) -> str:
+    """At most MAX_TEXT UTF-8 bytes (safe whether Windchill counts characters or bytes), cut on a character."""
     text = str(text or '').strip()
-    return text if len(text) <= MAX_TEXT else text[:MAX_TEXT - len(MORE)].rstrip() + MORE
+    if len(text.encode('utf-8')) <= MAX_TEXT:
+        return text
+    room = MAX_TEXT - len(MORE.encode('utf-8'))
+    return text.encode('utf-8')[:room].decode('utf-8', 'ignore').rstrip() + MORE
 
 
 def _digest(value: Any) -> str:
@@ -163,49 +167,68 @@ async def values_for(entry: dict, settings: Any, state: dict, transport=None) ->
 
 
 def _outcome_pdf(settings: Any, item: dict) -> tuple[str, bytes]:
-    """The change outcome PDF the poller wrote to the outbox."""
+    """The change outcome PDF the poller wrote to the outbox; rendered from the outcome JSON when it is missing."""
     name = str(item.get('outcome_file') or '')[:-5] + '.pdf'
-    return name, (settings.outbox_dir / name).read_bytes()
+    path = settings.outbox_dir / name
+    if not path.is_file():
+        from . import outcome_pdf
+        path.write_bytes(outcome_pdf.render(_outcome(settings, item) or {}, str(item.get('outcome_sha256') or '')))
+    return name, path.read_bytes()
 
 
 async def writeback(settings: Any, state: dict, headers: dict[str, str], transport: httpx.AsyncBaseTransport | None = None,
-                    agent_transport: httpx.AsyncBaseTransport | None = None) -> dict[str, int]:
-    """Writes changed EIF attribute values for every CAPA and change an agent handles. Returns counts."""
+                    agent_transport: httpx.AsyncBaseTransport | None = None, attach: bool = True) -> dict[str, int]:
+    """Writes changed EIF attribute values for every CAPA and change an agent handles. Returns counts. Without
+    `attach` (WINDCHILL_ATTACH_ENABLED=false) the attributes are written but no report is attached, so a result stays
+    PENDING: the Windchill sequence sets COMPLETED only after the attachment."""
     counts: dict[str, int] = {}
     for key, entry in (state.get('process') or {}).items():
         if entry.get('agent') not in AGENTS or not entry.get('oid') or entry.get('status') == 'not_available':
             continue
         try:
-            values, attachment = await values_for(entry, settings, state, agent_transport)
-        except (httpx.HTTPError, ValueError) as exc:
-            log.warning('EIF result for %s could not be read: %s', key, type(exc).__name__)
-            counts['unreadable'] = counts.get('unreadable', 0) + 1
-            continue
-        if str((entry.get('eif_attributes') or {}).get('status') or '').startswith('COMPLETED') and \
-                not values['EIF_STATUS'].startswith('COMPLETED'):
-            # The result no longer stands (failed or re-running): its earlier text must not stay beside the new status.
-            values = {**values, **{name: None for name in TEXT[entry['agent']]}}
-        digest = _digest([entry['agent'], values])
-        reported = entry.get('eif_attached') or entry['kind'] == 'CR' or not values['EIF_STATUS'].startswith('COMPLETED')
-        if (entry.get('eif_attributes') or {}).get('digest') == digest and reported:
-            counts['unchanged'] = counts.get('unchanged', 0) + 1
-            continue   # (a CAPA completed before reports were attached runs the sequence once more)
-        failures = entry.get('eif_attribute_failures') or {}
-        if failures.get('digest') == digest and failures.get('count', 0) >= MAX_ATTEMPTS:
-            counts['gave_up'] = counts.get('gave_up', 0) + 1   # waits for new values (a new agent result)
-            continue
-        problem = await _complete(settings, state, key, entry, values, attachment, digest, headers, transport)
-        if problem:
-            log.warning('EIF attributes not written to %s: %s', key, problem)
-            count = failures.get('count', 0) + 1 if failures.get('digest') == digest else 1
-            entry['eif_attribute_failures'] = {'digest': digest, 'count': count, 'error': problem}
-            counts['failed'] = counts.get('failed', 0) + 1
-            continue
-        entry.pop('eif_attribute_failures', None)
-        entry['eif_attributes'] = {'digest': digest, 'status': values['EIF_STATUS'], 'written_at': _now()}
-        log.info('EIF attributes written to %s: EIF_STATUS=%s.', key, values['EIF_STATUS'])
-        counts['written'] = counts.get('written', 0) + 1
+            await _one(settings, state, key, entry, headers, transport, agent_transport, attach, counts)
+        except Exception as exc:  # noqa: BLE001 - one record must not stop the others
+            log.exception('EIF write-back for %s failed: %s', key, type(exc).__name__)
+            counts['error'] = counts.get('error', 0) + 1
     return counts
+
+
+async def _one(settings: Any, state: dict, key: str, entry: dict, headers: dict, transport, agent_transport,
+               attach: bool, counts: dict[str, int]) -> None:
+    try:
+        values, attachment = await values_for(entry, settings, state, agent_transport)
+    except (httpx.HTTPError, ValueError) as exc:
+        log.warning('EIF result for %s could not be read: %s', key, type(exc).__name__)
+        counts['unreadable'] = counts.get('unreadable', 0) + 1
+        return
+    if str((entry.get('eif_attributes') or {}).get('status') or '').startswith('COMPLETED') and \
+            not values['EIF_STATUS'].startswith('COMPLETED'):
+        # The result no longer stands (failed or re-running): its earlier text must not stay beside the new status.
+        values = {**values, **{name: None for name in TEXT[entry['agent']]}}
+    digest = _digest([entry['agent'], values])
+    reported = entry.get('eif_attached') or entry['kind'] == 'CR' or not values['EIF_STATUS'].startswith('COMPLETED')
+    if values['EIF_STATUS'].startswith('COMPLETED') and not attach:
+        # Attachments are off: the outcome attributes are written, the status stays PENDING (Windchill sequence).
+        values = {**values, 'EIF_STATUS': 'PENDING'}
+        digest, reported = _digest([entry['agent'], values]), True
+    if (entry.get('eif_attributes') or {}).get('digest') == digest and reported:
+        counts['unchanged'] = counts.get('unchanged', 0) + 1
+        return   # (a CAPA completed before reports were attached runs the sequence once more)
+    failures = entry.get('eif_attribute_failures') or {}
+    if failures.get('digest') == digest and failures.get('count', 0) >= MAX_ATTEMPTS:
+        counts['gave_up'] = counts.get('gave_up', 0) + 1   # waits for new values (a new agent result)
+        return
+    problem = await _complete(settings, state, key, entry, values, attachment, digest, headers, transport)
+    if problem:
+        log.warning('EIF attributes not written to %s: %s', key, problem)
+        count = failures.get('count', 0) + 1 if failures.get('digest') == digest else 1
+        entry['eif_attribute_failures'] = {'digest': digest, 'count': count, 'error': problem}
+        counts['failed'] = counts.get('failed', 0) + 1
+        return
+    entry.pop('eif_attribute_failures', None)
+    entry['eif_attributes'] = {'digest': digest, 'status': values['EIF_STATUS'], 'written_at': _now()}
+    log.info('EIF attributes written to %s: EIF_STATUS=%s.', key, values['EIF_STATUS'])
+    counts['written'] = counts.get('written', 0) + 1
 
 
 async def _complete(settings: Any, state: dict, key: str, entry: dict, values: dict, attachment: Attachment | None,

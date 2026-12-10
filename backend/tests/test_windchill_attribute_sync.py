@@ -148,3 +148,50 @@ def test_failed_after_completed_clears_text(monkeypatch):
 
 def test_rca_status_is_configurable():
     assert a.rca_attributes('1', RCA, False, 'O', 'COMPLETED_INVESTIGATION')['EIF_STATUS'] == 'COMPLETED_INVESTIGATION'
+
+
+def test_clip_counts_utf8_bytes():
+    text = a.clip('±' * 400)          # 800 bytes
+    assert len(text.encode('utf-8')) <= 500 and text.endswith('(full report in EIF)')
+
+
+def test_without_attach_completed_stays_pending(monkeypatch):
+    calls = []
+
+    async def call_tool(url, tool, args, headers, transport=None):
+        if tool == 'wc_query':
+            return {'content': [{'text': json.dumps({'value': [{'LastModified': 'x'}]})}]}
+        calls.append(tool)
+        return {}
+    monkeypatch.setattr(a.client, 'call_tool', call_tool)
+    settings = SimpleNamespace(agentic_base='http://x', read_token='t', mcp_url='m', outbox_dir=None,
+                               eif_solution_status='COMPLETED_IMPLEMENTATION', eif_rca_status='COMPLETED_INVESTIGATION')
+    state = {'process': {'CAPA:1': {'kind': 'CAPA', 'number': '1', 'agent': 'rca', 'status': 'done', 'owner': 'O',
+                                    'oid': 'OR:com.ptc.qualitymanagement.capa.CAPA:5'}}}
+    assert asyncio.run(a.writeback(settings, state, {}, agent_transport=httpx.MockTransport(lambda r: httpx.Response(200, json=RCA)),
+                                   attach=False)) == {'written': 1}
+    assert calls == ['wc_write_entity'] and state['process']['CAPA:1']['eif_attributes']['status'] == 'PENDING'
+
+
+def test_one_bad_record_does_not_stop_others(monkeypatch):
+    async def boom(*args, **kwargs):
+        raise KeyError('x')
+    monkeypatch.setattr(a, 'values_for', boom)
+    state = {'process': {'CAPA:1': {'kind': 'CAPA', 'number': '1', 'agent': 'rca', 'oid': 'o'},
+                         'CAPA:2': {'kind': 'CAPA', 'number': '2', 'agent': 'rca', 'oid': 'o'}}}
+    assert asyncio.run(a.writeback(SimpleNamespace(), state, {})) == {'error': 2}
+
+
+def test_own_write_survives_restart_and_late_lastmodified(tmp_path):
+    from backend.windchill_mcp import orchestrator, poller
+    row = {'Number': '9', 'Name': 'n', 'LastModified': '2026-12-10T12:05:00Z'}
+    state = {'eif_writes': {'CR:9': '2026-12-10T12:00:00Z'}, 'changes': {},
+             'process': {'CR:9': {'modified': orchestrator.content_fingerprint(row), 'eif_attributes': {'status': 'PENDING'}}}}
+    path = tmp_path / 's.json'
+    poller.save_state(path, state)
+    loaded = poller.load_state(path)
+    assert loaded['eif_writes'] == state['eif_writes']
+    assert poller.own_write(loaded, 'CR', '9', '2026-12-10T12:00:00Z')
+    assert poller.own_write(loaded, 'CR', '9', '2026-12-10T12:05:00Z', row)
+    assert not poller.own_write(loaded, 'CR', '9', '2026-12-10T12:05:00Z', {**row, 'Name': 'edited'})
+    assert not poller.own_write({'eif_writes': {}, 'process': {}}, 'CR', '9', 'x', row)
