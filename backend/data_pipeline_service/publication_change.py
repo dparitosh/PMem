@@ -55,8 +55,24 @@ def accepted_partition(record):
     return artifact,content,batch
 
 
+SCOPE=re.compile(r'^ceim-[a-z0-9_-]{1,60}-[0-9a-f]{24}$')
+
+
+def replacement_scope(parameters,record,batch):
+    """An explicit ontology_id replaces that published scope (nodes not in this partition are retired from it).
+    Only a scope of the same CEIM standard can be named, never another standard's or an arbitrary graph."""
+    explicit=str(parameters.get('ontology_id') or '').strip().lower()
+    if not explicit.startswith('ceim-'):return explicit or None
+    default=publication_scope({k:v for k,v in parameters.items() if k!='ontology_id'},record,batch)
+    standard=default.rsplit('-',1)[0]+'-'
+    if not SCOPE.match(explicit) or not explicit.startswith(standard):
+        raise HTTPException(422,f'A replaced graph scope must be an existing {standard}<id> scope')
+    return explicit
+
+
 def prepare(record,parameters):
     artifact,content,batch=accepted_partition(record)
+    replacement_scope(parameters,record,batch)
     intent={'ontology_id':publication_scope(parameters,record,batch),'prefix':parameters.get('prefix','ceim'),
         'semantic_release':parameters.get('semantic_release'),
         'source_system':parameters.get('source_system') or batch.get('source_system') or record.get('source_system'),
@@ -97,7 +113,9 @@ async def view(run_id):
     return {'preview_id':run_id,'run_id':run_id,'current_plan_digest':current,'plan_schema':PLAN_SCHEMA,
         'change_request':deepcopy(change),'scope_changed':current!=change['plan_digest'],'already_applied':False,
         'authorization_valid':valid_order(record) and current==change['plan_digest'],
-        'scope':'Publish only this retained accepted partition into the selected graph scope',
+        'scope':('Replace graph scope '+change['plan']['intent']['ontology_id']+' with this retained accepted partition; '
+                 'nodes not in it are retired from that scope') if change['parameters'].get('ontology_id')
+                else 'Publish only this retained accepted partition into the selected graph scope',
         'intent':change['plan']['intent'],'partition_sha256':change['plan']['partition_sha256']}
 
 

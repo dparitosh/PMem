@@ -298,3 +298,10 @@ def test_confirmed_escape_point_written_once_to_capa_without_one(tmp_path):
     assert writes[0]['arguments']['body']['Description'] == ('Shaft overheating\nEscape point: final inspection skipped the diameter '
                                                             '(proposed by EIF, confirmed by q.lead, 2026-12-09)')
     assert state['changes']['00008']['escape_written'] == ['0000010008']
+
+
+def test_reread_requests_are_queued_validated_and_taken_once(tmp_path):
+    settings = _settings(tmp_path)
+    assert poller.request_reread(settings, ['00008', "x' or 1", '00008']) == ['00008', '00008']
+    assert poller.take_reread_requests(settings) == ['00008']
+    assert poller.take_reread_requests(settings) == []

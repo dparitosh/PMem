@@ -204,3 +204,12 @@ def test_native_publication_without_a_cr_and_co_fails_closed(setup,monkeypatch):
     setup[1].assert_not_awaited()
     assert run_records.get('run-a').get('checkpoint') is None
     assert run_records.get('run-a').get('change_request') is None
+
+
+def test_replacing_a_ceim_scope_is_limited_to_the_same_standard(setup):
+    record=run_records.get('run-a');batch={'entities':[],'relationships':[]}
+    default=change.publication_scope({},record,batch);standard=default.rsplit('-',1)[0]
+    assert change.replacement_scope({'ontology_id':standard+'-'+'a'*24},record,batch)==standard+'-'+'a'*24
+    for bad in ('ceim-other-'+'a'*24,standard+'-short',standard+'-'+'A'*24+'x'):
+        with pytest.raises(HTTPException):change.replacement_scope({'ontology_id':bad},record,batch)
+    assert change.replacement_scope({},record,batch) is None

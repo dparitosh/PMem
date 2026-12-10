@@ -572,6 +572,7 @@ async def run(settings: Settings, *, token_provider: TokenProvider, cycles: int 
                     if unwritten:
                         await write_confirmed_escape_points(settings, state, unwritten, headers)
                 found += [n for n in confirmed if n not in found]
+                found += [n for n in take_reread_requests(settings) if n not in found]
                 if found:
                     results = await event_sync.submit_changes(
                         found, mcp_url=settings.mcp_url, mcp_headers=headers, data_base=settings.data_base,
@@ -599,9 +600,37 @@ async def run(settings: Settings, *, token_provider: TokenProvider, cycles: int 
             await sleep(settings.interval_seconds)
 
 
+def reread_file(settings: 'Settings') -> Path:
+    return settings.state_file.with_name('reread-requests.txt')
+
+
+def request_reread(settings: 'Settings', numbers: list[str]) -> list[str]:
+    """Asks the running poller to read these changes again on its next cycle (for example after a mapping change).
+    Only valid change numbers are written; the poller owns its state file, so nothing else is touched."""
+    valid = [n for n in numbers if contract.NUMBER.match(n)]
+    if valid:
+        with reread_file(settings).open('a', encoding='utf-8') as handle:
+            handle.write(''.join(n + chr(10) for n in valid))
+    return valid
+
+
+def take_reread_requests(settings: 'Settings') -> list[str]:
+    path = reread_file(settings)
+    try:
+        text = path.read_text(encoding='utf-8')
+        path.unlink()
+    except FileNotFoundError:
+        return []
+    numbers = list(dict.fromkeys(n.strip() for n in text.splitlines() if contract.NUMBER.match(n.strip())))
+    if numbers:
+        log.info('Re-reading on request: %s', ', '.join(numbers))
+    return numbers
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description='Submit Windchill changes to EIF as PLM events.')
     parser.add_argument('--once', action='store_true', help='run one cycle and exit')
+    parser.add_argument('--reread', nargs='+', metavar='CHANGE', help='ask the running poller to read these changes again, then exit')
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s %(message)s')
     try:
@@ -609,6 +638,10 @@ def main(argv: list[str] | None = None) -> int:
     except SettingsError as exc:
         log.error('%s', exc)
         return 2
+    if args.reread:
+        queued = request_reread(settings, args.reread)
+        log.info('Queued for the next poll: %s', ', '.join(queued) or 'nothing (no valid change number)')
+        return 0 if queued else 2
     try:
         token_provider = build_token_provider()
     except SettingsError as exc:
