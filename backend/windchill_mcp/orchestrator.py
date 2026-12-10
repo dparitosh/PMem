@@ -129,7 +129,10 @@ async def run_impact(number: str, settings: Any, state: dict, transport=None) ->
     """Change Open: the impact assessment runs through the change event (poller), after approval in Change Control."""
     item = state.get('changes', {}).get(number)
     if not item:
-        return 'waiting', 'Not yet recorded as a change event; the next poll records it.'
+        # Open but never seen as an edit (for example last edited before the poller started): read it on the next cycle.
+        from . import poller
+        poller.request_reread(settings, [number])
+        return 'waiting', 'Queued as a change event; the next poll records it.'
     stage = item.get('stage')
     if stage in ('outcome_written', 'attached'):
         return 'done', f'Impact assessment written ({stage}).'

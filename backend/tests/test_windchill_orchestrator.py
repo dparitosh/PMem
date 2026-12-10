@@ -119,3 +119,10 @@ def test_resolved_change_and_closed_capa_start_the_learning_agent(tmp_path):
     cr = [{**CHANGES[0], 'State': {'Value': 'RESOLVED', 'Display': 'Resolved'}}]
     asyncio.run(orchestrator.cycle(settings, state, {}, transport=_windchill(capa, cr), agent_transport=_agent(calls)))
     assert sorted(calls) == ['/api/v1/change-intelligence/summary/CAPA/CAPA-IM-0009', '/api/v1/change-intelligence/summary/CR/CR-IM-0002']
+
+
+def test_open_change_not_yet_recorded_is_queued_for_the_poller(tmp_path):
+    settings, state = _settings(tmp_path), {'changes': {}}
+    asyncio.run(orchestrator.cycle(settings, state, {}, transport=_windchill([], CHANGES), agent_transport=_agent([])))
+    assert poller.take_reread_requests(settings) == ['CR-IM-0002']
+    assert state['process']['CR:CR-IM-0002']['status'] == 'waiting'
