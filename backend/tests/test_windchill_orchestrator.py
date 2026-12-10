@@ -104,3 +104,10 @@ def test_setting_and_state_survive_restart(tmp_path):
     assert settings.orchestrator_enabled is True
     poller.save_state(settings.state_file, {'checkpoint': '', 'changes': {}, 'process': {'CAPA:X': {'status': 'done'}}})
     assert poller.load_state(settings.state_file)['process'] == {'CAPA:X': {'status': 'done'}}
+
+
+def test_record_waiting_for_an_agent_runs_once_it_is_built(tmp_path):
+    settings, calls = _settings(tmp_path), []
+    state = {'changes': {}, 'process': {'CAPA:CAPA-IM-0003': {'agent': 'solution', 'status': 'not_available', 'modified': CAPAS[1]['LastModified']}}}
+    asyncio.run(orchestrator.cycle(settings, state, {}, transport=_windchill(CAPAS[1:2], []), agent_transport=_agent(calls)))
+    assert calls == ['/api/v1/change-intelligence/solution/CAPA/CAPA-IM-0003']

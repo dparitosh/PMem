@@ -157,7 +157,8 @@ async def cycle(settings: Any, state: dict, headers: dict[str, str], transport: 
             modified = str(row.get('LastModified') or '')
             same = entry.get('agent') == rule.agent and entry.get('modified') == modified
             # Finished, or not built yet: wait for an edit or a new state. Waiting or failed: check again.
-            if same and (entry.get('status') in ('done', 'not_available') or
+            built_since = entry.get('status') == 'not_available' and runners[rule.agent] is not not_available
+            if same and not built_since and (entry.get('status') in ('done', 'not_available') or
                          (entry.get('status') == 'failed' and entry.get('attempts', 0) >= MAX_ATTEMPTS)):
                 counts[entry['status']] = counts.get(entry['status'], 0) + 1
                 continue
