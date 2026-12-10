@@ -16,7 +16,10 @@ written back to the EIF attributes by attribute_sync (WINDCHILL_ATTRIBUTE_WRITE_
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
+import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable
@@ -57,6 +60,17 @@ def _state(row: dict) -> tuple[str, str]:
     if isinstance(value, dict):
         return str(value.get('Value') or '').upper(), str(value.get('Display') or value.get('Value') or '')
     return str(value or '').upper(), str(value or '')
+
+
+HEX64 = re.compile(r'[0-9a-f]{64}')
+# Not the record's content: EIF's own write-back, Windchill bookkeeping (attachments and reservations change these).
+NOT_CONTENT = ('EIF_', '@', 'LastModified', 'ModifiedBy', 'ReservedBy', 'IsReservedByMe')
+
+
+def content_fingerprint(row: dict) -> str:
+    """Fingerprint of what a user edits on the record, so EIF's own writes and attachments start no new agent run."""
+    content = {k: v for k, v in row.items() if not k.startswith(NOT_CONTENT)}
+    return hashlib.sha256(json.dumps(content, sort_keys=True, default=str).encode()).hexdigest()
 
 
 def rule_for(kind: str, state_value: str) -> Rule | None:
@@ -158,8 +172,7 @@ async def cycle(settings: Any, state: dict, headers: dict[str, str], transport: 
     counts: dict[str, int] = {}
     for kind, source in SOURCES.items():
         try:
-            rows = await event_sync.read_all(settings.mcp_url, contract.TOOL_QUERY,
-                                             {**source, 'select': 'ID,Number,Name,State,LastModified,CreatedBy'}, headers, transport)
+            rows = await event_sync.read_all(settings.mcp_url, contract.TOOL_QUERY, dict(source), headers, transport)
         except Exception as exc:  # one unreadable set leaves the other in place; tried again next cycle
             log.warning('%s records could not be read: %s', kind, type(exc).__name__)
             continue
@@ -182,10 +195,10 @@ async def cycle(settings: Any, state: dict, headers: dict[str, str], transport: 
                 entry.update(agent=None, status='no_agent_for_state', detail=f'No agent runs in state {display or value}.')
                 process[key] = entry
                 continue
-            modified = str(row.get('LastModified') or '')
+            modified = content_fingerprint(row)
             same = entry.get('agent') == rule.agent and entry.get('modified') == modified
-            if not same and entry.get('agent') == rule.agent and (state.get('eif_writes') or {}).get(key) == modified:
-                # The edit is EIF's own attribute write (attribute_sync), not a user's: no new agent run.
+            if not same and entry.get('agent') == rule.agent and not HEX64.fullmatch(str(entry.get('modified') or '')):
+                # Recorded before content fingerprints (a LastModified time): adopt the fingerprint without a new run.
                 entry['modified'], same = modified, True
             # Finished, or not built yet: wait for an edit or a new state. Waiting or failed: check again.
             built_since = entry.get('status') == 'not_available' and runners[rule.agent] is not not_available

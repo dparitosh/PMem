@@ -64,10 +64,15 @@ def test_investigation_runs_rca_once_until_edited(tmp_path):
     assert first['done'] == 2
     run()
     assert len(calls) == 2  # same state, not edited: not run again
-    CAPAS[0]['LastModified'] = '2026-12-11T00:00:00Z'
+    CAPAS[0].update(LastModified='2026-12-11T00:00:00Z', EIF_STATUS={'Value': 'PENDING'})
     run()
-    assert len(calls) == 3  # edited in Windchill: run again
+    assert len(calls) == 2  # only EIF's own attributes and the time changed: not an edit
+    CAPAS[0]['Name'] = 'Edited by quality'
+    run()
+    assert len(calls) == 3  # content edited in Windchill: run again
     CAPAS[0]['LastModified'] = '2026-12-08T15:45:16Z'
+    CAPAS[0].pop('EIF_STATUS')
+    CAPAS[0]['Name'] = 'Micro slip'
 
 
 def test_failing_agent_is_tried_at_most_three_times_per_edit(tmp_path):

@@ -156,3 +156,10 @@ def test_read_all_follows_windchill_paging():
     assert [r['Number'] for r in rows] == [d['Number'] for d in data] and [a.get('skip', 0) for a in seen] == [0, 25, 50]
     few = asyncio.run(es.read_all('https://example.test/mcp', 'wc_query', {'domain': 'ProdMgmt', 'entity_set': 'Parts', 'top': 30}, {}, t))
     assert len(few) == 30
+
+
+def test_eif_own_source_id_is_not_a_case_link():
+    from backend.windchill_mcp import event_sync
+    row = {'Number': '00009', 'ID': 'OR:wt.change2.WTChangeRequest2:1', 'VersionID': 'VR:x:5', 'Name': 'n',
+           'State': {'Value': 'OPEN'}, 'AffectedObjects': [{'ID': 'OR:wt.part.WTPart:2'}], 'EIF_SOURCE_ID': 'EIF-IMPACT:CR-2026-000021'}
+    assert event_sync.change_to_event(row, occurred_at='2026-12-10T00:00:00Z', question='q')['issue_id'] == '00009'

@@ -38,7 +38,7 @@ def test_impact_needs_outcome():
     assert a.impact_attributes('9', {'stage': 'awaiting_approval', 'tracking_id': 't'}, None)['EIF_STATUS'] == 'PENDING'
     outcome = {'eif': {'change_request_number': 'CR-1'}, 'decision': {'disposition': 'approve'}, 'approvals': [{'action': 'accept', 'by': 'x'}]}
     done = a.impact_attributes('9', {'stage': 'attached'}, outcome)
-    assert done == {'EIF_STATUS': 'COMPLETED_IMPACT', 'EIF_SOURCE_ID': 'CR-1', 'EIF_IMPACT_SUMMARY': done['EIF_IMPACT_SUMMARY']}
+    assert done == {'EIF_STATUS': 'COMPLETED_IMPACT', 'EIF_SOURCE_ID': 'EIF-IMPACT:CR-1', 'EIF_IMPACT_SUMMARY': done['EIF_IMPACT_SUMMARY']}
 
 
 def test_clip_and_contract():

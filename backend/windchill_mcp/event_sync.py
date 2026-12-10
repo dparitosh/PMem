@@ -115,6 +115,8 @@ def change_to_event(row: dict[str, Any], *, occurred_at: str, question: str = DE
     state_value = row.get('State')
     state = _first(state_value, 'Value', 'Display') if isinstance(state_value, dict) else _first(row, 'State', 'state')
     eif_case = _first(row, 'EIF_SOURCE_ID')
+    if eif_case.startswith('EIF-'):
+        eif_case = ''   # EIF's own write-back (attribute_sync), not a link to an EIF investigation case
     if eif_case and not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}', eif_case):
         eif_case = ''
     affected = row.get('AffectedObjects') or []

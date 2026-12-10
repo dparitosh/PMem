@@ -111,13 +111,14 @@ def solution_attributes(number: str, found: dict | None, failed: bool, done_stat
 
 def impact_attributes(number: str, item: dict | None, outcome: dict | None) -> dict[str, str]:
     if not item or item.get('stage') not in ('outcome_written', 'attached') or not outcome:
-        return {'EIF_STATUS': 'PENDING', 'EIF_SOURCE_ID': f"EIF-CR:{(item or {}).get('tracking_id') or number}"}
+        return {'EIF_STATUS': 'PENDING', 'EIF_SOURCE_ID': f"EIF-IMPACT:{(item or {}).get('tracking_id') or number}"}
     eif, decision = outcome.get('eif') or {}, outcome.get('decision') or {}
     lines = [f"Disposition: {decision.get('disposition')}", f"Rationale: {decision.get('rationale')}",
              f"Next action: {decision.get('next_action')}",
              f"EIF change request {eif.get('change_request_number')}, change order {eif.get('change_order_number')}.",
              'Approved: ' + '; '.join(f"{a.get('action')} by {a.get('by')}" for a in outcome.get('approvals') or [])]
-    return {'EIF_STATUS': 'COMPLETED_IMPACT', 'EIF_SOURCE_ID': str(eif.get('change_request_number') or item.get('tracking_id')),
+    # 'EIF-' prefix: the change event reader knows this is EIF's own value, not an investigation case link.
+    return {'EIF_STATUS': 'COMPLETED_IMPACT', 'EIF_SOURCE_ID': f"EIF-IMPACT:{eif.get('change_request_number') or item.get('tracking_id')}",
             'EIF_IMPACT_SUMMARY': clip(chr(10).join(lines))}
 
 
