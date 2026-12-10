@@ -15,6 +15,8 @@ vi.mock('../services/agenticApi', () => ({ agenticAPI: { changeIntelligence: {
   windchillChange: vi.fn(() => Promise.resolve({ data: { ...change, stages: ['New', 'In review', 'Approved', 'Decided', 'Closed'] } })),
 } } }));
 
+vi.mock('./ChangeReviewForm', () => ({ default: ({ change }) => <p>Review form for {change.number}</p> }));
+
 import ChangesPage from './ChangesPage';
 
 describe('ChangesPage', () => {
@@ -35,6 +37,6 @@ describe('ChangesPage', () => {
     expect(screen.getByText('CAPA C1 · Shaft slip')).toBeTruthy();
     expect(screen.getByText('Fit loss')).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Review & approval' }));
-    expect(screen.getByRole('link', { name: 'Open review and approval' }).getAttribute('href')).toContain('record=p1');
+    expect(screen.getByText('Review form for 00009')).toBeTruthy();
   });
 });

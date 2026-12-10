@@ -65,3 +65,12 @@ One **Change workspace** per Windchill change, opened from a single **Changes in
 
 The approval rules, the Windchill write-back and the evidence gates stay as they are; this is a presentation and
 flow change on top of the existing services.
+
+## Progress (2026-12-10)
+
+| Step | Status | Findings addressed |
+|---|---|---|
+| 1 Changes inbox + change workspace (`#/changes`), Windchill number as the only identifier | Done (d6bd817) | F1, F2, F7, F11 |
+| 2 Impact (live where-used) and Root cause (CAPA / NC / PR on the same parts) tabs | Done (c1bdec9) | F4, F5, F10 |
+| 3 Structured review: change request review (decision, risk, effectivity, conditions, rationale) and change order authorization (plan, verification, rationale), in business language | Done | F3, F9 |
+| Open | Named approvers and requester/approver separation in the approval matrix (F8); separate platform register (F6); header clean-up (F12); Change Control register still shows CR-2026 numbers | — |

@@ -64,3 +64,21 @@
 .changes__metrics strong { display: block; font-size: 24px; }
 .changes__metrics span { font-size: 13px; color: var(--ui-muted, #62788a); }
 .changes__card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.changes__review-steps { display: flex; gap: 8px; list-style: none; padding: 0; margin: 0; flex-wrap: wrap; }
+.changes__review-steps li { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--ui-border, #d9e2ec); font-size: 13px; color: var(--ui-muted, #62788a); background: var(--ui-surface, #fff); }
+.changes__review-steps li.is-current { border-color: var(--ui-primary, #005a9c); color: var(--ui-primary, #005a9c); font-weight: 700; }
+.changes__review-steps li.is-done { background: #e2f5e9; border-color: #b9e3c8; color: #1d6b3a; }
+.changes__form { display: grid; gap: 14px; max-width: 760px; }
+.changes__form fieldset { border: none; padding: 0; margin: 0; }
+.changes__form legend, .changes__form > label { font-weight: 600; font-size: 13px; }
+.changes__form > label { display: grid; gap: 6px; }
+.changes__form textarea { font: inherit; min-height: 72px; padding: 8px; border: 1px solid var(--ui-border, #d9e2ec); border-radius: 6px; background: var(--ui-surface, #fff); color: inherit; }
+.changes__form .changes__muted { font-weight: 400; }
+.changes__radios { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.changes__radios label { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1px solid var(--ui-border, #d9e2ec); border-radius: 6px; cursor: pointer; font-weight: 400; }
+.changes__radios label.is-selected { border-color: var(--ui-primary, #005a9c); background: #e3f0ff; }
+.changes__form > label.changes__check { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+.changes__required { font-size: 11px; font-weight: 600; color: var(--ui-danger, #a32121); margin-left: 4px; text-transform: uppercase; }
+.changes__actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.changes button:disabled { opacity: .5; cursor: default; }
+.changes__reason { display: block; color: var(--ui-muted, #62788a); margin-top: 2px; }

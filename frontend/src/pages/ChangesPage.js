@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { agenticAPI } from '../services/agenticApi';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
+import ChangeReviewForm from './ChangeReviewForm';
 import './ChangesPage.css';
 
 // One place per Windchill change: an inbox of every change EIF tracks, and a workspace per change with the stage
@@ -187,20 +188,12 @@ function RootCause({ state }) {
   );
 }
 
-function Handoff({ text, action, href }) {
-  return (
-    <section className="changes__card">
-      <p>{text}</p>
-      {href && <a className="changes__button" href={href}>{action}</a>}
-    </section>
-  );
-}
-
 function Workspace({ number, onBack }) {
   const [change, setChange] = useState(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState(query().get('tab') || 'summary');
   const assessment = useAssessment(number);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -209,12 +202,11 @@ function Workspace({ number, onBack }) {
       .then(response => setChange(response.data))
       .catch(failure => { if (!controller.signal.aborted) setError(apiErrorMessage(failure)); });
     return () => controller.abort();
-  }, [number]);
+  }, [number, reload]);
 
   const choose = id => { setTab(id); go({ change: number, tab: id }); };
   if (error) return <div className="changes__workspace"><button type="button" onClick={onBack}>← All changes</button><p role="alert">{error}</p></div>;
   if (!change) return <p role="status">Loading change {number}…</p>;
-  const review = change.change_control_record ? `#/change-control?record=${encodeURIComponent(change.change_control_record)}&record_source=event_changes` : '';
   return (
     <div className="changes__workspace">
       <header className="changes__header">
@@ -237,9 +229,7 @@ function Workspace({ number, onBack }) {
         {tab === 'summary' && <Summary change={change} />}
         {tab === 'impact' && <Impact state={assessment} />}
         {tab === 'root-cause' && <RootCause state={assessment} />}
-        {tab === 'review' && (review
-          ? <Handoff text={`Review and approve change ${change.number} in Change Control.`} action="Open review and approval" href={review} />
-          : <Handoff text="The change request is still being prepared; review opens when it is ready." />)}
+        {tab === 'review' && <ChangeReviewForm change={change} onDone={() => setReload(value => value + 1)} />}
         {tab === 'outcome' && <Outcome change={change} />}
       </div>
     </div>
