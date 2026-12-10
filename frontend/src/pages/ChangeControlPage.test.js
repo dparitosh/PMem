@@ -337,3 +337,18 @@ it('opens a QMS issue’s governing CR, holds at D4, and displays signed D5 opti
   read.mockRestore();
  }
 });
+
+it('shows Windchill changes by their Windchill number and separates platform changes', async () => {
+ window.location.hash='#/change-control';
+ const {agenticClient} = await import('../services/agenticApi');
+ vi.spyOn(agenticClient, 'get').mockResolvedValue({data:{stages:[],changes:[{number:'00009',title:'Housing crack',change_control_record:'wc-1'}]}});
+ const base={review_state:'submitted',execution_state:'Awaiting processing',delivery_state:'Awaiting publication',type:'oslc_cm:ChangeRequest',source_kind:'event_changes'};
+ vi.spyOn(apiClient,'get').mockResolvedValue({data:{records:[{...base,record_key:'event_changes:wc-1',identifier:'wc-1',title:'Process retained events',request_number:'CR-2026-000021'},
+  {...base,record_key:'workflow_changes:w-1',identifier:'w-1',source_kind:'workflow_changes',title:'Distributed RDF quality statistics',request_number:'CR-2026-000002'}],coverage:[]}});
+ render(<ChangeControlPage/>);
+ expect((await screen.findByRole('link',{name:/00009 · Housing crack/})).getAttribute('href')).toBe('#/changes?change=00009');
+ expect(screen.queryByText('CR-2026-000021')).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Platform changes'}));
+ await waitFor(()=>expect(screen.queryByText(/00009/)).toBeNull());
+ expect(screen.getByText('Distributed RDF quality statistics')).toBeTruthy();
+});

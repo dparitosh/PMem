@@ -5,7 +5,7 @@ import PipelinePublicationRequest from '../Components/PipelinePublicationRequest
 import { businessText } from '../utils/businessText';
 import React, {useCallback,useEffect,useRef,useState} from 'react';
 import {apiClient,dataPipelineAPI} from '../services/apiClient';
-import {agenticClient} from '../services/agenticApi';
+import {agenticClient,agenticAPI} from '../services/agenticApi';
 import {getCredentialProfile,serviceAuthHeaders} from '../services/serviceAuth';
 import {buildSemanticServiceUrl} from '../config';
 import {apiErrorMessage} from '../utils/apiErrorMessage';
@@ -516,6 +516,7 @@ const readSelection=()=>{
  const returnTo=params.get('return_to')||'';
  return {returnTo:returnTo.startsWith('#/ontology?')?returnTo:'',source,recordSource:known(recordSource)&&recordSource!=='all'?recordSource:null,
   view:VIEWS.some(([id])=>id===params.get('view'))?params.get('view'):'requests',
+  scope:['engineering','platform'].includes(params.get('scope'))?params.get('scope'):'all',
   record:params.get('record')||'',offset:Number.isInteger(value)&&value>=0&&value<=100000&&value%25===0?value:0};
 };
 const navigate=patch=>{
@@ -527,7 +528,10 @@ const navigate=patch=>{
 export default function ChangeControlPage(){
  const [routeSelection,setRouteSelection]=useState(readSelection);
  useEffect(()=>{const changed=()=>setRouteSelection(readSelection());window.addEventListener('hashchange',changed);window.addEventListener('popstate',changed);return()=>{window.removeEventListener('hashchange',changed);window.removeEventListener('popstate',changed);};},[]);
- const {source,offset,view,record:recordId,recordSource,returnTo}=routeSelection;
+ const {source,offset,view,scope,record:recordId,recordSource,returnTo}=routeSelection;
+ const [windchill,setWindchill]=useState({});
+ useEffect(()=>{if(recordId)return undefined;const controller=new AbortController();agenticAPI.changeIntelligence?.windchillChanges?.({signal:controller.signal}).then(({data})=>{if(!controller.signal.aborted)setWindchill(Object.fromEntries((data?.changes||[]).filter(c=>c.change_control_record).map(c=>[c.change_control_record,c])));}).catch(()=>{});return()=>controller.abort();},[recordId]);
+ const engineering=row=>Boolean(windchill[row.identifier]);
  const [query,setQuery]=useState(''),[revision,setRevision]=useState(0);
  const [state,setState]=useState({loading:true,records:[],coverage:[],error:''});
  const [selectionError,setSelectionError]=useState('');
@@ -580,7 +584,7 @@ export default function ChangeControlPage(){
    .finally(()=>{if(!controller.signal.aborted)setDetailPending(false);});
   return()=>{controller.abort();if(detailRequest.current===controller)detailRequest.current=null;};
  },[expectedKey,recordId,recordSource,revision]);
- const rows=state.records.filter(row=>view==='orders'?Boolean(row.order_number):view==='workflows'?!isRequest(row):isRequest(row)).filter(row=>[row.title,row.reference,row.request_number,row.order_number,row.subject,row.identifier,row.category,row.review_state,row.execution_state,row.delivery_state].some(value=>String(value||'').toLowerCase().includes(query.toLowerCase())));
+ const rows=state.records.filter(row=>view==='orders'?Boolean(row.order_number):view==='workflows'?!isRequest(row):isRequest(row)).filter(row=>scope==='all'||(scope==='engineering')===engineering(row)).filter(row=>[row.title,row.reference,row.request_number,row.order_number,row.subject,row.identifier,row.category,row.review_state,row.execution_state,row.delivery_state].some(value=>String(value||'').toLowerCase().includes(query.toLowerCase())));
  return <section className="change-control" aria-label="Change Control workspace">
   {returnTo && <nav aria-label="Mapping review navigation"><a href={returnTo}>← Return to mapping review</a></nav>}
   {!expectedKey&&<header className="change-control__header"><div /><button type="button" className="eif-button" disabled={creating} onClick={startImportChange}>Start import change</button><button className="eif-button eif-button--secondary" disabled={state.loading} onClick={()=>setRevision(value=>value+1)}>Refresh changes</button></header>}
@@ -588,12 +592,13 @@ export default function ChangeControlPage(){
   {!expectedKey&&<>
   <ApprovalMatrixSettings/>
   <ReleaseChangePanel records={state.records} loading={state.loading} onCreated={value=>{navigate({record:value.request_id,record_source:'releases'});setRevision(current=>current+1);}}/>
+  <nav className="change-control__views" aria-label="Change scope">{[["all","All changes"],["engineering","Engineering changes (Windchill)"],["platform","Platform changes"]].map(([id,label])=><button key={id} aria-pressed={scope===id} onClick={()=>navigate({scope:id==="all"?null:id,record:null,record_source:null})}>{label}</button>)}</nav>
   <nav className="change-control__views" aria-label="Change registers">{VIEWS.map(([id,label])=><button key={id} aria-pressed={view===id} onClick={()=>navigate({view:id,offset:null,record:null,record_source:null})}>{label}</button>)}</nav>
   <div className="change-control__toolbar"><label>Workspace<select value={source} onChange={event=>navigate({source:event.target.value,view:event.target.value==='definitions'?'workflows':view,record:null,record_source:null,offset:null})}>{SOURCES.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label><label>Find changes<input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Name, identifier or state"/></label></div>
   {state.loading&&<p role="status">Loading retained change evidence…</p>}
   {state.error&&<p role="alert">{state.error}</p>}
   {state.partial&&<p role="alert">Partial evidence: {state.coverage.filter(row=>row.status!=='available').map(row=>row.source).join(', ')} could not be read. Missing evidence does not mean no approvals exist.</p>}
-  {!state.loading&&!state.error&&<><p className="change-control__scope">{rows.length} {view==='orders'?'change orders':view==='workflows'?'workflow records':'change requests'} in loaded history</p><div className="change-control__table"><table><thead><tr><th scope="col">Change</th><th scope="col">CR</th><th scope="col" title="Change order issued at authorization. Execution progress is shown separately.">CO</th><th scope="col">Review</th><th scope="col">Execution</th><th scope="col">Publication</th><th scope="col">Action</th></tr></thead><tbody>{rows.map(row=><tr key={row.record_key}><td><strong className="change-control__row-title" title={businessText(row.title)}>{businessText(row.title)}</strong></td><td className="change-control__reference">{row.request_number||(row.source_kind==='definitions'?'Not applicable':isRequest(row)?'Number not retained':'Not requested')}</td><td className="change-control__reference">{row.order_number?<span title="Change order issued at authorization. It does not mean execution is complete; see Execution.">{row.order_number}</span>:(row.source_kind==='definitions'?'Not applicable':'Not issued')}</td><td>{row.review_state}</td><td><span className={row.needs_attention?'change-control__attention':''}>{row.execution_state}</span></td><td>{publicationState(row)}</td><td><button onClick={()=>openChange(row)} aria-label={`View ${row.source_kind==='definitions'?'definition':'change'} ${row.request_number||businessText(row.title)}`}>{row.source_kind==='definitions'?'View definition':'View change'}</button></td></tr>)}{!rows.length&&<tr><td colSpan={7}>No {view==='orders'?'change orders':view==='workflows'?'workflow records':'change requests'} match this view.</td></tr>}</tbody></table></div><nav className="change-control__toolbar" aria-label="Change history pages"><button disabled={offset===0} onClick={()=>navigate({offset:Math.max(0,offset-25)})}>Previous history</button><button disabled={!state.has_more} onClick={()=>navigate({offset:offset+25})}>Next history</button></nav></>}
+  {!state.loading&&!state.error&&<><p className="change-control__scope">{rows.length} {view==='orders'?'change orders':view==='workflows'?'workflow records':'change requests'} in loaded history</p><div className="change-control__table"><table><thead><tr><th scope="col">Change</th><th scope="col">CR</th><th scope="col" title="Change order issued at authorization. Execution progress is shown separately.">CO</th><th scope="col">Review</th><th scope="col">Execution</th><th scope="col">Publication</th><th scope="col">Action</th></tr></thead><tbody>{rows.map(row=><tr key={row.record_key}><td>{windchill[row.identifier]?<><a className="change-control__row-title" href={`#/changes?change=${encodeURIComponent(windchill[row.identifier].number)}`}><strong>{windchill[row.identifier].number}{windchill[row.identifier].title?` · ${windchill[row.identifier].title}`:''}</strong></a><small>Windchill change</small></>:<strong className="change-control__row-title" title={businessText(row.title)}>{businessText(row.title)}</strong>}</td><td className="change-control__reference">{windchill[row.identifier]?.number||row.request_number||(row.source_kind==='definitions'?'Not applicable':isRequest(row)?'Number not retained':'Not requested')}</td><td className="change-control__reference">{row.order_number?<span title="Change order issued at authorization. It does not mean execution is complete; see Execution.">{row.order_number}</span>:(row.source_kind==='definitions'?'Not applicable':'Not issued')}</td><td>{row.review_state}</td><td><span className={row.needs_attention?'change-control__attention':''}>{row.execution_state}</span></td><td>{publicationState(row)}</td><td><button onClick={()=>openChange(row)} aria-label={`View ${row.source_kind==='definitions'?'definition':'change'} ${row.request_number||businessText(row.title)}`}>{row.source_kind==='definitions'?'View definition':'View change'}</button></td></tr>)}{!rows.length&&<tr><td colSpan={7}>No {view==='orders'?'change orders':view==='workflows'?'workflow records':'change requests'} match this view.</td></tr>}</tbody></table></div><nav className="change-control__toolbar" aria-label="Change history pages"><button disabled={offset===0} onClick={()=>navigate({offset:Math.max(0,offset-25)})}>Previous history</button><button disabled={!state.has_more} onClick={()=>navigate({offset:offset+25})}>Next history</button></nav></>}
 </>}
   {detailLoading && <button type="button" onClick={closeDetails}>Back to register</button>}
   {selectionError&&<p role="alert">{selectionError} <button onClick={closeDetails}>Back to register</button></p>}

@@ -6,7 +6,7 @@ import RecommendationsWorkspace from "../features/recommendations/Recommendation
 const RecommendationsTab=props=><RecommendationsWorkspace initialService="manufacturing" {...props}/>;
 import {agenticClient} from '../services/agenticApi';
 import {API_METHODS} from '../services/apiClient';
-vi.mock('../services/agenticApi',()=>({agenticClient:{get:vi.fn(),post:vi.fn()},agenticAPI:{changeIntelligence:{investigations:vi.fn(()=>new Promise(()=>{})),investigation:vi.fn(),recommendInvestigation:vi.fn()},engineeringInvestigation:{list:vi.fn(()=>new Promise(()=>{})),get:vi.fn(),create:vi.fn(),saveDraft:vi.fn(),confirm:vi.fn(),result:vi.fn(),recommend:vi.fn()}}}));
+vi.mock('../services/agenticApi',()=>({agenticClient:{get:vi.fn(),post:vi.fn()},agenticAPI:{changeIntelligence:{investigations:vi.fn(()=>new Promise(()=>{})),investigation:vi.fn(),recommendInvestigation:vi.fn(),rcaRecords:vi.fn(()=>new Promise(()=>{})),processStatus:vi.fn(()=>new Promise(()=>{}))},engineeringInvestigation:{list:vi.fn(()=>new Promise(()=>{})),get:vi.fn(),create:vi.fn(),saveDraft:vi.fn(),confirm:vi.fn(),result:vi.fn(),recommend:vi.fn()}}}));
 vi.mock('../services/apiClient',()=>({API_METHODS:{recommendations:{health:vi.fn(),resolve:vi.fn(),manufacturing:vi.fn(),similarParts:vi.fn(),manufacturing:vi.fn()}}}));
 // Ready graph access is no longer announced; tests wait until the readiness check has finished.
 const readinessChecked=()=>waitFor(()=>{expect(API_METHODS.recommendations.health).toHaveBeenCalled();expect(screen.queryByText('Checking graph access…')).not.toBeInTheDocument();});
@@ -122,11 +122,14 @@ test('one service selector and input replace duplicate scenarios and misrouted s
  ready();render(<RecommendationsTab/>);
  await readinessChecked();
  expect(screen.queryAllByRole('heading',{name:'Recommendations'}).length).toBeLessThanOrEqual(1); // page title comes from the app header
- expect(screen.getAllByRole('tab')).toHaveLength(3);
+ expect(screen.getAllByRole('tab')).toHaveLength(4);
+ expect(screen.getByRole('tab',{name:'Root cause analysis'})).toBeVisible();
  expect(screen.getByRole('tab',{name:'Engineering investigation'})).toBeVisible();
  expect(screen.queryByRole('tab',{name:'Change Impact'})).toBeNull();
  expect(screen.queryByText('Use sample')).toBeNull();
  fireEvent.keyDown(screen.getByRole('tab',{name:'Engineering investigation'}),{key:'ArrowRight'});
+ expect(screen.getByRole('tab',{name:'Root cause analysis'})).toHaveFocus();
+ fireEvent.keyDown(screen.getByRole('tab',{name:'Root cause analysis'}),{key:'ArrowRight'});
  expect(screen.getByRole('tab',{name:'Similar Parts'})).toHaveFocus();
  expect(screen.getByLabelText('Reference part')).toBeVisible();
  expect(API_METHODS.recommendations.manufacturing).not.toHaveBeenCalled();

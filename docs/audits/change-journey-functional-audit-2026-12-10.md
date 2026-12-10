@@ -73,4 +73,5 @@ flow change on top of the existing services.
 | 1 Changes inbox + change workspace (`#/changes`), Windchill number as the only identifier | Done (d6bd817) | F1, F2, F7, F11 |
 | 2 Impact (live where-used) and Root cause (CAPA / NC / PR on the same parts) tabs | Done (c1bdec9) | F4, F5, F10 |
 | 3 Structured review: change request review (decision, risk, effectivity, conditions, rationale) and change order authorization (plan, verification, rationale), in business language | Done | F3, F9 |
-| Open | Named approvers and requester/approver separation in the approval matrix (F8); separate platform register (F6); header clean-up (F12); Change Control register still shows CR-2026 numbers | — |
+| 4 Change Control register: Windchill number and title for Windchill changes (links to the workspace); scope filter All / Engineering changes (Windchill) / Platform changes | Done | F6, identifier |
+| Open | Named approvers and requester/approver separation (F8): supported by Approval matrix settings, needs the approver names from the business; header clean-up (F12) | — |
