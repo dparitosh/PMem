@@ -826,6 +826,78 @@ def confirm_rca(kind: RCA_KIND, number: str, payload: RcaConfirmation, request: 
     return updated
 
 
+def _solution_store():
+    from . import solution_agent  # noqa: PLC0415
+    return solution_agent.Store()
+
+
+@router.get('/solution/CAPA/{number}')
+def capa_solution(number: str, _identity=Depends(graph_read_identity)):
+    try:
+        found = _solution_store().get(number)
+    except Exception as exc:
+        raise HTTPException(503, 'Stored recommendations could not be read.') from exc
+    if not found:
+        raise HTTPException(404, f'No solution recommendation yet for CAPA {number}.')
+    return found
+
+
+@router.post('/solution/CAPA/{number}')
+async def run_capa_solution(number: str, _identity=Depends(graph_read_identity)):
+    """CAPA in Implementation: options per cause, with the parts and assemblies (BOM) each touches. Needs an RCA."""
+    from backend.windchill_mcp import contract, poller  # noqa: PLC0415
+    from . import solution_agent  # noqa: PLC0415
+    if not contract.NUMBER.match(number):
+        raise HTTPException(422, 'Invalid record number.')
+    rca = _rca_store().get('CAPA', number)
+    if not rca or not rca.get('accepted'):
+        raise HTTPException(409, f'Run the root cause analysis for CAPA {number} first; options are built on its causes.')
+    settings, read = await _windchill_reader()
+    try:
+        evidence = await solution_agent.collect(number, read, poller.investigation_lookup(settings))
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+    async def chat(system, prompt):
+        return await llm_chat(system, prompt, int(os.getenv('RCA_LLM_MAX_OUTPUT_TOKENS', '8000')))
+    result = await solution_agent.recommend(evidence, rca, chat)
+    try:
+        _solution_store().put(result)
+    except Exception:
+        logger.warning('Solution recommendation for CAPA %s could not be stored.', number)
+    return result
+
+
+class SolutionSelection(BaseModel):
+    options: list[str] = Field(min_length=1, max_length=20)
+    review_note: str = Field(default='', max_length=500)
+    solution_digest: str | None = Field(default=None, max_length=64)
+    reviewed: bool
+
+
+@router.post('/solution/CAPA/{number}/selection')
+def select_capa_solution(number: str, payload: SolutionSelection, request: Request):
+    """A quality reviewer selects the options to carry out. Nothing is written to Windchill."""
+    from backend.eif_platform.project_approval import review_actor  # noqa: PLC0415
+    from . import solution_agent  # noqa: PLC0415
+    actor = review_actor(request, 'CEIM_PUBLISH_APPROVAL_TOKEN', 'rca_reviewer')
+    if not payload.reviewed:
+        raise HTTPException(422, 'Confirm that you reviewed the options and their evidence.')
+    store = _solution_store()
+    found = store.get(number)
+    if not found:
+        raise HTTPException(404, f'No solution recommendation yet for CAPA {number}.')
+    try:
+        selection = solution_agent.selection_record(found, actor, payload.options, payload.review_note, payload.solution_digest)
+    except LookupError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    updated = {**found, 'selection': selection}
+    store.put(updated)
+    return updated
+
+
 @router.get('/process/status')
 def process_status(_identity=Depends(graph_read_identity)):
     """Where each Windchill CAPA and change is in the quality process, and what its agent did (from the poller)."""

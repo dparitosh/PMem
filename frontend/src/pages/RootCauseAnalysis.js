@@ -113,12 +113,62 @@ export function ProcessStatus() {
   </section>;
 }
 
+const TYPE_LABEL = { containment: 'Containment', correction: 'Correction', corrective: 'Corrective', preventive: 'Preventive' };
+
+export function SolutionResult({ result, onSelected }) {
+  const sol = result.solution;
+  const causeText = id => result.rca.causes.find(c => c.id === id)?.statement || id;
+  const [chosen, setChosen] = useState(sol ? sol.recommendation.options : []);
+  const [note, setNote] = useState('');
+  const [reviewed, setReviewed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState('');
+  const chains = Object.entries(result.bom?.where_used || {}).flatMap(([part, list]) => list.filter(c => c.length > 1).map(c => `${part} → ${c.slice(1).join(' → ')}`));
+  const submit = async event => {
+    event.preventDefault();
+    const token = getCredentialProfile('PROJECT_APPROVAL_TOKEN') || getCredentialProfile('CEIM_PUBLISH_APPROVAL_TOKEN');
+    if (!token) { setProblem('Connect approval access in Admin before selecting.'); return; }
+    setSaving(true); setProblem('');
+    try { onSelected((await api.selectCapaSolution(result.record.number, { options: chosen, review_note: note.trim(), solution_digest: result.solution_digest, reviewed }, token)).data); }
+    catch (failure) { setProblem(apiErrorMessage(failure, 'The options could not be selected.')); }
+    setSaving(false);
+  };
+  return <section className="eif-panel" aria-label="Solution options">
+    <h3>Solution options for CAPA {result.record.number}</h3>
+    <p className="eif-panel__meta">Built on the {result.rca.confirmed ? 'confirmed' : 'draft (not yet confirmed)'} root cause analysis. Read only: nothing is written to Windchill.</p>
+    <h4>Where the affected parts are used (BOM)</h4>
+    {chains.length ? <ul>{chains.map(c => <li key={c}>{c}</li>)}</ul> : <p>No product structure found for the affected parts.</p>}
+    {!sol && <p role="alert">The agent's draft was not used: {result.error || result.problems.join(' ')}</p>}
+    {sol && <>
+      <div className="golden-config__table-wrap"><table className="golden-config__table ci-table">
+        <caption>Options</caption>
+        <thead><tr><th scope="col">Option</th><th scope="col">Type</th><th scope="col">Addresses</th><th scope="col">Parts and assemblies</th><th scope="col">Effort / risk</th><th scope="col">Verification</th><th scope="col">Evidence</th></tr></thead>
+        <tbody>{sol.options.map(o => <tr key={o.id}><th scope="row">{o.id} {o.title}<br /><span className="eif-panel__meta">{o.description}</span></th>
+          <td>{TYPE_LABEL[o.action_type]}</td><td>{o.addresses.map(c => <div key={c}>{c}: {causeText(c)}</div>)}</td><td>{o.parts.join(', ') || '—'}</td>
+          <td>{o.effort} / {o.risk}</td><td>{o.verification || '—'}</td><td>{o.evidence.join(', ')}</td></tr>)}</tbody>
+      </table></div>
+      <p><strong>Recommended:</strong> {sol.recommendation.options.join(', ')}. {sol.recommendation.rationale} ({sol.recommendation.evidence.join(', ')})</p>
+      {sol.gaps?.length > 0 && <><h4>Still needed</h4><ul>{sol.gaps.map(g => <li key={g}>{g}</li>)}</ul></>}
+      {result.selection ? <p>Selected by {result.selection.selected_by} on {result.selection.selected_at}: {result.selection.options.join(', ')}.</p> :
+        <form onSubmit={submit} aria-label="Select options">
+          <fieldset><legend>Options to carry out</legend>{sol.options.map(o => <label key={o.id} style={{ display: 'block' }}>
+            <input type="checkbox" aria-label={`Select ${o.id}`} checked={chosen.includes(o.id)} onChange={e => setChosen(e.target.checked ? [...chosen, o.id] : chosen.filter(x => x !== o.id))} /> {o.id} {o.title}</label>)}</fieldset>
+          <label className="eif-field"><span>Review note (optional)</span><input maxLength={500} value={note} onChange={e => setNote(e.target.value)} /></label>
+          <label><input type="checkbox" checked={reviewed} onChange={e => setReviewed(e.target.checked)} /> I reviewed these options and their evidence</label>
+          <div className="golden-config__actions"><button type="submit" className="eif-button" disabled={saving || !reviewed || !chosen.length}>{saving ? 'Selecting…' : 'Select options'}</button></div>
+          {problem && <p role="alert">{problem}</p>}
+        </form>}
+    </>}
+  </section>;
+}
+
 export default function RootCauseAnalysis() {
   const [records, setRecords] = useState(null);
   const [selected, setSelected] = useState('');
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [solution, setSolution] = useState(null);
   useEffect(() => {
     const controller = new AbortController();
     api.rcaRecords({ signal: controller.signal }).then(response => setRecords(response.data.records))
@@ -137,22 +187,33 @@ export default function RootCauseAnalysis() {
     try { setResult((await api.runRca(...parse())).data); } catch (failure) { setError(apiErrorMessage(failure)); }
     setBusy(false);
   };
+  const solve = async view => {
+    setBusy(true); setError(''); setSolution(null);
+    const number = parse()[1];
+    try { setSolution((await (view ? api.capaSolution(number) : api.runCapaSolution(number))).data); }
+    catch (failure) { setError(failure?.response?.status === 404 ? 'No solution options yet for this CAPA.' : apiErrorMessage(failure)); }
+    setBusy(false);
+  };
+  const isCapa = selected.startsWith('CAPA:');
   if (!records) return error ? <p role="alert">{error}</p> : <p role="status">Loading quality records from Windchill…</p>;
   return <>
     <ProcessStatus />
     <section className="eif-panel ci-command">
       <label className="eif-field ci-field"><span>Quality record</span>
-        <select value={selected} onChange={e => { setSelected(e.target.value); setResult(null); setError(''); }}>
+        <select value={selected} onChange={e => { setSelected(e.target.value); setResult(null); setSolution(null); setError(''); }}>
           <option value="">Select a nonconformance, problem report or CAPA</option>
           {records.map(r => <option key={`${r.kind}:${r.number}`} value={`${r.kind}:${r.number}`}>{KIND_LABEL[r.kind]} {r.number} · {r.title} ({r.state})</option>)}
         </select></label>
       <div className="golden-config__actions">
         <button type="button" className="eif-button" disabled={busy || !selected} onClick={run}>{busy ? 'Analysing…' : 'Run root cause analysis'}</button>
         <button type="button" className="eif-button eif-button--secondary" disabled={busy || !selected} onClick={open}>View last analysis</button>
+        {isCapa && <button type="button" className="eif-button" disabled={busy} onClick={() => solve(false)}>Recommend solutions</button>}
+        {isCapa && <button type="button" className="eif-button eif-button--secondary" disabled={busy} onClick={() => solve(true)}>View last options</button>}
         <span className="eif-panel__meta">Reads the record, related quality records and changes, parts, structure, process and measurements, then drafts cited causes for review.</span>
       </div>
     </section>
     {error && <p role="alert">{error}</p>}
     {result && <RcaResult result={result} onConfirmed={setResult} />}
+    {solution && <SolutionResult result={solution} onSelected={setSolution} />}
   </>;
 }

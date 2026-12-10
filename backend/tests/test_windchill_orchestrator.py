@@ -56,17 +56,17 @@ def test_investigation_runs_rca_once_until_edited(tmp_path):
     def run():
         return asyncio.run(orchestrator.cycle(settings, state, {}, transport=wc, agent_transport=_agent(calls)))
     first = run()
-    assert calls == ['/api/v1/change-intelligence/rca/CAPA/CAPA-IM-0001']
+    assert calls == ['/api/v1/change-intelligence/rca/CAPA/CAPA-IM-0001', '/api/v1/change-intelligence/solution/CAPA/CAPA-IM-0003']
     assert state['process']['CAPA:CAPA-IM-0001']['status'] == 'done'
-    assert state['process']['CAPA:CAPA-IM-0003']['status'] == 'not_available'
+    assert state['process']['CAPA:CAPA-IM-0003']['status'] == 'done'
     assert state['process']['CR:CR-IM-0002']['status'] == 'waiting'
     assert state['process']['CAPA:CAPA-IM-0002']['status'] == 'no_agent_for_state'
-    assert first['done'] == 1
+    assert first['done'] == 2
     run()
-    assert len(calls) == 1  # same state, not edited: not run again
+    assert len(calls) == 2  # same state, not edited: not run again
     CAPAS[0]['LastModified'] = '2026-12-11T00:00:00Z'
     run()
-    assert len(calls) == 2  # edited in Windchill: run again
+    assert len(calls) == 3  # edited in Windchill: run again
     CAPAS[0]['LastModified'] = '2026-12-08T15:45:16Z'
 
 
@@ -76,6 +76,20 @@ def test_failing_agent_is_tried_at_most_three_times_per_edit(tmp_path):
     for _ in range(5):
         asyncio.run(orchestrator.cycle(settings, state, {}, transport=wc, agent_transport=_agent(calls, status=500)))
     assert len(calls) == 3 and state['process']['CAPA:CAPA-IM-0001']['status'] == 'failed'
+
+
+def test_implementation_without_rca_runs_the_rca_first(tmp_path):
+    settings, state, seen = _settings(tmp_path), {'changes': {}}, []
+
+    def handler(request):
+        seen.append(request.url.path)
+        if request.url.path.endswith('/solution/CAPA/CAPA-IM-0003') and seen.count(request.url.path) == 1:
+            return httpx.Response(409, json={})
+        return httpx.Response(200, json={'accepted': True, 'analysis': {'causes': [{}]}, 'evidence': [{}],
+                                         'solution': {'options': [{}, {}], 'recommendation': {'options': ['O1']}}})
+    asyncio.run(orchestrator.cycle(settings, state, {}, transport=_windchill(CAPAS[1:2], []), agent_transport=httpx.MockTransport(handler)))
+    assert [p.rsplit('/', 3)[-3] for p in seen] == ['solution', 'rca', 'solution']
+    assert 'recommended O1' in state['process']['CAPA:CAPA-IM-0003']['detail']
 
 
 def test_open_change_reports_its_event_stage(tmp_path):

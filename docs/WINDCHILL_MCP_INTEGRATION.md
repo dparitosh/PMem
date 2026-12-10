@@ -148,6 +148,12 @@ With `WINDCHILL_ORCHESTRATOR_ENABLED=true` the poller reads every CAPA and chang
 
 All Windchill reads follow paging (`event_sync.read_all`): parts and documents come 25 per page.
 
+### 2.5 Solution recommendation (CAPA in Implementation)
+
+`backend/agentic_service/solution_agent.py`, button **Recommend solutions** in the Root cause analysis tab, and started by the orchestrator when a CAPA is in Implementation (it runs the RCA first if there is none). Inputs: the RCA evidence, the CAPA plan and actions (`Plan($expand=Actions)`), and for each affected part the where-used chain up the BOM to the top assembly (batched, up to 10 levels) and its children. Output: 3 to 8 containment, correction, corrective or preventive options, each naming the causes it addresses, the parts and assemblies it touches, cited evidence, effort, risk and verification; plus a recommended set. The gate checks action types, cause ids (not ruled out), evidence ids and part numbers against the structure, and requires the occurrence cause and escape point to be covered. A reviewer (`rca_reviewer`) selects the options. Stored in namespace `windchill_capa_solutions`. API: `POST|GET /api/v1/change-intelligence/solution/CAPA/{number}`, `POST .../selection`.
+
+Live 2026-12-10, CAPA-IM-0001: 30 facts, where-used SHAFT-1500 → ASM-ROT-1500 → IM-1500; 6 options accepted (hold and sort lot 24-117 shafts and the rotors and motors built from them; disposition; recalibrate OP-020; seat-diameter release gate for the escape point; confirm fit by test; housing material as a separate preventive track).
+
 ## 3. Windchill tasks
 
 Menu names are from Windchill 12 and 13 and may differ slightly in other versions.

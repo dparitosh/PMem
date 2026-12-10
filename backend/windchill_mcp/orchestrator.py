@@ -81,6 +81,32 @@ async def run_rca(number: str, settings: Any, state: dict, transport: httpx.Asyn
     return 'done', f"Evidence collected ({len(body.get('evidence') or [])} items); no draft: {body.get('error') or ' '.join(body.get('problems') or [])}"[:300]
 
 
+async def run_solution(number: str, settings: Any, state: dict, transport: httpx.AsyncBaseTransport | None = None) -> tuple[str, str]:
+    """CAPA in Implementation: solution options per cause, with the parts and assemblies they touch (needs the RCA)."""
+    if not settings.read_token:
+        return 'failed', 'GRAPH_READ_TOKEN is needed to start the solution agent.'
+    url = f"{settings.agentic_base.rstrip('/')}/api/v1/change-intelligence/solution/CAPA/{number}"
+    auth = {'Authorization': f'Bearer {settings.read_token}'}
+    async with httpx.AsyncClient(timeout=600, transport=transport) as http:
+        response = await http.post(url, headers=auth)
+    if response.status_code == 409:
+        # Reached Implementation without an RCA: run it first, then the options.
+        status, detail = await run_rca(number, settings, state, transport)
+        if status != 'done':
+            return status, f'Root cause analysis first: {detail}'
+        async with httpx.AsyncClient(timeout=600, transport=transport) as http:
+            response = await http.post(url, headers=auth)
+        if response.status_code == 409:
+            return 'done', f'No options: the root cause analysis has no accepted draft yet ({detail})'[:300]
+    if response.status_code != 200:
+        return 'failed', f'Solution agent returned HTTP {response.status_code}.'
+    body = response.json() or {}
+    if body.get('accepted'):
+        sol = body.get('solution') or {}
+        return 'done', f"Options ready for review: {len(sol.get('options') or [])} options, recommended {', '.join((sol.get('recommendation') or {}).get('options') or [])}."
+    return 'done', f"No accepted options: {body.get('error') or ' '.join(body.get('problems') or [])}"[:300]
+
+
 async def run_impact(number: str, settings: Any, state: dict, transport=None) -> tuple[str, str]:
     """Change Open: the impact assessment runs through the change event (poller), after approval in Change Control."""
     item = state.get('changes', {}).get(number)
@@ -98,7 +124,7 @@ async def not_available(number: str, settings: Any, state: dict, transport=None)
     return 'not_available', 'This agent is not built yet; the record is tracked and runs when it is.'
 
 
-RUNNERS: dict[str, Runner] = {'rca': run_rca, 'impact': run_impact, 'solution': not_available,
+RUNNERS: dict[str, Runner] = {'rca': run_rca, 'impact': run_impact, 'solution': run_solution,
                               'change_summary': not_available, 'capa_summary': not_available}
 
 
