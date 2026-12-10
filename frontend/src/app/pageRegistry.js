@@ -20,6 +20,7 @@ export function prefetchPage(name) {
 // Keeping imports lazy preserves a fast initial shell while each page remains
 // independently owned and testable.
 const DataProductsPage = lazyPage('data-products', () => import('../pages/DataProductsPage'));
+const ChangesPage = lazyPage('changes', () => import('../pages/ChangesPage'));
 const ChangeControlPage = lazyPage('change-control', () => import('../pages/ChangeControlPage'));
 const QualityManagementPage = lazyPage('quality-management', () => import('../pages/QualityManagementPage'));
 const ImportPage = lazyPage('import', () => import('../pages/ImportPage'));
@@ -41,6 +42,7 @@ const ChangeImpactPage = lazyPage('change-impact', () => import('../pages/Change
 const GoldenConfigPage = lazyPage('golden-config', () => import('../pages/GoldenConfigPage'));
 
 export const pageRegistry = {
+  changes: { component: ChangesPage },
   'change-control': {component:ChangeControlPage},
   'quality-management': {component:QualityManagementPage},
   'data-quality': { component: QualityPage },

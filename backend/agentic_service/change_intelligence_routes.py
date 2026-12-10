@@ -991,3 +991,28 @@ def process_status(_identity=Depends(graph_read_identity)):
     enabled = os.getenv('WINDCHILL_ORCHESTRATOR_ENABLED', 'false').strip().lower() == 'true'
     records = sorted((state.get('process') or {}).values(), key=lambda e: (e.get('kind', ''), e.get('number', '')))
     return {'enabled': enabled, 'rules': rules, 'records': records}
+
+
+@router.get('/changes')
+def windchill_changes(_identity=Depends(graph_read_identity)):
+    """Changes inbox: one row per Windchill change EIF tracks, with its stage and next action."""
+    from . import change_workspace  # noqa: PLC0415
+    try:
+        return {'stages': list(change_workspace.STAGES), 'changes': change_workspace.changes()}
+    except (OSError, ValueError) as exc:
+        raise HTTPException(503, 'The Windchill change state could not be read.') from exc
+
+
+@router.get('/changes/{number}')
+def windchill_change(number: str, _identity=Depends(graph_read_identity)):
+    """Change workspace summary for one Windchill change."""
+    from backend.windchill_mcp import contract  # noqa: PLC0415
+    from . import change_workspace  # noqa: PLC0415
+    if not contract.NUMBER.match(number):
+        raise HTTPException(422, 'Invalid change number.')
+    try:
+        return change_workspace.change(number)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except (OSError, ValueError) as exc:
+        raise HTTPException(503, 'The Windchill change state could not be read.') from exc

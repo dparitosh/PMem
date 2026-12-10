@@ -1,0 +1,237 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { agenticAPI } from '../services/agenticApi';
+import { apiErrorMessage } from '../utils/apiErrorMessage';
+import './ChangesPage.css';
+
+// One place per Windchill change: an inbox of every change EIF tracks, and a workspace per change with the stage
+// tracker and the steps in process order. The Windchill change number is the only identifier users see.
+
+const TABS = [['summary', 'Summary'], ['impact', 'Impact'], ['root-cause', 'Root cause'], ['review', 'Review & approval'], ['outcome', 'Outcome']];
+
+function query() {
+  return new URLSearchParams(window.location.hash.split('?')[1] || '');
+}
+
+function go(params) {
+  const next = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => { if (value) next.set(key, value); });
+  const hash = `#/changes${next.toString() ? `?${next}` : ''}`;
+  if (window.location.hash !== hash) {
+    window.history.pushState(null, '', hash);
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  }
+}
+
+function StagePill({ stage }) {
+  return <span className={`changes__stage changes__stage--${stage.toLowerCase().replace(/\s+/g, '-')}`}>{stage}</span>;
+}
+
+export function StageTracker({ stages, current }) {
+  const index = stages.indexOf(current);
+  return (
+    <ol className="changes__tracker" aria-label="Change stage">
+      {stages.map((stage, i) => (
+        <li key={stage} className={i < index ? 'is-done' : i === index ? 'is-current' : ''} aria-current={i === index ? 'step' : undefined}>
+          <span className="changes__tracker-dot">{i < index ? '✓' : i + 1}</span>
+          <span>{stage}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Field({ label, children }) {
+  return <div className="changes__field"><dt>{label}</dt><dd>{children || <span className="changes__muted">Not recorded</span>}</dd></div>;
+}
+
+function Summary({ change }) {
+  return (
+    <div className="changes__grid">
+      <section className="changes__card">
+        <h3>Windchill change</h3>
+        <dl>
+          <Field label="Change number">{change.number}</Field>
+          <Field label="Title">{change.title}</Field>
+          <Field label="Windchill state">{change.windchill_state}</Field>
+          <Field label="Owner">{change.owner}</Field>
+        </dl>
+      </section>
+      <section className="changes__card">
+        <h3>Affected parts</h3>
+        {change.affected_parts.length
+          ? <ul className="changes__chips">{change.affected_parts.map(part => <li key={part}>{part}</li>)}</ul>
+          : <p className="changes__muted">No affected parts recorded.</p>}
+      </section>
+      <section className="changes__card">
+        <h3>Status</h3>
+        <dl>
+          <Field label="Stage"><StagePill stage={change.stage} /></Field>
+          <Field label="Next action">{change.next_action}</Field>
+          <Field label="Status in Windchill">{change.eif_status}</Field>
+        </dl>
+        {change.detail && <p className="changes__attention">{change.detail}</p>}
+      </section>
+    </div>
+  );
+}
+
+function Outcome({ change }) {
+  const decision = change.decision;
+  return (
+    <div className="changes__grid">
+      <section className="changes__card">
+        <h3>Decision</h3>
+        {decision ? (
+          <dl>
+            <Field label="Disposition">{String(decision.disposition || '').replace(/_/g, ' ')}</Field>
+            <Field label="Summary">{decision.summary}</Field>
+            <Field label="Rationale">{decision.rationale}</Field>
+            <Field label="Next action">{decision.next_action}</Field>
+          </dl>
+        ) : <p className="changes__muted">No decision yet. It is made after the change request is approved.</p>}
+      </section>
+      <section className="changes__card">
+        <h3>Approvals</h3>
+        {change.approvals.length ? (
+          <ol className="changes__list">{change.approvals.map((a, i) => <li key={i}><strong>{a.action}</strong> by {a.by} <span className="changes__muted">{String(a.at || '').slice(0, 16).replace('T', ' ')}</span></li>)}</ol>
+        ) : <p className="changes__muted">No approvals recorded yet.</p>}
+      </section>
+      <section className="changes__card">
+        <h3>Written back to Windchill</h3>
+        <dl><Field label="Status in Windchill">{change.eif_status}</Field></dl>
+        {change.attachments.length
+          ? <ul className="changes__list">{change.attachments.map(name => <li key={name}>{name}</li>)}</ul>
+          : <p className="changes__muted">No attachments yet.</p>}
+      </section>
+    </div>
+  );
+}
+
+function Handoff({ text, action, href }) {
+  return (
+    <section className="changes__card">
+      <p>{text}</p>
+      {href && <a className="changes__button" href={href}>{action}</a>}
+    </section>
+  );
+}
+
+function Workspace({ number, onBack }) {
+  const [change, setChange] = useState(null);
+  const [error, setError] = useState('');
+  const [tab, setTab] = useState(query().get('tab') || 'summary');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setChange(null); setError('');
+    agenticAPI.changeIntelligence.windchillChange(number, { signal: controller.signal })
+      .then(response => setChange(response.data))
+      .catch(failure => { if (!controller.signal.aborted) setError(apiErrorMessage(failure)); });
+    return () => controller.abort();
+  }, [number]);
+
+  const choose = id => { setTab(id); go({ change: number, tab: id }); };
+  if (error) return <div className="changes__workspace"><button type="button" onClick={onBack}>← All changes</button><p role="alert">{error}</p></div>;
+  if (!change) return <p role="status">Loading change {number}…</p>;
+  const review = change.change_control_record ? `#/change-control?record=${encodeURIComponent(change.change_control_record)}&record_source=event_changes` : '';
+  return (
+    <div className="changes__workspace">
+      <header className="changes__header">
+        <div>
+          <button type="button" className="changes__back" onClick={onBack}>← All changes</button>
+          <h2>{change.number}{change.title ? ` · ${change.title}` : ''}</h2>
+          <p className="changes__muted">Windchill state: {change.windchill_state || 'not recorded'} · {change.next_action}</p>
+        </div>
+        <StagePill stage={change.stage} />
+      </header>
+      {change.stage === 'Needs attention'
+        ? <p className="changes__attention" role="alert">This change needs attention: {change.detail || 'EIF could not prepare it.'}</p>
+        : <StageTracker stages={change.stages} current={change.stage} />}
+      <div className="changes__tabs" role="tablist" aria-label="Change workspace">
+        {TABS.map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => choose(id)}>{label}</button>
+        ))}
+      </div>
+      <div role="tabpanel" aria-label={TABS.find(([id]) => id === tab)?.[1]}>
+        {tab === 'summary' && <Summary change={change} />}
+        {tab === 'impact' && <Handoff text="The impact assessment and recommendation for this change are opened in Recommendations." action="Open impact assessment" href="#/recommendations" />}
+        {tab === 'root-cause' && <Handoff text="CAPAs and nonconformances on the same parts are analysed in Root cause analysis." action="Open root cause analysis" href="#/recommendations" />}
+        {tab === 'review' && (review
+          ? <Handoff text={`Review and approve change ${change.number} in Change Control.`} action="Open review and approval" href={review} />
+          : <Handoff text="The change request is still being prepared; review opens when it is ready." />)}
+        {tab === 'outcome' && <Outcome change={change} />}
+      </div>
+    </div>
+  );
+}
+
+function Inbox({ onOpen }) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [stage, setStage] = useState('All');
+  const [text, setText] = useState('');
+
+  const load = useCallback(signal => {
+    setError('');
+    return agenticAPI.changeIntelligence.windchillChanges({ signal }).then(response => setData(response.data))
+      .catch(failure => { if (!signal?.aborted) setError(apiErrorMessage(failure)); });
+  }, []);
+  useEffect(() => { const controller = new AbortController(); load(controller.signal); return () => controller.abort(); }, [load]);
+
+  const rows = useMemo(() => (data?.changes || []).filter(row =>
+    (stage === 'All' || row.stage === stage) &&
+    (!text || `${row.number} ${row.title} ${row.affected_parts.join(' ')}`.toLowerCase().includes(text.toLowerCase()))), [data, stage, text]);
+  if (error) return <p role="alert">{error}</p>;
+  if (!data) return <p role="status">Loading changes…</p>;
+  const stages = ['All', 'Needs attention', ...data.stages];
+  const count = name => name === 'All' ? data.changes.length : data.changes.filter(row => row.stage === name).length;
+  return (
+    <div className="changes__inbox">
+      <div className="changes__filters" role="group" aria-label="Filter by stage">
+        {stages.filter(name => name === 'All' || count(name)).map(name => (
+          <button key={name} type="button" aria-pressed={stage === name} onClick={() => setStage(name)}>{name} <span>{count(name)}</span></button>
+        ))}
+        <label className="changes__search">
+          <span className="sr-only">Find a change</span>
+          <input type="search" placeholder="Find by number, title or part" value={text} onChange={event => setText(event.target.value)} />
+        </label>
+      </div>
+      {rows.length ? (
+        <table className="changes__table">
+          <thead><tr><th>Change</th><th>Windchill state</th><th>Stage</th><th>Affected parts</th><th>Next action</th><th><span className="sr-only">Open</span></th></tr></thead>
+          <tbody>
+            {rows.map(row => (
+              <tr key={row.number}>
+                <td><strong>{row.number}</strong>{row.title && <small>{row.title}</small>}</td>
+                <td>{row.windchill_state || <span className="changes__muted">—</span>}</td>
+                <td><StagePill stage={row.stage} /></td>
+                <td>{row.affected_parts.slice(0, 3).join(', ') || <span className="changes__muted">—</span>}{row.affected_parts.length > 3 && ` +${row.affected_parts.length - 3}`}</td>
+                <td>{row.next_action}</td>
+                <td><button type="button" onClick={() => onOpen(row.number)} aria-label={`Open change ${row.number}`}>Open</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : <p className="changes__muted">No changes match.</p>}
+    </div>
+  );
+}
+
+export default function ChangesPage() {
+  const [number, setNumber] = useState(query().get('change') || '');
+  useEffect(() => {
+    const sync = () => setNumber(query().get('change') || '');
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, []);
+  return (
+    <div className="changes">
+      {!number && (
+        <header className="changes__intro">
+          <p className="changes__muted">Every Windchill change EIF handles, from impact assessment to the outcome written back to Windchill.</p>
+        </header>
+      )}
+      {number ? <Workspace number={number} onBack={() => go({})} /> : <Inbox onOpen={value => go({ change: value })} />}
+    </div>
+  );
+}

@@ -3,6 +3,7 @@ import { ixIconName } from '../ui/ixIconRegistry';
 export const navigationItems = [
   { id: 'home', label: 'Home', icon: ixIconName.home },
   { id: 'import', label: 'Import', icon: ixIconName.cloudUpload },
+  { id: 'changes', label: 'Changes', icon: ixIconName.refresh },
   { id: 'change-control', label: 'Change Control', icon: ixIconName.refreshSettings },
   { id: 'quality-management', label: 'Quality Management', icon: ixIconName.check },
   { id: 'data-flow', label: 'Data Flow', icon: ixIconName.gauge },
@@ -27,7 +28,8 @@ export const navigationItems = [
 
 export const pageAliases = {
   'change-control': 'change-control',
-  changes: 'change-control',
+  changes: 'changes',
+  'windchill-changes': 'changes',
   'quality-management': 'quality-management',
   'data-quality': 'data-quality',
   catalog: 'catalog',
@@ -70,7 +72,7 @@ export const pageAliases = {
 };
 
 export const navigationGroups = [
-  {label:'Decision intelligence', pages:['recommendations','change-impact','whereused','reports']},
+  {label:'Decision intelligence', pages:['changes','recommendations','change-impact','whereused','reports']},
   {label:'Ingest', pages:['import','data-flow']},
   {label:'Ontology Junction', pages:['ontology','registry','catalog','data-products','data-quality']},
   {label:'Model Explore', pages:['graph','modeling','requirements','qif','golden-config']},
