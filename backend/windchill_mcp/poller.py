@@ -412,12 +412,15 @@ async def discover_changes(settings: Settings, state: dict, headers: dict[str, s
     tool, args = contract.changed_change_requests(since)
     rows = event_sync.rows_from_result(await client.call_tool(settings.mcp_url, tool, args, headers, transport=transport))
     numbers = []
+    start = since
     for row in rows:
         number, modified = str(row.get('Number') or ''), str(row.get('LastModified') or '')
+        # The query is by day; only changes edited after the checkpoint itself are new.
+        if not (contract.SINCE.match(modified) and modified > start):
+            continue
         if contract.NUMBER.match(number):
             numbers.append(number)
-        if contract.SINCE.match(modified) and modified > since:
-            since = modified
+        since = max(since, modified)
     state['checkpoint'] = since
     return list(dict.fromkeys(numbers))
 

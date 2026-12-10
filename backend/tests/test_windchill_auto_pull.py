@@ -18,7 +18,7 @@ def _settings(tmp_path, **extra):
 
 def test_discovery_query_is_read_only_and_validated():
     tool, args = contract.changed_change_requests('2026-12-01T00:00:00Z')
-    assert tool == 'wc_query' and args['filter'] == 'LastModified gt 2026-12-01T00:00:00Z'
+    assert tool == 'wc_query' and args['filter'] == 'LastModified gt 2026-11-30T00:00:00Z'
     with pytest.raises(contract.ContractError):
         contract.changed_change_requests("2026-12-01' or 1 eq 1")
 
@@ -33,7 +33,9 @@ def test_settings_reject_bad_job_and_since(tmp_path):
 
 def test_discover_advances_checkpoint(tmp_path):
     settings = _settings(tmp_path)
-    rows = [{'Number': '00008', 'LastModified': '2026-12-08T10:00:00Z'}, {'Number': 'bad number!', 'LastModified': 'x'}]
+    # Windchill filters by day, so the reply also holds changes from before the checkpoint; only later ones are new.
+    rows = [{'Number': '00004', 'LastModified': '2026-11-30T09:00:00Z'}, {'Number': '00008', 'LastModified': '2026-12-08T10:00:00Z'},
+            {'Number': 'bad number!', 'LastModified': 'x'}]
 
     def handler(request):
         body = json.loads(request.content)
@@ -41,7 +43,7 @@ def test_discover_advances_checkpoint(tmp_path):
             return httpx.Response(200, json={'jsonrpc': '2.0', 'id': 1, 'result': {}}, headers={'mcp-session-id': 's'})
         if body.get('method') != 'tools/call':
             return httpx.Response(202)
-        assert body['params']['arguments']['filter'] == 'LastModified gt 2026-12-01T00:00:00Z'
+        assert body['params']['arguments']['filter'] == 'LastModified gt 2026-11-30T00:00:00Z'
         return httpx.Response(200, json={'jsonrpc': '2.0', 'id': body['id'],
                                          'result': {'content': [{'type': 'text', 'text': json.dumps({'value': rows})}]}})
     state = poller.load_state(settings.state_file)

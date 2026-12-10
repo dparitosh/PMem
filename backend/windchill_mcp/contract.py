@@ -63,11 +63,15 @@ def bom_by_oid(oid: str) -> tuple[str, dict]:
     return TOOL_INVOKE_ACTION, {'domain': 'ProdMgmt', 'path': PART_STRUCTURE_PATH.format(oid=_oid(oid)), 'confirm': True}
 
 
-def changed_change_requests(since: str, top: int = 50) -> tuple[str, dict]:
+def changed_change_requests(since: str, top: int = 200) -> tuple[str, dict]:
     """Change requests modified after `since` (UTC, YYYY-MM-DDTHH:MM:SSZ), oldest first. Read only."""
     if not SINCE.match(since or ''):
         raise ContractError('since must be a UTC time like 2026-12-01T00:00:00Z')
-    return TOOL_QUERY, {'domain': 'ChangeMgmt', 'entity_set': 'ChangeRequests', 'filter': f'LastModified gt {since}',
+    # Windchill compares this filter by date only (checked live 2026-12-10: 'gt 2026-12-10T04:00:32Z' misses a change
+    # edited at 04:03:38Z that day). Query from the start of the previous day; the caller compares the full time.
+    from datetime import datetime, timedelta
+    day = (datetime.strptime(since[:10], '%Y-%m-%d') - timedelta(days=1)).strftime('%Y-%m-%dT00:00:00Z')
+    return TOOL_QUERY, {'domain': 'ChangeMgmt', 'entity_set': 'ChangeRequests', 'filter': f'LastModified gt {day}',
                         'select': 'Number,LastModified', 'orderby': 'LastModified asc', 'top': max(1, min(int(top), 200))}
 
 
