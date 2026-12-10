@@ -56,7 +56,7 @@ export default function NativeChangeActions({previewId,onChanged,kind='merges',e
    if(controller.signal.aborted||epoch!==generation.current)return;
    if((importing&&(data?.task_id!==previewId||typeof data?.authorization_valid!=='boolean'))||(workflow&&(!['approve','disable','schedule','clear','revise'].includes(data?.operation)||typeof data?.job_id!=='string'||typeof data?.version!=='string'||typeof data?.authorization_valid!=='boolean'))||!valid(data,previewId,mapping,product,pipeline,ontology))throw new Error('Invalid change command receipt; inspect retained status before retrying');
    setState(data);setSelected(data.change_request?.candidate_ids||[]);setReviewed(false);setReason('');changed.current?.(data);
-  }catch(failure){if(!controller.signal.aborted&&epoch===generation.current){setState(null);setReviewed(false);setError(apiErrorMessage(failure,'The outcome was not confirmed. Refresh retained status before another action.'));}}
+  }catch(failure){if(!controller.signal.aborted&&epoch===generation.current){setState(null);setReviewed(false);const message=apiErrorMessage(failure,'The outcome was not confirmed. Refresh retained status before another action.');setError(!String(personalKey||'').startsWith('eif_approval_')&&/not assigned to this (project )?approval (role|stage)/i.test(message)?`${message}. This approval needs your personal approval key: use it in Approval matrix settings, then try again.`:message);}}
   finally{if(epoch===generation.current){writeLock.current=false;setBusy(false);}}
  };
  const downloadDocumentEvidence = async () => {

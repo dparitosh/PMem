@@ -166,3 +166,12 @@ it('reviews and authorizes a retained workflow source-support revision',async()=
  expect(screen.getByRole('button',{name:'Apply authorized workflow change'})).toBeDisabled();
  expect(apiClient.post.mock.calls[0][1].action).toBe('authorize');
 });
+
+it('explains a missing personal approval key when the approval role refuses the decision',async()=>{
+ apiClient.get.mockResolvedValue({data:{...status('submitted'),ontology_id:'p',ontology_name:'Engineering ontology',artifact_sha256:'a'.repeat(64),authorization_valid:false,lifecycle_status:'approved',prefix:'eng'}});
+ apiClient.post.mockRejectedValue({response:{status:403,data:{detail:'Your authenticated identity is not assigned to this project approval role'}}});
+ render(<NativeChangeActions kind="publications" previewId="p"/>);
+ await screen.findByRole('button',{name:'Accept request (does not execute)'});review();
+ fireEvent.click(screen.getByRole('button',{name:'Accept request (does not execute)'}));
+ expect(await screen.findByText(/needs your personal approval key/)).toBeTruthy();
+});
