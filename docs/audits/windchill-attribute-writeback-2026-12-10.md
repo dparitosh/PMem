@@ -1,0 +1,39 @@
+# Windchill EIF attribute write-back: audit (2026-12-10)
+
+Scope: `backend/windchill_mcp/attribute_sync.py`, `contract.eif_attributes_update` / `change_reservation` / `last_modified`,
+the orchestrator and poller hooks, and the structured outcome PDF (`outcome_pdf.py`). Commits 4f48070, a398ff4, a36ba1e
+and the clean-up in this audit.
+
+## Live checks (Windchill, 2026-12-10)
+
+| Check | Result |
+|---|---|
+| EIF attributes exist on CAPA and change request | Yes. CAPA summary is spelled `EIF_INV_SUMMAY` in Windchill |
+| `EIF_STATUS` type | Enumeration: sent as `{"Value": ...}`. Accepted: PENDING, FAILED, COMPLETED_INVESTIGATION, COMPLETED_RCA (CAPA), COMPLETED_IMPACT (change). `COMPLETED_SOLUTION` refused |
+| Text length | 500 characters for every EIF text attribute |
+| Change request write | Needs its subtype (`@odata.type`, e.g. `#PTC.ChangeMgmt.REQUEST`) and a reservation (Reserve, PATCH, UndoReservation) |
+| Live result | CAPA 0000000004, 0000000005, 0000000008, 0000010010: COMPLETED_RCA. Changes 00009, 00010, 00011, CR-IM-0001, CR-IM-0002: PENDING (await Change Control) |
+| Stability | Two consecutive cycles with no repeated writes and no new change events |
+
+## Findings and fixes
+
+| # | Finding | Severity | Fix |
+|---|---|---|---|
+| 1 | EIF's own write bumped LastModified; the poller opened new change events (00009, 00011, CR-IM-0001 at 18:44) and the orchestrator re-ran agents | High | Fixed in a398ff4: LastModified after the write kept in `eif_writes`; `poller.own_write` skips it for change discovery and the CAPA edit scan; the orchestrator treats it as no edit |
+| 2 | A permanently refused write was retried every cycle (log noise, Windchill load) | Medium | Fixed: at most 3 attempts per value set (`eif_attribute_failures`), then `gave_up` until the agent result changes |
+| 3 | A failed release (UndoReservation) could raise and hide the write result, and was only a warning | Medium | Fixed: release errors are caught and logged as errors (a person must release the change) |
+| 4 | Agent retry limit hard-coded as 3 | Low | `MAX_ATTEMPTS` constant |
+| 5 | Unused parameter, circular import for the timestamp, `__import__` in the PDF | Low | Removed |
+| 6 | Probe writes on CAPA 0000000008 while finding the limits re-ran its RCA | Info | Accepted draft now written; no further probes |
+
+## Open points
+
+- When a later agent run fails after a COMPLETED write, only EIF_STATUS and EIF_SOURCE_ID change; earlier summary text stays in Windchill alongside FAILED.
+- `COMPLETED_RCA` is used for a completed solution because Windchill refuses `COMPLETED_SOLUTION`; ask the Windchill team to add a value (then set `WINDCHILL_EIF_SOLUTION_STATUS`).
+- Ask the Windchill team to fix the `EIF_INV_SUMMAY` spelling; EIF must then change with it.
+- Results are approved under `CreatedBy` (today "Site, Administrator"); there is no Owner field on these types.
+- PDFs attached before a36ba1e keep the old layout.
+
+## Tests
+
+`test_windchill_attribute_sync.py`, `test_outcome_pdf.py`, orchestrator, auto-pull, escape-point and event-sync suites: 63 passed.

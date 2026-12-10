@@ -1,21 +1,25 @@
 """Writes EIF agent results back to the Windchill CAPA and change attributes the Windchill team defined.
 
-| Object | State          | Agent          | Attributes                                               | EIF_STATUS when complete |
-|--------|----------------|----------------|----------------------------------------------------------|--------------------------|
-| CAPA   | Investigation  | RCA            | EIF_INV_SUMMAY (spelled so in Windchill), EIF_RCA, EIF_SOURCE_ID, EIF_STATUS      | COMPLETED_RCA            |
-| CAPA   | Implementation | Solution       | EIF_SOLU_OPTIONS, EIF_RECOMM_OPTION, EIF_SOURCE_ID, ...  | WINDCHILL_EIF_SOLUTION_STATUS (COMPLETED_RCA) |
-| Change | Open           | Impact         | EIF_IMPACT_SUMMARY, EIF_SOURCE_ID, EIF_STATUS            | COMPLETED_IMPACT         |
+| Object | State          | Agent    | Attributes                                                  | EIF_STATUS when complete |
+|--------|----------------|----------|-------------------------------------------------------------|--------------------------|
+| CAPA   | Investigation  | RCA      | EIF_INV_SUMMAY (spelled so in Windchill), EIF_RCA           | COMPLETED_RCA            |
+| CAPA   | Implementation | Solution | EIF_SOLU_OPTIONS, EIF_RECOMM_OPTION                         | WINDCHILL_EIF_SOLUTION_STATUS (COMPLETED_RCA) |
+| Change | Open           | Impact   | EIF_IMPACT_SUMMARY                                          | COMPLETED_IMPACT         |
 
-A write: runs only when WINDCHILL_ATTRIBUTE_WRITE_ENABLED=true (off by default). Agentic orchestration: an
-accepted agent result is written at once, approved under the Windchill object's owner (CreatedBy); a person's own
-confirmation in EIF (root cause confirmed, options selected) takes precedence when there is one. Impact needs the Change Control outcome. Until then the record shows EIF_STATUS=PENDING; an agent that could not produce a result shows FAILED. Each set of
-values is written once (kept by digest in the orchestrator's process entry); a failed write is tried next cycle.
+Every write also sets EIF_STATUS and EIF_SOURCE_ID. Runs only when WINDCHILL_ATTRIBUTE_WRITE_ENABLED=true.
+Agentic orchestration: an accepted agent result is written at once, approved under the Windchill object's owner
+(CreatedBy); a reviewer's own confirmation in EIF takes precedence when there is one. Impact waits for the Change
+Control outcome. Until a result exists the record shows PENDING; an agent that could not produce one shows FAILED.
+Each value set is written once (digest in the process entry); a refused write is tried at most MAX_ATTEMPTS times
+per value set. Windchill rules (checked live 2026-12-10): EIF_STATUS is an enumeration, text holds 500 characters,
+a change request is written only while reserved and with its subtype.
 """
 from __future__ import annotations
 
 import hashlib
 import json
 import logging
+from datetime import datetime, timezone
 from typing import Any
 
 import httpx
@@ -27,6 +31,7 @@ log = logging.getLogger('eif.windchill_attributes')
 MAX_TEXT = 500  # Windchill limit for every EIF text attribute (checked live 2026-12-10)
 MORE = ' ... (full report in EIF)'
 AGENTS = ('rca', 'solution', 'impact')
+MAX_ATTEMPTS = 3   # same limit as the orchestrator's agent retries
 
 
 def clip(text: str) -> str:
@@ -122,7 +127,7 @@ def _outcome(settings: Any, item: dict | None) -> dict | None:
 
 async def values_for(entry: dict, settings: Any, state: dict, transport=None) -> dict[str, str]:
     number, agent = entry['number'], entry['agent']
-    failed = entry.get('status') == 'failed' and entry.get('attempts', 0) >= 3
+    failed = entry.get('status') == 'failed' and entry.get('attempts', 0) >= MAX_ATTEMPTS
     if agent == 'rca':
         return rca_attributes(number, await _stored(settings, f'rca/CAPA/{number}', transport), failed, entry.get('owner') or '')
     if agent == 'solution':
@@ -149,18 +154,24 @@ async def writeback(settings: Any, state: dict, headers: dict[str, str], transpo
         if (entry.get('eif_attributes') or {}).get('digest') == digest:
             counts['unchanged'] = counts.get('unchanged', 0) + 1
             continue
+        failures = entry.get('eif_attribute_failures') or {}
+        if failures.get('digest') == digest and failures.get('count', 0) >= MAX_ATTEMPTS:
+            counts['gave_up'] = counts.get('gave_up', 0) + 1   # waits for new values (a new agent result)
+            continue
         try:
             result = await _write(settings, entry, values, headers, transport)
+            problem = _error(result) if result.get('isError') else ''
         except (contract.ContractError, client.WindchillMCPError) as exc:
-            log.warning('EIF attributes not written to %s: %s', key, exc)
+            problem = str(exc)[:300]
+        if problem:
+            log.warning('EIF attributes not written to %s: %s', key, problem)
+            count = failures.get('count', 0) + 1 if failures.get('digest') == digest else 1
+            entry['eif_attribute_failures'] = {'digest': digest, 'count': count, 'error': problem}
             counts['failed'] = counts.get('failed', 0) + 1
             continue
-        if result.get('isError'):
-            log.warning('Windchill refused the EIF attributes for %s: %s', key, _error(result))
-            counts['failed'] = counts.get('failed', 0) + 1
-            continue
+        entry.pop('eif_attribute_failures', None)
         # Our write changes LastModified: kept, so the poller and orchestrator do not take it for a user's edit.
-        modified = await _modified_after(settings, entry, result, headers, transport)
+        modified = await _modified_after(settings, entry, headers, transport)
         if modified:
             state.setdefault('eif_writes', {})[key] = modified
         entry['eif_attributes'] = {'digest': digest, 'status': values['EIF_STATUS'], 'written_at': _now()}
@@ -181,12 +192,17 @@ async def _write(settings: Any, entry: dict, values: dict, headers: dict, transp
     try:
         return await client.call_tool(settings.mcp_url, tool, args, headers, transport=transport)
     finally:
-        released = await client.call_tool(settings.mcp_url, *contract.change_reservation(entry['oid'], False), headers, transport=transport)
-        if released.get('isError'):
-            log.warning('Change %s could not be released after the EIF write: %s', entry.get('number'), _error(released))
+        try:
+            released = await client.call_tool(settings.mcp_url, *contract.change_reservation(entry['oid'], False), headers,
+                                              transport=transport)
+            problem = _error(released) if released.get('isError') else ''
+        except client.WindchillMCPError as exc:
+            problem = str(exc)[:300]
+        if problem:  # the write's own result is kept; the open reservation is reported for a person to release
+            log.error('Change %s is still reserved after the EIF write: %s', entry.get('number'), problem)
 
 
-async def _modified_after(settings: Any, entry: dict, result: dict, headers: dict, transport) -> str:
+async def _modified_after(settings: Any, entry: dict, headers: dict, transport) -> str:
     """LastModified after EIF's write (and release), read back from Windchill."""
     tool, args = contract.last_modified(entry['kind'], entry['number'])
     try:
@@ -204,5 +220,4 @@ def _error(result: dict) -> str:
 
 
 def _now() -> str:
-    from .orchestrator import now
-    return now()
+    return datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')

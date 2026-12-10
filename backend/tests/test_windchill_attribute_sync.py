@@ -93,3 +93,15 @@ def test_own_write_is_not_an_edit():
     state = {'eif_writes': {'CR:9': '2026-12-10T12:00:00Z'}}
     assert poller.own_write(state, 'CR', '9', '2026-12-10T12:00:00Z')
     assert not poller.own_write(state, 'CR', '9', '2026-12-10T12:05:00Z') and not poller.own_write({}, 'CR', '9', 'x')
+
+
+def test_refused_write_gives_up_after_three(monkeypatch):
+    async def call_tool(url, tool, args, headers, transport=None):
+        return {'isError': True, 'content': [{'text': 'HTTP 400'}]}
+    monkeypatch.setattr(a.client, 'call_tool', call_tool)
+    settings = SimpleNamespace(agentic_base='http://x', read_token='t', mcp_url='m', outbox_dir=None, eif_solution_status='COMPLETED_RCA')
+    state = {'process': {'CAPA:1': {'kind': 'CAPA', 'number': '1', 'agent': 'rca', 'status': 'done', 'owner': 'O',
+                                    'oid': 'OR:com.ptc.qualitymanagement.capa.CAPA:5'}}}
+    run = lambda: asyncio.run(a.writeback(settings, state, {}, agent_transport=httpx.MockTransport(lambda r: httpx.Response(200, json=RCA))))
+    assert [run(), run(), run(), run()] == [{'failed': 1}] * 3 + [{'gave_up': 1}]
+    assert state['process']['CAPA:1']['eif_attribute_failures']['count'] == 3

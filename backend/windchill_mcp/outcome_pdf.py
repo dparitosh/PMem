@@ -91,8 +91,8 @@ class _Pages:
             self.new_page()
 
     def rule(self, y: float, color: str = RULE, width: float = 0.6):
-        self.fig.add_artist(__import__('matplotlib.lines', fromlist=['Line2D']).Line2D(
-            [LEFT, RIGHT], [y, y], color=color, linewidth=width))
+        from matplotlib.lines import Line2D
+        self.fig.add_artist(Line2D([LEFT, RIGHT], [y, y], color=color, linewidth=width))
 
     def band(self, y: float, height: float, color: str = BAND):
         from matplotlib.patches import Rectangle
