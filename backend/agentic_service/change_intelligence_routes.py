@@ -779,6 +779,8 @@ async def run_rca(kind: RCA_KIND, number: str, _identity=Depends(graph_read_iden
     settings, read = await _windchill_reader()
     try:
         evidence = await rca_evidence.collect(kind, number, read, poller.investigation_lookup(settings))
+    except rca_evidence.SourceUnavailable as exc:
+        raise HTTPException(503, 'Windchill is not reachable; try again later.') from exc
     except LookupError as exc:
         raise HTTPException(404, str(exc)) from exc
     from . import summary_agent  # noqa: PLC0415
@@ -847,7 +849,7 @@ def capa_solution(number: str, _identity=Depends(graph_read_identity)):
 @router.post('/solution/CAPA/{number}')
 async def run_capa_solution(number: str, _identity=Depends(graph_read_identity)):
     """CAPA in Implementation: options per cause, with the parts and assemblies (BOM) each touches. Needs an RCA."""
-    from backend.windchill_mcp import contract, poller  # noqa: PLC0415
+    from backend.windchill_mcp import contract, poller, rca_evidence  # noqa: PLC0415
     from . import solution_agent  # noqa: PLC0415
     if not contract.NUMBER.match(number):
         raise HTTPException(422, 'Invalid record number.')
@@ -857,6 +859,8 @@ async def run_capa_solution(number: str, _identity=Depends(graph_read_identity))
     settings, read = await _windchill_reader()
     try:
         evidence = await solution_agent.collect(number, read, poller.investigation_lookup(settings))
+    except rca_evidence.SourceUnavailable as exc:
+        raise HTTPException(503, 'Windchill is not reachable; try again later.') from exc
     except LookupError as exc:
         raise HTTPException(404, str(exc)) from exc
     from . import summary_agent  # noqa: PLC0415

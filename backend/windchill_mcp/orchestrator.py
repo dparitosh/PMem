@@ -64,6 +64,9 @@ def _state(row: dict) -> tuple[str, str]:
 
 HEX64 = re.compile(r'[0-9a-f]{64}')
 # Not the record's content: EIF's own write-back, Windchill bookkeeping (attachments and reservations change these).
+# Bump when NOT_CONTENT or content_fingerprint changes: stored fingerprints of an older version are adopted
+# without a run, so a definition change never re-runs every finished agent.
+FINGERPRINT_VERSION = 2
 NOT_CONTENT = ('EIF_', '@', 'LastModified', 'ModifiedBy', 'ReservedBy', 'IsReservedByMe', 'Ai', 'AI_')  # Ai*: Windchill's own AI jobs
 
 
@@ -77,6 +80,9 @@ def rule_for(kind: str, state_value: str) -> Rule | None:
     return next((r for r in RULES if r.kind == kind and state_value in r.states), None)
 
 
+UNREACHABLE = 'Windchill is not reachable; the agent runs again on the next cycle.'
+
+
 def now() -> str:
     return datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 
@@ -88,6 +94,8 @@ async def run_rca(number: str, settings: Any, state: dict, transport: httpx.Asyn
     async with httpx.AsyncClient(timeout=600, transport=transport) as http:
         response = await http.post(f"{settings.agentic_base.rstrip('/')}/api/v1/change-intelligence/rca/CAPA/{number}",
                                    headers={'Authorization': f'Bearer {settings.read_token}'})
+    if response.status_code == 503:
+        return 'waiting', UNREACHABLE
     if response.status_code != 200:
         return 'failed', f'RCA agent returned HTTP {response.status_code}.'
     body = response.json() or {}
@@ -113,6 +121,8 @@ async def run_solution(number: str, settings: Any, state: dict, transport: httpx
             response = await http.post(url, headers=auth)
         if response.status_code == 409:
             return 'done', f'No options: the root cause analysis has no accepted draft yet ({detail})'[:300]
+    if response.status_code == 503:
+        return 'waiting', UNREACHABLE
     if response.status_code != 200:
         return 'failed', f'Solution agent returned HTTP {response.status_code}.'
     body = response.json() or {}
@@ -197,9 +207,11 @@ async def cycle(settings: Any, state: dict, headers: dict[str, str], transport: 
                 continue
             modified = content_fingerprint(row)
             same = entry.get('agent') == rule.agent and entry.get('modified') == modified
-            if not same and entry.get('agent') == rule.agent and not HEX64.fullmatch(str(entry.get('modified') or '')):
-                # Recorded before content fingerprints (a LastModified time): adopt the fingerprint without a new run.
-                entry['modified'], same = modified, True
+            if not same and entry.get('agent') == rule.agent and (not HEX64.fullmatch(str(entry.get('modified') or ''))
+                                                                  or entry.get('fingerprint_version') != FINGERPRINT_VERSION):
+                # Recorded before content fingerprints (a LastModified time) or with an older fingerprint definition:
+                # adopt the current fingerprint without a new run.
+                entry['modified'], entry['fingerprint_version'], same = modified, FINGERPRINT_VERSION, True
             # Finished, or not built yet: wait for an edit or a new state. Waiting or failed: check again.
             built_since = entry.get('status') == 'not_available' and runners[rule.agent] is not not_available
             if same and not built_since and (entry.get('status') in ('done', 'not_available') or
@@ -214,7 +226,8 @@ async def cycle(settings: Any, state: dict, headers: dict[str, str], transport: 
                 log.info('%s %s (%s): %s -> %s. %s', kind, number, display, rule.label, status, detail)
             attempts = (entry.get('attempts', 0) + 1) if same and status == 'failed' else (1 if status == 'failed' else 0)
             entry.update(agent=rule.agent, agent_label=rule.label, output=rule.output, modified=modified,
-                         status=status, detail=detail, checked_at=now(), attempts=attempts)
+                         status=status, detail=detail, checked_at=now(), attempts=attempts,
+                         fingerprint_version=FINGERPRINT_VERSION)
             process[key] = entry
             counts[status] = counts.get(status, 0) + 1
     return counts

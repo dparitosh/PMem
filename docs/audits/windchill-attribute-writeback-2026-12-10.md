@@ -43,3 +43,10 @@ and the clean-up in this audit.
 ## Tests
 
 `test_windchill_attribute_sync.py`, `test_outcome_pdf.py`, orchestrator, auto-pull, escape-point and event-sync suites: 81 passed.
+
+## Follow-up (2026-12-10, evening)
+
+| # | Finding | Fix |
+|---|---|---|
+| 15 | Changing the content-fingerprint definition (6063cd2 excluded Windchill's `Ai*` fields) made every finished CAPA look edited once: CAPAs 0000000001, 0000000004 and 0000000005 re-ran on the next cycle. | `FINGERPRINT_VERSION` in the orchestrator: fingerprints stored under an older definition are adopted without a run. Bump it whenever `NOT_CONTENT` or `content_fingerprint` changes. |
+| 16 | A Windchill read failure (timeout, HTTP 5xx) during evidence collection was reported as "record not found" (HTTP 404) and counted as a failed attempt; three cycles of outage would stop the agent for that record. | The record read raises `SourceUnavailable`; the routes answer 503; the orchestrator records `waiting` (no attempt used) and retries next cycle. |

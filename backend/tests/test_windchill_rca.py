@@ -125,3 +125,19 @@ def test_confirmation_needs_accepted_current_analysis_and_text():
         rca_agent.confirmation_record(analysis, 'q', '', '', '', None)
     with pytest.raises(ValueError):
         rca_agent.confirmation_record({**analysis, 'accepted': False}, 'q', 'Seat ground oversize', '', '', None)
+
+
+def test_unreadable_record_is_unavailable_not_missing():
+    import asyncio
+    import pytest
+    from backend.windchill_mcp import rca_evidence
+
+    async def down(tool, args):
+        raise RuntimeError('ReadTimeout')
+
+    async def empty(tool, args):
+        return []
+    with pytest.raises(rca_evidence.SourceUnavailable):
+        asyncio.run(rca_evidence.collect('CAPA', '0000010012', down))
+    with pytest.raises(LookupError):
+        asyncio.run(rca_evidence.collect('CAPA', '0000010012', empty))

@@ -65,6 +65,10 @@ class Facts:
         return eid
 
 
+class SourceUnavailable(Exception):
+    """Windchill could not be read (as opposed to: read, and the record is not there)."""
+
+
 async def _rows(read_rows: RowReader, args: dict) -> list[dict[str, Any]]:
     try:
         return await read_rows(contract.TOOL_QUERY, args)
@@ -102,7 +106,10 @@ def affected(row: dict) -> list[dict[str, str]]:
 async def collect(kind: str, number: str, read_rows: RowReader,
                   investigation_lookup: InvestigationLookup | None = None) -> dict[str, Any]:
     """{record, facts, gaps} for one NC, PR or CAPA. Raises LookupError when the record is not in Windchill."""
-    rows = await _rows(read_rows, record_query(kind, number))
+    try:  # the record itself must be read: a failed read is not 'not found'
+        rows = await read_rows(contract.TOOL_QUERY, record_query(kind, number))
+    except Exception as exc:  # noqa: BLE001 - any transport or MCP failure
+        raise SourceUnavailable(f'Windchill could not be read for {KINDS[kind][2]} {number}: {exc}') from exc
     if not rows:
         raise LookupError(f'{KINDS[kind][2]} {number} was not found in Windchill.')
     row = rows[0]

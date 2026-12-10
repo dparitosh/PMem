@@ -131,3 +131,27 @@ def test_open_change_not_yet_recorded_is_queued_for_the_poller(tmp_path):
     asyncio.run(orchestrator.cycle(settings, state, {}, transport=_windchill([], CHANGES), agent_transport=_agent([])))
     assert poller.take_reread_requests(settings) == ['CR-IM-0002']
     assert state['process']['CR:CR-IM-0002']['status'] == 'waiting'
+
+
+def test_new_fingerprint_definition_is_adopted_without_rerunning_agents(tmp_path):
+    settings, state, calls = _settings(tmp_path), {'changes': {}}, []
+    wc = _windchill(CAPAS[:1], [])
+    asyncio.run(orchestrator.cycle(settings, state, {}, transport=wc, agent_transport=_agent(calls)))
+    entry = state['process']['CAPA:CAPA-IM-0001']
+    entry['modified'], entry['fingerprint_version'] = 'a' * 64, 1  # stored under an older definition
+    asyncio.run(orchestrator.cycle(settings, state, {}, transport=wc, agent_transport=_agent(calls)))
+    assert len(calls) == 1 and entry['fingerprint_version'] == orchestrator.FINGERPRINT_VERSION
+    CAPAS[0]['Name'] = 'Edited by quality'
+    asyncio.run(orchestrator.cycle(settings, state, {}, transport=wc, agent_transport=_agent(calls)))
+    assert len(calls) == 2  # a real edit after the adoption still runs the agent
+    CAPAS[0]['Name'] = 'Micro slip'
+
+
+def test_windchill_unreachable_waits_without_using_an_attempt(tmp_path):
+    settings, state, calls = _settings(tmp_path), {'changes': {}}, []
+    wc = _windchill(CAPAS[:1], [])
+    for _ in range(4):
+        asyncio.run(orchestrator.cycle(settings, state, {}, transport=wc, agent_transport=_agent(calls, status=503)))
+    entry = state['process']['CAPA:CAPA-IM-0001']
+    assert len(calls) == 4 and entry['status'] == 'waiting' and entry['attempts'] == 0
+    assert 'not reachable' in entry['detail']
