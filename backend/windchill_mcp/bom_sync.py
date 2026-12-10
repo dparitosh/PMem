@@ -1,7 +1,8 @@
 """Windchill parts and BOM links as CEIM source records, for the graph.
 
-For each part a change affects, the part is read with the parts it uses (down) and the parts that use it (up, where
-used), level by level, through wc_query on ProdMgmt/Parts (GET only). The records go into the change's PLM event, so
+For each part a change affects, the whole structure is read: the parts it uses (down) and the parts that use it (up,
+where used), to the top and bottom, with no level or view settings. Each level is read in batches (BATCH parts per
+wc_query on ProdMgmt/Parts, GET only), and each part stays in the view of its own version, e.g. "B.2 (Design)". The records go into the change's PLM event, so
 they reach the graph through the same governed path as the change: validation, approval in Change Control, then
 publication. Nothing is written to Windchill.
 
@@ -26,12 +27,15 @@ RowReader = Callable[[str, dict], Awaitable[list[dict[str, Any]]]]
 VIEW_IN_VERSION = re.compile(r'\(([^()]+)\)\s*$')
 
 
+BATCH = 25            # parts per Windchill query
+MAX_PARTS = 10000     # safety stop for a runaway or cyclic structure; marked as truncated
+DEFAULT_VIEW = 'Design'  # only when a part's version names no view
+
+
 @dataclass(frozen=True)
 class BomLimits:
-    view: str = 'Design'
-    levels_down: int = 3
-    levels_up: int = 3
-    max_parts: int = 200
+    batch: int = BATCH
+    max_parts: int = MAX_PARTS
 
 
 def _text(row: dict, key: str, size: int = 256) -> str:
@@ -85,7 +89,7 @@ def _linked(row: dict, direction: str, view: str) -> list[tuple[str, dict]]:
 
 
 async def collect(change_number: str, affected: list[dict], read_rows: RowReader, limits: BomLimits) -> dict[str, list]:
-    """Parts, documents and links for one change. Stops at the level and part limits; never raises for one part."""
+    """Parts, documents and links for one change. Reads the whole structure; stops only at the safety limit. Never raises for one batch."""
     entities: dict[str, dict] = {}
     relationships: dict[tuple, dict] = {}
     truncated = False
@@ -111,7 +115,7 @@ async def collect(change_number: str, affected: list[dict], read_rows: RowReader
             continue
         number = _text(row, 'Number', 64)
         if _is_part(row):
-            view = _view(row, limits.view)
+            view = _view(row, DEFAULT_VIEW)
             key = add_part(row, view)
             if key:
                 link('AffectedObject', change_number, key, 'AffectedObjects')
@@ -125,27 +129,30 @@ async def collect(change_number: str, affected: list[dict], read_rows: RowReader
 
     seen: set[tuple[str, str, str]] = set()
     while queue:
-        number, view, direction, level = queue.popleft()
-        if (number, view, direction) in seen:
-            continue
-        seen.add((number, view, direction))
-        if level >= (limits.levels_down if direction == 'down' else limits.levels_up):
-            continue
-        tool, args = contract.part_with_links(number, view, direction)
-        try:
-            rows = await read_rows(tool, args)
-        except Exception:  # A part that cannot be read leaves the rest of the structure intact.
-            continue
-        for row in rows[:1]:
-            here = add_part(row, view)
-            if not here:
-                continue
-            for link_key, other in _linked(row, direction, view):
-                other_view = _view(other, view)
-                there = add_part(other, other_view)
-                if not there:
+        # One level at a time: group the frontier by direction and view, and read it in batches.
+        frontier: dict[tuple[str, str], list[str]] = {}
+        while queue:
+            number, view, direction, _ = queue.popleft()
+            if (number, view, direction) not in seen:
+                seen.add((number, view, direction))
+                frontier.setdefault((direction, view), []).append(number)
+        for (direction, view), numbers in frontier.items():
+            for start in range(0, len(numbers), limits.batch):
+                tool, args = contract.parts_with_links(numbers[start:start + limits.batch], view, direction)
+                try:
+                    rows = await read_rows(tool, args)
+                except Exception:  # A batch that cannot be read leaves the rest of the structure intact.
                     continue
-                parent, child = (here, there) if direction == 'down' else (there, here)
-                link('PartUse', parent, child, link_key if link_key.split(':', 1)[1] else f'{parent}>{child}')
-                queue.append((_text(other, 'Number', 64), other_view, direction, level + 1))
+                for row in rows:
+                    here = add_part(row, view)
+                    if not here:
+                        continue
+                    for link_key, other in _linked(row, direction, view):
+                        other_view = _view(other, view)
+                        there = add_part(other, other_view)
+                        if not there:
+                            continue
+                        parent, child = (here, there) if direction == 'down' else (there, here)
+                        link('PartUse', parent, child, link_key if link_key.split(':', 1)[1] else f'{parent}>{child}')
+                        queue.append((_text(other, 'Number', 64), other_view, direction, 0))
     return {'entities': list(entities.values()), 'relationships': list(relationships.values()), 'truncated': truncated}

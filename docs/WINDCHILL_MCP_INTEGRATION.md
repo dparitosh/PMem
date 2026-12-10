@@ -48,7 +48,7 @@ The poller (`backend/windchill_mcp/poller.py`) starts with EIF services when `WI
 
 1. **Discover.** Reads change requests with `LastModified` after the last checkpoint. The first run looks back `WINDCHILL_MCP_DISCOVER_SINCE`, or 7 days. A change already recorded is read again when it is edited. It is also read again when a CAPA that shares one of its affected parts is edited (newest 100 CAPAs, compared with a separate CAPA checkpoint; the CAPA service ignores a `LastModified` filter). A new iteration, BOM or evidence makes a new event and the change starts again at `recorded`; the earlier tracking id is kept under `previous`. The same content is answered as already recorded.
 2. **Read.** Reads each change with its affected objects. A change with no affected objects is skipped and logged until it is edited.
-3. **Parts and BOM (only if `WINDCHILL_BOM_ENABLED=true`).** For each affected part, reads the parts it uses (down, `WINDCHILL_BOM_LEVELS_DOWN`) and the parts that use it (where used, `WINDCHILL_BOM_LEVELS_UP`) in `WINDCHILL_BOM_VIEW`, at most `WINDCHILL_BOM_MAX_PARTS` parts (section 2.1).
+3. **Parts and BOM (only if `WINDCHILL_BOM_ENABLED=true`).** For each affected part, reads the whole structure: every level of parts it uses (down) and every level of parts that use it (where used, up), each part in the view of its own version, for example `B.2 (Design)`. Each level is read in batches of 25 parts per `wc_query` (`(Number eq 'A' or Number eq 'B' ...) and View eq 'Design'`). There are no level or view settings; a safety stop at 10,000 parts marks the event as cut short.
 4. **Evidence.** If the change has `EIF_SOURCE_ID`, reads that EIF investigation (`GET /api/v1/change-intelligence/investigations/{id}`). Reads CAPAs and takes an `Escape point:` line from any CAPA that shares an affected part number with the change (recorded as `WC-CAPA-<number>`). Builds a CEIM decision projection (`backend/windchill_mcp/decision_projection.py`).
 5. **Record.** Posts the change as a PLM event (`POST /api/v1/pipeline/speed/plm/sources/{source_id}/events`). The event id carries the change iteration and digests of the BOM and the evidence, so a changed BOM or new evidence makes a new event.
 6. **Prepare.** `POST .../events/{tracking_id}/prepare` with `EIF_PLM_PROCESSING_JOB` (default `semantic-source-validation:1.1.0`). EIF opens a change request in **Change Control**.
@@ -93,7 +93,7 @@ Mapping pack `data/ceim/mapping-packs/windchill.json` (version 1.1.0):
 
 Example, read live for change 00008: 00008 `IMPACTS` SHAFT-1500, BRG-6206-CN and OP-020; ASM-ROT-1500 `HAS_PART` SHAFT-1500 and BRG-6206-CN; IM-1500 `HAS_PART` ASM-ROT-1500.
 
-Limits: only the levels and part count set in `.env.local`; siblings of an affected part (other children of its parent) are not read; quantity and line number are not carried, because CEIM 0.1 links have no properties. When the part limit is reached, the event is marked `structure_truncated`.
+Limits: siblings of an affected part (other children of its parent) are not read; quantity and line number are not carried, because CEIM 0.1 links have no properties. When the part limit is reached, the event is marked `structure_truncated`.
 
 ---
 
@@ -243,10 +243,7 @@ In a test Windchill, 2–3 change requests with affected objects and `EIF_SOURCE
 | `WINDCHILL_OUTBOX_DIR` | outbox folder for the outcome files (shared with Windchill in option 2) |
 | `WINDCHILL_ATTACH_ENABLED` | `false` (default): EIF only reads. `true`: EIF attaches the files with `wc_attach_file`; needs `WINDCHILL_OUTBOX_DIR` |
 | `WINDCHILL_ATTACH_OBJECT_TYPE` | `CR` (default), `CN`, `PR`, `CAPA` or `NC` |
-| `WINDCHILL_BOM_ENABLED` | `false` (default). `true`: add affected parts and their BOM to each change event, for the graph (section 2.1) |
-| `WINDCHILL_BOM_VIEW` | `Design` (default) or `Manufacturing` |
-| `WINDCHILL_BOM_LEVELS_DOWN`, `WINDCHILL_BOM_LEVELS_UP` | levels below and above each affected part, 0–10, default 3 |
-| `WINDCHILL_BOM_MAX_PARTS` | most parts per change, 1–1000, default 200 |
+| `WINDCHILL_BOM_ENABLED` | `false` (default). `true`: add affected parts and their whole BOM (all levels, read in batches) to each change event, for the graph (section 2.1) |
 | `EIF_PLM_SOURCE_ID` | the PLM source name from 5.3 |
 | `EIF_PLM_SOURCE_OWNER` | identity behind `SPEED_EVENT_TOKEN` |
 | `EIF_PLM_DATA_BASE` | default `http://127.0.0.1:8019`; plain HTTP to a private address needs `ALLOW_INSECURE_INTERNAL_HTTP=true` |

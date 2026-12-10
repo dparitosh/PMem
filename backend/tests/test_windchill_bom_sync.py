@@ -34,10 +34,9 @@ def _reader(calls):
     async def read(tool, args):
         calls.append((tool, args))
         assert tool == 'wc_query' and args['domain'] == 'ProdMgmt' and args['entity_set'] == 'Parts'
-        number = args['filter'].split("'")[1]
+        numbers = args['filter'].split("'")[1:-2:2]
         table = DOWN if args['expand'].startswith('Uses') else UP
-        row = table.get(number)
-        return [row] if row else [_part(number, 'A.1')]
+        return [table.get(n) or _part(n, 'A.1') for n in numbers]
     return read
 
 
@@ -61,13 +60,23 @@ def test_collect_builds_where_used_chain_and_affected_links():
     assert all(tool == 'wc_query' for tool, _ in calls) and not result['truncated']
 
 
-def test_limits_stop_levels_and_parts():
+def test_whole_structure_is_read_in_batches():
     calls = []
-    result = asyncio.run(bom_sync.collect('00008', AFFECTED, _reader(calls), bom_sync.BomLimits(levels_down=0, levels_up=1)))
+    result = asyncio.run(bom_sync.collect('00008', AFFECTED, _reader(calls), bom_sync.BomLimits(batch=2)))
     ids = {e['source_id'] for e in result['entities']}
-    assert 'ASM-ROT-1500@Design' in ids and 'IM-1500@Design' not in ids and 'ASM-ROT-1500@Manufacturing' not in ids
+    assert 'IM-1500@Design' in ids and 'ASM-ROT-1500@Manufacturing' not in ids
+    assert all(args['filter'].count('Number eq') <= 2 for _, args in calls)
     small = asyncio.run(bom_sync.collect('00008', AFFECTED, _reader([]), bom_sync.BomLimits(max_parts=2)))
     assert sum(e['source_type'] == 'Part' for e in small['entities']) == 2 and small['truncated']
+
+
+def test_batch_query_is_validated():
+    tool, args = contract.parts_with_links(['A-1', 'B-2', 'A-1'], 'Design', 'down')
+    assert args['filter'] == "(Number eq 'A-1' or Number eq 'B-2') and View eq 'Design'"
+    with pytest.raises(contract.ContractError):
+        contract.parts_with_links([], 'Design', 'down')
+    with pytest.raises(contract.ContractError):
+        contract.parts_with_links(["A' or 1 eq 1"], 'Design', 'down')
 
 
 def test_records_pass_the_windchill_mapping_and_graph_validation():
@@ -85,11 +94,8 @@ def test_settings_default_off_and_validate(tmp_path):
     env = {'WINDCHILL_MCP_ENABLED': 'true', 'WINDCHILL_MCP_URL': 'https://example.test/mcp', 'EIF_PLM_SOURCE_ID': 'windchill-prod',
            'SPEED_EVENT_TOKEN': 'event-t', 'WINDCHILL_MCP_STATE_FILE': str(tmp_path / 's.json')}
     assert poller.Settings.from_env(env).bom_limits is None
-    limits = poller.Settings.from_env({**env, 'WINDCHILL_BOM_ENABLED': 'true', 'WINDCHILL_BOM_VIEW': 'Manufacturing',
-                                       'WINDCHILL_BOM_LEVELS_UP': '2'}).bom_limits
-    assert limits == bom_sync.BomLimits(view='Manufacturing', levels_down=3, levels_up=2, max_parts=200)
-    for bad in ({'WINDCHILL_BOM_ENABLED': 'yes'}, {'WINDCHILL_BOM_ENABLED': 'true', 'WINDCHILL_BOM_LEVELS_DOWN': '11'},
-                {'WINDCHILL_BOM_ENABLED': 'true', 'WINDCHILL_BOM_VIEW': "x' or 1"}):
+    assert poller.Settings.from_env({**env, 'WINDCHILL_BOM_ENABLED': 'true'}).bom_limits == bom_sync.BomLimits()
+    for bad in ({'WINDCHILL_BOM_ENABLED': 'yes'},):
         with pytest.raises(poller.SettingsError):
             poller.Settings.from_env({**env, **bad})
 

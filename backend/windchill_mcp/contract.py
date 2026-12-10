@@ -105,6 +105,21 @@ def part_with_links(number: str, view: str, direction: str) -> tuple[str, dict]:
                         'filter': f"Number eq '{_number(number)}' and View eq '{text}'", 'expand': PART_LINKS[direction]}
 
 
+def parts_with_links(numbers: list[str], view: str, direction: str) -> tuple[str, dict]:
+    """Several parts in one view with their BOM links, in one read (GET). Same shape as part_with_links."""
+    if direction not in PART_LINKS:
+        raise ContractError('direction must be down or up.')
+    text = str(view or '').strip()
+    if not VIEW.match(text):
+        raise ContractError(f'Windchill view {text!r} is not valid.')
+    unique = list(dict.fromkeys(_number(n) for n in numbers))
+    if not 0 < len(unique) <= 50:
+        raise ContractError('Read 1 to 50 parts at a time.')
+    either = ' or '.join(f"Number eq '{n}'" for n in unique)
+    return TOOL_QUERY, {'domain': 'ProdMgmt', 'entity_set': 'Parts', 'filter': f"({either}) and View eq '{text}'",
+                        'expand': PART_LINKS[direction]}
+
+
 def changed_capas(since: str, top: int = 100) -> tuple[str, dict]:
     """The most recently modified CAPAs with their affected objects, newest first. Read only. The CAPA domain returns
     no rows for a LastModified filter (checked live on 2026-12-09), so the caller compares LastModified with `since`."""

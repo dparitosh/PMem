@@ -71,24 +71,12 @@ def _flag(env: Mapping[str, str], name: str) -> bool:
 
 
 def _bom_limits(env: Mapping[str, str]) -> 'bom_sync.BomLimits | None':
-    """WINDCHILL_BOM_ENABLED=true adds the affected parts and their BOM to each change event (read only). Off by default."""
+    """WINDCHILL_BOM_ENABLED=true adds the affected parts and their whole BOM to each change event (read only, in
+    batches). Off by default. Levels and views are not settings: the full structure is read in each part's own view."""
     enabled = env.get('WINDCHILL_BOM_ENABLED', 'false').strip().lower()
     if enabled not in {'true', 'false', ''}:
         raise SettingsError('WINDCHILL_BOM_ENABLED must be true or false.')
-    if enabled != 'true':
-        return None
-    view = env.get('WINDCHILL_BOM_VIEW', '').strip() or 'Design'
-    if not contract.VIEW.match(view):
-        raise SettingsError('WINDCHILL_BOM_VIEW must be a Windchill view name, for example Design.')
-
-    def number(name: str, default: int, low: int, high: int) -> int:
-        raw = env.get(name, '').strip() or str(default)
-        if not raw.isdigit() or not low <= int(raw) <= high:
-            raise SettingsError(f'{name} must be a whole number from {low} to {high}.')
-        return int(raw)
-    return bom_sync.BomLimits(view=view, levels_down=number('WINDCHILL_BOM_LEVELS_DOWN', 3, 0, 10),
-                              levels_up=number('WINDCHILL_BOM_LEVELS_UP', 3, 0, 10),
-                              max_parts=number('WINDCHILL_BOM_MAX_PARTS', 200, 1, 1000))
+    return bom_sync.BomLimits() if enabled == 'true' else None
 
 
 def _attach_type(value: str) -> str:
