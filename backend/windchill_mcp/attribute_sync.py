@@ -10,7 +10,7 @@ Every write also sets EIF_STATUS and EIF_SOURCE_ID. Runs only when WINDCHILL_ATT
 Agentic orchestration: an accepted agent result is written at once, approved under the Windchill object's owner
 (CreatedBy); a reviewer's own confirmation in EIF takes precedence when there is one. Impact waits for the Change
 Control outcome. Until a result exists the record shows PENDING; an agent that could not produce one shows FAILED.
-Each value set is written once (digest in the process entry); a refused write is tried at most MAX_ATTEMPTS times
+When a COMPLETED result is followed by PENDING or FAILED, its text attributes are cleared. Each value set is written once (digest in the process entry); a refused write is tried at most MAX_ATTEMPTS times
 per value set. Windchill rules (checked live 2026-12-10): EIF_STATUS is an enumeration, text holds 500 characters,
 a change request is written only while reserved and with its subtype.
 """
@@ -31,6 +31,8 @@ log = logging.getLogger('eif.windchill_attributes')
 MAX_TEXT = 500  # Windchill limit for every EIF text attribute (checked live 2026-12-10)
 MORE = ' ... (full report in EIF)'
 AGENTS = ('rca', 'solution', 'impact')
+TEXT = {'rca': ('EIF_INV_SUMMAY', 'EIF_RCA'), 'solution': ('EIF_SOLU_OPTIONS', 'EIF_RECOMM_OPTION'),
+        'impact': ('EIF_IMPACT_SUMMARY',)}
 MAX_ATTEMPTS = 3   # same limit as the orchestrator's agent retries
 
 
@@ -150,6 +152,10 @@ async def writeback(settings: Any, state: dict, headers: dict[str, str], transpo
             log.warning('EIF result for %s could not be read: %s', key, type(exc).__name__)
             counts['unreadable'] = counts.get('unreadable', 0) + 1
             continue
+        if str((entry.get('eif_attributes') or {}).get('status') or '').startswith('COMPLETED') and \
+                not values['EIF_STATUS'].startswith('COMPLETED'):
+            # The result no longer stands (failed or re-running): its earlier text must not stay beside the new status.
+            values = {**values, **{name: None for name in TEXT[entry['agent']]}}
         digest = _digest([entry['agent'], values])
         if (entry.get('eif_attributes') or {}).get('digest') == digest:
             counts['unchanged'] = counts.get('unchanged', 0) + 1

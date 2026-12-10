@@ -105,3 +105,20 @@ def test_refused_write_gives_up_after_three(monkeypatch):
     run = lambda: asyncio.run(a.writeback(settings, state, {}, agent_transport=httpx.MockTransport(lambda r: httpx.Response(200, json=RCA))))
     assert [run(), run(), run(), run()] == [{'failed': 1}] * 3 + [{'gave_up': 1}]
     assert state['process']['CAPA:1']['eif_attribute_failures']['count'] == 3
+
+
+def test_failed_after_completed_clears_text(monkeypatch):
+    calls = []
+
+    async def call_tool(url, tool, args, headers, transport=None):
+        if tool == 'wc_query':
+            return {'content': [{'text': json.dumps({'value': [{'LastModified': '2026-12-10T12:00:00Z'}]})}]}
+        calls.append(args['body'])
+        return {}
+    monkeypatch.setattr(a.client, 'call_tool', call_tool)
+    settings = SimpleNamespace(agentic_base='http://x', read_token='t', mcp_url='m', outbox_dir=None, eif_solution_status='COMPLETED_RCA')
+    entry = {'kind': 'CAPA', 'number': '1', 'agent': 'rca', 'status': 'done', 'owner': 'O', 'oid': 'OR:com.ptc.qualitymanagement.capa.CAPA:5',
+             'eif_attributes': {'digest': 'old', 'status': 'COMPLETED_RCA'}}
+    rejected = {**RCA, 'accepted': False}
+    asyncio.run(a.writeback(settings, {'process': {'CAPA:1': entry}}, {}, agent_transport=httpx.MockTransport(lambda r: httpx.Response(200, json=rejected))))
+    assert calls[0]['EIF_STATUS'] == {'Value': 'FAILED'} and calls[0]['EIF_INV_SUMMAY'] is None and calls[0]['EIF_RCA'] is None

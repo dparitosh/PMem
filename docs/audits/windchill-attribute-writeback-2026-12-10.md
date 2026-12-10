@@ -24,11 +24,12 @@ and the clean-up in this audit.
 | 3 | A failed release (UndoReservation) could raise and hide the write result, and was only a warning | Medium | Fixed: release errors are caught and logged as errors (a person must release the change) |
 | 4 | Agent retry limit hard-coded as 3 | Low | `MAX_ATTEMPTS` constant |
 | 5 | Unused parameter, circular import for the timestamp, `__import__` in the PDF | Low | Removed |
+| 7 | Earlier summary text stayed beside FAILED/PENDING after a COMPLETED write | Medium | Fixed: the text attributes are cleared (null) in the same write |
+| 8 | Poll cycle errors logged by type only (19:17 MappingError not diagnosable) | Low | Mapping errors now logged with their message (change number and missing field; no secrets) |
 | 6 | Probe writes on CAPA 0000000008 while finding the limits re-ran its RCA | Info | Accepted draft now written; no further probes |
 
 ## Open points
 
-- When a later agent run fails after a COMPLETED write, only EIF_STATUS and EIF_SOURCE_ID change; earlier summary text stays in Windchill alongside FAILED.
 - `COMPLETED_RCA` is used for a completed solution because Windchill refuses `COMPLETED_SOLUTION`; ask the Windchill team to add a value (then set `WINDCHILL_EIF_SOLUTION_STATUS`).
 - Ask the Windchill team to fix the `EIF_INV_SUMMAY` spelling; EIF must then change with it.
 - Results are approved under `CreatedBy` (today "Site, Administrator"); there is no Owner field on these types.
@@ -36,4 +37,4 @@ and the clean-up in this audit.
 
 ## Tests
 
-`test_windchill_attribute_sync.py`, `test_outcome_pdf.py`, orchestrator, auto-pull, escape-point and event-sync suites: 63 passed.
+`test_windchill_attribute_sync.py`, `test_outcome_pdf.py`, orchestrator, auto-pull, escape-point and event-sync suites: 64 passed.

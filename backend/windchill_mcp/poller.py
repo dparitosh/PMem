@@ -625,8 +625,10 @@ async def run(settings: Settings, *, token_provider: TokenProvider, cycles: int 
         except OSError as exc:
             log.error('Poll cycle could not read the change number file: %s', type(exc).__name__)
         except (ValueError, client.WindchillMCPError, httpx.HTTPError) as exc:
-            # Bad bytes in the number file, or a response that is not usable. Log the type only and keep polling.
-            log.error('Poll cycle failed and will retry: %s', type(exc).__name__)
+            # Bad bytes in the number file, or a response that is not usable. Keep polling. A mapping error names the
+            # change and the missing field (no secrets), so it is logged in full; others by type only.
+            detail = f': {str(exc)[:300]}' if isinstance(exc, event_sync.MappingError) else ''
+            log.error('Poll cycle failed and will retry: %s%s', type(exc).__name__, detail)
         completed += 1
         if cycles is None or completed < cycles:
             await sleep(settings.interval_seconds)

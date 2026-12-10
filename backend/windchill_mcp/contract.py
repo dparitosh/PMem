@@ -174,6 +174,9 @@ def eif_attributes_update(kind: str, oid: str, values: dict, odata_type: str = '
         raise ContractError(f'EIF attributes for {kind} must include EIF_STATUS and only {sorted(EIF_ATTRIBUTES[kind])}.')
     body = {}
     for key, value in values.items():
+        if value is None and key not in ('EIF_STATUS', 'EIF_SOURCE_ID'):
+            body[key] = None   # clears text left from an earlier result
+            continue
         text = str(value or '')
         if not 0 < len(text) <= 500:
             raise ContractError(f'{key} must be 1 to 500 characters (Windchill limit).')
