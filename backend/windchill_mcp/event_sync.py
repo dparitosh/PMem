@@ -166,10 +166,10 @@ def capa_escape_points(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def add_escape_points(investigation: dict[str, Any] | None, escapes: list[dict[str, Any]],
                       affected_parts: set[str]) -> dict[str, Any] | None:
-    """Adds each matching CAPA as escape-point evidence (record WC-CAPA-<number>) to the investigation."""
+    """Adds each matching CAPA as escape-point evidence (record = the Windchill CAPA number) to the investigation."""
     if not investigation:
         return investigation
-    matched = sorted(f"WC-CAPA-{e['capa']}" for e in escapes if affected_parts.intersection(e['parts']))
+    matched = sorted(e['capa'] for e in escapes if affected_parts.intersection(e['parts']))
     if not matched:
         return investigation
     findings = dict(investigation.get('findings') or {})

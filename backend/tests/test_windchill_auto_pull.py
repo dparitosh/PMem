@@ -89,7 +89,7 @@ def test_completed_decision_writes_json_checksum_and_pdf_to_the_outbox(tmp_path)
                 'decision': {'run_id': 'goal-1', 'completed_at': '2026-12-09T10:00:00Z',
                              'result': {'disposition': 'recommend', 'summary': 'Correct the seat', 'recommendation': {'option_iri': 'urn:eif:option:OPT-B'},
                                         'rationale': 'Both findings verified', 'next_action': 'Release in Windchill',
-                                        'source_references': ['QIF-117-001', 'WC-CAPA-0000010008']}},
+                                        'source_references': ['QIF-117-001', '0000010008']}},
                 'decision_case': {'change_request_number': 'CR-2026-000012', 'change_order_number': 'CO-2026-000009', 'source_issue_id': 'CHG-INV-031',
                                   'affected_item': {'id': 'OR:wt.change2.WTChangeRequest2:340727', 'revision': 'v340726'}}}
 

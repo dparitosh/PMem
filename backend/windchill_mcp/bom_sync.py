@@ -7,8 +7,11 @@ they reach the graph through the same governed path as the change: validation, a
 publication. Nothing is written to Windchill.
 
 Records (mapping pack data/ceim/mapping-packs/windchill.json):
-- Part        source_id '<number>@<view>'   name, part_number, revision, state, view
-- Document    source_id 'doc:<number>'      name, revision (affected documents such as operations)
+- Part        source_id = Windchill number   name, part_number, revision, state, view
+- Document    source_id = Windchill number   name, revision (affected documents such as operations)
+
+Identifiers are Windchill's own numbers (SHAFT-1500, OP-020), so EIF and Windchill name an object the same way. A part
+has one number across views; the first view read (the affected part's own) is kept and recorded in `view`.
 - PartUse     parent part HAS_PART child part, one per Windchill usage link
 - AffectedObject  change IMPACTS part or document
 """
@@ -53,8 +56,9 @@ def _view(row: dict, default: str) -> str:
     return view if contract.VIEW.match(view or '') else default
 
 
-def part_id(number: str, view: str) -> str:
-    return f'{number}@{view}'
+def part_id(number: str, view: str = '') -> str:
+    """The Windchill part number. The view is an attribute, not part of the identifier."""
+    return number
 
 
 def _part_record(row: dict, view: str) -> dict:
@@ -122,7 +126,7 @@ async def collect(change_number: str, affected: list[dict], read_rows: RowReader
                 queue.append((number, view, 'down', 0))
                 queue.append((number, view, 'up', 0))
         elif _is_document(row):
-            key = f'doc:{number}'
+            key = number
             entities[key] = {'source_type': 'Document', 'source_id': key,
                              'attributes': {'name': _text(row, 'Name', 512), 'revision': _text(row, 'Version', 64)}}
             link('AffectedObject', change_number, key, 'AffectedObjects')

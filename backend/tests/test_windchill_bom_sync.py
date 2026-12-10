@@ -53,10 +53,10 @@ def test_collect_builds_where_used_chain_and_affected_links():
     calls = []
     result = asyncio.run(bom_sync.collect('00008', AFFECTED, _reader(calls), bom_sync.BomLimits()))
     ids = {e['source_id'] for e in result['entities']}
-    assert {'SHAFT-1500@Design', 'ASM-ROT-1500@Design', 'IM-1500@Design', 'doc:OP-020'} <= ids
+    assert {'SHAFT-1500', 'ASM-ROT-1500', 'IM-1500', 'OP-020'} <= ids
     links = {(r['source_type'], r['source_id'], r['target_id']) for r in result['relationships']}
-    assert ('AffectedObject', '00008', 'SHAFT-1500@Design') in links and ('AffectedObject', '00008', 'doc:OP-020') in links
-    assert ('PartUse', 'ASM-ROT-1500@Design', 'SHAFT-1500@Design') in links and ('PartUse', 'IM-1500@Design', 'ASM-ROT-1500@Design') in links
+    assert ('AffectedObject', '00008', 'SHAFT-1500') in links and ('AffectedObject', '00008', 'OP-020') in links
+    assert ('PartUse', 'ASM-ROT-1500', 'SHAFT-1500') in links and ('PartUse', 'IM-1500', 'ASM-ROT-1500') in links
     assert all(tool == 'wc_query' for tool, _ in calls) and not result['truncated']
 
 
@@ -64,7 +64,7 @@ def test_whole_structure_is_read_in_batches():
     calls = []
     result = asyncio.run(bom_sync.collect('00008', AFFECTED, _reader(calls), bom_sync.BomLimits(batch=2)))
     ids = {e['source_id'] for e in result['entities']}
-    assert 'IM-1500@Design' in ids and 'ASM-ROT-1500@Manufacturing' not in ids
+    assert 'IM-1500' in ids and not any(e['attributes'].get('view') == 'Manufacturing' for e in result['entities'] if e['source_type'] == 'Part')
     assert all(args['filter'].count('Number eq') <= 2 for _, args in calls)
     small = asyncio.run(bom_sync.collect('00008', AFFECTED, _reader([]), bom_sync.BomLimits(max_parts=2)))
     assert sum(e['source_type'] == 'Part' for e in small['entities']) == 2 and small['truncated']

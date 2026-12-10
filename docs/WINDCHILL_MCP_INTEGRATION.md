@@ -49,7 +49,7 @@ The poller (`backend/windchill_mcp/poller.py`) starts with EIF services when `WI
 1. **Discover.** Reads change requests with `LastModified` after the last checkpoint. The first run looks back `WINDCHILL_MCP_DISCOVER_SINCE`, or 7 days. A change already recorded is read again when it is edited. It is also read again when a CAPA that shares one of its affected parts is edited (newest 100 CAPAs, compared with a separate CAPA checkpoint; the CAPA service ignores a `LastModified` filter). A new iteration, BOM or evidence makes a new event and the change starts again at `recorded`; the earlier tracking id is kept under `previous`. The same content is answered as already recorded.
 2. **Read.** Reads each change with its affected objects. A change with no affected objects is skipped and logged until it is edited.
 3. **Parts and BOM (only if `WINDCHILL_BOM_ENABLED=true`).** For each affected part, reads the whole structure: every level of parts it uses (down) and every level of parts that use it (where used, up), each part in the view of its own version, for example `B.2 (Design)`. Each level is read in batches of 25 parts per `wc_query` (`(Number eq 'A' or Number eq 'B' ...) and View eq 'Design'`). There are no level or view settings; a safety stop at 10,000 parts marks the event as cut short.
-4. **Evidence.** If the change has `EIF_SOURCE_ID`, reads that EIF investigation (`GET /api/v1/change-intelligence/investigations/{id}`). Reads CAPAs and takes an `Escape point:` line from any CAPA that shares an affected part number with the change (recorded as `WC-CAPA-<number>`). Builds a CEIM decision projection (`backend/windchill_mcp/decision_projection.py`).
+4. **Evidence.** If the change has `EIF_SOURCE_ID`, reads that EIF investigation (`GET /api/v1/change-intelligence/investigations/{id}`). Reads CAPAs and takes an `Escape point:` line from any CAPA that shares an affected part number with the change (recorded under the CAPA number, for example `0000010008`). Builds a CEIM decision projection (`backend/windchill_mcp/decision_projection.py`).
 5. **Record.** Posts the change as a PLM event (`POST /api/v1/pipeline/speed/plm/sources/{source_id}/events`). The event id carries the change iteration and digests of the BOM and the evidence, so a changed BOM or new evidence makes a new event.
 6. **Prepare.** `POST .../events/{tracking_id}/prepare` with `EIF_PLM_PROCESSING_JOB` (default `semantic-source-validation:1.1.0`). EIF opens a change request in **Change Control**.
 7. **Approve (people).** Reviewers accept, authorize, run and verify it in Change Control. The poller never approves.
@@ -85,9 +85,10 @@ Mapping pack `data/ceim/mapping-packs/windchill.json` (version 1.1.0):
 
 | Windchill | Graph (CEIM) | Id |
 |---|---|---|
-| Change request | `Change` | change number |
-| Part (one per view) | `Part`: name, part number, revision, state, view | `<number>@<view>`, for example `SHAFT-1500@Design` |
-| Affected document (for example an operation) | `Document`: name, revision | `doc:<number>` |
+| Change request | `Change` | Windchill number, for example `00008` |
+| Part | `Part`: name, part number, revision, state, view | Windchill number, for example `SHAFT-1500` (one node per number; the view read is an attribute) |
+| Affected document (for example an operation) | `Document`: name, revision | Windchill number, for example `OP-020` |
+| CAPA (escape-point evidence) | evidence record | Windchill number, for example `0000010008` |
 | Usage link | parent `HAS_PART` child | — |
 | Affected object | change `IMPACTS` part or document | — |
 

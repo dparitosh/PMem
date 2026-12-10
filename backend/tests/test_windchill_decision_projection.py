@@ -53,7 +53,7 @@ def test_capa_summary_escape_point_becomes_evidence_for_shared_parts():
     assert [e['capa'] for e in escapes] == ['0000010008', '0000000006']
     assert escapes[0]['finding'].startswith('seat diameter not measured')
     investigation = event_sync.add_escape_points(_investigation(escape=()), escapes, {'OP-020', 'SHAFT-1500', 'BRG-6206-CN'})
-    assert investigation['findings']['escape_point'] == ['WC-CAPA-0000010008']
+    assert investigation['findings']['escape_point'] == ['0000010008']
     projection = decision_projection.build(investigation, CR)
     assert validate_case(projection['turtle'], projection['case_iri'], CR)['revision_matched_correction_options'] == ['urn:eif:option:OPT-B']
 
