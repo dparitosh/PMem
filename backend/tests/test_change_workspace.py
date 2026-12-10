@@ -65,3 +65,20 @@ def test_assessment_reports_windchill_unavailable():
         raise RuntimeError('ReadTimeout')
     with pytest.raises(rca_evidence.SourceUnavailable):
         asyncio.run(w.assessment('00009', down, None, STATE))
+
+
+def test_windchill_change_links_to_its_ods_investigation():
+    inv = w.investigation_for('00009')
+    assert inv and inv['change'] == 'CHG-INV-045'
+    assert inv['engine_choice'] == 'OPT-HS-B' and inv['recorded_decision']['option'] == 'OPT-HS-B'
+    passing = {o['id'] for o in inv['options'] if o['passes']}
+    assert passing == {'OPT-HS-B', 'OPT-HS-D'}
+    assert inv['findings']['escape_point'] == ['INSP-PLAN-HS-020']
+    assert w.investigation_for('99999') is None
+
+
+def test_scenarios_do_not_mix_inspections():
+    from backend.agentic_service import change_investigation as ci
+    b02 = {c: next(r for r in ci.resolve(c)['rules']['rules'] if r['rule'] == 'B02') for c in ('CHG-INV-031', 'CHG-INV-045')}
+    assert all('QIF-HS' not in e for e in b02['CHG-INV-031']['evidence'])
+    assert all(e.startswith('QIF-HS') for e in b02['CHG-INV-045']['evidence'])

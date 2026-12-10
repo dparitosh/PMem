@@ -103,6 +103,25 @@ def _analysis_summary(stored: dict[str, Any] | None) -> dict[str, Any] | None:
             'causes': len(causes), 'created_at': stored.get('created_at')}
 
 
+def investigation_for(number: str, data: dict[str, Any] | None = None) -> dict[str, Any] | None:
+    """The Engineering ODS investigation recorded for a Windchill change (a scenario change with windchillChange=number):
+    options checked against the requirements, the evaluated and recorded decision, rule checks and evidence."""
+    from . import change_investigation  # noqa: PLC0415
+    try:
+        data = data or change_investigation.scenario()
+    except (LookupError, OSError, ValueError):
+        return None
+    change_id = next((rid for rid, rec in data['records'].items() if rec.get('class') == 'Change' and rec.get('windchillChange') == number), None)
+    if not change_id:
+        return None
+    result = change_investigation.resolve(change_id, data)
+    return {'change': change_id, 'title': result['change_order']['title'], 'reason': result['change_order']['reason'],
+            'evidence_mode': result['evidence_mode'], 'engine_choice': result['engine_choice'], 'recorded_decision': result['recorded_decision'],
+            'options': result['options'], 'rules': result['rules'], 'evidence': result['evidence'], 'findings': result['findings'],
+            'affected_items': [{'id': i['id'], 'change_type': i['change_type'], 'old': i['old'], 'new': i['new']} for i in result['affected_items']],
+            'configuration': result['configuration']}
+
+
 async def assessment(number: str, read_rows, analysis_lookup=None, state: dict[str, Any] | None = None) -> dict[str, Any]:
     """Impact (where-used up to the top assemblies, direct children) and the quality records on the same parts.
     read_rows(tool, args) reads Windchill; analysis_lookup(kind, number) returns EIF's stored RCA analysis, if any."""
@@ -144,4 +163,4 @@ async def assessment(number: str, read_rows, analysis_lookup=None, state: dict[s
                             'shared_parts': shared, 'eif_status': entry.get('detail') or '',
                             'reports': list(entry.get('eif_attached') or []), 'analysis': _analysis_summary(stored)})
     return {'number': number, 'affected_parts': parts, 'impact': impact, 'top_assemblies': tops,
-            'parts_in_scope': bom['all_parts'], 'related': related, 'gaps': gaps}
+            'parts_in_scope': bom['all_parts'], 'related': related, 'gaps': gaps, 'investigation': investigation_for(number)}

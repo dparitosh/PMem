@@ -126,6 +126,42 @@ function Pending({ state, what }) {
   return <p role="status" className="changes__muted">Reading {what} from Windchill…</p>;
 }
 
+function Investigation({ inv }) {
+  const recommended = inv.options.find(o => o.id === inv.engine_choice);
+  const recorded = inv.recorded_decision;
+  const fails = inv.rules.rules.filter(r => r.outcome === 'FAIL').map(r => r.rule);
+  return (
+    <section className="changes__card changes__investigation">
+      <header className="changes__card-head">
+        <h3>Engineering investigation · {inv.title}</h3>
+        <span className="changes__stage">{inv.evidence_mode === 'synthetic' ? 'Demo evidence' : inv.evidence_mode}</span>
+      </header>
+      {inv.reason && <p><strong>Finding:</strong> {inv.reason}</p>}
+      <table className="changes__table">
+        <thead><tr><th>Option</th><th>Cost</th><th>Lead time</th><th>Requirement checks</th></tr></thead>
+        <tbody>
+          {inv.options.map(o => (
+            <tr key={o.id} className={o.id === inv.engine_choice ? 'is-recommended' : ''}>
+              <td><strong>{o.title}</strong>{o.id === inv.engine_choice && <small>Recommended</small>}</td>
+              <td>{o.cost ?? '—'} {o.cost_unit || ''}</td>
+              <td>{o.lead_time ?? '—'} {o.lead_time_unit || ''}</td>
+              <td>{o.passes ? <span className="changes__pass">Meets all {o.checks.length}</span>
+                : <span className="changes__fail">Fails {o.checks.filter(c => c.outcome === 'FAIL').map(c => c.title).join('; ')}</span>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <dl>
+        <Field label="Recommendation">{recommended ? `${recommended.title}: the lowest-cost option that meets every requirement.` : 'No option meets every requirement.'}</Field>
+        <Field label="Recorded decision">{recorded ? `${recorded.option} · ${recorded.status || ''}${recorded.rationale ? ` · ${recorded.rationale}` : ''}` : ''}</Field>
+        <Field label="Containment">{recorded?.containment}</Field>
+        <Field label="Rule checks">{`${inv.rules.counts.PASS} passed${fails.length ? `, ${fails.join(', ')} failed (the defect being corrected)` : ''}`}</Field>
+        <Field label="Evidence">{inv.evidence.map(e => `${e.id}${e.value ? ` (${e.value})` : ''}`).join(', ')}</Field>
+      </dl>
+    </section>
+  );
+}
+
 function Impact({ state }) {
   const data = state.data;
   if (!data) return <Pending state={state} what="the product structure" />;
@@ -137,6 +173,7 @@ function Impact({ state }) {
         <div><strong>{data.parts_in_scope.length}</strong><span>Parts in scope</span></div>
         <div><strong>{data.related.length}</strong><span>Quality records on these parts</span></div>
       </div>
+      {data.investigation && <Investigation inv={data.investigation} />}
       {data.impact.length ? data.impact.map(item => (
         <section key={item.part} className="changes__card">
           <h3>{item.part}</h3>

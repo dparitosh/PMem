@@ -1,0 +1,2205 @@
+{
+ "schema_version": 1,
+ "description": "Authored Engineering ODS scenario (HeartSense enclosure). Not customer incident facts.",
+ "history_date": "2023-06-12",
+ "assessment_date": "2026-12-08",
+ "records": [
+  {
+   "id": "HS-100000",
+   "label": "HeartSense ECG Monitor - Top Assembly revision A",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/ProductRevision"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/partNumber": {
+     "value": "HS-100000",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/revision": {
+     "value": "A",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/effectiveFrom": {
+     "value": "2026-10-01",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/effectiveTo": {
+     "value": "2027-03-31",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/windchillPart": {
+     "value": "HS-100000",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "HS-101000",
+   "label": "HeartSense Final Assembly revision A",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Assembly"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/partNumber": {
+     "value": "HS-101000",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/revision": {
+     "value": "A",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/windchillPart": {
+     "value": "HS-101000",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "HS-102000",
+   "label": "Enclosure Assembly revision A",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Assembly"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/partNumber": {
+     "value": "HS-102000",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/revision": {
+     "value": "A",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/windchillPart": {
+     "value": "HS-102000",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "HS-110000",
+   "label": "Front Assembly revision A",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Part"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/partNumber": {
+     "value": "HS-110000",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/revision": {
+     "value": "A",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/material": {
+     "value": "PC/ABS",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/windchillPart": {
+     "value": "HS-110000",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "HS-120000",
+   "label": "Rear Assembly revision A (PC/ABS housing)",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Part"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/partNumber": {
+     "value": "HS-120000",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/revision": {
+     "value": "A",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/material": {
+     "value": "PC/ABS",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/bossWall": {
+     "value": "1.50",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/bossWall_unit": {
+     "value": "mm",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/windchillPart": {
+     "value": "HS-120000",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "HS-120000-B",
+   "label": "Rear Assembly revision B (PC/ABS, controlled boss process)",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Part"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/partNumber": {
+     "value": "HS-120000",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/revision": {
+     "value": "B",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/material": {
+     "value": "PC/ABS",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "HS-120000-PC",
+   "label": "Rear Assembly in glass-filled PC (new tool)",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Part"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/partNumber": {
+     "value": "HS-120000-PC",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/revision": {
+     "value": "A",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/material": {
+     "value": "PC GF10",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "HS-400006",
+   "label": "4-40 Mount Screw 0.50",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Part"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/partNumber": {
+     "value": "HS-400006",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/revision": {
+     "value": "A",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/windchillPart": {
+     "value": "HS-400006",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "HS-400003",
+   "label": "M3 Screw",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Part"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/partNumber": {
+     "value": "HS-400003",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/revision": {
+     "value": "A",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/windchillPart": {
+     "value": "HS-400003",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "HS-INSERT-440",
+   "label": "4-40 brass heat-set insert",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Part"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/partNumber": {
+     "value": "HS-INSERT-440",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/revision": {
+     "value": "A",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/material": {
+     "value": "Brass",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "CFG-HS100000-A",
+   "label": "HeartSense HS-100000 revision A investigation baseline",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Configuration"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/assessmentDate": {
+     "value": "2026-12-08",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/effectiveFrom": {
+     "value": "2026-10-01",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/effectiveTo": {
+     "value": "2027-03-31",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "OP-MOLD-010",
+   "label": "Mould rear housing (resin dried 4 h at 100 degC)",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Process"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/operationNumber": {
+     "value": "OP-MOLD-010",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/revision": {
+     "value": "A",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/station": {
+     "value": "IM-04",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "OP-ASSY-040",
+   "label": "Fasten rear housing to front assembly (4x 4-40 screws)",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Process"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/operationNumber": {
+     "value": "OP-ASSY-040",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/revision": {
+     "value": "A",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/station": {
+     "value": "A-02",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/torqueSpec": {
+     "value": "0.50-0.60 N.m",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "LOT-26-117",
+   "label": "Rear housing moulding lot 26-117",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Resource"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/quantity": {
+     "value": "400",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/resourceType": {
+     "value": "Production lot",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "LOT-26-118",
+   "label": "Rear housing moulding lot 26-118",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Resource"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/quantity": {
+     "value": "400",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/resourceType": {
+     "value": "Production lot",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/note": {
+     "value": "Resin dryer alarm logged; drying time 1.5 h",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "REQ-HS-DROP-001",
+   "label": "Enclosure shall survive a 1.2 m drop onto concrete without cracking",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Requirement"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/limit": {
+     "value": "1.2",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/operator": {
+     "value": ">=",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/unit": {
+     "value": "m",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "REQ-HS-CRACK-001",
+   "label": "Boss crack rate after 72 h torque hold shall not exceed 0 %",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Requirement"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/limit": {
+     "value": "0",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/operator": {
+     "value": "<=",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/unit": {
+     "value": "%",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "REQ-HS-WALL-001",
+   "label": "Screw-boss wall shall be at least 1.40 mm",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Requirement"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/limit": {
+     "value": "1.40",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/operator": {
+     "value": ">=",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/unit": {
+     "value": "mm",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "REQ-HS-LEAD-001",
+   "label": "Field fix shall be available within 30 days",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Requirement"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/limit": {
+     "value": "30",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/operator": {
+     "value": "<=",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/unit": {
+     "value": "day",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "PMI-HS-BOSS-WALL",
+   "label": "Rear housing screw-boss wall thickness",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/PMIAnnotation"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/nominalValue": {
+     "value": "1.50",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/lowerLimit": {
+     "value": "1.40",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/upperLimit": {
+     "value": "1.60",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/unit": {
+     "value": "mm",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/datum": {
+     "value": "B",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/toleranceBasis": {
+     "value": "Scenario explicit limits",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "QIF-HS-118-001",
+   "label": "QIF-HS-118-001 boss wall inspection, lot 26-118",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/QualityMeasurement"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/measuredValue": {
+     "value": "1.18",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/nominalValue": {
+     "value": "1.50",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/lowerLimit": {
+     "value": "1.40",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/upperLimit": {
+     "value": "1.60",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/unit": {
+     "value": "mm",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/result": {
+     "value": "Out of tolerance",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/measuredAt": {
+     "value": "2026-12-05T09:30:00Z",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/recordFormat": {
+     "value": "QIF-aligned ODS measurement; not an original QIF file",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "QIF-HS-117-001",
+   "label": "QIF-HS-117-001 boss wall inspection, lot 26-117",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/QualityMeasurement"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/measuredValue": {
+     "value": "1.49",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/nominalValue": {
+     "value": "1.50",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/lowerLimit": {
+     "value": "1.40",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/upperLimit": {
+     "value": "1.60",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/unit": {
+     "value": "mm",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/result": {
+     "value": "Conforming",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/measuredAt": {
+     "value": "2026-12-05T09:45:00Z",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/recordFormat": {
+     "value": "QIF-aligned ODS measurement; not an original QIF file",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "TEST-HS-118-DROP",
+   "label": "Lot 26-118 drop and torque-hold test",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Test"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/observation": {
+     "value": "Cracks at 3 of 10 bosses after 72 h torque hold",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dropHeight": {
+     "value": "0.8",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dropHeight_unit": {
+     "value": "m",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/crackRate": {
+     "value": "30",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/crackRate_unit": {
+     "value": "%",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/assemblyTorque": {
+     "value": "0.85",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/assemblyTorque_unit": {
+     "value": "N.m",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/testTime": {
+     "value": "2026-12-06T14:00:00Z",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "TEST-HS-117-DROP",
+   "label": "Comparison lot 26-117 drop and torque-hold test",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Test"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/observation": {
+     "value": "No cracks",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dropHeight": {
+     "value": "1.2",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dropHeight_unit": {
+     "value": "m",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/crackRate": {
+     "value": "0",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/crackRate_unit": {
+     "value": "%",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/assemblyTorque": {
+     "value": "0.55",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/assemblyTorque_unit": {
+     "value": "N.m",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "INSP-PLAN-HS-020",
+   "label": "Final inspection plan HS-102000 (cosmetic and fit only)",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Document"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/documentType": {
+     "value": "Inspection plan",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/finding": {
+     "value": "Boss wall thickness and assembly torque are not checked at final inspection, so lot 26-118 shipped",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "8D-2023-044",
+   "label": "Previous enclosure boss-crack investigation (monitor generation 1)",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Document"
+   ],
+   "record_kind": "historical",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/documentType": {
+     "value": "Reviewed scenario investigation",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/lesson": {
+     "value": "Resin drying control plus torque-limited drivers resolved the earlier boss cracks",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/applicability": {
+     "value": "Same PC/ABS housing family and 4-40 fasteners; verify wall thickness and tool revision",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/memoryType": {
+     "value": "Long-term episodic evidence",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "8D-2023-044-OPT-A",
+   "label": "Past option A - Change to glass-filled PC",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Document"
+   ],
+   "record_kind": "historical",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/description": {
+     "value": "Change to glass-filled PC",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/status": {
+     "value": "Not selected: new tool and 6-week validation",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/documentType": {
+     "value": "Historical corrective-action option",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/memoryType": {
+     "value": "Long-term option evidence",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/applicability": {
+     "value": "Housing family; check current material, tool revision and validation evidence",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "8D-2023-044-OPT-B",
+   "label": "Past option B - Control resin drying and assembly torque",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Document"
+   ],
+   "record_kind": "historical",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/description": {
+     "value": "Control resin drying and assembly torque",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/status": {
+     "value": "Selected in the historical case; applicability must be rechecked",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/documentType": {
+     "value": "Historical corrective-action option",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/memoryType": {
+     "value": "Long-term option evidence",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/applicability": {
+     "value": "Housing family; check current material, tool revision and validation evidence",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "8D-2023-044-OPT-C",
+   "label": "Past option C - Switch to M3 thread-forming screw",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Document"
+   ],
+   "record_kind": "historical",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/description": {
+     "value": "Switch to M3 thread-forming screw",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/status": {
+     "value": "Rejected: higher hoop stress in the boss",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/documentType": {
+     "value": "Historical corrective-action option",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/memoryType": {
+     "value": "Long-term option evidence",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/applicability": {
+     "value": "Housing family; check current material, tool revision and validation evidence",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "8D-2023-044-OPT-D",
+   "label": "Past option D - Add brass heat-set inserts",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Document"
+   ],
+   "record_kind": "historical",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/description": {
+     "value": "Add brass heat-set inserts",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/status": {
+     "value": "Deferred: cost, kept as fallback",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/documentType": {
+     "value": "Historical corrective-action option",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/memoryType": {
+     "value": "Long-term option evidence",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/applicability": {
+     "value": "Housing family; check current material, tool revision and validation evidence",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "INV-2026-045",
+   "label": "Rear housing boss-crack investigation",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Document"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/documentType": {
+     "value": "Investigation",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/finding": {
+     "value": "Under-dried PC/ABS in lot 26-118 (thin, brittle bosses at 1.18 mm) combined with over-torque at OP-ASSY-040 (0.85 N.m vs 0.50-0.60) cracks the screw bosses",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/rootCauseStatus": {
+     "value": "Hypothesis supported by scenario evidence; confirm by controlled moulding trial",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "RULE-HS-BOSS-001",
+   "label": "Boss design and fastening review rule",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Document"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/documentType": {
+     "value": "Design review rule",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/memoryType": {
+     "value": "Procedural evidence",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/rule": {
+     "value": "Correct the moulding and fastening process before changing material or adding inserts",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "OPT-HS-A",
+   "label": "Option A - Change rear housing to glass-filled PC (new tool)",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Document"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/documentType": {
+     "value": "Decision alternative",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/description": {
+     "value": "Change rear housing to glass-filled PC (new tool)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/estimatedIncrementalCost": {
+     "value": "1.60",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/cost_unit": {
+     "value": "USD/unit",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/leadTime": {
+     "value": "42",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/leadTime_unit": {
+     "value": "day",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "VALIDATE-HS-A",
+   "label": "Option A controlled scenario test",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Test"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dropHeight": {
+     "value": "1.5",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dropHeight_unit": {
+     "value": "m",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/crackRate": {
+     "value": "0",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/crackRate_unit": {
+     "value": "%",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/bossWall": {
+     "value": "1.5",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/bossWall_unit": {
+     "value": "mm",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/leadTime": {
+     "value": "42",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/leadTime_unit": {
+     "value": "day",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "OPT-HS-B",
+   "label": "Option B - Control resin drying and use torque-limited drivers at 0.55 N.m",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Document"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/documentType": {
+     "value": "Decision alternative",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/description": {
+     "value": "Control resin drying and use torque-limited drivers at 0.55 N.m",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/estimatedIncrementalCost": {
+     "value": "0.35",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/cost_unit": {
+     "value": "USD/unit",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/leadTime": {
+     "value": "7",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/leadTime_unit": {
+     "value": "day",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "VALIDATE-HS-B",
+   "label": "Option B controlled scenario test",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Test"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dropHeight": {
+     "value": "1.3",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dropHeight_unit": {
+     "value": "m",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/crackRate": {
+     "value": "0",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/crackRate_unit": {
+     "value": "%",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/bossWall": {
+     "value": "1.48",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/bossWall_unit": {
+     "value": "mm",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/leadTime": {
+     "value": "7",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/leadTime_unit": {
+     "value": "day",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "OPT-HS-C",
+   "label": "Option C - Switch to M3 thread-forming screw",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Document"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/documentType": {
+     "value": "Decision alternative",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/description": {
+     "value": "Switch to M3 thread-forming screw",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/estimatedIncrementalCost": {
+     "value": "0.05",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/cost_unit": {
+     "value": "USD/unit",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/leadTime": {
+     "value": "5",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/leadTime_unit": {
+     "value": "day",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "VALIDATE-HS-C",
+   "label": "Option C controlled scenario test",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Test"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dropHeight": {
+     "value": "1.0",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dropHeight_unit": {
+     "value": "m",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/crackRate": {
+     "value": "20",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/crackRate_unit": {
+     "value": "%",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/bossWall": {
+     "value": "1.18",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/bossWall_unit": {
+     "value": "mm",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/leadTime": {
+     "value": "5",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/leadTime_unit": {
+     "value": "day",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "OPT-HS-D",
+   "label": "Option D - Add brass heat-set inserts in the bosses",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Document"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/documentType": {
+     "value": "Decision alternative",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/description": {
+     "value": "Add brass heat-set inserts in the bosses",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/estimatedIncrementalCost": {
+     "value": "0.90",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/cost_unit": {
+     "value": "USD/unit",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/leadTime": {
+     "value": "21",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/leadTime_unit": {
+     "value": "day",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "VALIDATE-HS-D",
+   "label": "Option D controlled scenario test",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Test"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dropHeight": {
+     "value": "1.4",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dropHeight_unit": {
+     "value": "m",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/crackRate": {
+     "value": "0",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/crackRate_unit": {
+     "value": "%",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/bossWall": {
+     "value": "1.48",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/bossWall_unit": {
+     "value": "mm",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/leadTime": {
+     "value": "21",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/leadTime_unit": {
+     "value": "day",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "DEC-2026-045",
+   "label": "Recommend resin drying control and torque-limited fastening",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Document"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/documentType": {
+     "value": "Decision recommendation",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/recommendation": {
+     "value": "B",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/objective": {
+     "value": "Minimize incremental cost among alternatives satisfying every recorded constraint",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/rationale": {
+     "value": "Only B and D meet drop, crack, wall and lead-time requirements; B is the lower cost",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/containment": {
+     "value": "Quarantine lot 26-118 and 100 % torque audit at OP-ASSY-040 until B is released",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/status": {
+     "value": "Recommended; not approved",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "LESSON-2026-045",
+   "label": "Pending enclosure boss-crack lesson",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Document"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/documentType": {
+     "value": "Lesson proposal",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/memoryType": {
+     "value": "Proposed long-term memory",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/status": {
+     "value": "Awaiting reviewed decision and measured post-release outcome",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "CHG-INV-045",
+   "label": "Enclosure boss-crack corrective-action package",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Change"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/windchillChange": {
+     "value": "00009",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/status": {
+     "value": "Open",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/proposedScope": {
+     "value": "Rear housing moulding (drying), assembly torque control and boss inspection",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/implementationStatus": {
+     "value": "Not implemented",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  },
+  {
+   "id": "CTX-INV-045",
+   "label": "Active enclosure investigation context",
+   "classes": [
+    "https://depo.example.org/ceim/0.1/Configuration"
+   ],
+   "record_kind": "current",
+   "properties": {
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/asOf": {
+     "value": "2026-12-08",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/selectedLot": {
+     "value": "26-118",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/selectedProduct": {
+     "value": "HS-100000",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/memoryType": {
+     "value": "Contextual selection",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/dataOrigin": {
+     "value": "Engineering ODS scenario (HeartSense enclosure demo)",
+     "datatype": "http://www.w3.org/2001/XMLSchema#string",
+     "language": ""
+    },
+    "https://example.org/nexus/engineering-ods/vocabulary/v1/engineeringApproved": {
+     "value": "false",
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "language": ""
+    }
+   }
+  }
+ ],
+ "links": [
+  {
+   "from": "HS-100000",
+   "predicate": "https://depo.example.org/ceim/0.1/hasPart",
+   "to": "HS-101000"
+  },
+  {
+   "from": "HS-101000",
+   "predicate": "https://depo.example.org/ceim/0.1/hasPart",
+   "to": "HS-102000"
+  },
+  {
+   "from": "HS-102000",
+   "predicate": "https://depo.example.org/ceim/0.1/hasPart",
+   "to": "HS-110000"
+  },
+  {
+   "from": "HS-102000",
+   "predicate": "https://depo.example.org/ceim/0.1/hasPart",
+   "to": "HS-120000"
+  },
+  {
+   "from": "HS-102000",
+   "predicate": "https://depo.example.org/ceim/0.1/hasPart",
+   "to": "HS-400006"
+  },
+  {
+   "from": "CFG-HS100000-A",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/contains",
+   "to": "HS-100000"
+  },
+  {
+   "from": "OP-MOLD-010",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/produces",
+   "to": "HS-120000"
+  },
+  {
+   "from": "OP-ASSY-040",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/produces",
+   "to": "HS-102000"
+  },
+  {
+   "from": "HS-120000",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/manufacturedBy",
+   "to": "OP-MOLD-010"
+  },
+  {
+   "from": "HS-102000",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/hasRequirement",
+   "to": "REQ-HS-DROP-001"
+  },
+  {
+   "from": "HS-102000",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/hasRequirement",
+   "to": "REQ-HS-CRACK-001"
+  },
+  {
+   "from": "HS-102000",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/hasRequirement",
+   "to": "REQ-HS-WALL-001"
+  },
+  {
+   "from": "HS-102000",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/hasRequirement",
+   "to": "REQ-HS-LEAD-001"
+  },
+  {
+   "from": "HS-120000",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/hasPMI",
+   "to": "PMI-HS-BOSS-WALL"
+  },
+  {
+   "from": "QIF-HS-118-001",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/measuresCharacteristic",
+   "to": "PMI-HS-BOSS-WALL"
+  },
+  {
+   "from": "QIF-HS-118-001",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/belongsToLot",
+   "to": "LOT-26-118"
+  },
+  {
+   "from": "HS-120000",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/hasMeasurement",
+   "to": "QIF-HS-118-001"
+  },
+  {
+   "from": "QIF-HS-117-001",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/measuresCharacteristic",
+   "to": "PMI-HS-BOSS-WALL"
+  },
+  {
+   "from": "QIF-HS-117-001",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/belongsToLot",
+   "to": "LOT-26-117"
+  },
+  {
+   "from": "HS-120000",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/hasMeasurement",
+   "to": "QIF-HS-117-001"
+  },
+  {
+   "from": "TEST-HS-118-DROP",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/belongsToLot",
+   "to": "LOT-26-118"
+  },
+  {
+   "from": "TEST-HS-117-DROP",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/belongsToLot",
+   "to": "LOT-26-117"
+  },
+  {
+   "from": "8D-2023-044",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/considersAlternative",
+   "to": "8D-2023-044-OPT-A"
+  },
+  {
+   "from": "8D-2023-044",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/considersAlternative",
+   "to": "8D-2023-044-OPT-B"
+  },
+  {
+   "from": "8D-2023-044",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/considersAlternative",
+   "to": "8D-2023-044-OPT-C"
+  },
+  {
+   "from": "8D-2023-044",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/considersAlternative",
+   "to": "8D-2023-044-OPT-D"
+  },
+  {
+   "from": "INV-2026-045",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/hasEvidence",
+   "to": "QIF-HS-118-001"
+  },
+  {
+   "from": "INV-2026-045",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/hasEvidence",
+   "to": "TEST-HS-118-DROP"
+  },
+  {
+   "from": "INV-2026-045",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/comparedWith",
+   "to": "TEST-HS-117-DROP"
+  },
+  {
+   "from": "INV-2026-045",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/hasEscapePointEvidence",
+   "to": "INSP-PLAN-HS-020"
+  },
+  {
+   "from": "INV-2026-045",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/recallsInvestigation",
+   "to": "8D-2023-044"
+  },
+  {
+   "from": "INV-2026-045",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/appliesRule",
+   "to": "RULE-HS-BOSS-001"
+  },
+  {
+   "from": "INV-2026-045",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/considersAlternative",
+   "to": "OPT-HS-A"
+  },
+  {
+   "from": "OPT-HS-A",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/verifiedBy",
+   "to": "VALIDATE-HS-A"
+  },
+  {
+   "from": "OPT-HS-A",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/proposedPart",
+   "to": "HS-120000-PC"
+  },
+  {
+   "from": "OPT-HS-A",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/derivedFrom",
+   "to": "8D-2023-044-OPT-A"
+  },
+  {
+   "from": "INV-2026-045",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/considersAlternative",
+   "to": "OPT-HS-B"
+  },
+  {
+   "from": "OPT-HS-B",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/verifiedBy",
+   "to": "VALIDATE-HS-B"
+  },
+  {
+   "from": "OPT-HS-B",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/proposedPart",
+   "to": "HS-120000-B"
+  },
+  {
+   "from": "OPT-HS-B",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/derivedFrom",
+   "to": "8D-2023-044-OPT-B"
+  },
+  {
+   "from": "INV-2026-045",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/considersAlternative",
+   "to": "OPT-HS-C"
+  },
+  {
+   "from": "OPT-HS-C",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/verifiedBy",
+   "to": "VALIDATE-HS-C"
+  },
+  {
+   "from": "OPT-HS-C",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/proposedPart",
+   "to": "HS-400003"
+  },
+  {
+   "from": "OPT-HS-C",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/derivedFrom",
+   "to": "8D-2023-044-OPT-C"
+  },
+  {
+   "from": "INV-2026-045",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/considersAlternative",
+   "to": "OPT-HS-D"
+  },
+  {
+   "from": "OPT-HS-D",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/verifiedBy",
+   "to": "VALIDATE-HS-D"
+  },
+  {
+   "from": "OPT-HS-D",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/proposedPart",
+   "to": "HS-INSERT-440"
+  },
+  {
+   "from": "OPT-HS-D",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/derivedFrom",
+   "to": "8D-2023-044-OPT-D"
+  },
+  {
+   "from": "DEC-2026-045",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/basedOn",
+   "to": "INV-2026-045"
+  },
+  {
+   "from": "DEC-2026-045",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/recommendsAlternative",
+   "to": "OPT-HS-B"
+  },
+  {
+   "from": "LESSON-2026-045",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/derivedFrom",
+   "to": "DEC-2026-045"
+  },
+  {
+   "from": "CHG-INV-045",
+   "predicate": "https://depo.example.org/ceim/0.1/impacts",
+   "to": "HS-120000"
+  },
+  {
+   "from": "CHG-INV-045",
+   "predicate": "https://depo.example.org/ceim/0.1/impacts",
+   "to": "HS-400006"
+  },
+  {
+   "from": "CHG-INV-045",
+   "predicate": "https://depo.example.org/ceim/0.1/impacts",
+   "to": "OP-MOLD-010"
+  },
+  {
+   "from": "CHG-INV-045",
+   "predicate": "https://depo.example.org/ceim/0.1/impacts",
+   "to": "OP-ASSY-040"
+  },
+  {
+   "from": "CHG-INV-045",
+   "predicate": "https://depo.example.org/ceim/0.1/traceTo",
+   "to": "DEC-2026-045"
+  },
+  {
+   "from": "CTX-INV-045",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/contains",
+   "to": "CFG-HS100000-A"
+  },
+  {
+   "from": "CTX-INV-045",
+   "predicate": "https://example.org/nexus/engineering-ods/vocabulary/v1/contains",
+   "to": "INV-2026-045"
+  }
+ ]
+}

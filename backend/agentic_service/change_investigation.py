@@ -30,7 +30,7 @@ CATEGORY = {'scope': 'Scope and data quality', 'evidence': 'Investigation eviden
             'history': 'Organizational memory', 'approval': 'Approval and execution'}
 PREDICATES = ('impacts', 'traceTo', 'basedOn', 'recommendsAlternative', 'considersAlternative', 'verifiedBy', 'proposedPart',
               'derivedFrom', 'hasRequirement', 'measuresCharacteristic', 'hasPart', 'produces', 'contains', 'belongsToLot',
-              'hasEvidence', 'hasEscapePointEvidence', 'comparedWith', 'appliesRule', 'recallsInvestigation')
+              'hasEvidence', 'hasEscapePointEvidence', 'comparedWith', 'appliesRule', 'recallsInvestigation', 'hasPMI')
 
 
 def _source() -> Path:
@@ -61,11 +61,33 @@ def _load(path: str, mtime: float) -> dict[str, Any]:
     return {'records': records, 'links': links, 'as_of': raw.get('assessment_date')}
 
 
+def _extra_sources() -> list[Path]:
+    """Further scenarios (one case each) loaded with the main one: CI_INVESTIGATION_SCENARIO_DIR, or the demo scenarios/
+    folder when the default scenario is used. A configured CI_INVESTIGATION_SCENARIO (customer data) stands alone."""
+    configured = os.getenv('CI_INVESTIGATION_SCENARIO_DIR', '').strip()
+    if not configured and os.getenv('CI_INVESTIGATION_SCENARIO', '').strip():
+        return []
+    folder = Path(configured or REPO / 'deploy' / 'standalone' / 'engineering_ods' / 'scenarios')
+    return sorted(folder.glob('*.json')) if folder.is_dir() else []
+
+
 def scenario() -> dict[str, Any]:
+    """The main scenario plus every further scenario file; record ids are unique across scenarios."""
     source = _source()
     if not source.is_file():
         raise LookupError('The investigation scenario data is not installed in this environment.')
-    return _load(str(source), source.stat().st_mtime)
+    data = _load(str(source), source.stat().st_mtime)
+    extras = [_load(str(p), p.stat().st_mtime) for p in _extra_sources() if p.resolve() != source.resolve()]
+    if not extras:
+        return data
+    records, links = dict(data['records']), list(data['links'])
+    for extra in extras:
+        clash = set(records) & set(extra['records'])
+        if clash:
+            raise ValueError(f'Scenario record ids are defined twice: {", ".join(sorted(clash)[:5])}')
+        records.update(extra['records'])
+        links += extra['links']
+    return {'records': records, 'links': links, 'as_of': data['as_of']}
 
 
 class Graph:
@@ -194,7 +216,11 @@ def _rule(rule_id, category, outcome, statement, explanation, evidence=()):
 
 
 def _rules(g, change, investigation, decision, impacted, opts, engine, configuration):
-    measurements = [r for r in g.records.values() if r.get('measuredValue') is not None and g.out(r['id'], 'measuresCharacteristic')]
+    # This change's inspections: those cited by the investigation and those measuring a characteristic of an impacted item.
+    characteristics = {c for item in impacted for c in g.out(item, 'hasPMI')}
+    cited = set(g.out(investigation.get('id'), 'hasEvidence'))
+    measurements = [r for r in g.records.values() if r.get('measuredValue') is not None and g.out(r['id'], 'measuresCharacteristic')
+                    and (r['id'] in cited or characteristics & set(g.out(r['id'], 'measuresCharacteristic')))]
     nonconforming = []
     for m in measurements:
         char = g.rec(g.one(g.out(m['id'], 'measuresCharacteristic')))
