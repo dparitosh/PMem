@@ -185,9 +185,10 @@ async def writeback(settings: Any, state: dict, headers: dict[str, str], transpo
             # The result no longer stands (failed or re-running): its earlier text must not stay beside the new status.
             values = {**values, **{name: None for name in TEXT[entry['agent']]}}
         digest = _digest([entry['agent'], values])
-        if (entry.get('eif_attributes') or {}).get('digest') == digest:
+        reported = entry.get('eif_attached') or entry['kind'] == 'CR' or not values['EIF_STATUS'].startswith('COMPLETED')
+        if (entry.get('eif_attributes') or {}).get('digest') == digest and reported:
             counts['unchanged'] = counts.get('unchanged', 0) + 1
-            continue
+            continue   # (a CAPA completed before reports were attached runs the sequence once more)
         failures = entry.get('eif_attribute_failures') or {}
         if failures.get('digest') == digest and failures.get('count', 0) >= MAX_ATTEMPTS:
             counts['gave_up'] = counts.get('gave_up', 0) + 1   # waits for new values (a new agent result)
