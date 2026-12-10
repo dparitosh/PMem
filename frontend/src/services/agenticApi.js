@@ -82,6 +82,7 @@ export const agenticAPI = {
     investigation: (id, options = {}) => agenticClient.get(agenticUrl(`/api/v1/change-intelligence/investigations/${encodeURIComponent(id)}`), options),
     windchillChanges: (options = {}) => agenticClient.get(agenticUrl('/api/v1/change-intelligence/changes'), options),
     windchillChange: (number, options = {}) => agenticClient.get(agenticUrl(`/api/v1/change-intelligence/changes/${encodeURIComponent(number)}`), options),
+    windchillChangeAssessment: (number, options = {}) => agenticClient.get(agenticUrl(`/api/v1/change-intelligence/changes/${encodeURIComponent(number)}/assessment`), { timeout: 120000, ...options }),
     processStatus: (options = {}) => agenticClient.get(agenticUrl('/api/v1/change-intelligence/process/status'), options),
     rcaRecords: (options = {}) => agenticClient.get(agenticUrl('/api/v1/change-intelligence/rca/records'), { timeout: 120000, ...options }),
     rcaAnalysis: (kind, number, options = {}) => agenticClient.get(agenticUrl(`/api/v1/change-intelligence/rca/${encodeURIComponent(kind)}/${encodeURIComponent(number)}`), options),

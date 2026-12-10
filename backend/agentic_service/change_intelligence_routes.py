@@ -1016,3 +1016,24 @@ def windchill_change(number: str, _identity=Depends(graph_read_identity)):
         raise HTTPException(404, str(exc)) from exc
     except (OSError, ValueError) as exc:
         raise HTTPException(503, 'The Windchill change state could not be read.') from exc
+
+
+@router.get('/changes/{number}/assessment')
+async def windchill_change_assessment(number: str, _identity=Depends(graph_read_identity)):
+    """Impact (where-used, child parts) and the CAPAs, nonconformances and problem reports on the same parts."""
+    from backend.windchill_mcp import contract  # noqa: PLC0415
+    from . import change_workspace  # noqa: PLC0415
+    if not contract.NUMBER.match(number):
+        raise HTTPException(422, 'Invalid change number.')
+    _, read = await _windchill_reader()
+    store = None
+    try:
+        store = _rca_store()
+    except Exception:  # noqa: BLE001 - stored analyses are optional
+        logger.warning('Stored RCA analyses are not available.')
+    try:
+        return await change_workspace.assessment(number, read, store.get if store else None)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except (OSError, ValueError) as exc:
+        raise HTTPException(503, 'The Windchill change state could not be read.') from exc

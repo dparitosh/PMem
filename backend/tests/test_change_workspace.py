@@ -23,3 +23,34 @@ def test_one_change():
     import pytest
     with pytest.raises(LookupError):
         w.change('99999', STATE)
+
+
+def test_assessment_impact_and_related_quality_records():
+    import asyncio
+
+    async def read(tool, args):
+        if args.get('entity_set') == 'Parts':
+            flt = args['filter']
+            if 'SHAFT-1500' in flt:
+                return [{'Number': 'SHAFT-1500', 'UsedBy': [{'Number': 'ROTOR-1'}], 'Uses': [{'Uses': {'Number': 'KEY-1'}}]}]
+            if 'ROTOR-1' in flt:
+                return [{'Number': 'ROTOR-1', 'UsedBy': [{'Number': 'MOTOR-9'}]}]
+            return [{'Number': 'MOTOR-9', 'UsedBy': []}]
+        if args.get('entity_set') == 'CAPAs':
+            return [{'Number': 'C1', 'Name': 'Shaft slip', 'State': 'Investigation',
+                     'AffectedObjects': [{'Number': 'SHAFT-1500'}]},
+                    {'Number': 'C2', 'Name': 'Other', 'State': 'Intake', 'AffectedObjects': [{'Number': 'X'}]}]
+        raise RuntimeError('not readable')
+
+    stored = {'accepted': True, 'confirmation': None, 'created_at': 't',
+              'analysis': {'problem_statement': {'text': 'Slip'}, 'occurrence_cause': 'C2', 'escape_point': None,
+                           'causes': [{'id': 'C1', 'statement': 'a'}, {'id': 'C2', 'statement': 'Fit loss'}]}}
+    state = {**STATE, 'process': {**STATE['process'], 'CAPA:C1': {'detail': 'Draft ready', 'eif_attached': ['EIF-RCA-C1.pdf']}}}
+    r = asyncio.run(w.assessment('00009', read, lambda k, n: stored if n == 'C1' else None, state))
+    assert r['impact'] == [{'part': 'SHAFT-1500', 'used_in': [['ROTOR-1', 'MOTOR-9']], 'children': ['KEY-1']}]
+    assert r['top_assemblies'] == ['MOTOR-9']
+    assert [x['number'] for x in r['related']] == ['C1']
+    c1 = r['related'][0]
+    assert c1['shared_parts'] == ['SHAFT-1500'] and c1['reports'] == ['EIF-RCA-C1.pdf']
+    assert c1['analysis']['occurrence_cause'] == 'Fit loss' and c1['analysis']['problem'] == 'Slip'
+    assert len(r['gaps']) == 2

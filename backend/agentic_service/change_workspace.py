@@ -85,3 +85,60 @@ def change(number: str, state: dict[str, Any] | None = None) -> dict[str, Any]:
     if item is None:
         raise LookupError(f'Windchill change {number} is not tracked by EIF.')
     return {**_record(number, item, (state.get('process') or {}).get(f'CR:{number}') or {}), 'stages': list(STAGES)}
+
+
+def _analysis_summary(stored: dict[str, Any] | None) -> dict[str, Any] | None:
+    """EIF's root cause analysis of a quality record: the confirmed text first, else the agent's selected causes."""
+    if not stored:
+        return None
+    analysis = stored.get('analysis') or {}
+    causes = {c.get('id'): c.get('statement') for c in analysis.get('causes') or [] if isinstance(c, dict)}
+    confirmation = stored.get('confirmation') or {}
+
+    def pick(key):
+        return confirmation.get(key) or causes.get(analysis.get(key)) or None
+    return {'accepted': bool(stored.get('accepted')), 'confirmed': bool(confirmation),
+            'problem': (analysis.get('problem_statement') or {}).get('text'),
+            'occurrence_cause': pick('occurrence_cause'), 'escape_point': pick('escape_point'),
+            'causes': len(causes), 'created_at': stored.get('created_at')}
+
+
+async def assessment(number: str, read_rows, analysis_lookup=None, state: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Impact (where-used up to the top assemblies, direct children) and the quality records on the same parts.
+    read_rows(tool, args) reads Windchill; analysis_lookup(kind, number) returns EIF's stored RCA analysis, if any."""
+    from backend.windchill_mcp import rca_evidence  # noqa: PLC0415
+    from . import solution_agent  # noqa: PLC0415
+    state = load_state() if state is None else state
+    base = change(number, state)
+    parts = base['affected_parts']
+    bom = await solution_agent.structure(read_rows, parts) if parts else {'where_used': {}, 'children': {}, 'all_parts': []}
+    tops = sorted({chain[-1] for chains in bom['where_used'].values() for chain in chains if len(chain) > 1})
+    impact = [{'part': p, 'used_in': [chain[1:] for chain in bom['where_used'].get(p, []) if len(chain) > 1],
+               'children': bom['children'].get(p, [])} for p in parts]
+    process = state.get('process') or {}
+    related, gaps = [], []
+    wanted = set(parts)
+    for kind in rca_evidence.KINDS:
+        try:
+            rows = await read_rows('wc_query', rca_evidence.list_query(kind, 200))
+        except Exception:  # noqa: BLE001 - one unreadable type leaves the others listed
+            gaps.append(f'{rca_evidence.KINDS[kind][2]} records could not be read.')
+            continue
+        for row in rows:
+            shared = sorted(wanted & {i['number'] for i in rca_evidence.affected(row)})
+            if not shared:
+                continue
+            rec_number = rca_evidence._v(row.get('Number'))
+            entry = process.get(f'{kind}:{rec_number}') or {}
+            stored = None
+            if analysis_lookup:
+                try:
+                    stored = analysis_lookup(kind, rec_number)
+                except Exception:  # noqa: BLE001 - the store is optional here
+                    stored = None
+            related.append({'kind': kind, 'kind_label': rca_evidence.KINDS[kind][2], 'number': rec_number,
+                            'title': rca_evidence._v(row.get('Name')), 'state': rca_evidence._v(row.get('State')),
+                            'shared_parts': shared, 'eif_status': entry.get('detail') or '',
+                            'reports': list(entry.get('eif_attached') or []), 'analysis': _analysis_summary(stored)})
+    return {'number': number, 'affected_parts': parts, 'impact': impact, 'top_assemblies': tops,
+            'parts_in_scope': bom['all_parts'], 'related': related, 'gaps': gaps}

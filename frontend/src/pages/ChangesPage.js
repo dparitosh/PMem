@@ -107,6 +107,86 @@ function Outcome({ change }) {
   );
 }
 
+function useAssessment(number) {
+  const [state, setState] = useState({ data: null, error: '' });
+  useEffect(() => {
+    const controller = new AbortController();
+    setState({ data: null, error: '' });
+    agenticAPI.changeIntelligence.windchillChangeAssessment(number, { signal: controller.signal })
+      .then(response => setState({ data: response.data, error: '' }))
+      .catch(failure => { if (!controller.signal.aborted) setState({ data: null, error: apiErrorMessage(failure) }); });
+    return () => controller.abort();
+  }, [number]);
+  return state;
+}
+
+function Pending({ state, what }) {
+  if (state.error) return <p role="alert" className="changes__attention">{state.error}</p>;
+  return <p role="status" className="changes__muted">Reading {what} from Windchill…</p>;
+}
+
+function Impact({ state }) {
+  const data = state.data;
+  if (!data) return <Pending state={state} what="the product structure" />;
+  return (
+    <div className="changes__stack">
+      <div className="changes__metrics">
+        <div><strong>{data.affected_parts.length}</strong><span>Affected parts</span></div>
+        <div><strong>{data.top_assemblies.length}</strong><span>Top assemblies affected</span></div>
+        <div><strong>{data.parts_in_scope.length}</strong><span>Parts in scope</span></div>
+        <div><strong>{data.related.length}</strong><span>Quality records on these parts</span></div>
+      </div>
+      {data.impact.length ? data.impact.map(item => (
+        <section key={item.part} className="changes__card">
+          <h3>{item.part}</h3>
+          <dl>
+            <Field label="Used in">{item.used_in.length
+              ? <ul className="changes__list">{item.used_in.map(chain => <li key={chain.join('>')}>{chain.join(' → ')}</li>)}</ul>
+              : 'Not used in any assembly (top-level part).'}</Field>
+            <Field label="Contains">{item.children.length ? <ul className="changes__chips">{item.children.map(c => <li key={c}>{c}</li>)}</ul> : 'No child parts.'}</Field>
+          </dl>
+        </section>
+      )) : <p className="changes__muted">No affected parts are recorded on this change in Windchill.</p>}
+      {data.top_assemblies.length > 0 && (
+        <section className="changes__card">
+          <h3>Top assemblies to re-verify</h3>
+          <ul className="changes__chips">{data.top_assemblies.map(t => <li key={t}>{t}</li>)}</ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function RootCause({ state }) {
+  const data = state.data;
+  if (!data) return <Pending state={state} what="CAPAs, nonconformances and problem reports" />;
+  return (
+    <div className="changes__stack">
+      {data.gaps.map(gap => <p key={gap} className="changes__muted">{gap}</p>)}
+      {data.related.length ? data.related.map(rec => (
+        <section key={`${rec.kind}:${rec.number}`} className="changes__card">
+          <header className="changes__card-head">
+            <h3>{rec.kind_label} {rec.number}{rec.title ? ` · ${rec.title}` : ''}</h3>
+            <span className="changes__stage">{rec.state}</span>
+          </header>
+          <dl>
+            <Field label="Shared parts">{rec.shared_parts.join(', ')}</Field>
+            {rec.analysis ? (
+              <>
+                <Field label="Problem">{rec.analysis.problem}</Field>
+                <Field label="Occurrence cause">{rec.analysis.occurrence_cause}</Field>
+                <Field label="Escape point">{rec.analysis.escape_point}</Field>
+                <Field label="Root cause review">{rec.analysis.confirmed ? 'Confirmed by quality' : rec.analysis.accepted ? 'Agent analysis, awaiting quality confirmation' : 'Analysis not accepted'}</Field>
+              </>
+            ) : <Field label="Root cause">{rec.eif_status || 'No analysis yet.'}</Field>}
+            <Field label="Reports in Windchill">{rec.reports.length ? rec.reports.join(', ') : ''}</Field>
+          </dl>
+        </section>
+      )) : <p className="changes__muted">No CAPA, nonconformance or problem report in Windchill shares a part with this change.</p>}
+    </div>
+  );
+}
+
 function Handoff({ text, action, href }) {
   return (
     <section className="changes__card">
@@ -120,6 +200,7 @@ function Workspace({ number, onBack }) {
   const [change, setChange] = useState(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState(query().get('tab') || 'summary');
+  const assessment = useAssessment(number);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -154,8 +235,8 @@ function Workspace({ number, onBack }) {
       </div>
       <div role="tabpanel" aria-label={TABS.find(([id]) => id === tab)?.[1]}>
         {tab === 'summary' && <Summary change={change} />}
-        {tab === 'impact' && <Handoff text="The impact assessment and recommendation for this change are opened in Recommendations." action="Open impact assessment" href="#/recommendations" />}
-        {tab === 'root-cause' && <Handoff text="CAPAs and nonconformances on the same parts are analysed in Root cause analysis." action="Open root cause analysis" href="#/recommendations" />}
+        {tab === 'impact' && <Impact state={assessment} />}
+        {tab === 'root-cause' && <RootCause state={assessment} />}
         {tab === 'review' && (review
           ? <Handoff text={`Review and approve change ${change.number} in Change Control.`} action="Open review and approval" href={review} />
           : <Handoff text="The change request is still being prepared; review opens when it is ready." />)}
