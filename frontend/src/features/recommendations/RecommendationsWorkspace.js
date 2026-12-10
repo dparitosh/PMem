@@ -1,4 +1,5 @@
 import { InvestigationsView } from '../../pages/ChangeImpactPage';
+import RootCauseAnalysis from '../../pages/RootCauseAnalysis';
 import SemanticSupport from '../../Components/SemanticSupport';
 import { ManufacturingResult } from "./ManufacturingResult.js";
 import { SimilarPartsResult } from "./SimilarPartsResult.js";
@@ -259,13 +260,14 @@ const RecommendationsWorkspace = ({ initialService = 'decision-alternatives', lo
   useEffect(() => () => { analysisGeneration.current += 1; }, []);
 
   const handleSelect = (id, prefill) => {
-    setActiveService(id==='decision-alternatives'?id:normalizeRecommendationService(id));
+    setActiveService(id==='decision-alternatives'||id==='root-cause'?id:normalizeRecommendationService(id));
     if (prefill) setInputValue(prefill);
     setResult(null); setError('');
   };
 
   const services = [
     { id: 'decision-alternatives', Icon: Search, label: 'Engineering investigation', color: C.primaryText },
+    { id: 'root-cause', Icon: Search, label: 'Root cause analysis', color: C.primaryText },
     { id: 'similar-parts',  Icon: Search,  label: 'Similar Parts',        color: C.primaryText },
     { id: 'manufacturing',  Icon: Factory, label: 'Process Context', color: C.green   },
   ];
@@ -287,7 +289,7 @@ const RecommendationsWorkspace = ({ initialService = 'decision-alternatives', lo
     )}
     {!lockedService&&<div className="recommendation-services" role="tablist" aria-label="Recommendation analyses">{services.map((service,index)=><button key={service.id} type="button" role="tab" id={`${tabId}-${service.id}`} aria-controls={`${tabId}-analysis`} aria-selected={activeService===service.id} tabIndex={activeService===service.id?0:-1} ref={node=>{serviceTabs.current[index]=node;}} onClick={()=>handleSelect(service.id)} onKeyDown={event=>navigate(event,index)}><service.Icon size={17} aria-hidden="true"/>{service.label}</button>)}</div>}
     <section role={lockedService?'region':'tabpanel'} id={`${tabId}-analysis`} aria-labelledby={lockedService?undefined:`${tabId}-${activeService}`} aria-label={lockedService?selectedService?.label:undefined} tabIndex={0}>
-      {activeService==='decision-alternatives'?<InvestigationsView/>:<>
+      {activeService==='decision-alternatives'?<InvestigationsView/>:activeService==='root-cause'?<RootCauseAnalysis/>:<>
       <p className="recommendation-purpose">{activeService==='change-impact'?'Review dependency paths across parts, assemblies, requirements and processes, including configuration and effectivity questions.':activeService==='similar-parts'?'Compare typed parts using engineering properties, units and name similarity. Inspect conflicts and missing evidence before deciding on reuse.':'Inspect process links and operational context around a part or assembly.'}</p>
       {recommendationReady&&(activeServiceReadiness===false||activeServiceReadiness?.ready===false)&&<p role="status" className="recommendation-notice">{activeServiceReadiness?.message||'This analysis is not ready. Review source graph data and retry readiness.'}</p>}
       <div className="recommendation-mode"><label>Analysis method<select value={executionMode} onChange={event=>{analysisController.current?.abort();analysisGeneration.current+=1;setLoading(false);setResult(null);setExecutionMode(event.target.value);}}><option value="agent">Agent investigation + policy review</option><option value="graph">Direct graph analysis</option></select></label><p>{executionMode==='agent'?'Graph Analyst plans reads and explains the evidence with the shared policy assessment.':'Run the bounded graph query directly, with the same shared decision-policy assessment.'}</p></div>

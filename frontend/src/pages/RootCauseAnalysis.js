@@ -1,0 +1,126 @@
+import React, { useEffect, useState } from 'react';
+import { agenticAPI } from '../services/agenticApi';
+import { getCredentialProfile } from '../services/serviceAuth';
+import { apiErrorMessage } from '../utils/apiErrorMessage';
+import './GoldenConfigPage.css';
+import './ChangeImpactPage.css';
+
+const api = agenticAPI.changeIntelligence;
+const KIND_LABEL = { NC: 'Nonconformance', PR: 'Problem report', CAPA: 'CAPA' };
+const CATEGORY_LABEL = { material: 'Material', method: 'Method / process', machine: 'Machine', measurement: 'Measurement', design: 'Design', people: 'People', environment: 'Environment' };
+const STATUS_CLASS = { supported: 'fail', possible: 'unknown', 'ruled out': 'pass' };
+
+function Cite({ ids, evidence }) {
+  return <>{(ids || []).map(id => { const fact = evidence.find(e => e.id === id); return <div key={id} className="eif-panel__meta" title={fact?.text}>[{id}] {fact ? `${fact.source}: ${fact.text}` : ''}</div>; })}</>;
+}
+
+export function ConfirmRca({ result, onConfirmed }) {
+  const analysis = result.analysis;
+  const cause = id => analysis.causes.find(c => c.id === id)?.statement || '';
+  const [occurrence, setOccurrence] = useState(cause(analysis.occurrence_cause));
+  const [escape, setEscape] = useState(cause(analysis.escape_point));
+  const [note, setNote] = useState('');
+  const [reviewed, setReviewed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState('');
+  const submit = async event => {
+    event.preventDefault();
+    const token = getCredentialProfile('PROJECT_APPROVAL_TOKEN') || getCredentialProfile('CEIM_PUBLISH_APPROVAL_TOKEN');
+    if (!token) { setProblem('Connect approval access in Admin before confirming.'); return; }
+    setSaving(true); setProblem('');
+    try {
+      const { data } = await api.confirmRca(result.record.kind, result.record.number,
+        { occurrence_cause: occurrence.trim(), escape_point: escape.trim(), review_note: note.trim(), analysis_digest: result.analysis_digest, reviewed }, token);
+      onConfirmed(data);
+    } catch (failure) { setProblem(apiErrorMessage(failure, 'The root cause could not be confirmed.')); }
+    setSaving(false);
+  };
+  return <form onSubmit={submit} aria-label="Confirm root cause">
+    <label className="eif-field"><span>Occurrence cause (why it happened)</span><textarea rows={2} maxLength={1000} value={occurrence} onChange={e => setOccurrence(e.target.value)} /></label>
+    <label className="eif-field"><span>Escape point (why it was not caught)</span><textarea rows={2} maxLength={1000} value={escape} onChange={e => setEscape(e.target.value)} /></label>
+    <label className="eif-field"><span>Review note (optional)</span><input maxLength={500} value={note} onChange={e => setNote(e.target.value)} /></label>
+    <label><input type="checkbox" checked={reviewed} onChange={e => setReviewed(e.target.checked)} /> I reviewed these causes and their evidence</label>
+    <div className="golden-config__actions"><button type="submit" className="eif-button" disabled={saving || !reviewed || (occurrence.trim().length < 10 && escape.trim().length < 10)}>{saving ? 'Confirming…' : 'Confirm root cause'}</button></div>
+    {problem && <p role="alert">{problem}</p>}
+  </form>;
+}
+
+export function RcaResult({ result, onConfirmed }) {
+  const { analysis, evidence } = result;
+  return <section className="eif-panel change-impact__result" aria-live="polite">
+    <h3>{KIND_LABEL[result.record.kind]} {result.record.number}: {result.record.title}</h3>
+    <p className="eif-panel__meta">State {result.record.state || 'unknown'} · parts {result.record.parts.join(', ') || 'none'}{result.record.lots.length ? ` · lot ${result.record.lots.join(', ')}` : ''} · {evidence.length} evidence items · analysed {result.created_at}</p>
+    {!result.accepted && <p role="status">{result.error || `The agent's draft was not used: ${result.problems.join(' ')}`} The evidence below is complete; review it directly.</p>}
+    {analysis && <>
+      <h4>Problem statement</h4><p>{analysis.problem_statement.text}</p><Cite ids={analysis.problem_statement.evidence} evidence={evidence} />
+      <div className="golden-config__table-wrap"><table className="golden-config__table ci-table">
+        <caption>Candidate causes</caption>
+        <thead><tr><th scope="col">Cause</th><th scope="col">Category</th><th scope="col">Status</th><th scope="col">Why</th><th scope="col">Evidence for</th><th scope="col">Evidence against</th><th scope="col">Check to confirm</th></tr></thead>
+        <tbody>{analysis.causes.map(c => <tr key={c.id}>
+          <th scope="row">{c.id}{c.id === analysis.occurrence_cause && <><br /><strong>Occurrence cause</strong></>}{c.id === analysis.escape_point && <><br /><strong>Escape point</strong></>}<br /><span className="eif-panel__meta">{c.statement}</span></th>
+          <td>{CATEGORY_LABEL[c.category] || c.category}</td>
+          <td><span className={`golden-config__outcome golden-config__outcome--${STATUS_CLASS[c.status] || 'unknown'}`}>{c.status}</span></td>
+          <td>{c.why_chain.length ? <ol>{c.why_chain.map(w => <li key={w}>{w}</li>)}</ol> : '—'}</td>
+          <td><Cite ids={c.evidence_for} evidence={evidence} /></td><td><Cite ids={c.evidence_against} evidence={evidence} /></td>
+          <td>{c.check || '—'}</td></tr>)}</tbody>
+      </table></div>
+      {analysis.gaps.length > 0 && <><h4>Evidence still needed</h4><ul>{analysis.gaps.map(g => <li key={g}>{g}</li>)}</ul></>}
+      <h4>Confirmation</h4>
+      {result.confirmation ? <div>
+        {result.confirmation.occurrence_cause && <p><strong>Occurrence cause:</strong> {result.confirmation.occurrence_cause}</p>}
+        {result.confirmation.escape_point && <p><strong>Escape point:</strong> {result.confirmation.escape_point}</p>}
+        <p className="eif-panel__meta">Confirmed by {result.confirmation.confirmed_by} at {result.confirmation.confirmed_at}.</p>
+      </div> : <><p className="eif-panel__meta">The agent's draft is not a finding. A quality reviewer confirms the occurrence cause and escape point.</p><ConfirmRca result={result} onConfirmed={onConfirmed} /></>}
+    </>}
+    {result.gaps.length > 0 && <><h4>Sources that could not be linked</h4><ul>{result.gaps.map(g => <li key={g}>{g}</li>)}</ul></>}
+    <div className="golden-config__table-wrap"><table className="golden-config__table ci-table">
+      <caption>Evidence from Windchill and EIF</caption>
+      <thead><tr><th scope="col">Id</th><th scope="col">Source</th><th scope="col">Type</th><th scope="col">Fact</th></tr></thead>
+      <tbody>{evidence.map(e => <tr key={e.id}><th scope="row">{e.id}</th><td>{e.source}</td><td>{e.kind}</td><td>{e.text}</td></tr>)}</tbody>
+    </table></div>
+    <p className="eif-panel__meta">Read only: nothing is written to Windchill.</p>
+  </section>;
+}
+
+export default function RootCauseAnalysis() {
+  const [records, setRecords] = useState(null);
+  const [selected, setSelected] = useState('');
+  const [result, setResult] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    api.rcaRecords({ signal: controller.signal }).then(response => setRecords(response.data.records))
+      .catch(failure => { if (!controller.signal.aborted) setError(apiErrorMessage(failure)); });
+    return () => controller.abort();
+  }, []);
+  const parse = () => { const [kind, ...rest] = selected.split(':'); return [kind, rest.join(':')]; };
+  const open = async () => {
+    setBusy(true); setError(''); setResult(null);
+    try { setResult((await api.rcaAnalysis(...parse())).data); }
+    catch (failure) { if (failure?.response?.status === 404) setError('No analysis yet for this record. Run the analysis.'); else setError(apiErrorMessage(failure)); }
+    setBusy(false);
+  };
+  const run = async () => {
+    setBusy(true); setError(''); setResult(null);
+    try { setResult((await api.runRca(...parse())).data); } catch (failure) { setError(apiErrorMessage(failure)); }
+    setBusy(false);
+  };
+  if (!records) return error ? <p role="alert">{error}</p> : <p role="status">Loading quality records from Windchill…</p>;
+  return <>
+    <section className="eif-panel ci-command">
+      <label className="eif-field ci-field"><span>Quality record</span>
+        <select value={selected} onChange={e => { setSelected(e.target.value); setResult(null); setError(''); }}>
+          <option value="">Select a nonconformance, problem report or CAPA</option>
+          {records.map(r => <option key={`${r.kind}:${r.number}`} value={`${r.kind}:${r.number}`}>{KIND_LABEL[r.kind]} {r.number} · {r.title} ({r.state})</option>)}
+        </select></label>
+      <div className="golden-config__actions">
+        <button type="button" className="eif-button" disabled={busy || !selected} onClick={run}>{busy ? 'Analysing…' : 'Run root cause analysis'}</button>
+        <button type="button" className="eif-button eif-button--secondary" disabled={busy || !selected} onClick={open}>View last analysis</button>
+        <span className="eif-panel__meta">Reads the record, related quality records and changes, parts, structure, process and measurements, then drafts cited causes for review.</span>
+      </div>
+    </section>
+    {error && <p role="alert">{error}</p>}
+    {result && <RcaResult result={result} onConfirmed={setResult} />}
+  </>;
+}

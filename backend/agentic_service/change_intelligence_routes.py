@@ -711,3 +711,116 @@ def decide_mapping_profile(profile_id: str, body: ProfileDecision, x_approval_ke
         raise HTTPException(404, str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(409, str(exc)) from exc
+
+
+# Root cause analysis for Windchill quality records (nonconformance, problem report, CAPA). Reads Windchill through
+# the MCP server (read only); the agent drafts, a quality reviewer confirms. Nothing is written to Windchill.
+RCA_KIND = Literal['NC', 'PR', 'CAPA']
+
+
+async def _windchill_reader():
+    from backend.windchill_mcp import client, event_sync, poller  # noqa: PLC0415
+    try:
+        settings = poller.Settings.from_env()
+        provider = poller.build_token_provider()
+    except poller.SettingsError as exc:
+        raise HTTPException(503, f'Windchill is not configured: {exc}') from exc
+    if provider is None:
+        raise HTTPException(503, 'Windchill access is not enabled (WINDCHILL_MCP_ENABLED and a credential are required).')
+    headers = settings.mcp_headers(await provider())
+
+    async def read(tool, args):
+        return event_sync.rows_from_result(await client.call_tool(settings.mcp_url, tool, args, headers))
+    return settings, read
+
+
+@router.get('/rca/records')
+async def rca_records(_identity=Depends(graph_read_identity)):
+    """Windchill nonconformances, problem reports and CAPAs that an analysis can start from (newest first)."""
+    from backend.windchill_mcp import rca_evidence  # noqa: PLC0415
+    _, read = await _windchill_reader()
+    records = []
+    for kind in rca_evidence.KINDS:
+        try:
+            rows = await read('wc_query', rca_evidence.list_query(kind, 100))
+        except Exception:  # one unreadable type leaves the others listed
+            logger.warning('Windchill %s records could not be read.', kind)
+            continue
+        for row in rows:
+            records.append({'kind': kind, 'number': rca_evidence._v(row.get('Number')), 'title': rca_evidence._v(row.get('Name')),
+                            'state': rca_evidence._v(row.get('State')), 'modified': rca_evidence._v(row.get('LastModified')),
+                            'parts': [i['number'] for i in rca_evidence.affected(row)]})
+    return {'records': records}
+
+
+def _rca_store():
+    from . import rca_agent  # noqa: PLC0415
+    return rca_agent.Store()
+
+
+@router.get('/rca/{kind}/{number}')
+def rca_analysis(kind: RCA_KIND, number: str, _identity=Depends(graph_read_identity)):
+    try:
+        found = _rca_store().get(kind, number)
+    except Exception as exc:
+        raise HTTPException(503, 'Stored analyses could not be read.') from exc
+    if not found:
+        raise HTTPException(404, f'No analysis yet for {kind} {number}.')
+    return found
+
+
+@router.post('/rca/{kind}/{number}')
+async def run_rca(kind: RCA_KIND, number: str, _identity=Depends(graph_read_identity)):
+    """Collect the Windchill and EIF evidence, then ask the RCA agent for a cited draft."""
+    from backend.windchill_mcp import contract, poller, rca_evidence  # noqa: PLC0415
+    from . import rca_agent  # noqa: PLC0415
+    if not contract.NUMBER.match(number):
+        raise HTTPException(422, 'Invalid record number.')
+    settings, read = await _windchill_reader()
+    try:
+        evidence = await rca_evidence.collect(kind, number, read, poller.investigation_lookup(settings))
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+    async def chat(system, prompt):
+        # An RCA (several causes, why-chains, citations) is longer than a recommendation: its own output budget.
+        return await llm_chat(system, prompt, int(os.getenv('RCA_LLM_MAX_OUTPUT_TOKENS', '8000')))
+    result = await rca_agent.analyze(evidence, chat)
+    try:
+        _rca_store().put(result)
+    except Exception:
+        logger.warning('RCA analysis for %s %s could not be stored; returned without storing.', kind, number)
+    return result
+
+
+class RcaConfirmation(BaseModel):
+    occurrence_cause: str = Field(default='', max_length=1000)
+    escape_point: str = Field(default='', max_length=1000)
+    review_note: str = Field(default='', max_length=500)
+    analysis_digest: str | None = Field(default=None, max_length=64)
+    reviewed: bool
+
+
+@router.post('/rca/{kind}/{number}/confirmation')
+def confirm_rca(kind: RCA_KIND, number: str, payload: RcaConfirmation, request: Request):
+    """A quality reviewer confirms the occurrence cause and escape point. Only this makes them findings."""
+    from backend.eif_platform.project_approval import review_actor  # noqa: PLC0415
+    from . import rca_agent  # noqa: PLC0415
+    actor = review_actor(request, 'CEIM_PUBLISH_APPROVAL_TOKEN', 'rca_reviewer')
+    if not payload.reviewed:
+        raise HTTPException(422, 'Confirm that you reviewed the causes and their evidence.')
+    store = _rca_store()
+    analysis = store.get(kind, number)
+    if not analysis:
+        raise HTTPException(404, f'No analysis yet for {kind} {number}.')
+    try:
+        confirmation = rca_agent.confirmation_record(analysis, actor, payload.occurrence_cause, payload.escape_point,
+                                                     payload.review_note, payload.analysis_digest)
+    except LookupError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    updated = {**analysis, 'confirmation': confirmation}
+    store.put(updated)
+    logger.info('RCA for %s %s confirmed by %s.', kind, number, actor)
+    return updated

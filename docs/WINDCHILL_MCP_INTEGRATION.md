@@ -123,6 +123,25 @@ Either way, the next poll reads the change again and records a new event, which 
 
 With `WINDCHILL_ESCAPE_WRITE_ENABLED=true`, EIF also adds the confirmed text to the Description of each CAPA that shares an affected part and has no `Escape point:` line yet, as `Escape point: <text> (proposed by EIF, confirmed by <name>, <date>)`. Each CAPA is written once. This needs edit rights on CAPAs for the MCP account. Default `false`: quality copies the text into Windchill if they want it there.
 
+
+### 2.3 Root cause analysis (NC, problem report, CAPA)
+
+In EIF: Recommendations, tab **Root cause analysis**. Pick a nonconformance, problem report or CAPA read live from Windchill, then **Run root cause analysis**. Nothing is written to Windchill.
+
+1. **Evidence** (`backend/windchill_mcp/rca_evidence.py`, read only). Each fact is numbered (E1, E2, ...) and names its source by Windchill number or EIF record id:
+   - the record: problem text, type and code, dates, containment, and the lot or serial of each affected object;
+   - other NCs, problem reports, CAPAs and change requests that share an affected part, and the operations and specifications those changes name (for example OP-020, PP-SHF-001);
+   - each affected part: revision, state, make or buy, `EIF_` material and dimension attributes, and the parts it uses and is used in;
+   - manufacturing process plans and operations (`QMS`) whose name matches an affected part;
+   - EIF measurements and tests for related changes that name an EIF case, with other lots marked as comparison lots.
+2. **Draft** (`backend/agentic_service/rca_agent.py`). The configured model proposes a problem statement, 3 to 7 candidate causes by category (material, method, machine, measurement, design, people, environment), each with a why-chain, the evidence for and against, and the check that would confirm it. It also names the occurrence cause and the escape point, or leaves either empty when the evidence does not show it, and lists the evidence still needed.
+3. **Gate.** Every statement must cite evidence that exists. Categories and statuses come from fixed lists. The occurrence cause and escape point must be listed causes, and cannot be ruled-out ones. A failing draft gets one correction round. If it still fails, or there is no model, only the evidence map is shown.
+4. **Confirmation.** A quality reviewer edits and confirms the occurrence cause and the escape point with a personal approval key (role `rca_reviewer`). The draft on its own is never a finding.
+
+API (agentic service): `GET /api/v1/change-intelligence/rca/records`, `POST /rca/{NC|PR|CAPA}/{number}` (run), `GET /rca/{kind}/{number}` (last analysis), `POST /rca/{kind}/{number}/confirmation`. Analyses are stored in PostgreSQL namespace `windchill_rca_analyses`. Output budget: `RCA_LLM_MAX_OUTPUT_TOKENS` (default 8000).
+
+Live run on 2026-12-10: NC-IM-0001 (29 facts) and CAPA-IM-0001 (28 facts) both passed the gate. Both name the occurrence cause as the shaft bearing seat on lot 24-117 ground out of tolerance (30.032; comparison lot 24-118 at 30.015 conforming). For NC-IM-0001 the escape point is left open because the evidence does not show it. For CAPA-IM-0001 it is a "possible" cause.
+
 ## 3. Windchill tasks
 
 Menu names are from Windchill 12 and 13 and may differ slightly in other versions.
