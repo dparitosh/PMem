@@ -186,7 +186,7 @@ class _Pages:
         for n, fig in enumerate(self.figures, 1):
             self.fig = fig
             # Header
-            self.put(LEFT, 0.962, 'Enterprise Intelligence Framework  |  Quality management record', 8, True, ACCENT)
+            self.put(LEFT, 0.962, 'Engineering Intelligence Fabric  |  Quality management record', 8, True, ACCENT)
             self.put(RIGHT, 0.962, f"{self.meta['reference']}  |  Rev 1", 8, False, MUTED, 'right')
             self.put(LEFT, 0.945, self.meta['title'], 7.5, False, MUTED)
             self.put(RIGHT, 0.945, self.meta['eif_reference'], 7.5, False, MUTED, 'right')
