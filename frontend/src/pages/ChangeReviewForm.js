@@ -56,12 +56,14 @@ export default function ChangeReviewForm({ change, onDone }) {
   const reason = step === 'request'
     ? composeReason({ Decision: form.decision === 'approve' ? 'Approve' : 'Return', Risk: form.risk, Effectivity: form.effectivity, Conditions: form.conditions, Rationale: form.rationale })
     : composeReason({ 'Implementation plan': form.plan, Verification: form.verification, Rationale: form.rationale });
-  const missing = !form.rationale.trim() ? 'Enter the rationale.'
-    : step === 'order' && !form.plan.trim() ? 'Enter the implementation plan.'
+  const missingFor = action => !form.rationale.trim() ? 'Enter the rationale.'
+    : action === 'authorize' && !form.plan.trim() ? 'Enter the implementation plan.'
       : !form.confirmed ? 'Confirm that you reviewed the impact and root cause.' : '';
+  const primary = step === 'request' ? (form.decision === 'approve' ? 'accept' : 'reject') : step === 'order' ? 'authorize' : 'execute';
+  const missing = missingFor(primary);
 
   const run = async action => {
-    if (lock.current || missing || !state) return;
+    if (lock.current || missingFor(action) || !state) return;
     const token = (['accept', 'reject', 'authorize'].includes(action) && getCredentialProfile('PROJECT_APPROVAL_TOKEN')) || getCredentialProfile('DATA_JOB_EXECUTION_TOKEN');
     if (!token) { setError('Your approval access is not connected. Connect it in Admin, then try again.'); return; }
     lock.current = true; setBusy(true); setError('');
@@ -137,7 +139,7 @@ export default function ChangeReviewForm({ change, onDone }) {
             {step === 'order'
               ? <button type="button" className="changes__button" disabled={busy || Boolean(missing)} onClick={() => run('authorize')}>Authorize change order</button>
               : <button type="button" className="changes__button" disabled={busy || Boolean(missing)} onClick={() => run('execute')}>Release change</button>}
-            <button type="button" disabled={busy || !form.rationale.trim() || !form.confirmed} onClick={() => run(step === 'order' ? 'reject' : 'cancel')}>
+            <button type="button" disabled={busy || Boolean(missingFor(step === 'order' ? 'reject' : 'cancel'))} onClick={() => run(step === 'order' ? 'reject' : 'cancel')}>
               {step === 'order' ? 'Return change request' : 'Cancel authorization'}
             </button>
             {missing && <span className="changes__muted">{missing}</span>}

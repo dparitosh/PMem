@@ -54,3 +54,14 @@ def test_assessment_impact_and_related_quality_records():
     assert c1['shared_parts'] == ['SHAFT-1500'] and c1['reports'] == ['EIF-RCA-C1.pdf']
     assert c1['analysis']['occurrence_cause'] == 'Fit loss' and c1['analysis']['problem'] == 'Slip'
     assert len(r['gaps']) == 2
+
+
+def test_assessment_reports_windchill_unavailable():
+    import asyncio
+    import pytest
+    from backend.windchill_mcp import rca_evidence
+
+    async def down(tool, args):
+        raise RuntimeError('ReadTimeout')
+    with pytest.raises(rca_evidence.SourceUnavailable):
+        asyncio.run(w.assessment('00009', down, None, STATE))

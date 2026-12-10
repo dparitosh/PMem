@@ -138,12 +138,20 @@ def test_new_fingerprint_definition_is_adopted_without_rerunning_agents(tmp_path
     wc = _windchill(CAPAS[:1], [])
     asyncio.run(orchestrator.cycle(settings, state, {}, transport=wc, agent_transport=_agent(calls)))
     entry = state['process']['CAPA:CAPA-IM-0001']
-    entry['modified'], entry['fingerprint_version'] = 'a' * 64, 1  # stored under an older definition
+    row = {**CAPAS[0], 'AiSummary': 'by Windchill'}  # differs only in a field the new definition ignores
+    wc = _windchill([row], [])
+    entry['modified'] = orchestrator.content_fingerprint(row, orchestrator.PREVIOUS_NOT_CONTENT[0])
+    entry.pop('fingerprint_version', None)  # stored under the older definition, content not edited
     asyncio.run(orchestrator.cycle(settings, state, {}, transport=wc, agent_transport=_agent(calls)))
     assert len(calls) == 1 and entry['fingerprint_version'] == orchestrator.FINGERPRINT_VERSION
+    entry['modified'] = 'b' * 64  # older-definition fingerprint of content that was edited while the poller was off
+    entry.pop('fingerprint_version')
+    asyncio.run(orchestrator.cycle(settings, state, {}, transport=wc, agent_transport=_agent(calls)))
+    assert len(calls) == 2
+    wc = _windchill(CAPAS[:1], [])
     CAPAS[0]['Name'] = 'Edited by quality'
     asyncio.run(orchestrator.cycle(settings, state, {}, transport=wc, agent_transport=_agent(calls)))
-    assert len(calls) == 2  # a real edit after the adoption still runs the agent
+    assert len(calls) == 3  # a real edit after the adoption still runs the agent
     CAPAS[0]['Name'] = 'Micro slip'
 
 

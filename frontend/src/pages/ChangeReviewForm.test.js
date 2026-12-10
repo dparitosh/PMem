@@ -34,3 +34,19 @@ describe('ChangeReviewForm', () => {
     expect(screen.getByText('Change request approved')).toBeTruthy();
   });
 });
+
+describe('ChangeReviewForm at the change order', () => {
+  it('returns the request without an implementation plan', async () => {
+    const { apiClient } = await import('../services/apiClient');
+    apiClient.get.mockResolvedValueOnce({ data: { change_request: { state: 'accepted', revision: 2, history: [] }, current_plan_digest: 'd' } });
+    post.mockClear();
+    render(<ChangeReviewForm change={{ number: '00009', change_control_record: 'p1' }} />);
+    const back = await screen.findByRole('button', { name: 'Return change request' });
+    fireEvent.change(screen.getByLabelText(/Rationale/), { target: { value: 'Needs supplier input' } });
+    fireEvent.click(screen.getByLabelText(/I reviewed the impact/));
+    expect(screen.getByRole('button', { name: 'Authorize change order' }).disabled).toBe(true);
+    fireEvent.click(back);
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(post.mock.calls[0][1]).toMatchObject({ action: 'reject', expected_revision: 2 });
+  });
+});

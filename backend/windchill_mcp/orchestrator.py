@@ -64,16 +64,25 @@ def _state(row: dict) -> tuple[str, str]:
 
 HEX64 = re.compile(r'[0-9a-f]{64}')
 # Not the record's content: EIF's own write-back, Windchill bookkeeping (attachments and reservations change these).
-# Bump when NOT_CONTENT or content_fingerprint changes: stored fingerprints of an older version are adopted
-# without a run, so a definition change never re-runs every finished agent.
+# Bump when NOT_CONTENT or content_fingerprint changes, and keep the previous definition in PREVIOUS_NOT_CONTENT:
+# a fingerprint stored under an older definition is adopted without a run only when the record's content is the
+# same under that definition, so a definition change never re-runs finished agents and a real edit still does.
 FINGERPRINT_VERSION = 2
 NOT_CONTENT = ('EIF_', '@', 'LastModified', 'ModifiedBy', 'ReservedBy', 'IsReservedByMe', 'Ai', 'AI_')  # Ai*: Windchill's own AI jobs
+PREVIOUS_NOT_CONTENT = (('EIF_', '@', 'LastModified', 'ModifiedBy', 'ReservedBy', 'IsReservedByMe'),)
 
 
-def content_fingerprint(row: dict) -> str:
+def content_fingerprint(row: dict, not_content: tuple[str, ...] = NOT_CONTENT) -> str:
     """Fingerprint of what a user edits on the record, so EIF's own writes and attachments start no new agent run."""
-    content = {k: v for k, v in row.items() if not k.startswith(NOT_CONTENT)}
+    content = {k: v for k, v in row.items() if not k.startswith(not_content)}
     return hashlib.sha256(json.dumps(content, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def unchanged_under_old_definition(stored: str, row: dict) -> bool:
+    """True when a stored value from an older scheme (a LastModified time, or an older fingerprint) matches the row."""
+    if not HEX64.fullmatch(stored or ''):
+        return bool(stored) and stored == str(row.get('LastModified') or '')
+    return any(stored == content_fingerprint(row, old) for old in PREVIOUS_NOT_CONTENT)
 
 
 def rule_for(kind: str, state_value: str) -> Rule | None:
@@ -207,10 +216,9 @@ async def cycle(settings: Any, state: dict, headers: dict[str, str], transport: 
                 continue
             modified = content_fingerprint(row)
             same = entry.get('agent') == rule.agent and entry.get('modified') == modified
-            if not same and entry.get('agent') == rule.agent and (not HEX64.fullmatch(str(entry.get('modified') or ''))
-                                                                  or entry.get('fingerprint_version') != FINGERPRINT_VERSION):
-                # Recorded before content fingerprints (a LastModified time) or with an older fingerprint definition:
-                # adopt the current fingerprint without a new run.
+            if not same and entry.get('agent') == rule.agent and entry.get('fingerprint_version') != FINGERPRINT_VERSION \
+                    and unchanged_under_old_definition(str(entry.get('modified') or ''), row):
+                # Recorded under an older scheme and not edited since: adopt the current fingerprint without a new run.
                 entry['modified'], entry['fingerprint_version'], same = modified, FINGERPRINT_VERSION, True
             # Finished, or not built yet: wait for an edit or a new state. Waiting or failed: check again.
             built_since = entry.get('status') == 'not_available' and runners[rule.agent] is not not_available

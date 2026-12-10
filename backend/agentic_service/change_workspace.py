@@ -111,7 +111,10 @@ async def assessment(number: str, read_rows, analysis_lookup=None, state: dict[s
     state = load_state() if state is None else state
     base = change(number, state)
     parts = base['affected_parts']
-    bom = await solution_agent.structure(read_rows, parts) if parts else {'where_used': {}, 'children': {}, 'all_parts': []}
+    try:
+        bom = await solution_agent.structure(read_rows, parts) if parts else {'where_used': {}, 'children': {}, 'all_parts': []}
+    except Exception as exc:  # noqa: BLE001 - any transport or MCP failure: the impact cannot be shown
+        raise rca_evidence.SourceUnavailable(f'Windchill product structure could not be read: {exc}') from exc
     tops = sorted({chain[-1] for chains in bom['where_used'].values() for chain in chains if len(chain) > 1})
     impact = [{'part': p, 'used_in': [chain[1:] for chain in bom['where_used'].get(p, []) if len(chain) > 1],
                'children': bom['children'].get(p, [])} for p in parts]

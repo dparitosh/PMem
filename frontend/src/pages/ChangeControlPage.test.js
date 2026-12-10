@@ -348,6 +348,8 @@ it('shows Windchill changes by their Windchill number and separates platform cha
  render(<ChangeControlPage/>);
  expect((await screen.findByRole('link',{name:/00009 · Housing crack/})).getAttribute('href')).toBe('#/changes?change=00009');
  expect(screen.queryByText('CR-2026-000021')).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Engineering changes (Windchill)'}));
+ await waitFor(()=>expect(apiClient.get.mock.calls.some(([url,options])=>url.includes('/change-control/records')&&options?.params?.source==='event_changes')).toBe(true));
  fireEvent.click(screen.getByRole('button',{name:'Platform changes'}));
  await waitFor(()=>expect(screen.queryByText(/00009/)).toBeNull());
  expect(screen.getByText('Distributed RDF quality statistics')).toBeTruthy();
