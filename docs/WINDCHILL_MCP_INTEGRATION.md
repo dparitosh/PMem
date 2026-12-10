@@ -99,6 +99,19 @@ Limits: siblings of an affected part (other children of its parent) are not read
 ---
 
 
+### 2.1a Read a change again, or replace an older graph load
+
+- **Read one change again on demand** (for example after a mapping change). The running poller picks it up on its next cycle and records a new event, which needs approval in Change Control:
+
+  ```powershell
+  backend\.dt_venv\Scripts\python.exe -m backend.windchill_mcp.poller --reread 00008
+  ```
+
+  The command only queues the number (`data/windchill/reread-requests.txt`, next to the state file); the poller owns its state. It needs the same environment as the poller (`WINDCHILL_MCP_ENABLED=true` and the other settings).
+- **Replace an older graph load.** On a Data Flow run's publication request in Change Control, fill in **Replace graph scope** with the older scope (for example `ceim-windchill-bb66518cb9e42a1f7ec4777b`). Only a scope of the same CEIM standard is accepted. The request then reads "Replace graph scope ... nodes not in it are retired from that scope" and goes through accept, authorize and publish as usual. On publish, nodes of that scope that are not in the run lose their graph label, and those left with no links are deleted. Use it only with a run that holds the complete content the scope should have.
+
+Used on 2026-12-10 to retire the first BOM load's old identifiers (`SHAFT-1500@Design`, `doc:OP-020`): 00008 was read again, processed (CR-2026-000017, CO-2026-000012) and published into its old scope (CR-2026-000020). The scope now holds only Windchill numbers.
+
 ### 2.2 Escape point: EIF proposes, quality confirms
 
 A permanent correction is recommended only when both the occurrence cause and the escape point (why the defect was not caught) have evidence. Quality can supply the escape point in either of two ways:
