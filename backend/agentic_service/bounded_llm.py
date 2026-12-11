@@ -47,33 +47,34 @@ def fit_to_window(system: str, prompt: str, max_tokens: int) -> tuple[str, dict,
     the record and its own parts first) are left out until it fits; a cited id therefore always exists."""
     window = ollama_window()
     answer = max(256, min(int(max_tokens), window * 3 // 8))
-    budget = window - answer - 256 - _tokens(system)
-    omitted = 0
-    if _tokens(prompt) > budget:
-        try:
-            value = json.loads(prompt)
-        except ValueError:
-            value = None
-        found = _evidence_list(value) if isinstance(value, dict) else None
-        if found:
-            holder, key = found
-            facts = [dict(f, text=str(f['text'])[:FACT_TEXT_LIMIT]) if isinstance(f, dict) and len(str(f.get('text', ''))) > FACT_TEXT_LIMIT else f
-                     for f in holder[key]]
-            holder[key] = facts
-            total = len(facts)
-            fitted = json.dumps(value)
-            while _tokens(fitted) > budget and holder[key]:
-                over = _tokens(fitted) - budget
-                drop = max(1, min(len(holder[key]), over * CHARS_PER_TOKEN // max(1, len(json.dumps(holder[key][-1])))))
-                holder[key] = holder[key][:-drop]
-                fitted = json.dumps(value)
-            omitted = total - len(holder[key])
-            if omitted:
-                value['evidence_note'] = (f'{omitted} of {total} evidence items were left out to fit the model; '
-                                          'say so in the gaps if they could matter.')
-                fitted = json.dumps(value)
-            prompt = fitted
-    return prompt, {'temperature': 0, 'num_predict': answer, 'num_ctx': window}, omitted
+    options = {'temperature': 0, 'num_predict': answer, 'num_ctx': window}
+    budget = (window - answer - 256 - _tokens(system)) * CHARS_PER_TOKEN  # in characters
+    if len(prompt or '') <= budget:
+        return prompt, options, 0
+    try:
+        value = json.loads(prompt)
+    except ValueError:
+        return prompt, options, 0
+    found = _evidence_list(value) if isinstance(value, dict) else None
+    if not found:
+        return prompt, options, 0
+    holder, key = found
+    facts = [dict(f, text=str(f['text'])[:FACT_TEXT_LIMIT]) if isinstance(f, dict) and len(str(f.get('text', ''))) > FACT_TEXT_LIMIT else f
+             for f in holder[key]]
+    holder[key] = []
+    note = f'{len(facts)} of {len(facts)} evidence items were left out to fit the model; say so in the gaps if they could matter.'
+    room = budget - len(json.dumps(value)) - len(note) - 32  # what the facts may use, with room for the note
+    kept = 0
+    for fact in facts:  # one pass: each fact costs its JSON plus a separator
+        room -= len(json.dumps(fact)) + 2
+        if room < 0:
+            break
+        kept += 1
+    holder[key] = facts[:kept]
+    omitted = len(facts) - kept
+    if omitted:
+        value['evidence_note'] = note.replace(f'{len(facts)} of', f'{omitted} of', 1)
+    return json.dumps(value), options, omitted
 
 
 def ollama_wants_json(system: str) -> bool:
