@@ -194,3 +194,27 @@ def test_rca_escape_point_with_live_ollama(monkeypatch):
         if analysis['accepted'] and analysis['analysis'].get('escape_point'):
             break
     _check_rca_escape_point(analysis)
+
+
+def test_rca_escape_point_needs_a_check_record_not_a_result_or_change_text():
+    facts = [{'id': 'E1', 'source': 'Windchill', 'kind': 'problem', 'text': 'Bearing overheating on lot 24-117.'},
+             {'id': 'E2', 'source': 'Windchill', 'kind': 'change', 'text': 'Change 00008: seat machining and lot inspection.'},
+             {'id': 'E3', 'source': 'QIF', 'kind': 'measurement', 'text': 'Comparison lot shaft-seat inspection: conforming.'},
+             {'id': 'E4', 'source': 'QIF', 'kind': 'measurement', 'text': 'Shaft-seat inspection lot 24-117: out of tolerance.'}]
+    evidence = {'record': {'kind': 'NC', 'number': 'NC-1', 'title': 'Overheating'}, 'facts': facts, 'gaps': []}
+    reply = {'problem_statement': {'text': 'Bearing overheating on lot 24-117', 'evidence': ['E1']},
+             'causes': [{'id': 'C1', 'category': 'Material/Method', 'statement': 'Seat ground oversize on lot 24-117', 'status': 'supported',
+                         'evidence_for': ['E4']},
+                        {'id': 'C2', 'category': 'measurement system', 'statement': 'Comparison lot inspection missed it', 'status': 'possible',
+                         'evidence_for': ['E3']}],
+             'occurrence_cause': 'C1', 'escape_point': 'C2', 'gaps': []}
+    asked = []
+
+    async def chat(system, prompt):
+        asked.append(system)
+        return json.dumps(reply), {}
+    analysis = asyncio.run(rca_agent.analyze(evidence, chat))
+    assert analysis['accepted']
+    assert [c['category'] for c in analysis['analysis']['causes']] == ['material', 'measurement']
+    assert analysis['analysis']['escape_point'] is None and len(asked) == 1  # no check record: no follow-up question
+    assert analysis['analysis']['gaps'][0].startswith('Escape point not shown: no inspection plan, test or review record')
