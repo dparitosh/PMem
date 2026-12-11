@@ -162,6 +162,8 @@ async def collect(kind: str, number: str, read_rows: RowReader,
                 documents.setdefault(o['number'], o['name'])
                 facts.add(change_number, 'change', f"Change {change_number} also affects {o['number']} {o['name']}.")
         case = _v(change.get('EIF_SOURCE_ID'))
+        if case.startswith('EIF-'):
+            case = ''  # EIF's own write-back (EIF-IMPACT:..., EIF-SOL:...), not a link to an investigation case
         if case and investigation_lookup:
             related_cases.add(case)
 
