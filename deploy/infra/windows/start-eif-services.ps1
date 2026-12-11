@@ -123,6 +123,9 @@ $EnableSpark = $sparkOptions.EnableSpark
 $EnableNeo4jSparkConnector = $sparkOptions.EnableNeo4jSparkConnector
 $EnablePipelineScheduler = $sparkOptions.EnablePipelineScheduler
 $EnablePostgresSparkConnector = $sparkOptions.EnablePostgresSparkConnector
+# Python services inherit this: console and log output is UTF-8, not the Windows ANSI code page (1252), so text
+# such as an en dash from Windchill is written as UTF-8 rather than as a single 1252 byte.
+$env:PYTHONUTF8 = '1'
 $env:EIF_SPARK_ENABLED = ([bool]$EnableSpark).ToString().ToLowerInvariant()
 $env:EIF_SPARK_NEO4J_ENABLED = ([bool]$EnableNeo4jSparkConnector).ToString().ToLowerInvariant()
 $env:EIF_PIPELINE_SCHEDULER_ENABLED = ([bool]$EnablePipelineScheduler).ToString().ToLowerInvariant()
