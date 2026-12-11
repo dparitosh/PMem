@@ -95,6 +95,27 @@ def normalize(proposal: Any, known: set[str]) -> Any:
     return p
 
 
+def set_aside_uncited(proposal: Any) -> Any:
+    """A cause that is not ruled out but cites no evidence is an idea, not a finding: move it to the gaps (as an
+    unconfirmed cause to check) instead of rejecting the whole analysis. A pointer to it becomes null."""
+    if not isinstance(proposal, dict):
+        return proposal
+    kept, moved = [], []
+    for c in proposal.get('causes') or []:
+        (moved if c.get('status') != 'ruled out' and not c.get('evidence_for') else kept).append(c)
+    if not moved:
+        return proposal
+    p = dict(proposal, causes=kept)
+    gone = {c['id'] for c in moved}
+    for key in ('occurrence_cause', 'escape_point'):
+        if p.get(key) in gone:
+            p[key] = None
+    unconfirmed = [f"Unconfirmed cause, no evidence cited ({c['category'] or 'uncategorized'}): {c['statement']}"
+                   for c in moved if c.get('statement')]
+    p['gaps'] = [*unconfirmed, *(p.get('gaps') or [])][:12]
+    return p
+
+
 def gate(proposal: Any, known: set[str]) -> list[str]:
     """Problems that stop a draft from being shown as the agent's analysis. Empty list = accepted."""
     if not isinstance(proposal, dict):
@@ -159,14 +180,14 @@ async def analyze(evidence: dict[str, Any], chat) -> dict[str, Any]:
         text, model = await chat(SYSTEM, json.dumps(ctx))
     except Exception as exc:  # no model: the evidence map is still useful on its own
         return result(evidence, None, [], {}, f'The language model is unavailable ({type(exc).__name__}).')
-    proposal = normalize(_json(text), known)
+    proposal = set_aside_uncited(normalize(_json(text), known))
     problems = gate(proposal, known)
     if problems:
         try:
             fix = json.dumps({'context': ctx, 'your_previous_reply': (text or '')[:6000], 'rejected_because': problems,
                               'instruction': 'Return the corrected JSON only.'})
             text, model = await chat(SYSTEM, fix)
-            proposal = normalize(_json(text), known)
+            proposal = set_aside_uncited(normalize(_json(text), known))
             problems = gate(proposal, known)
         except Exception:
             pass
