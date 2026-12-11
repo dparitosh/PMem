@@ -664,12 +664,15 @@ async def run(settings: Settings, *, token_provider: TokenProvider, cycles: int 
                         source_id=settings.source_id, event_token=settings.event_token, occurred_at=utc_now_iso(),
                         question=settings.question, investigation_lookup=investigation_lookup(settings),
                         bom_limits=settings.bom_limits)
+                    note_submit_results(state, results)
                     for result in results:
                         if result.outcome in DONE_OUTCOMES and result.tracking_id:
                             done.add(result.change_number)
                             record_result(state, result)
                     log.info('Discovered %d change(s): %s', len(found), dict(Counter(result.outcome for result in results)))
-            for result in await poll_cycle(settings, done, token_provider=token_provider):
+            cycle_results = await poll_cycle(settings, done, token_provider=token_provider)
+            note_submit_results(state, cycle_results)
+            for result in cycle_results:
                 if result.outcome in DONE_OUTCOMES and result.tracking_id:
                     record_result(state, result)
             attach_headers = settings.mcp_headers(await token_provider()) if settings.attach_enabled else None
@@ -712,6 +715,23 @@ def request_reread(settings: 'Settings', numbers: list[str]) -> list[str]:
         with reread_file(settings).open('a', encoding='utf-8') as handle:
             handle.write(''.join(n + chr(10) for n in valid))
     return valid
+
+
+NOT_SUBMITTED = ('failed', 'rejected', 'not_found')
+
+
+def note_submit_results(state: dict, results) -> None:
+    """Keep why a change could not be submitted (for example no affected objects), so the process view and Windchill
+    show the reason instead of waiting; a later successful submit clears it."""
+    failures = state.setdefault('submit_failures', {})
+    for result in results:
+        if result.outcome in NOT_SUBMITTED:
+            detail = str(result.detail or result.outcome)[:300]
+            if failures.get(result.change_number, {}).get('detail') != detail:
+                log.warning('Change %s was not submitted: %s', result.change_number, detail)
+            failures[result.change_number] = {'detail': detail, 'at': utc_now_iso()}
+        elif result.outcome in DONE_OUTCOMES:
+            failures.pop(result.change_number, None)
 
 
 def take_reread_requests(settings: 'Settings') -> list[str]:

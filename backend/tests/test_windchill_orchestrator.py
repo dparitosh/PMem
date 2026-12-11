@@ -165,3 +165,16 @@ def test_windchill_unreachable_waits_without_using_an_attempt(tmp_path):
     entry = state['process']['CAPA:CAPA-IM-0001']
     assert len(calls) == 4 and entry['status'] == 'waiting' and entry['attempts'] == 0
     assert 'not reachable' in entry['detail']
+
+
+def test_change_that_cannot_be_submitted_fails_with_reason_until_edited(tmp_path):
+    import asyncio
+    from types import SimpleNamespace
+    from backend.windchill_mcp import poller
+    state = {'changes': {}}
+    poller.note_submit_results(state, [SimpleNamespace(change_number='10015', outcome='failed', tracking_id=None,
+                                                       detail='Change 10015 has no affected objects with a valid ID.')])
+    status, detail = asyncio.run(orchestrator.run_impact('10015', SimpleNamespace(), state))
+    assert status == 'failed' and 'no affected objects' in detail   # reported, not re-queued forever
+    poller.note_submit_results(state, [SimpleNamespace(change_number='10015', outcome='accepted', tracking_id='t', detail='')])
+    assert '10015' not in state['submit_failures']

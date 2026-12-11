@@ -170,6 +170,10 @@ def _summary_runner(kind: str):
 async def run_impact(number: str, settings: Any, state: dict, transport=None) -> tuple[str, str]:
     """Change Open: the impact assessment runs through the change event (poller), after approval in Change Control."""
     item = state.get('changes', {}).get(number)
+    failure = (state.get('submit_failures') or {}).get(number)
+    if not item and failure:
+        # Not re-queued: it fails the same way until the change is edited in Windchill (an edit clears this).
+        return 'failed', f"Not submitted to EIF: {failure.get('detail')}"[:300]
     if not item:
         # Open but never seen as an edit (for example last edited before the poller started): read it on the next cycle.
         from . import poller
@@ -229,6 +233,8 @@ async def cycle(settings: Any, state: dict, headers: dict[str, str], transport: 
                 # Recorded under an older scheme and not edited since: adopt the current fingerprint without a new run.
                 entry['modified'], entry['fingerprint_version'], same = modified, FINGERPRINT_VERSION, True
             # Finished, or not built yet: wait for an edit or a new state. Waiting or failed: check again.
+            if not same and rule.agent == 'impact':
+                (state.get('submit_failures') or {}).pop(number, None)  # edited: try the submit again
             built_since = entry.get('status') == 'not_available' and runners[rule.agent] is not not_available
             if same and not built_since and (entry.get('status') in ('done', 'not_available') or
                          (entry.get('status') == 'failed' and entry.get('attempts', 0) >= MAX_ATTEMPTS)):

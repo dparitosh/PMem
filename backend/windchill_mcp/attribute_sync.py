@@ -163,6 +163,8 @@ async def values_for(entry: dict, settings: Any, state: dict, transport=None) ->
         values = solution_attributes(number, found, failed, settings.eif_solution_status, owner)
         return values, (lambda: capa_reports.solution_report(number, found, solution_selection(found, owner)))
     item = state.get('changes', {}).get(number)
+    if failed and not item:
+        return {'EIF_STATUS': 'FAILED', 'EIF_SOURCE_ID': f'EIF-IMPACT:{number}'}, None
     return impact_attributes(number, item, _outcome(settings, item)), (lambda: _outcome_pdf(settings, item))
 
 
