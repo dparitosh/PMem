@@ -445,6 +445,17 @@ async def write_confirmed_escape_points(settings: Settings, state: dict, numbers
         item['escape_written'] = sorted(written)
 
 
+def impact_state(settings: Settings, row: dict) -> bool:
+    """With the orchestrator on, only a change in the impact agent's state (AI_PENDING) is submitted; an edit in any
+    other state (Open, Under Review) starts nothing. Without the orchestrator every edited change is submitted."""
+    if not settings.orchestrator_enabled:
+        return True
+    from . import orchestrator
+    value, display = orchestrator._state(row)
+    rule = orchestrator.rule_for('CR', value, display)
+    return bool(rule and rule.agent == 'impact')
+
+
 async def discover_changes(settings: Settings, state: dict, headers: dict[str, str],
                            transport: httpx.AsyncBaseTransport | None = None) -> list[str]:
     """Change numbers modified in Windchill since the checkpoint. Advances the checkpoint."""
@@ -459,7 +470,8 @@ async def discover_changes(settings: Settings, state: dict, headers: dict[str, s
         # The query is by day; only changes edited after the checkpoint itself are new.
         if not (contract.SINCE.match(modified) and modified > start):
             continue
-        if contract.NUMBER.match(number) and not own_write(state, 'CR', number, modified, row):
+        if contract.NUMBER.match(number) and not own_write(state, 'CR', number, modified, row) \
+                and impact_state(settings, row):
             numbers.append(number)
         since = max(since, modified)
     state['checkpoint'] = since

@@ -72,7 +72,7 @@ def changed_change_requests(since: str, top: int = 200) -> tuple[str, dict]:
     from datetime import datetime, timedelta
     day = (datetime.strptime(since[:10], '%Y-%m-%d') - timedelta(days=1)).strftime('%Y-%m-%dT00:00:00Z')
     return TOOL_QUERY, {'domain': 'ChangeMgmt', 'entity_set': 'ChangeRequests', 'filter': f'LastModified gt {day}',
-                        'select': 'Number,LastModified', 'orderby': 'LastModified asc', 'top': max(1, min(int(top), 200))}
+                        'select': 'Number,LastModified,State', 'orderby': 'LastModified asc', 'top': max(1, min(int(top), 200))}
 
 
 def capas_with_affected_objects(top: int = 200) -> tuple[str, dict]:
