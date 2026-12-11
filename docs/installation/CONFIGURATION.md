@@ -89,6 +89,22 @@ COMPANION_LLM_ENABLED=true
 ONTOLOGY_AGENT_LLM_ENABLED=true
 ```
 
+For Ollama behind an API gateway (for example Azure APIM), use the gateway URL and key instead, and switch every agent and
+the Companion to Ollama (offline sites have no cloud model):
+
+```dotenv
+OLLAMA_BASE_URL=https://<gateway-host>/ollama
+OLLAMA_API_KEY=<gateway key>
+OLLAMA_API_KEY_HEADER=api-key
+OLLAMA_DISCOVERY_ENABLED=false
+CI_LLM_PROVIDER=ollama
+COMPANION_LLM_PROVIDER=ollama
+OLLAMA_NUM_CTX=8192
+```
+
+Gateways usually expose only `/api/chat` and `/api/embed`, so discovery is off. `OLLAMA_NUM_CTX` is the context window sent
+with each request; evidence beyond it is trimmed. Keep 8192 for llama3 (its maximum).
+
 Set `LLM_MODEL_NAME` and `EMBED_MODEL_NAME` to the installed tags. Set `AGENTIC_MODEL_CONTEXT_TOKENS` to the verified allocated Ollama context; this application setting bounds requests but does **not** configure the Ollama server. Configure the server context separately and inspect `ollama ps` after loading the model. Do not assume the template's 32768-token budget is available on the customer machine. Keep `DT_AGENT_ENABLED=false` unless integrating an external DT execution gateway; it is not the local Ollama enablement switch. Optional `AGENT_MEMORY_ENABLED` controls graph-native conversation/mapping memory, not the existence of published historical engineering facts or PostgreSQL saved conversations. Assign customer-specific tenant/project/memory scope.
 
 For a remote Ollama server use the approved HTTPS endpoint and `OLLAMA_REQUIRE_HTTPS=true`; set this flag to false for native local HTTP. Do not retain stale cloud/alternate Ollama route overrides. No OpenAI key or API gateway subscription is needed for native local Ollama.

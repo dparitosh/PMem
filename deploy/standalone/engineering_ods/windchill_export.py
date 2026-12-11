@@ -229,20 +229,23 @@ def build(scenario_path: Path, out: Path) -> dict:
     counts['06_document_links.csv'] = write(out / '06_document_links.csv', header, rows)
 
     # 07-09 change objects (investigation -> problem report, package -> change request, recommendation -> change notice)
+    # EIF_STATUS stays empty: on change objects it is EIF's own enumeration (PENDING, FAILED, COMPLETED_...), written by
+    # EIF. Loading scenario text there was invalid and showed as a stale status. Change objects load OPEN; moving the
+    # change request to AI_PENDING starts the EIF impact agent (EIF_SOURCE_ID links it to investigation CHG-INV-031).
     inv, chg, dec = props(records['INV-2026-031']), props(records['CHG-INV-031']), props(records['DEC-2026-031'])
     header = ['number', 'name', 'typeName', 'description', 'category', 'priority', 'needDate', 'containerPath',
               'folderPath', 'lifecycleState', 'EIF_SOURCE_ID', 'EIF_STATUS', 'EIF_DATA_ORIGIN']
     rows = [['PR-2026-031', 'Bearing overheating investigation', 'wt.change2.WTChangeIssue',
              inv.get('finding', ''), 'Quality', 'High', data['assessment_date'], SETTINGS['container'],
-             SETTINGS['folders']['change'], 'OPEN', 'INV-2026-031', inv.get('rootCauseStatus', ''), ORIGIN]]
+             SETTINGS['folders']['change'], 'OPEN', 'INV-2026-031', '', ORIGIN]]
     counts['07_problem_reports.csv'] = write(out / '07_problem_reports.csv', header, rows)
     rows = [['CR-2026-031', 'Bearing corrective-action package', 'wt.change2.WTChangeRequest2',
              chg.get('proposedScope', ''), 'Quality Improvement', 'High', data['assessment_date'], SETTINGS['container'],
-             SETTINGS['folders']['change'], 'OPEN', 'CHG-INV-031', chg.get('status', ''), ORIGIN]]
+             SETTINGS['folders']['change'], 'OPEN', 'CHG-INV-031', '', ORIGIN]]
     counts['08_change_requests.csv'] = write(out / '08_change_requests.csv', header, rows)
     rows = [['CN-2026-031', 'Implement seat correction and C3 clearance (Option B)', 'wt.change2.WTChangeOrder2',
              dec.get('rationale', ''), 'Design Change', 'High', '', SETTINGS['container'], SETTINGS['folders']['change'],
-             'OPEN', 'DEC-2026-031', 'Demo only: the scenario recommendation is not approved', ORIGIN]]
+             'OPEN', 'DEC-2026-031', '', ORIGIN]]
     counts['09_change_notices.csv'] = write(out / '09_change_notices.csv', header, rows)
 
     # 10 affected / resulting objects

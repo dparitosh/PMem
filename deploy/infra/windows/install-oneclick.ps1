@@ -212,14 +212,22 @@ if (-not $VerifyOnly) {
   if (Get-FailCount) { Stop-WithReport 'Diagnostics found problems (listed above with their fixes). Nothing was installed. Correct them and run Install-EIF.cmd again.' }
   Write-Host "`nAll diagnostics passed. Starting installation." -ForegroundColor Green
 
+  # A reinstall over running EIF services: Setup and Start refuse processes launched with other code or configuration
+  # ("older or unverified backend code", first seen on schema-sets). Stop the tracked services first; nothing else is stopped.
+  Write-Host "`n=== Stop running EIF services ===" -ForegroundColor Cyan
+  $global:LASTEXITCODE = 0
+  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'deploy/manage-eif.ps1') -Action Stop
+  if ($LASTEXITCODE -ne 0) { Add-Result 'Stop' 'Stop running EIF services' 'WARN' "Exit $LASTEXITCODE; Start below stops and relaunches them." }
   Write-Host "`n=== Setup ===" -ForegroundColor Cyan
   $global:LASTEXITCODE = 0
   & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'deploy/infra/windows/setup-eif.ps1') -Action Setup
   if ($LASTEXITCODE -eq 0) { Add-Result 'Setup' 'Setup (dependencies, migrations, credentials)' 'PASS' '' }
   else { Add-Result 'Setup' 'Setup' 'FAIL' "Exit $LASTEXITCODE. See the newest log in logs/installation/runs."; Stop-WithReport 'Setup failed. Fix the reported problem and run Install-EIF.cmd again; completed stages are reused.' }
   # Setup only provisions; the EIF services and frontend are started here, otherwise verification finds nothing listening.
+  # Restart, not Start: Setup launches some services (schema-sets) before credentials and configuration are final, and
+  # Start refuses a process whose configuration fingerprint changed. Restart stops them and starts all from this release.
   $global:LASTEXITCODE = 0
-  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'deploy/manage-eif.ps1') -Action Start
+  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'deploy/manage-eif.ps1') -Action Restart
   if ($LASTEXITCODE -eq 0) { Add-Result 'Start' 'Start EIF services and frontend' 'PASS' '' }
   else { Add-Result 'Start' 'Start EIF services and frontend' 'FAIL' "Exit $LASTEXITCODE. See logs/windows-services/*.err.log and the newest log in logs/installation/runs."; Stop-WithReport 'Service start failed. Fix the reported problem and run Install-EIF.cmd again.' }
   $module = Join-Path $root 'backend/plugins/computer_oem_npi/scripts/manage-module.ps1'

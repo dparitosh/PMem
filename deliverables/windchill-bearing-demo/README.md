@@ -50,6 +50,19 @@ Every object carries `EIF_SOURCE_ID`, the scenario record id, so EIF (OSLC/conne
 
 Load into a test organization first and check the counts above against the Windchill search results.
 
+## Running the EIF demo on the loaded records
+
+1. Leave `EIF_STATUS` empty on load: EIF writes it (PENDING, FAILED, COMPLETED_...). It is an enumeration in Windchill.
+2. Keep `EIF_SOURCE_ID = CHG-INV-031` on `CR-2026-031`. It links the change request to the EIF investigation, so the impact
+   assessment and the RCA include the QIF measurements and tests; without it the disposition is `needs_evidence`.
+3. Give `CR-2026-031` its affected objects (`10_change_affected_objects.csv`). A change request with none is reported as
+   failed ("no affected objects") and is not assessed.
+4. Move `CR-2026-031` to state `AI_PENDING` (display name AI PENDING). On the next poll (about 2 minutes) EIF records it,
+   runs the impact agent and, after approval in Change Control, attaches the outcome JSON and PDF and sets `EIF_STATUS`.
+   A change request in Open or Under Review starts nothing.
+5. Start the Windchill review only after `EIF_STATUS` is `COMPLETED_IMPACT`: Windchill refuses EIF's attribute update while
+   a review holds the object ("undergoing a review process").
+
 ## Regenerate
 
 ```powershell
