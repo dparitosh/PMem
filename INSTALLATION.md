@@ -38,11 +38,31 @@ Detailed prerequisite installers, Maven, TLS settings and the pgAdmin alternativ
 
 ### Step 1.1 Get the release
 
-Install only from the customer release ZIP (`EIF-customer-release-<commit>.zip`). The ZIP is delivered to you separately; it is
-not in the GitHub repository. EIF maintainers build it from a reviewed commit with
-`deploy\tools\build_customer_release.py`, which writes it to `release-dist\` (a build-output folder excluded from git) and
-records its SHA-256 in `docs/audits/`. The **release folder** (also called the release root) in this runbook is the folder you
-extract the ZIP into, for example `E:\App\PMem`; it contains `Install-EIF.cmd` and `deploy\Setup-EIF.cmd`. Do **not** install from a `git clone` or GitHub's **Code → Download ZIP**: those copies lack the generated OWL-DL worker, and Setup stops with `Missing OWL-DL worker`.
+Install only from the customer release ZIP, named `EIF-customer-release-<commit>.zip` (`<commit>` is the short git commit it
+was built from, for example `EIF-customer-release-3ba4fc7.zip`). The ZIP is **not** in the GitHub repository: it is a build
+output (about 24 MB, including a generated OWL-DL worker) and git does not store it.
+
+**Where to get it**
+
+- **You received the ZIP** (from the EIF team, a file share or a GitHub Release): use that file and go to the table below.
+- **You have only the repository** (a git checkout of branch `EIF`): build the ZIP yourself, on a machine with the
+  repository's Python environment, Maven and a JDK 17 or later:
+
+  ```powershell
+  Set-Location -LiteralPath 'D:\Path\To\PMem'                  # the git checkout
+  git status --short                                         # must print nothing: the packager refuses a dirty tree
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\reasoner\build.ps1   # builds the OWL-DL worker JAR
+  $commit = git rev-parse --short HEAD
+  .\backend\.dt_venv\Scripts\python.exe .\deploy\tools\build_customer_release.py --output ".\release-dist\EIF-customer-release-$commit.zip"
+  ```
+
+  Expected: `PASS: <n> tracked release files; runtime data and development evidence excluded.` The ZIP is in the
+  checkout's `release-dist\` folder. Copy it to the target machine. Each built release and its SHA-256 is recorded in
+  `docs/audits/` (for example `docs/audits/customer-release-3ba4fc7-2026-12-11.md`); compare with
+  `Get-FileHash <zip> -Algorithm SHA256`.
+
+The **release folder** (release root) in this runbook is the folder you extract the ZIP into, for example `E:\App\PMem`. It
+contains `Install-EIF.cmd` and `deploy\Setup-EIF.cmd`. Do **not** install from a `git clone` or GitHub's **Code → Download ZIP**: those copies lack the generated OWL-DL worker, and Setup stops with `Missing OWL-DL worker`.
 
 | Action | Command | Expected |
 | --- | --- | --- |
