@@ -25,7 +25,8 @@ class AgentContracts(unittest.TestCase):
             {'done': True, 'message': {'tool_calls': [{'function': {'name': 'capability_check', 'arguments': {'ok': True}}}]}}])
         scope = {'os': os, 'asyncio': asyncio, 'httpx': SimpleNamespace(AsyncClient=client, TimeoutException=TimeoutError, ConnectError=type('ConnectError',(Exception,),{}), HTTPError=type('HTTPError',(Exception,),{})),
             'settings': lambda agent=False: ('ollama', 'fixture-model', 'http://fixture', 5, {}), '_post_json': post,
-            '__package__': 'backend.agentic_service', 'bounded_prompt_json': bounded_prompt_json}
+            '__package__': 'backend.agentic_service', 'bounded_prompt_json': bounded_prompt_json,
+            'AGENT_CALL': __import__('backend.agentic_service.local_llm', fromlist=['AGENT_CALL']).AGENT_CALL}
         exec(compile(ast.Module(body=nodes, type_ignores=[]), '<actual capability probe>', 'exec'), scope)
         with patch.dict(os.environ, {'OLLAMA_API_URL': 'http://fixture'}, clear=True):
             result = asyncio.run(scope['probe_capabilities']())
@@ -89,7 +90,8 @@ class AgentContracts(unittest.TestCase):
         post = AsyncMock()
         scope = {'os': os, 'asyncio': asyncio, 'httpx': SimpleNamespace(AsyncClient=client, TimeoutException=TimeoutError, ConnectError=type('ConnectError',(Exception,),{}), HTTPError=type('HTTPError',(Exception,),{})),
             'settings': lambda agent=False: ('ollama', 'fixture-model', 'http://fixture', 5, {}), '_post_json': post,
-            '__package__': 'backend.agentic_service', 'bounded_prompt_json': bounded_prompt_json}
+            '__package__': 'backend.agentic_service', 'bounded_prompt_json': bounded_prompt_json,
+            'AGENT_CALL': __import__('backend.agentic_service.local_llm', fromlist=['AGENT_CALL']).AGENT_CALL}
         exec(compile(ast.Module(body=nodes, type_ignores=[]), '<actual proposal>', 'exec'), scope)
         tools = [{'id': 'read', 'input_schema': {'type': 'object', 'properties': {'id': {'type': 'integer'}}, 'required': ['id'], 'additionalProperties': False}}]
         with patch.dict(os.environ, {'OLLAMA_API_URL': 'http://fixture'}, clear=True):

@@ -22,6 +22,13 @@ def _tokens(text: str) -> int:
     return len(text or '') // CHARS_PER_TOKEN + 1
 
 
+def ollama_keep_alive() -> dict:
+    """OLLAMA_KEEP_ALIVE (for example 30m or -1) keeps the offline model loaded between requests, so a request after an
+    idle spell does not wait for the model to load again. Unset: Ollama's own default (5 minutes)."""
+    value = os.getenv('OLLAMA_KEEP_ALIVE', '').strip()
+    return {'keep_alive': value} if value else {}
+
+
 def ollama_window() -> int:
     """The model's usable context window. Ollama silently stops at the model's own limit whatever num_ctx asks
     (llama3: 8192), and a gateway may not expose /api/show, so it is configured: OLLAMA_NUM_CTX, else
@@ -97,10 +104,10 @@ async def llm_chat(system: str, prompt: str, max_tokens: int = 1200) -> tuple[st
         else:
             from backend.core.ollama_auth import ollama_generation_route  # noqa: PLC0415
             from . import local_llm  # noqa: PLC0415
-            _, model, base, _, headers = local_llm.settings()
+            _, model, base, _, headers = local_llm.settings(agent=True)  # the Ollama settings, never the Companion override
             endpoint, operation = ollama_generation_route()
             prompt, options, omitted = fit_to_window(system, prompt, max_tokens)
-            payload = {'model': model, 'stream': False, 'options': options}
+            payload = {'model': model, 'stream': False, 'options': options, **ollama_keep_alive()}
             if ollama_wants_json(system):
                 payload['format'] = 'json'
             payload.update(system=system, prompt=prompt) if operation == 'generate' else payload.update(messages=[{'role': 'system', 'content': system}, {'role': 'user', 'content': prompt}])

@@ -55,3 +55,5 @@ legacy compatibility host and is not part of the production service manifest.
 These describe implemented boundaries, not production certification. Entra
 service identity, publication integration and full acceptance remain subject to
 the delivery tracker.
+
+**Ollama (offline model).** Agent goals use the platform model (`USE_LLM`); `COMPANION_LLM_PROVIDER` changes only Companion answers. Every Ollama request sends the same `num_ctx` (`OLLAMA_NUM_CTX`, default 8192, llama3's limit), so long prompts are not silently cut and the model is not reloaded between calls; `OLLAMA_KEEP_ALIVE` keeps the model loaded between requests.

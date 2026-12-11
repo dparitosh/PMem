@@ -126,6 +126,10 @@ async def _post_json(client, endpoint, headers, body):
     if provider in {'openai', 'mistral', 'aoi', 'anthropic'}:
         from backend.core.llm_providers import post_cloud_chat
         return await post_cloud_chat(client, provider, body)
+    # One context window for every Ollama call: without num_ctx Ollama uses its small default and silently drops the
+    # start of a long prompt (the instructions), and a different num_ctx per call makes Ollama reload the model.
+    from backend.agentic_service.bounded_llm import ollama_keep_alive, ollama_window
+    body = {**body, **ollama_keep_alive(), 'options': {'num_ctx': ollama_window(), **(body.get('options') or {})}}
     from backend.core.llm_runtime import load_ollama_interface
     model = await load_ollama_interface()
     return await model.OllamaRestRunnable(client=client, endpoint=endpoint, headers=headers).ainvoke(body)
@@ -162,6 +166,9 @@ async def summarize(question, evidence, on_token=None, prompt_details=None):
     if not 128 <= completion_budget <= 4096:
         raise ValueError('COMPANION_MAX_OUTPUT_TOKENS must be between 128 and 4096')
     body = {'model': model, 'stream': upstream_stream, 'options': {'temperature': 0, 'num_predict': completion_budget}}
+    if provider == 'ollama':
+        from backend.agentic_service.bounded_llm import ollama_keep_alive, ollama_window
+        body.update(ollama_keep_alive(), options={**body['options'], 'num_ctx': ollama_window()})
     if provider == 'openai':
         system = system.replace('Never output XML or JSON serialization, schema tags,', 'Never put XML, JSON serialization or schema tags inside finding statements; do not include')
         system += ' Return only the internal JSON findings envelope requested by the transport schema. Each statement is one short plain-language business finding; evidence_ids contains only supplied citation identifiers. The server renders the user-facing table.'

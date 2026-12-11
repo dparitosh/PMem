@@ -44,3 +44,20 @@ def test_agent_call_scope_overrides_the_companion_provider(monkeypatch):
     finally:
         local_llm.AGENT_CALL.reset(token)
     assert local_llm.provider_name() == 'anthropic'
+
+
+def test_every_ollama_call_carries_one_context_window_and_keep_alive(monkeypatch):
+    import asyncio
+    from backend.agentic_service import local_llm
+    from backend.core import llm_runtime
+    sent = []
+    class Runnable:
+        def __init__(self, **_): pass
+        async def ainvoke(self, body): sent.append(body); return {'done': True}
+    class Interface: OllamaRestRunnable = Runnable
+    async def load(): return Interface
+    monkeypatch.setattr(llm_runtime, 'load_ollama_interface', load)
+    monkeypatch.setenv('USE_LLM', 'ollama'); monkeypatch.delenv('COMPANION_LLM_PROVIDER', raising=False)
+    monkeypatch.setenv('OLLAMA_NUM_CTX', '8192'); monkeypatch.setenv('OLLAMA_KEEP_ALIVE', '30m')
+    asyncio.run(local_llm._post_json(None, 'http://x', {}, {'model': 'llama3', 'options': {'num_predict': 64}}))
+    assert sent[0]['options'] == {'num_ctx': 8192, 'num_predict': 64} and sent[0]['keep_alive'] == '30m'
