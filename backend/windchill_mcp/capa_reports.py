@@ -13,10 +13,28 @@ def _fingerprint(value: Any) -> str:
     return hashlib.sha256(json.dumps(value, sort_keys=True, default=str).encode()).hexdigest()
 
 
+def record_label(record: dict) -> str:
+    """'Nonconformance', 'Problem report' or 'CAPA' from the analysed record's kind (NC, PR, CAPA or a spelled-out kind)."""
+    from .rca_evidence import KINDS
+    kind = str(record.get('kind') or '').strip()
+    if kind.upper() in KINDS:
+        return KINDS[kind.upper()][2]
+    for _, _, label in KINDS.values():
+        if kind.lower() == label.lower():
+            return label
+    return kind.capitalize() if kind else 'CAPA'
+
+
+def _gaps(items: list) -> str | None:
+    """Gaps as one text, each ending once with a full stop (no '.;')."""
+    parts = [str(g).strip().rstrip('.;') for g in items if str(g).strip()]
+    return ' '.join(p + '.' for p in parts) or None
+
+
 def _meta(title: str, kind: str, record: dict, number: str, prepared_by: str, approved_by: str, fingerprint: str) -> dict[str, str]:
     return {'title': title, 'record_number': f'EIF-{kind}-{number}-{fingerprint[:8]}', 'prepared_by': prepared_by,
             'approved_in': 'EIF agentic orchestration',
-            'note': f'Advisory record - uncontrolled when printed. Approved by {approved_by}; the EIF record is the record of truth.', 'reference': f'Windchill CAPA {number}',
+            'note': f'Advisory record - uncontrolled when printed. Approved by {approved_by}; the EIF record is the record of truth.', 'reference': f'Windchill {record_label(record)} {number}',
             'eif_reference': str(record.get('title') or '')[:60], 'fingerprint': fingerprint}
 
 
@@ -29,12 +47,13 @@ def rca_report(number: str, found: dict, confirmation: dict) -> tuple[str, bytes
     """Investigation outcome: problem, causes, confirmed root cause, evidence. Returns (file name, PDF bytes)."""
     analysis, record = found.get('analysis') or {}, found.get('record') or {}
     fingerprint = str(found.get('analysis_digest') or _fingerprint(analysis))
+    label = record_label(record)
     content = [
         ('section', '1  Purpose and scope'),
-        ('para', f"Investigation outcome of Windchill CAPA {number} drafted by the EIF root cause analysis agent from the "
+        ('para', f"Investigation outcome of Windchill {label.lower() if label != 'CAPA' else label} {number} drafted by the EIF root cause analysis agent from the "
                  'cited Windchill and EIF evidence below, and approved in agentic orchestration.'),
-        ('section', '2  CAPA identification'),
-        ('rows', [('CAPA', number), ('Title', record.get('title')), ('State', record.get('state')),
+        ('section', f'2  {label} identification'),
+        ('rows', [(label, number), ('Title', record.get('title')), ('State', record.get('state')),
                   ('Analysis created', outcome_pdf._when(found.get('created_at')))]),
         ('section', '3  Investigation summary'),
         ('rows', [('Problem statement', (analysis.get('problem_statement') or {}).get('text'))]),
@@ -47,7 +66,7 @@ def rca_report(number: str, found: dict, confirmation: dict) -> tuple[str, bytes
         ('section', '5  Evidence'),
         ('table', ('Id', 'Source', 'Evidence'), _evidence(found), (0.08, 0.22, 0.70)),
         ('section', '6  Gaps and record integrity'),
-        ('rows', [('Gaps', '; '.join(map(str, analysis.get('gaps') or found.get('gaps') or [])) or None),
+        ('rows', [('Gaps', _gaps(analysis.get('gaps') or found.get('gaps') or [])),
                   ('Analysis fingerprint', found.get('analysis_digest')), ('Evidence fingerprint', found.get('evidence_digest'))]),
     ]
     meta = _meta('Investigation Outcome Report', 'RCA', record, number, 'EIF root cause analysis agent',
