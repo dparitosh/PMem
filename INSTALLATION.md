@@ -38,11 +38,15 @@ Detailed prerequisite installers, Maven, TLS settings and the pgAdmin alternativ
 
 ### Step 1.1 Get the release
 
-Install only from the customer release ZIP (`EIF-customer-release-<commit>.zip`). Do **not** install from a `git clone` or GitHub's **Code → Download ZIP**: those copies lack the generated OWL-DL worker, and Setup stops with `Missing OWL-DL worker`.
+Install only from the customer release ZIP (`EIF-customer-release-<commit>.zip`). The ZIP is delivered to you separately; it is
+not in the GitHub repository. EIF maintainers build it from a reviewed commit with
+`deploy\tools\build_customer_release.py`, which writes it to `release-dist\` (a build-output folder excluded from git) and
+records its SHA-256 in `docs/audits/`. The **release folder** (also called the release root) in this runbook is the folder you
+extract the ZIP into, for example `E:\App\PMem`; it contains `Install-EIF.cmd` and `deploy\Setup-EIF.cmd`. Do **not** install from a `git clone` or GitHub's **Code → Download ZIP**: those copies lack the generated OWL-DL worker, and Setup stops with `Missing OWL-DL worker`.
 
 | Action | Command | Expected |
 | --- | --- | --- |
-| Confirm the ZIP is on this machine | `Get-Item E:\App\EIF-customer-release-*.zip` | One file, about 37 MB |
+| Confirm the ZIP is on this machine | `Get-Item E:\App\EIF-customer-release-*.zip` | One file, about 24 MB (about 40 MB extracted) |
 | Extract it into a new folder | `Expand-Archive -Path <zip path> -DestinationPath E:\App\PMem -Force` | No error |
 | Confirm the release root | `Test-Path E:\App\PMem\deploy\Setup-EIF.cmd` | `True` (if `False`, the ZIP was extracted one folder too deep) |
 | Confirm the OWL-DL worker | `Test-Path E:\App\PMem\backend\ontology_service\resources\reasoner\depo-owl-dl.jar` | `True` |
@@ -117,6 +121,10 @@ Expected: `True`, Python 3.12.x, Node v24.x or newer, npm 10.2 or newer. Portabl
 
 Run **one** of these. Do not run two installers at once.
 
+- **One-click (new installation or reinstall):** double-click `Install-EIF.cmd` in the release folder. It runs the read-only
+  diagnostics (and offers fixes), stops any EIF services still running from an earlier installation, runs Setup, restarts all
+  EIF services and the frontend from this release, and verifies them. It ends with a report; if it stops, correct the reported
+  problem and double-click it again (completed stages are reused). A separate Start is not needed.
 - **Menu (recommended):** open the release folder, double-click `deploy\Setup-EIF.cmd`, choose **1 — Install / update / repair**.
 - **PowerShell:**
 
