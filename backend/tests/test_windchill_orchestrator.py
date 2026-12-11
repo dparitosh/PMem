@@ -9,7 +9,7 @@ from backend.windchill_mcp import orchestrator, poller
 CAPAS = [{'Number': 'CAPA-IM-0001', 'Name': 'Micro slip', 'State': {'Value': 'INVESTIGATION', 'Display': 'Investigation'}, 'LastModified': '2026-12-08T15:45:16Z'},
          {'Number': 'CAPA-IM-0003', 'Name': 'Fix', 'State': {'Value': 'IMPLEMENTATION', 'Display': 'Implementation'}, 'LastModified': '2026-12-09T00:00:00Z'},
          {'Number': 'CAPA-IM-0002', 'Name': 'Outer race', 'State': {'Value': 'INTAKE', 'Display': 'Intake'}, 'LastModified': '2026-12-10T03:56:41Z'}]
-CHANGES = [{'Number': 'CR-IM-0002', 'Name': 'Housing', 'State': {'Value': 'OPEN', 'Display': 'Open'}, 'LastModified': '2026-12-10T04:03:38Z'}]
+CHANGES = [{'Number': 'CR-IM-0002', 'Name': 'Housing', 'State': {'Value': 'AI_PENDING', 'Display': 'AI PENDING'}, 'LastModified': '2026-12-10T04:03:38Z'}]
 
 
 def _settings(tmp_path):
@@ -43,7 +43,9 @@ def _agent(calls, accepted=True, status=200):
 def test_rules_follow_the_quality_process():
     assert orchestrator.rule_for('CAPA', 'INVESTIGATION').agent == 'rca'
     assert orchestrator.rule_for('CAPA', 'IMPLEMENTATION').agent == 'solution'
-    assert orchestrator.rule_for('CR', 'OPEN').agent == 'impact'
+    assert orchestrator.rule_for('CR', 'AI_PENDING').agent == 'impact'
+    assert orchestrator.rule_for('CR', '', 'AI PENDING').agent == 'impact'  # display name alone also matches
+    assert orchestrator.rule_for('CR', 'OPEN', 'Open') is None  # a plain Open CR no longer starts the impact agent
     assert orchestrator.rule_for('CR', 'RESOLVED').agent == 'change_summary'
     assert orchestrator.rule_for('CAPA', 'CLOSURE').agent == 'capa_summary'
     assert orchestrator.rule_for('CAPA', 'INTAKE') is None

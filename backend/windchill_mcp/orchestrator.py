@@ -43,7 +43,8 @@ class Rule:
 RULES = (
     Rule('CAPA', ('INVESTIGATION',), 'rca', 'RCA agent', 'Investigation outcome'),
     Rule('CAPA', ('IMPLEMENTATION',), 'solution', 'Solution recommendation agent', 'Solution options and recommendation'),
-    Rule('CR', ('OPEN',), 'impact', 'Impact analysis agent', 'Change impact assessment'),
+    # The Windchill team's CR state for EIF (display name AI_PENDING, 2026-12-11); a plain Open CR no longer starts it.
+    Rule('CR', ('AI_PENDING',), 'impact', 'Impact analysis agent', 'Change impact assessment'),
     Rule('CR', ('RESOLVED',), 'change_summary', 'Learning agent (data)', 'Change summary report'),
     Rule('CAPA', ('CLOSURE', 'CLOSED'), 'capa_summary', 'Learning agent (data)', 'CAPA summary report'),
 )
@@ -85,8 +86,15 @@ def unchanged_under_old_definition(stored: str, row: dict) -> bool:
     return any(stored == content_fingerprint(row, old) for old in PREVIOUS_NOT_CONTENT)
 
 
-def rule_for(kind: str, state_value: str) -> Rule | None:
-    return next((r for r in RULES if r.kind == kind and state_value in r.states), None)
+def _key(text: str) -> str:
+    return re.sub(r'[\s-]+', '_', str(text or '').strip()).upper()
+
+
+def rule_for(kind: str, state_value: str, display: str = '') -> Rule | None:
+    """The rule for a record's state, matched on its internal value or its display name ('AI Pending',
+    'AI-PENDING' and 'AI_PENDING' all match AI_PENDING)."""
+    names = {_key(state_value), _key(display)} - {''}
+    return next((r for r in RULES if r.kind == kind and names & set(r.states)), None)
 
 
 UNREACHABLE = 'Windchill is not reachable; the agent runs again on the next cycle.'
@@ -200,7 +208,7 @@ async def cycle(settings: Any, state: dict, headers: dict[str, str], transport: 
             if not contract.NUMBER.match(number):
                 continue
             value, display = _state(row)
-            rule = rule_for(kind, value)
+            rule = rule_for(kind, value, display)
             key = f'{kind}:{number}'
             entry = process.get(key) or {}
             entry.update(kind=kind, number=number, title=str(row.get('Name') or '')[:300], state=display or value)

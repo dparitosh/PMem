@@ -144,7 +144,7 @@ Live run on 2026-12-10: NC-IM-0001 (29 facts) and CAPA-IM-0001 (28 facts) both p
 
 ### 2.4 Quality process orchestration
 
-With `WINDCHILL_ORCHESTRATOR_ENABLED=true` the poller reads every CAPA and change request each cycle (all pages) and starts the agent for its Windchill state (`backend/windchill_mcp/orchestrator.py`): CAPA Investigation runs the RCA agent; change Open reports its impact assessment stage; CAPA Implementation runs the solution agent (2.5); change Resolved and CAPA Closure run the learning agent (2.6). An agent runs once per record, state and Windchill edit; a failing agent is tried at most 3 times per edit. Progress is in the poller state under `process` and shown in the Root cause analysis tab (`GET /api/v1/change-intelligence/process/status`).
+With `WINDCHILL_ORCHESTRATOR_ENABLED=true` the poller reads every CAPA and change request each cycle (all pages) and starts the agent for its Windchill state (`backend/windchill_mcp/orchestrator.py`): CAPA Investigation runs the RCA agent; change AI_PENDING (display name AI PENDING; matched on either) reports its impact assessment stage, while a plain Open change starts no agent; CAPA Implementation runs the solution agent (2.5); change Resolved and CAPA Closure run the learning agent (2.6). An agent runs once per record, state and Windchill edit; a failing agent is tried at most 3 times per edit. Progress is in the poller state under `process` and shown in the Root cause analysis tab (`GET /api/v1/change-intelligence/process/status`).
 
 All Windchill reads follow paging (`event_sync.read_all`): parts and documents come 25 per page.
 
@@ -166,7 +166,7 @@ Live 2026-12-10, CAPA-IM-0001: 30 facts, where-used SHAFT-1500 → ASM-ROT-1500 
 |---|---|---|---|
 | CAPA Investigation (RCA agent) | `EIF_INV_SUMMAY` (spelled so in Windchill), `EIF_RCA`, `EIF_SOURCE_ID` | Investigation Outcome Report PDF (`EIF-RCA-<capa>-<id>.pdf`) | COMPLETED_INVESTIGATION (`WINDCHILL_EIF_RCA_STATUS`) |
 | CAPA Implementation (solution agent) | `EIF_SOLU_OPTIONS`, `EIF_RECOMM_OPTION`, `EIF_SOURCE_ID` | Solution Options Report PDF (`EIF-SOL-<capa>-<id>.pdf`) | COMPLETED_IMPLEMENTATION (`WINDCHILL_EIF_SOLUTION_STATUS`) |
-| Change request Open (impact) | `EIF_IMPACT_SUMMARY`, `EIF_SOURCE_ID` (EIF CR number) | Change Impact Assessment Record PDF (outbox) | COMPLETED_IMPACT |
+| Change request AI_PENDING (impact) | `EIF_IMPACT_SUMMARY`, `EIF_SOURCE_ID` (EIF CR number) | Change Impact Assessment Record PDF (outbox) | COMPLETED_IMPACT |
 
 Until a result exists the status is PENDING; an agent that could not produce one gives FAILED (earlier text is cleared). Agentic orchestration: accepted results are approved under the Windchill object's owner (`CreatedBy`); a reviewer's confirmation in EIF is used when there is one. The change result needs the Change Control outcome. Windchill rules (checked live 2026-12-10): EIF_STATUS is an enumeration, text holds 500 characters (cut with a pointer to the EIF report), a change request is written only while reserved and with its subtype. Each step is recorded, so a failed attachment resumes without rewriting the attributes; a refused value set stops after 3 attempts. EIF's own writes are not taken for user edits. Change resolved and CAPA closure (learning agent) write nothing back.
 
