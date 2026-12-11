@@ -57,7 +57,8 @@ output (about 24 MB, including a generated OWL-DL worker) and git does not store
   ```
 
   Expected: `PASS: <n> tracked release files; runtime data and development evidence excluded.` The ZIP is in the
-  checkout's `release-dist\` folder. Copy it to the target machine. Each built release and its SHA-256 is recorded in
+  checkout's `release-dist\` folder; the EIF team also keeps each delivered release, with a `.sha256` file, in
+  `deliverables\customer-release\` (on the build machine; like `release-dist\`, not pushed to GitHub). Copy it to the target machine. Each built release and its SHA-256 is recorded in
   `docs/audits/` (for example `docs/audits/customer-release-3ba4fc7-2026-12-11.md`); compare with
   `Get-FileHash <zip> -Algorithm SHA256`.
 

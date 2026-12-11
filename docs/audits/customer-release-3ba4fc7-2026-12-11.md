@@ -40,3 +40,11 @@ outbox, keys or `node_modules` in the ZIP.
 - Windchill review lock: the review must start after EIF_STATUS is COMPLETED_IMPACT (Windchill team).
 - Change Control approvals ran as automated approvals in this environment; confirm the customer's approval mode.
 - Offline tokenizer (tiktoken `cl100k_base`) for graph embeddings is not bundled; first use needs the cached file.
+
+## Superseding build 0b801f2 — 2026-12-12
+
+Documentation-only change after 3ba4fc7 (`INSTALLATION.md`: where the ZIP comes from, how to build it, Install-EIF.cmd, size).
+`EIF-customer-release-0b801f2.zip`, 23,878,155 bytes, SHA-256
+`3a5418f0fc7ce1bb84e64a278010712d28f09b1d49a37b3fef30f235522bf21d`, 1,326 files, built from a clean worktree at 0b801f2 with
+the same verified OWL-DL worker. Copy kept with its `.sha256` in `deliverables\customer-release\` (git-ignored). Code is
+identical to 3ba4fc7, so the test results above apply; installation-document tests: 48 passed.
