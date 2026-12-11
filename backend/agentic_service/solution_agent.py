@@ -141,6 +141,7 @@ def normalize(p: Any) -> Any:
         return p
     clean = lambda x: ' '.join(str(x or '').split())  # noqa: E731
     up = lambda xs: [str(x).strip().upper() for x in (xs if isinstance(xs, list) else re.split(r'[,;\s]+', str(xs or ''))) if str(x).strip()]  # noqa: E731
+    cite = rca_agent.citations  # evidence ids, "E4-E6" ranges and bare numbers
     options = []
     for i, o in enumerate(p.get('options') or []):
         if isinstance(o, dict):
@@ -148,11 +149,11 @@ def normalize(p: Any) -> Any:
                             'action_type': clean(o.get('action_type')).lower(), 'addresses': up(o.get('addresses')),
                             'description': clean(o.get('description')),
                             'parts': [clean(x) for x in o.get('parts') or [] if clean(x)],
-                            'evidence': up(o.get('evidence')), 'effort': clean(o.get('effort')).lower(),
+                            'evidence': cite(o.get('evidence')), 'effort': clean(o.get('effort')).lower(),
                             'risk': clean(o.get('risk')).lower(), 'verification': clean(o.get('verification'))})
     rec = p.get('recommendation') if isinstance(p.get('recommendation'), dict) else {}
     return {'options': options, 'recommendation': {'options': up(rec.get('options')), 'rationale': clean(rec.get('rationale')),
-                                                   'evidence': up(rec.get('evidence'))},
+                                                   'evidence': cite(rec.get('evidence'))},
             'gaps': [clean(g) for g in p.get('gaps') or [] if clean(g)][:10]}
 
 

@@ -182,7 +182,7 @@ def normalize(p: Any) -> Any:
     if not isinstance(p, dict):
         return p
     clean = lambda x: ' '.join(str(x or '').split())  # noqa: E731
-    ids = lambda xs: [str(x).strip().upper() for x in (xs if isinstance(xs, list) else re.split(r'[,;\s]+', str(xs or ''))) if str(x).strip()]  # noqa: E731
+    ids = rca_agent.citations  # ids, "E4-E6" ranges and bare numbers
     block = lambda b: {'text': clean((b or {}).get('text')), 'evidence': ids((b or {}).get('evidence'))} if isinstance(b, dict) else {'text': clean(b), 'evidence': []}  # noqa: E731
     out = p.get('outcome') if isinstance(p.get('outcome'), dict) else {}
     return {'summary': block(p.get('summary')),
