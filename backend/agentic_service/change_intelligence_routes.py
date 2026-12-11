@@ -353,7 +353,10 @@ async def llm_chat(system: str, prompt: str, max_tokens: int = 1200) -> tuple[st
             from . import local_llm  # noqa: PLC0415
             _, model, base, _, headers = local_llm.settings()
             endpoint, operation = ollama_generation_route()
-            payload = {'model': model, 'stream': False, 'options': body['options']}
+            from .bounded_llm import ollama_request_options, ollama_wants_json  # noqa: PLC0415
+            payload = {'model': model, 'stream': False, 'options': ollama_request_options(system, prompt, max_tokens)}
+            if ollama_wants_json(system):
+                payload['format'] = 'json'
             payload.update(system=system, prompt=prompt) if operation == 'generate' else payload.update(messages=[{'role': 'system', 'content': system}, {'role': 'user', 'content': prompt}])
             response = await client.post(endpoint, json=payload, headers=headers)
             response.raise_for_status()
