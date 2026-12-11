@@ -553,6 +553,11 @@ def outcome_document(number: str, decision: dict, approvals: list[dict]) -> dict
                 'case_id': case.get('source_issue_id'), 'decision_run_id': run.get('run_id'), 'completed_at': run.get('completed_at')},
         'decision': {key: result.get(key) for key in ('disposition', 'summary', 'rationale', 'next_action', 'recommendation')},
         'evidence': result.get('source_references') or [],
+        # Readable basis for the record: what was found (type and source record) and how each option was covered.
+        'findings': [{'type': f.get('finding_type'), 'record': f.get('source_record_iri') or f.get('finding_iri')}
+                     for f in ((result.get('investigation') or {}).get('findings') or []) if isinstance(f, dict)],
+        'options': [{'option': o.get('option_iri'), 'coverage': o.get('finding_coverage')}
+                    for o in result.get('options') or [] if isinstance(o, dict)],
         'approvals': approvals,
         'advisory_only': True,
     }

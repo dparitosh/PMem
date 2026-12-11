@@ -96,7 +96,7 @@ export function EscapePointPanel({ result, onConfirmed }) {
   };
   return <section className="eif-panel" aria-label="Escape point">
     <h4>Escape point (why the defect was not caught)</h4>
-    <p className="eif-panel__meta">A permanent correction is recommended only when quality confirms where the defect escaped. {proposal.text ? `Proposed from ${proposal.basis.join(', ')}; check it against the inspection plan and edit it before confirming.` : proposal.reason}</p>
+    <p className="eif-panel__meta">A permanent correction is recommended only when quality confirms where the defect escaped. {proposal.text ? `Proposed from ${proposal.basis.join(', ')}. ${proposal.question || 'Which inspection, test or review should have caught it, and why did it not?'} Add that before confirming.` : proposal.reason}</p>
     <form onSubmit={submit}>
       <label className="eif-field"><span>Escape point</span>
         <textarea rows={3} maxLength={1000} value={text} onChange={event => setText(event.target.value)} /></label>

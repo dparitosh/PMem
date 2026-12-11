@@ -34,10 +34,11 @@ def propose(result: dict[str, Any]) -> dict[str, Any]:
     first = failed[0]
     lot = f" on lot {first['lot'].split(':')[-1]}" if first.get('lot') else ''
     value = f" ({first['value']}, {first['result']})" if first.get('value') else f" ({first['result']})"
-    text = (f"{first.get('title') or first['id']}{lot}{value} was not stopped before release: "
-            f"the inspection that should have caught it did not check this characteristic.")
+    # States only what the evidence shows; which check missed it is the reviewer's to add (see 'question').
+    text = f"{first.get('title') or first['id']}{lot}{value} was not stopped before release."
     basis = sorted(e['id'] for e in failed)
-    return {'text': text, 'basis': basis, 'digest': _digest({'text': text, 'basis': basis})}
+    return {'text': text, 'basis': basis, 'digest': _digest({'text': text, 'basis': basis}),
+            'question': 'Which inspection, test or review should have caught it, and why did it not?'}
 
 
 def _digest(value: Any) -> str:

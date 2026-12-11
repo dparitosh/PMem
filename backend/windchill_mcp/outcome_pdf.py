@@ -15,6 +15,8 @@ from typing import Any
 PAGE_W, PAGE_H = 8.27, 11.69            # A4, inches
 LEFT, RIGHT = 0.08, 0.92                # figure fractions
 BODY_TOP, BODY_BOTTOM = 0.875, 0.085
+TIGHT_BOTTOM = 0.068                    # just above the footer rule (0.062): used only to keep a short tail on the page
+SHORT_TAIL = 0.12                       # a last page holding less than this is folded back when it fits
 LINE = 0.0145                           # height of one 8.5 pt line
 INK, MUTED, RULE, BAND, ACCENT = '#1a1a1a', '#5f6368', '#b0b7c3', '#eef1f5', '#0b3d91'
 LABEL_COL = 0.30                        # label column width (fraction of body width)
@@ -26,8 +28,24 @@ def _text(value: Any) -> str:
     if value in (None, '', [], {}):
         return 'Not recorded'
     if isinstance(value, dict):
-        return str(value.get('option_iri') or ', '.join(f'{k}: {v}' for k, v in value.items()))
+        if value.get('preferred_option_iris'):
+            ids = ', '.join(_short(i) for i in value['preferred_option_iris'])
+            basis = str(value.get('basis') or '').replace('_', ' ')
+            return f'{ids} ({basis})' if basis else ids
+        label = value.get('label') or value.get('name') or value.get('title')
+        iri = value.get('option_iri') or value.get('iri')
+        if label:
+            return f'{label} ({iri.rsplit(":", 1)[-1]})' if iri else str(label)
+        if iri:
+            return iri.rsplit(':', 1)[-1].replace('-', ' ')
+        return ', '.join(f'{k}: {v}' for k, v in value.items())
     return str(value)
+
+
+def _short(iri: Any) -> str:
+    """The readable tail of an IRI or URN (urn:eif:option:OPT-B -> OPT-B)."""
+    text = str(iri or '')
+    return text.rstrip('/#').rsplit('#', 1)[-1].rsplit('/', 1)[-1].rsplit(':', 1)[-1] or text
 
 
 def _when(value: Any) -> str:
@@ -42,8 +60,12 @@ def blocks(document: dict[str, Any], json_sha256: str) -> list[tuple]:
     if isinstance(evidence, dict):
         evidence = [(k.replace('_', ' ').capitalize(), v) for k, v in evidence.items()]
     else:
-        evidence = [(f'Item {i + 1}', v if isinstance(v, str) else ', '.join(f'{k} {x}' for k, x in v.items()))
+        evidence = [(f'Reference {i + 1}', v if isinstance(v, str) else ', '.join(f'{k} {x}' for k, x in v.items()))
                     for i, v in enumerate(evidence)]
+    findings = [(str(i + 1), _text(f.get('type')).replace('_', ' ').capitalize(), _short(f.get('record')))
+                for i, f in enumerate(document.get('findings') or []) if isinstance(f, dict)]
+    options = [(_short(o.get('option')), _text(o.get('coverage')).replace('_', ' ').capitalize())
+               for o in document.get('options') or [] if isinstance(o, dict)]
     approvals = [(str(i + 1), _text(a.get('action')).capitalize(), _text(a.get('by')), _when(a.get('at')))
                  for i, a in enumerate(document.get('approvals') or [])]
     return [
@@ -59,7 +81,9 @@ def blocks(document: dict[str, Any], json_sha256: str) -> list[tuple]:
         ('rows', [('Disposition', _text(d.get('disposition')).replace('_', ' ').capitalize()), ('Summary', d.get('summary')),
                   ('Recommended option', d.get('recommendation')), ('Rationale', d.get('rationale')),
                   ('Next action', d.get('next_action')), ('Assessment completed', _when(e.get('completed_at')))]),
-        ('section', '4  Evidence references'),
+        ('section', '4  Evidence'),
+        *([('table', ('#', 'Finding', 'Source record'), findings, (0.06, 0.34, 0.60))] if findings else []),
+        *([('table', ('Option', 'Finding coverage'), options, (0.30, 0.70))] if options else []),
         ('rows', evidence or [('Evidence', None)]),
         ('section', '5  Approvals (EIF Change Control)'),
         ('table', ('#', 'Step', 'By', 'Date / time'), approvals or [('-', 'None recorded', '', '')], (0.06, 0.25, 0.35, 0.34)),
@@ -79,8 +103,9 @@ def outcome_meta(document: dict[str, Any], json_sha256: str) -> dict[str, str]:
 
 
 class _Pages:
-    def __init__(self, meta: dict[str, str]):
+    def __init__(self, meta: dict[str, str], bottom: float = BODY_BOTTOM):
         self.figures: list = []
+        self.bottom = bottom
         self.meta = meta
         self.generated = datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
         self.y = 0.0
@@ -95,7 +120,7 @@ class _Pages:
             self.control_block()
 
     def need(self, height: float):
-        if self.y - height < BODY_BOTTOM:
+        if self.y - height < self.bottom:
             self.new_page()
 
     def rule(self, y: float, color: str = RULE, width: float = 0.6):
@@ -203,10 +228,21 @@ def render(document: dict[str, Any], json_sha256: str) -> bytes:
     return render_record(outcome_meta(document, json_sha256), blocks(document, json_sha256))
 
 
-def layout(meta: dict[str, str], content: list[tuple]) -> '_Pages':
-    pages = _Pages(meta)
+def _fill(meta: dict[str, str], content: list[tuple], bottom: float) -> '_Pages':
+    pages = _Pages(meta, bottom)
     for block in content:
         getattr(pages, block[0])(*block[1:])
+    return pages
+
+
+def layout(meta: dict[str, str], content: list[tuple]) -> '_Pages':
+    """Lay out the record; a last page holding only a short tail (one or two rows) is avoided by using the space
+    down to the footer rule, when that saves the page."""
+    pages = _fill(meta, content, BODY_BOTTOM)
+    if len(pages.figures) > 1 and BODY_TOP - pages.y < SHORT_TAIL:
+        tight = _fill(meta, content, TIGHT_BOTTOM)
+        if len(tight.figures) < len(pages.figures):
+            pages = tight
     pages.frame()
     return pages
 
