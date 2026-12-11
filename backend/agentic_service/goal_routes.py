@@ -128,7 +128,7 @@ def scoped_tools(tools, context):
 
 def model_contract():
     from .local_llm import settings
-    provider, model, endpoint, _, _ = settings()
+    provider, model, endpoint, _, _ = settings(agent=True)
     if provider not in {'openai', 'mistral', 'ollama', 'aoi'}:
         raise ValueError('Unsupported goal model provider')
     return engine.fingerprint({'provider': provider, 'model': model, 'endpoint': endpoint})
@@ -225,7 +225,7 @@ async def _create_goal(agent_id, payload, request, *, prompt_profile=None):
         raise HTTPException(422, 'This agent has no read tools that can execute without write approval')
     from .local_llm import settings
     try:
-        provider, model, _, _, _ = settings()
+        provider, model, _, _, _ = settings(agent=True)
         model_binding = model_contract()
     except ValueError:
         raise HTTPException(503, 'Configure the selected language model before starting a read goal')

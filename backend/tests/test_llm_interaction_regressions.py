@@ -47,7 +47,7 @@ class InferenceDeadlineTests(unittest.IsolatedAsyncioTestCase):
         scope = functions('backend/agentic_service/local_llm.py', {'suggest_tool', '_tool_endpoint'}, {
             '__package__': 'backend.agentic_service', 'os': os,
             'bounded_prompt_json': bounded_prompt_json,
-            'settings': lambda: ('ollama', 'fixture-model', 'http://host', 30, {}),
+            'settings': lambda agent=False: ('ollama', 'fixture-model', 'http://host', 30, {}),
             'httpx': SimpleNamespace(AsyncClient=Client), '_post_json': post})
         snapshot = {}
         with patch.dict(os.environ, {'OLLAMA_CHAT_API_URL': 'http://host/api/chat', 'OLLAMA_PROPOSAL_MODE': 'structured'}):

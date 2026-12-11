@@ -1,6 +1,11 @@
 import ast
 import asyncio
 import os
+
+
+def local_llm_agent_call():
+    from backend.agentic_service.local_llm import AGENT_CALL
+    return AGENT_CALL
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -10,7 +15,7 @@ class OllamaHealthFlags(unittest.TestCase):
         tree = ast.parse(Path('backend/agentic_service/local_llm.py').read_text(encoding='utf-8'))
         nodes = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
                  and n.name in {'settings', '_health', 'provider_name'}]
-        ns = {'os': os}
+        ns = {'os': os, 'AGENT_CALL': local_llm_agent_call()}
         exec(compile(ast.Module(body=nodes, type_ignores=[]), '<actual model check>', 'exec'), ns)
         with patch.dict(os.environ, {'LLM_MODEL_NAME': '   '}, clear=True):
             result = asyncio.run(ns['_health']())
@@ -21,7 +26,7 @@ class OllamaHealthFlags(unittest.TestCase):
         tree = ast.parse(Path('backend/agentic_service/local_llm.py').read_text(encoding='utf-8'))
         nodes = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
                  and n.name in {'settings', '_health', 'health', 'provider_name'}]
-        ns = {'os': os}
+        ns = {'os': os, 'AGENT_CALL': local_llm_agent_call()}
         # No HTTP client is provided: configuration-only checks must not probe.
         exec(compile(ast.Module(body=nodes, type_ignores=[]), '<actual HTTP health>', 'exec'), ns)
         with patch.dict(os.environ, {
@@ -43,7 +48,7 @@ class OllamaHealthFlags(unittest.TestCase):
     def test_apim_contract_without_discovery_does_not_call_tags(self):
         tree = ast.parse(Path('backend/agentic_service/local_llm.py').read_text(encoding='utf-8'))
         node = next(n for n in tree.body if isinstance(n, ast.AsyncFunctionDef) and n.name == '_health')
-        ns = {'os': os, 'settings': lambda: ('ollama', 'llama3:latest', 'https://gateway/ollama', 30, {})}
+        ns = {'os': os, 'settings': lambda agent=False: ('ollama', 'llama3:latest', 'https://gateway/ollama', 30, {})}
         exec(compile(ast.Module(body=[node], type_ignores=[]), '<actual probe>', 'exec'), ns)
         with patch.dict(os.environ, {'OLLAMA_DISCOVERY_ENABLED': 'false', 'OLLAMA_API_URL': 'https://gateway/ollama/api/generate'}, clear=True):
             result = asyncio.run(ns['_health']())

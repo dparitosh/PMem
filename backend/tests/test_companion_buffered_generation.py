@@ -22,7 +22,7 @@ class BufferedCompanionTests(unittest.TestCase):
             return {'done': True, 'message': {'content': 'Grounded summary [evidence:urn:Part]'}}
         async def on_token(text): tokens.append(text)
         namespace = {'os': os, 'asyncio': asyncio, 'httpx': SimpleNamespace(AsyncClient=Client),
-                     'settings': lambda: ('ollama', 'llama3:latest', 'http://host/ollama', 30, {}),
+                     'settings': lambda agent=False: ('ollama', 'llama3:latest', 'http://host/ollama', 30, {}),
                      'bounded_prompt_json': bounded_prompt_json,
                      '_post_json': post, '_content': lambda result, operation: result['message']['content']}
         exec(compile(ast.Module(body=[node], type_ignores=[]), '<companion>', 'exec'), namespace)

@@ -32,7 +32,7 @@ def setup(monkeypatch):
     from backend.agentic_service import router as control
     from backend.agentic_service import execution_grants, local_llm, source_revisions
     monkeypatch.setattr(source_revisions, 'capture', AsyncMock(return_value=[]))
-    monkeypatch.setattr(local_llm, 'settings', lambda: ('ollama', 'fixture-model', 'http://localhost', 10, {}))
+    monkeypatch.setattr(local_llm, 'settings', lambda agent=False: ('ollama', 'fixture-model', 'http://localhost', 10, {}))
     monkeypatch.setenv('AUTH_MODE', 'token')
     monkeypatch.setenv('AGENTIC_EXECUTION_MODE', 'worker')
     monkeypatch.setenv('GRAPH_READ_TOKEN', 'server-read-fixture')
@@ -125,7 +125,7 @@ async def test_changed_model_recipient_blocks_retained_goal_before_inference(set
     from backend.agentic_service import local_llm
     inference = AsyncMock()
     monkeypatch.setattr(local_llm, 'suggest_tool', inference)
-    monkeypatch.setattr(local_llm, 'settings', lambda: ('openai', 'new-model', 'https://different.example', 10, {}))
+    monkeypatch.setattr(local_llm, 'settings', lambda agent=False: ('openai', 'new-model', 'https://different.example', 10, {}))
     await routes.execute_candidate(store.get(identifier))
     assert store.get(identifier)['status'] == 'blocked'
     inference.assert_not_awaited()

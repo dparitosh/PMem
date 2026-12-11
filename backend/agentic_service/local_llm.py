@@ -2,16 +2,21 @@
 import os
 import asyncio
 import httpx
+from contextvars import ContextVar
+# Set while an agent goal plans a tool call, so the model call uses the platform model (USE_LLM).
+AGENT_CALL = ContextVar('eif_agent_llm_call', default=False)
 from .prompt_limits import bounded_prompt_json
 
 
-def provider_name():
-    """COMPANION_LLM_PROVIDER overrides USE_LLM for Companion answers, so one environment can keep Ollama elsewhere."""
-    return (os.getenv('COMPANION_LLM_PROVIDER') or os.getenv('USE_LLM') or 'ollama').strip().lower()
+def provider_name(agent=False):
+    """COMPANION_LLM_PROVIDER overrides USE_LLM for Companion answers only; agent goals always use the platform
+    model (USE_LLM), so a Companion setting never changes which model plans agent tool calls."""
+    override = '' if (agent or AGENT_CALL.get()) else os.getenv('COMPANION_LLM_PROVIDER')
+    return (override or os.getenv('USE_LLM') or 'ollama').strip().lower()
 
 
-def settings():
-    provider = provider_name()
+def settings(agent=False):
+    provider = provider_name(agent)
     if provider in {'openai', 'mistral', 'aoi', 'anthropic'}:
         from backend.core.llm_providers import cloud_settings
         from backend.core.ollama_auth import ollama_timeout
@@ -260,7 +265,7 @@ async def suggest_tool(agent, tools, task, *, context=None, attachment_metadata=
     """Model output is untrusted proposal data, never execution authorization."""
     import json
     from backend.core.ollama_auth import ollama_tool_chat_root
-    provider, model, _, timeout, headers = settings()
+    provider, model, _, timeout, headers = settings(agent=True)
     if provider not in {'ollama', 'openai', 'mistral', 'aoi'} or not isinstance(task, str) or not 1 <= len(task.strip()) <= 8000:
         raise ValueError('A task between 1 and 8000 characters is required')
     from backend.core.llm_runtime import load_ollama_interface
@@ -308,7 +313,11 @@ async def suggest_tool(agent, tools, task, *, context=None, attachment_metadata=
     from backend.core.payload_limits import check_model_budget
     check_model_budget(body)
     async with httpx.AsyncClient(timeout=timeout, trust_env=False) as client:
-        result = await _post_json(client, _tool_endpoint(provider), headers, body)
+        token = AGENT_CALL.set(True)
+        try:
+            result = await _post_json(client, _tool_endpoint(provider), headers, body)
+        finally:
+            AGENT_CALL.reset(token)
         content = _content(result, 'chat')
         if result.get('done') is not True:
             raise ValueError('Ollama returned an incomplete agent proposal')

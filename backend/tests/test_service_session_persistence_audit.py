@@ -39,7 +39,7 @@ class AuditRegressions(unittest.TestCase):
                 async def chunks(): yield __import__('json').dumps(body).encode()
                 yield SimpleNamespace(raise_for_status=lambda: None, aiter_bytes=chunks)
         ns = {'__name__': 'backend.agentic_service.local_llm', '__package__': 'backend.agentic_service', 'asyncio': asyncio, 'os': os,
-              'settings': lambda: ('ollama', 'llama3', 'http://127.0.0.1:11434', 30, {'api-key': 'private-key'}),
+              'settings': lambda agent=False: ('ollama', 'llama3', 'http://127.0.0.1:11434', 30, {'api-key': 'private-key'}),
               'httpx': SimpleNamespace(AsyncClient=Client, HTTPError=HTTPError, ConnectError=ConnectError, TimeoutException=TimeoutException, HTTPStatusError=HTTPStatusError)}
         result = asyncio.run(function('backend/agentic_service/local_llm.py', '_health', ns)())
         self.assertNotIn('private-key', str(result))
@@ -139,7 +139,7 @@ class AuditRegressions(unittest.TestCase):
         thread = threading.Thread(target=server.serve_forever, daemon=True); thread.start()
         try:
             base = f'http://127.0.0.1:{server.server_port}'
-            ns = {'__name__': 'backend.agentic_service.local_llm', '__package__': 'backend.agentic_service', 'asyncio': asyncio, 'os': os, 'httpx': httpx, 'settings': lambda: ('ollama', 'llama3', base, 5, {})}
+            ns = {'__name__': 'backend.agentic_service.local_llm', '__package__': 'backend.agentic_service', 'asyncio': asyncio, 'os': os, 'httpx': httpx, 'settings': lambda agent=False: ('ollama', 'llama3', base, 5, {})}
             health = function('backend/agentic_service/local_llm.py', '_health', ns)
             with patch.dict(os.environ, {'HTTP_PROXY': 'http://127.0.0.1:1', 'ALL_PROXY': 'http://127.0.0.1:1', 'NO_PROXY': ''}):
                 self.assertEqual(asyncio.run(health())['status'], 'ready')

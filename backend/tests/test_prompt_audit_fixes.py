@@ -60,7 +60,7 @@ for tool in CATALOG['tools']:
 
 @pytest.fixture
 def capture(monkeypatch):
-    monkeypatch.setattr(local_llm, 'settings', lambda: ('ollama', 'fixture', 'http://fixture.invalid', 10, {}))
+    monkeypatch.setattr(local_llm, 'settings', lambda agent=False: ('ollama', 'fixture', 'http://fixture.invalid', 10, {}))
     from backend.core import ollama_auth, llm_runtime
     monkeypatch.setattr(ollama_auth, 'ollama_tool_chat_root', lambda: 'http://fixture.invalid')
     async def interface():
