@@ -33,11 +33,12 @@ EVIDENCE = {'record': {'kind': 'CAPA', 'number': 'CAPA-IM-0001', 'parts': ['SHAF
 
 
 def _opt(i, t, addresses, parts=('SHAFT-1500',)):
-    return {'id': i, 'title': 'Sort lot 24-117', 'action_type': t, 'addresses': addresses, 'description': 'Measure every shaft seat',
+    return {'id': i, 'title': f'Sort lot 24-117, step {i}', 'action_type': t, 'addresses': addresses, 'description': 'Measure every shaft seat',
             'parts': list(parts), 'evidence': ['E1'], 'effort': 'low', 'risk': 'low', 'verification': 'Seat within tolerance on 100%'}
 
 
-GOOD = {'options': [_opt('O1', 'corrective', ['C1'], ('SHAFT-1500', 'IM-1500')), _opt('O2', 'preventive', ['C2'])],
+GOOD = {'options': [_opt('O1', 'corrective', ['C1'], ('SHAFT-1500', 'IM-1500')), _opt('O2', 'preventive', ['C2']),
+                    _opt('O3', 'containment', ['C1'])],
         'recommendation': {'options': ['O1', 'O2'], 'rationale': 'Both causes covered', 'evidence': ['E1']}}
 
 
@@ -62,8 +63,9 @@ def test_gate_rejects_unknown_parts_uncovered_escape_and_ruled_out_cause():
         calls.append(p)
         return json.dumps(bad), {}
     out = asyncio.run(sa.recommend(EVIDENCE, RCA, chat))
-    assert not out['accepted'] and len(calls) == 2
+    assert not out['accepted'] and len(calls) == 1 + sa.CORRECTIONS
     text = ' '.join(out['problems'])
+    assert 'at least 3 different options; there are 2' in text
     assert 'HOUS-9999' in text and 'No option addresses C2' in text and 'ruled-out' in text
 
 
@@ -93,3 +95,30 @@ def test_agent_runs_get_the_agent_time_budget():
     from backend.eif_platform.qos import request_budget
     for name in ('rca', 'solution', 'summary'):
         assert request_budget(f'/api/v1/change-intelligence/{name}/CAPA/0000000001') == agent_run_timeout_seconds() + 30
+
+
+def test_three_options_must_differ_and_related_change_parts_are_allowed():
+    causes, parts = {'C1': 'supported', 'C2': 'possible'}, {'SHAFT-1500', 'IM-1500'}
+    check = lambda options: sa.gate(sa.normalize({**GOOD, 'options': options}), {'E1', 'E2'}, causes, {'C1', 'C2'}, parts)
+    assert check(GOOD['options']) == []
+    same = [{**o, 'title': 'Regrind the seat' + '.' * i} for i, o in enumerate(GOOD['options'])]
+    assert 'Give at least 3 different options; there are 1.' in check(same)
+
+    async def chat(s, p):
+        assert json.loads(p)['parts_on_related_changes'] == ['HS-136000']
+        return json.dumps({**GOOD, 'options': [*GOOD['options'][:2], _opt('O3', 'containment', ['C1'], ('HS-136000',))]}), {}
+    assert asyncio.run(sa.recommend({**EVIDENCE, 'related_objects': ['HS-136000']}, RCA, chat))['accepted']
+
+
+def test_a_faulty_extra_option_is_left_out_but_three_sound_ones_are_still_needed():
+    faulty = {**_opt('O4', 'preventive', ['C2']), 'verification': ''}
+
+    def run(options, recommended=('O1', 'O2')):
+        async def chat(s, p):
+            return json.dumps({**GOOD, 'options': options, 'recommendation': {**GOOD['recommendation'], 'options': list(recommended)}}), {}
+        return asyncio.run(sa.recommend(EVIDENCE, RCA, chat))
+    out = run([*GOOD['options'], faulty])
+    assert out['accepted'] and [o['id'] for o in out['solution']['options']] == ['O1', 'O2', 'O3']
+    assert 'Option O4: say how its effect is verified' in out['solution']['gaps'][-1]
+    assert not run([*GOOD['options'][:2], faulty])['accepted']                     # only two sound options
+    assert not run([*GOOD['options'], faulty], ('O1', 'O4'))['accepted']           # the faulty one is recommended

@@ -167,6 +167,8 @@ async def collect(kind: str, number: str, read_rows: RowReader,
         if case and investigation_lookup:
             related_cases.add(case)
 
+    related_objects = sorted(documents)   # also affected by a change on these parts: real records, outside their structure
+
     # Affected parts: attributes and structure.
     from . import bom_sync
     for part in sorted(parts):
@@ -223,4 +225,4 @@ async def collect(kind: str, number: str, read_rows: RowReader,
 
     return {'record': {'kind': kind, 'number': number, 'title': _v(row.get('Name')), 'state': _v(row.get('State')),
                        'parts': sorted(parts), 'lots': sorted(lots)},
-            'facts': facts.items, 'gaps': gaps}
+            'facts': facts.items, 'gaps': gaps, 'related_objects': related_objects}
