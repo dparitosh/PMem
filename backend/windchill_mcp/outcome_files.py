@@ -14,7 +14,7 @@ from typing import Any
 from . import contract, event_sync
 
 REVISION = re.compile(r'-r(\d+)$')
-BATCH = 25   # changes per Windchill query
+BATCH = 25   # records per Windchill query
 
 
 def revision_of(stem: str) -> int:
@@ -35,18 +35,19 @@ def stem_for(outbox: Path, base: str, digest: str) -> str:
     return latest if latest and latest_digest == digest else stem
 
 
-def holds(attachments: list[dict[str, Any]], name: str, size: int) -> bool:
-    """True when the attachment list has this file: the same size, under its name or Windchill's numbered copy of it."""
+def holds(attachments: list[dict[str, Any]], name: str, size: int | None = None) -> bool:
+    """True when the attachment list has this file: the same size (when given), under its name or Windchill's numbered copy of it."""
     stem, _, suffix = name.rpartition('.')
     same = re.compile(rf'{re.escape(stem)}(-\d+)?\.{re.escape(suffix)}')
-    return any(same.fullmatch(str(a.get('FileName') or '')) and a.get('FileSize') == size for a in attachments if isinstance(a, dict))
+    return any(same.fullmatch(str(a.get('FileName') or '')) and size in (None, a.get('FileSize')) for a in attachments if isinstance(a, dict))
 
 
-async def attachments(mcp_url: str, numbers: list[str], headers: dict[str, str], transport=None) -> dict[str, list[dict[str, Any]]]:
-    """Attachments per change request that exists in Windchill. A number that is missing from the result was not found."""
+async def attachments(mcp_url: str, numbers: list[str], headers: dict[str, str], transport=None,
+                      kind: str = 'CR') -> dict[str, list[dict[str, Any]]]:
+    """Attachments per change request or CAPA that exists in Windchill. A number that is missing from the result was not found."""
     found: dict[str, list[dict[str, Any]]] = {}
     for start in range(0, len(numbers), BATCH):
-        tool, args = contract.change_request_attachments(numbers[start:start + BATCH])
+        tool, args = contract.record_attachments(numbers[start:start + BATCH], kind)
         for row in await event_sync.read_all(mcp_url, tool, args, headers, transport):
             found[str(row.get('Number') or '')] = list(row.get('Attachments') or [])
     return found

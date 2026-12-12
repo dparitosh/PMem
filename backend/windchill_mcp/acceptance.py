@@ -101,6 +101,30 @@ async def check_attachments(report: Report, settings, state: dict, headers: dict
         report.add('attachments', WARN, f"No longer in Windchill, so EIF cannot write to them: {', '.join(gone)}.")
 
 
+async def check_capa_reports(report: Report, settings, state: dict, headers: dict) -> None:
+    """Does Windchill still list every report EIF attached to a CAPA? Read only: a person may have removed one on purpose."""
+    from . import outcome_files
+    sent = {e['number']: e['eif_attached'] for e in (state.get('process') or {}).values()
+            if e.get('kind') == 'CAPA' and e.get('number') and e.get('eif_attached')}
+    if not sent:
+        return
+    try:
+        listed = await outcome_files.attachments(settings.mcp_url, list(sent), headers, None, 'CAPA')
+    except Exception as exc:  # noqa: BLE001 - reported
+        report.add('capa_reports', WARN, f'Not checked: {type(exc).__name__}: {str(exc)[:200]}')
+        return
+    gone = sorted(n for n in sent if n not in listed)
+    missing = {n: [f for f in files if not outcome_files.holds(listed[n], f)] for n, files in sorted(sent.items()) if n in listed}
+    missing = {n: files for n, files in missing.items() if files}
+    total = sum(len(files) for n, files in sent.items() if n in listed)
+    lost = sum(len(files) for files in missing.values())
+    report.add('capa_reports', WARN if lost else PASS, f'{total - lost} of {total} CAPA report(s) EIF attached are in Windchill.'
+               + (' Missing: ' + '; '.join(f"{n}: {', '.join(files)}" for n, files in missing.items())
+                  + '. They may have been removed in Windchill; EIF does not send them again.' if lost else ''))
+    if gone:
+        report.add('capa_reports', WARN, f"No longer in Windchill: {', '.join(gone)}.")
+
+
 async def run(args, env=os.environ) -> Report:
     from . import contract, event_sync, orchestrator, poller
     report = Report()
@@ -184,6 +208,7 @@ async def run(args, env=os.environ) -> Report:
                    + ('. Gave up: ' + '; '.join(stuck[:5]) if stuck else ''))
 
     await check_attachments(report, settings, state, headers)
+    await check_capa_reports(report, settings, state, headers)
 
     # EIF services
     eif_headers = {'Authorization': f'Bearer {settings.read_token}'} if settings.read_token else {}

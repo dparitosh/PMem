@@ -81,12 +81,13 @@ def capas_with_affected_objects(top: int = 200) -> tuple[str, dict]:
                         'orderby': 'LastModified desc', 'top': max(1, min(int(top), 500))}
 
 
-def change_request_attachments(numbers: list[str]) -> tuple[str, dict]:
-    """Change requests by number with their attachment list (names and sizes). Read only."""
+def record_attachments(numbers: list[str], kind: str = 'CR') -> tuple[str, dict]:
+    """CAPAs or change requests by number with their attachment list (names and sizes). Read only."""
     unique = list(dict.fromkeys(_number(n) for n in numbers))
     if not 0 < len(unique) <= 50:
-        raise ContractError('Read 1 to 50 changes at a time.')
-    return TOOL_QUERY, {'domain': 'ChangeMgmt', 'entity_set': 'ChangeRequests', 'expand': 'Attachments',
+        raise ContractError('Read 1 to 50 records at a time.')
+    domain, entity_set = EIF_TARGETS[kind]
+    return TOOL_QUERY, {'domain': domain, 'entity_set': entity_set, 'expand': 'Attachments',
                         'filter': ' or '.join(f"Number eq '{n}'" for n in unique)}
 
 

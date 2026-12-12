@@ -195,3 +195,50 @@ def test_own_write_survives_restart_and_late_lastmodified(tmp_path):
     assert poller.own_write(loaded, 'CR', '9', '2026-12-10T12:05:00Z', row)
     assert not poller.own_write(loaded, 'CR', '9', '2026-12-10T12:05:00Z', {**row, 'Name': 'edited'})
     assert not poller.own_write({'eif_writes': {}, 'process': {}}, 'CR', '9', 'x', row)
+
+
+def _attach_once(monkeypatch, listing):
+    """Runs _attach for one CAPA report; `listing(sent)` is Windchill's attachment list after `sent` uploads."""
+    from backend.windchill_mcp import outcome_files
+    sent = []
+
+    async def call_tool(url, tool, args, headers, transport=None):
+        sent.append(args['file_name'])
+        return {}
+
+    async def attachments(url, numbers, headers, transport=None, kind='CR'):
+        assert kind == 'CAPA'
+        return {'1': listing(sent)}
+    monkeypatch.setattr(a.client, 'call_tool', call_tool)
+    monkeypatch.setattr(outcome_files, 'attachments', attachments)
+    entry = {'kind': 'CAPA', 'number': '1'}
+    problem = asyncio.run(a._attach(SimpleNamespace(mcp_url='m'), {}, entry, lambda: ('EIF-RCA-1-ab.pdf', b'%PDF'), {}, None))
+    return problem, entry.get('eif_attached'), sent
+
+
+def test_a_capa_report_counts_as_attached_only_when_windchill_lists_it(monkeypatch):
+    there = {'FileName': 'EIF-RCA-1-ab.pdf', 'FileSize': 4}
+    assert _attach_once(monkeypatch, lambda sent: [there] if sent else []) == ('', ['EIF-RCA-1-ab.pdf'], ['EIF-RCA-1-ab.pdf'])
+    problem, attached, _ = _attach_once(monkeypatch, lambda sent: [])
+    assert 'does not list it' in problem and attached is None
+    problem, attached, sent = _attach_once(monkeypatch, lambda sent: [{**there, 'FileSize': 9}])   # an earlier try got through
+    assert problem == '' and attached == ['EIF-RCA-1-ab.pdf'] and sent == []
+
+
+def test_agent_check_names_capa_reports_missing_in_windchill(monkeypatch):
+    from backend.windchill_mcp import acceptance, outcome_files
+
+    async def attachments(*_args): return {'1': [{'FileName': 'a.pdf', 'FileSize': 1}], '2': [{'FileName': 'c.pdf', 'FileSize': 1}]}
+    monkeypatch.setattr(outcome_files, 'attachments', attachments)
+
+    def check(*entries):
+        report = acceptance.Report()
+        state = {'process': {str(i): e for i, e in enumerate(entries)}}
+        asyncio.run(acceptance.check_capa_reports(report, SimpleNamespace(mcp_url='m'), state, {}))
+        return [(r['outcome'], r['detail']) for r in report.rows]
+    one = {'kind': 'CAPA', 'number': '1', 'eif_attached': ['a.pdf', 'b.pdf']}
+    two = {'kind': 'CAPA', 'number': '2', 'eif_attached': ['c.pdf']}
+    (outcome, detail), = check(one, two)
+    assert outcome == 'WARN' and detail.startswith('2 of 3') and '1: b.pdf.' in detail
+    assert check(two) == [('PASS', '1 of 1 CAPA report(s) EIF attached are in Windchill.')]
+    assert check() == []

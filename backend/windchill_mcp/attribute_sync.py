@@ -268,7 +268,8 @@ async def _complete(settings: Any, state: dict, key: str, entry: dict, values: d
 
 
 async def _attach(settings: Any, state: dict, entry: dict, attachment: Attachment | None, headers: dict, transport) -> str:
-    """Attaches the report once (by file name). A change outcome PDF the poller already attached is not sent again."""
+    """Attaches the report once (by file name) and confirms that Windchill lists it. A change outcome PDF the poller
+    already attached is not sent again."""
     if attachment is None:
         return 'no report to attach'
     name, content = attachment()
@@ -276,15 +277,30 @@ async def _attach(settings: Any, state: dict, entry: dict, attachment: Attachmen
     sent = set((item or {}).get('attached') or []) | set(entry.get('eif_attached') or [])
     if name in sent:
         return ''
-    tool, args = contract.attach_file(entry['kind'], entry['number'], name, content)
-    result = await client.call_tool(settings.mcp_url, tool, args, headers, transport=transport)
-    if result.get('isError'):
-        return _error(result)
+    # An earlier try may have got through. A CAPA report's name carries its content id, and its PDF is made anew each time.
+    if not await _listed(settings, entry, name, None if entry['kind'] == 'CAPA' else len(content), headers, transport):
+        tool, args = contract.attach_file(entry['kind'], entry['number'], name, content)
+        result = await client.call_tool(settings.mcp_url, tool, args, headers, transport=transport)
+        if result.get('isError'):
+            return _error(result)
+        if await _listed(settings, entry, name, len(content), headers, transport) is False:
+            return f'Windchill accepted {name} but does not list it.'
     entry['eif_attached'] = sorted({*(entry.get('eif_attached') or []), name})[-20:]
     if item is not None:
         item['attached'] = sorted({*(item.get('attached') or []), name})
     log.info('EIF report %s attached to %s %s.', name, entry['kind'], entry['number'])
     return ''
+
+
+async def _listed(settings: Any, entry: dict, name: str, size: int | None, headers: dict, transport) -> bool | None:
+    """Whether Windchill lists this file on the record; None when its list cannot be read (nothing is concluded)."""
+    from . import event_sync, outcome_files
+    try:
+        found = await outcome_files.attachments(settings.mcp_url, [entry['number']], headers, transport, entry['kind'])
+    except (client.WindchillMCPError, event_sync.MappingError, contract.ContractError, httpx.HTTPError, ValueError) as exc:
+        log.warning('Attachments of %s %s could not be read (%s).', entry['kind'], entry['number'], type(exc).__name__)
+        return None
+    return outcome_files.holds(found.get(entry['number'], []), name, size)
 
 
 async def _write(settings: Any, entry: dict, values: dict, headers: dict, transport) -> dict:
