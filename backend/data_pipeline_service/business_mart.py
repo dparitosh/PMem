@@ -185,6 +185,13 @@ def _materialize_profile(payload, model_id, dataset, definition, name, version, 
                     c.execute('SELECT count(*) FROM eif_analytics_profile_dim WHERE mart_id=%s AND role=%s', (mart, k['role']))
                     population = c.fetchone()[0]
                     value, unit, formula = Decimal(population), 'count', 'count of ' + k['role'] + ' records'
+                    if 'where' in k:
+                        # Population stays every record of the role, so "0 of 6" is visible.
+                        c.execute('''SELECT count(DISTINCT d.entity_iri) FROM eif_analytics_profile_dim d JOIN eif_semantic_values v
+                            ON v.dataset_id=%s AND v.subject_iri=d.entity_iri AND v.property_iri=%s AND v.value_kind='literal' AND v.lexical_value=%s
+                            WHERE d.mart_id=%s AND d.role=%s''', (dataset, k['where']['property_iri'], k['where']['equals'], mart, k['role']))
+                        value = Decimal(c.fetchone()[0])
+                        formula += ' where ' + k['where']['property_iri'] + ' = ' + k['where']['equals']
                 else:
                     series, unit = values[k['measure']]
                     population = len(series)

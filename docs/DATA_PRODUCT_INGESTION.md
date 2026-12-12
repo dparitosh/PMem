@@ -125,6 +125,17 @@ they do not grant themselves publication authority.
 
 Steps above describe remaining implementation, not features delivered by this document.
 
+## Reviewed imports as reporting tables
+
+An import whose records have published ontology class links is offered in
+**Data Products > Prepare data** as a published graph source named
+"Imported records". The existing snapshot, preparation and reporting-table jobs
+then fill the `eif_analytics_profile_*` and `eif_analytics_fact_kpi` tables; no
+separate loader exists. Links and values use the ontology property of the same
+name, otherwise `urn:pmem:source:<name>`. `config/analytics-profiles/engineering-change-decision.json`
+is the profile for change decisions. A count KPI may add
+`where: {property_iri, equals}` to count records with one recorded value.
+
 ## Related references
 
 - [Current sequence](CURRENT_ARCHITECTURE_SEQUENCE.md)

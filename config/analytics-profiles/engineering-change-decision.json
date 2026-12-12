@@ -1,0 +1,117 @@
+{
+  "name": "Engineering change decisions",
+  "version": "1.0.0",
+  "scope": "Decisions on engineering changes: the checks, causes and corrective options recorded for each change and the resulting disposition. Counts of recorded evidence only; no approval is implied.",
+  "profile": {
+    "vertical": "Engineering change",
+    "industry": "Discrete manufacturing",
+    "dimensions": [
+      {
+        "role": "decision_case",
+        "class_iri": "https://depo.example.org/ceim/decision/1.0/DecisionCase",
+        "oslc_resource_type": "http://open-services.net/ns/cm#ChangeRequest",
+        "label": "Change decision"
+      },
+      {
+        "role": "criterion",
+        "class_iri": "https://depo.example.org/ceim/decision/1.0/Criterion",
+        "oslc_resource_type": "http://open-services.net/ns/rm#Requirement",
+        "label": "Decision check"
+      },
+      {
+        "role": "option",
+        "class_iri": "https://depo.example.org/ceim/decision/1.0/Option",
+        "oslc_resource_type": "http://open-services.net/ns/am#Resource",
+        "label": "Corrective option"
+      },
+      {
+        "role": "cause",
+        "class_iri": "https://depo.example.org/ceim/decision/1.0/OccurrenceCauseFinding",
+        "oslc_resource_type": "http://open-services.net/ns/am#Resource",
+        "label": "Occurrence cause"
+      },
+      {
+        "role": "disposition",
+        "class_iri": "https://depo.example.org/ceim/decision/1.0/Disposition",
+        "oslc_resource_type": "http://open-services.net/ns/am#Resource",
+        "label": "Disposition"
+      }
+    ],
+    "relations": [
+      {
+        "name": "Checks per decision",
+        "property_iri": "https://depo.example.org/ceim/decision/1.0/criterion",
+        "from_role": "decision_case",
+        "to_role": "criterion"
+      },
+      {
+        "name": "Options per decision",
+        "property_iri": "https://depo.example.org/ceim/decision/1.0/option",
+        "from_role": "decision_case",
+        "to_role": "option"
+      },
+      {
+        "name": "Causes per decision",
+        "property_iri": "urn:pmem:source:has_occurrence_cause_finding",
+        "from_role": "decision_case",
+        "to_role": "cause"
+      },
+      {
+        "name": "Disposition per decision",
+        "property_iri": "https://depo.example.org/ceim/decision/1.0/disposition",
+        "from_role": "decision_case",
+        "to_role": "disposition"
+      }
+    ],
+    "measures": [],
+    "kpis": [
+      {
+        "name": "Decisions",
+        "op": "count",
+        "role": "decision_case"
+      },
+      {
+        "name": "Decision checks",
+        "op": "count",
+        "role": "criterion"
+      },
+      {
+        "name": "Checks met",
+        "op": "count",
+        "role": "criterion",
+        "where": {
+          "property_iri": "urn:pmem:source:status",
+          "equals": "met"
+        }
+      },
+      {
+        "name": "Checks partly met",
+        "op": "count",
+        "role": "criterion",
+        "where": {
+          "property_iri": "urn:pmem:source:status",
+          "equals": "partly met"
+        }
+      },
+      {
+        "name": "Checks not met",
+        "op": "count",
+        "role": "criterion",
+        "where": {
+          "property_iri": "urn:pmem:source:status",
+          "equals": "not met"
+        }
+      },
+      {
+        "name": "Corrective options",
+        "op": "count",
+        "role": "option"
+      },
+      {
+        "name": "Occurrence causes",
+        "op": "count",
+        "role": "cause"
+      }
+    ]
+  }
+}

@@ -6,7 +6,7 @@ import {apiErrorMessage} from '../utils/apiErrorMessage';
 const short=x=>String(x||'').split(/[#/:]/).pop();
 // OSLC domain label for a resource type IRI, e.g. ".../ns/qm#TestResult" -> "QM · TestResult".
 export const oslcLabel=iri=>{const m=/\/ns\/([a-z]+)#(\w+)$/.exec(String(iri||''));return m?`${m[1].toUpperCase()} · ${m[2]}`:short(iri);};
-const kpiText=k=>k.op==='count'?`count of ${k.role} records`:k.op==='within_limit'?`share of ${k.measure} ${k.comparator} ${k.limit}`:`${k.op} of ${k.measure}`;
+const kpiText=k=>k.op==='count'?`count of ${k.role} records${k.where?` where ${short(k.where.property_iri)} is ${k.where.equals}`:''}`:k.op==='within_limit'?`share of ${k.measure} ${k.comparator} ${k.limit}`:`${k.op} of ${k.measure}`;
 
 /** Vertical/industry analytics profiles: ontology classes mapped to OSLC resource types. */
 export default function ProfileAnalyticsModel({datasetId,selected,onSelect}){

@@ -116,8 +116,14 @@ def validate_profile(profile):
             raise ValueError('KPI names must be distinct from each other and from measures')
         kpi_names.add(name)
         if item['op'] == 'count':
-            if set(item) != {'name', 'op', 'role'} or item['role'] not in roles:
+            if set(item) - {'where'} != {'name', 'op', 'role'} or item['role'] not in roles:
                 raise ValueError('A count KPI needs name, op and a declared role')
+            if 'where' in item:
+                where = item['where']
+                if not isinstance(where, dict) or set(where) != {'property_iri', 'equals'}:
+                    raise ValueError('A filtered count KPI needs where.property_iri and where.equals')
+                _iri(where['property_iri'], 'KPI filter property')
+                _text(where['equals'], 'KPI filter value', 1, 200)
         elif item['op'] in AGGREGATIONS:
             if set(item) != {'name', 'op', 'measure'} or item['measure'] not in measure_names:
                 raise ValueError('An aggregate KPI needs name, op and a declared measure')
@@ -137,7 +143,8 @@ def verify_against_dataset(cursor, dataset_id, profile):
         if not cursor.fetchone()[0]:
             problems.append(f"dimension {item['role']}: no records of class {item['class_iri']}")
     properties = {r['property_iri'] for r in profile.get('relations', [])} | {m['property'] for m in profile.get('measures', [])} \
-        | {d['select_by']['property_iri'] for d in profile['dimensions'] if 'select_by' in d}
+        | {d['select_by']['property_iri'] for d in profile['dimensions'] if 'select_by' in d} \
+        | {k['where']['property_iri'] for k in profile.get('kpis', []) if 'where' in k}
     for item in profile['dimensions']:
         rule = item.get('select_by')
         if rule:
