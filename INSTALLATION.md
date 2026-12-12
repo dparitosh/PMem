@@ -277,7 +277,7 @@ When `WINDCHILL_MCP_ENABLED=true`, **Start** and **Restart** also start the Wind
 
 Before the first start:
 
-1. Set the Windchill values in `.env.local`: `WINDCHILL_MCP_ENABLED=true`, `WINDCHILL_MCP_URL`, `WINDCHILL_MCP_AUTH`, `EIF_PLM_SOURCE_ID`. Optional: `WINDCHILL_MCP_DISCOVER_SINCE` (how far back the first run looks; default 7 days) and `WINDCHILL_MCP_POLL_SECONDS` (default 120).
+1. Set the Windchill values in `.env.local`. A new `.env.local` has them off, so copy the ready block in [CONFIGURATION.md, "Windchill: turn it on"](docs/installation/CONFIGURATION.md#windchill-turn-it-on): `WINDCHILL_MCP_ENABLED=true`, `WINDCHILL_MCP_URL`, the authentication (`WINDCHILL_MCP_AUTH`), `EIF_PLM_SOURCE_ID`, and `WINDCHILL_ORCHESTRATOR_ENABLED=true` so agents start on Windchill states. Start and Restart name any missing setting. Optional: `WINDCHILL_MCP_DISCOVER_SINCE` (how far back the first run looks; default 7 days) and `WINDCHILL_MCP_POLL_SECONDS` (default 120).
 2. Register the PLM source once (`python -m backend.windchill_mcp.setup_source`, see [docs/WINDCHILL_MCP_INTEGRATION.md](docs/WINDCHILL_MCP_INTEGRATION.md) section 5.3).
 3. Run Install/update/repair once, so the workflow `semantic-source-validation:1.1.0` (the first that accepts Windchill) is approved.
 

@@ -367,7 +367,31 @@ Write-Host "EIF services are ready on $BindHost. Use deploy/infra/windows/stop-e
 # Optional Windchill change auto-pull (backend/windchill_mcp/poller.py). It runs only when
 # WINDCHILL_MCP_ENABLED=true, reads Windchill only, and is not a platform worker: if it stops,
 # EIF keeps running and the next start launches it again. Log: logs\windows-services\windchill-poller.err.log
+# Before starting it, name the settings it needs: without them the poller exits at once and only its log says why.
+# Values are never printed; a template placeholder counts as missing. See docs/installation/CONFIGURATION.md (Windchill: turn it on).
+$windchillMissing = @()
 if ($env:WINDCHILL_MCP_ENABLED -eq 'true') {
+  $windchillUnset = {
+    param([string]$Name)
+    $value = [string][Environment]::GetEnvironmentVariable($Name)
+    return (-not $value.Trim()) -or $value -match 'configure-locally|^<.*>$'
+  }
+  foreach ($name in @('WINDCHILL_MCP_URL', 'EIF_PLM_SOURCE_ID', 'SPEED_EVENT_TOKEN')) {
+    if (& $windchillUnset $name) { $windchillMissing += $name }
+  }
+  $windchillAuth = ([string]$env:WINDCHILL_MCP_AUTH).Trim().ToLowerInvariant()
+  if ($windchillAuth -eq 'mcp-managed') {
+    if ($env:WINDCHILL_MCP_AUTH_ACKNOWLEDGED -ne 'true') { $windchillMissing += 'WINDCHILL_MCP_AUTH_ACKNOWLEDGED=true (needed with WINDCHILL_MCP_AUTH=mcp-managed)' }
+  } elseif (& $windchillUnset 'WINDCHILL_MCP_SERVICE_TOKEN') {
+    $windchillMissing += 'WINDCHILL_MCP_SERVICE_TOKEN (Windows environment variable), or WINDCHILL_MCP_AUTH=mcp-managed with WINDCHILL_MCP_AUTH_ACKNOWLEDGED=true'
+  }
+  if ($windchillMissing.Count -gt 0) {
+    Write-Warning ("Windchill auto-pull is on (WINDCHILL_MCP_ENABLED=true) but was not started. Missing: " + ($windchillMissing -join '; ') + '. See docs/installation/CONFIGURATION.md, section "Windchill: turn it on".')
+  } elseif ($env:WINDCHILL_ORCHESTRATOR_ENABLED -ne 'true') {
+    Write-Host 'Windchill auto-pull: WINDCHILL_ORCHESTRATOR_ENABLED is not true, so no agent starts on Windchill state changes.' -ForegroundColor Yellow
+  }
+}
+if ($env:WINDCHILL_MCP_ENABLED -eq 'true' -and $windchillMissing.Count -eq 0) {
   $pollerPidFile = Join-Path $stateDir 'windchill-poller.pid'
   $pollerRunning = $false
   if (Test-Path -LiteralPath $pollerPidFile) {

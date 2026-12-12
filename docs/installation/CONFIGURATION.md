@@ -69,6 +69,48 @@ Keep the actual private listener, database and application credential settings; 
 For missing optional settings, `deploy/configure-eif.ps1 -UpdateMissing` preserves existing values while adding template defaults; review those defaults before running features. It neither creates cloud infrastructure nor replaces existing keys.
 
 
+## Windchill: turn it on
+
+A new `.env.local` comes from `config/deployment.env.example`. That template keeps every Windchill write and agent switch off and holds no secrets, so on a fresh install the Windchill auto-pull does nothing until these lines are set. Edit the existing lines; do not add duplicates. Replace each `<...>` with the customer value. Real values never go into git or the release ZIP.
+
+```dotenv
+WINDCHILL_MCP_ENABLED=true
+WINDCHILL_MCP_URL=<customer Windchill MCP URL, https>
+WINDCHILL_MCP_APIM_HEADER=api-key
+# Authentication, one of:
+#   a) the MCP server signs in to Windchill itself
+WINDCHILL_MCP_AUTH=mcp-managed
+WINDCHILL_MCP_AUTH_ACKNOWLEDGED=true
+#   b) EIF sends a Windchill service credential: WINDCHILL_MCP_AUTH=service-token, and set
+#      WINDCHILL_MCP_SERVICE_TOKEN as a Windows environment variable (never in this file)
+EIF_PLM_SOURCE_ID=windchill-prod
+EIF_PLM_SOURCE_OWNER=<identity behind SPEED_EVENT_TOKEN>
+# SPEED_EVENT_TOKEN: written by Setup near the top of .env.local; keep it, do not use the template placeholder
+
+# Agents start on Windchill states (CAPA Investigation, CAPA Implementation, CR AI_PENDING, CR Resolved, CAPA Closure)
+WINDCHILL_ORCHESTRATOR_ENABLED=true
+# Write EIF_STATUS / EIF_SOURCE_ID back to the Windchill object
+WINDCHILL_ATTRIBUTE_WRITE_ENABLED=true
+# Attach the outcome JSON and PDF to the Windchill change
+WINDCHILL_ATTACH_ENABLED=true
+WINDCHILL_OUTBOX_DIR=data/windchill/outbox
+# Read affected parts and their BOM
+WINDCHILL_BOM_ENABLED=true
+# Approve EIF change requests automatically; false = a person approves in Change Control
+WINDCHILL_AUTO_APPROVE=false
+# Keep off: the escape point is copied into the CAPA by hand
+WINDCHILL_ESCAPE_WRITE_ENABLED=false
+```
+
+If the customer API gateway needs a subscription key, set `WINDCHILL_MCP_APIM_KEY` as a Windows environment variable too.
+
+Then, once per environment, with EIF running:
+
+1. Register the PLM source: `python -m backend.windchill_mcp.setup_source --owner "<identity behind SPEED_EVENT_TOKEN>"`. It prints the `EIF_PLM_SOURCE_ID` to use.
+2. Choose **Restart** (`deploy\infra\windows\manage-eif.ps1 -Action Restart`).
+
+Start and Restart check these settings. If one is missing they print `Windchill auto-pull is on ... but was not started. Missing: ...`, naming the settings (never their values), and the rest of EIF keeps running. A running poller writes `Discovered n change(s)` every cycle to `logs\windows-services\windchill-poller.err.log`.
+
 ## Customer sandbox: Ollama and Engineering ODS acceptance
 
 Install the complete reviewed customer ZIP using [the installation runbook](../../INSTALLATION.md); do not copy a workstation virtual environment, `.env.local`, runtime IDs or publication receipts. Provision PostgreSQL/Neo4j first. Keep the independent [ODS toolkit](../../deploy/standalone/engineering_ods/README.md) outside the application directory. Setup/upgrade do not install Ollama, download models or publish demo data.
