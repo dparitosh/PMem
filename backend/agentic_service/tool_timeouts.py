@@ -14,6 +14,8 @@ def tool_timeout_seconds(tool, inputs):
         validation = bounded_timeout_seconds('MERGE_VALIDATION_TIMEOUT_SECONDS', default=180, maximum=900)
         publication = ontology_publication_timeout_seconds() if tool.get('id') == 'ontology.merge.apply' and inputs.get('publish') is True else 0
         normal = max(normal, validation + publication + 30)
+    if str(tool.get('id') or '').startswith('windchill.'):
+        normal = max(normal, bounded_timeout_seconds('WINDCHILL_LOOKUP_TIMEOUT', default=60, maximum=300) + 10)
     from backend.eif_platform.operations import current_operation
     operation = current_operation()
     return operation.timeout(normal) if operation else normal

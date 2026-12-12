@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 import re
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Request, Response
 from pydantic import BaseModel, Field
 
 from backend.eif_platform.authorization import graph_read_identity
@@ -989,6 +989,41 @@ async def agent_check(_identity=Depends(graph_read_identity)):
         raise HTTPException(504, 'The agent check did not finish within 3 minutes.') from exc
     counts = {k: sum(r['outcome'] == k for r in report.rows) for k in ('PASS', 'WARN', 'FAIL')}
     return {'rows': report.rows, 'counts': counts, 'failed': report.failed, 'checked_at': datetime.now(timezone.utc).isoformat(timespec='seconds')}
+
+
+async def _windchill_lookup(run):
+    """Run one live, read-only Windchill part lookup and give its failures a plain reason."""
+    from backend.eif_platform.network import bounded_timeout_seconds  # noqa: PLC0415
+    from backend.windchill_mcp import client, contract, event_sync, part_lookup, poller  # noqa: PLC0415
+    try:
+        async with asyncio.timeout(bounded_timeout_seconds('WINDCHILL_LOOKUP_TIMEOUT', default=60, maximum=300)):
+            return await run(part_lookup, await part_lookup.reader())
+    except part_lookup.PartNotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except (part_lookup.InvalidLookup, contract.ContractError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except poller.SettingsError as exc:
+        raise HTTPException(503, 'The Windchill connection is not configured.') from exc
+    except TimeoutError as exc:
+        raise HTTPException(504, 'Windchill did not answer in time. Try a smaller assembly or more specific search words.') from exc
+    except (client.WindchillMCPError, event_sync.MappingError) as exc:
+        logger.warning('Windchill part lookup failed: %s', exc)
+        raise HTTPException(502, 'Windchill could not be read. Try again, or run the agent check in Admin.') from exc
+
+
+@router.get('/windchill/parts', summary='Find parts in Windchill now by part number or name')
+async def windchill_parts(query: str = Query(min_length=1, max_length=200, description='Part number or name words only, e.g. bearing'),
+                          limit: int = Query(50, ge=1, le=200), _identity=Depends(graph_read_identity)):
+    """Live and read only; nothing is stored in EIF."""
+    return await _windchill_lookup(lambda lookup, read: lookup.search(query, limit, read))
+
+
+@router.get('/windchill/parts/{number}/bom', summary='Bill of materials of one Windchill part, all levels, with quantities')
+async def windchill_part_bom(number: str = Path(max_length=64, description='Exact Windchill part number from the request'),
+                             view: str = Query('', max_length=40, description='Windchill view such as Design or Manufacturing; leave empty unless asked for'),
+                             _identity=Depends(graph_read_identity)):
+    """Live and read only; nothing is stored in EIF."""
+    return await _windchill_lookup(lambda lookup, read: lookup.bom(number, view, read))
 
 
 @router.get('/changes')

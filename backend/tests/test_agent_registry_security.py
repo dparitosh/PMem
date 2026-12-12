@@ -54,7 +54,7 @@ def test_registry_is_safe_and_single_snapshot(access, monkeypatch):
     assert response.status_code == 200
     body = response.json()
     read.assert_called_once_with()
-    assert body['registry']['agent_count'] == len(body['agents']) == 31  # includes semantic-extraction (Semantica MCP)
+    assert body['registry']['agent_count'] == len(body['agents']) == 32  # includes semantic-extraction (Semantica MCP) and windchill-parts
     assert body['registry']['tool_count'] == len(body['tools']) == len(original['tools'])
     assert {tool['id'] for tool in body['tools']} == {tool['id'] for tool in original['tools']}
     assert len({tool['id'] for tool in body['tools']}) == len(body['tools'])

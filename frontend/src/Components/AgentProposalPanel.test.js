@@ -170,6 +170,8 @@ test.each([
   [{results:[{id:'a'}],_page:{total:12}}, /12 matching records found/],
   [{nodes:[{elementId:'1'},{elementId:'2'}],relationships:[]}, /2 matching records found/],
   [{nodes:[{properties:{label:'Bearing'}}],view:{truncated:true}}, /Showing the first 1 matching records/],
+  [{results:[{name:'Bearing'}],part:{partNumber:'A-1'},view:{type:'windchill-bom',name:'Design',truncated:false}}, /1 BOM line for A-1 \(Design view\), read live from Windchill\./],
+  [{results:[],part:{partNumber:'A-1'},view:{type:'windchill-bom',name:'Design'}}, /A-1 \(Design view\) has no components/],
 ])('a completed read shows its result', async (result, expected) => {
   agenticClient.get.mockResolvedValue({data:{command:{agent_id:'knowledge-companion',tool_id:'context.search',inputs:{query:'x'}},requires_approval:false}});
   render(<AgentProposalPanel />);

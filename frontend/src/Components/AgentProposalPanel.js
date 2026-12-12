@@ -13,11 +13,16 @@ import { Bot } from 'lucide-react';
 const contextIdentity = value => JSON.stringify(value, (key, item) => item && typeof item === 'object' && !Array.isArray(item)
   ? Object.fromEntries(Object.keys(item).sort().map(name => [name, item[name]])) : item);
 // Agents an end user typically asks directly. The rest are ontology or pipeline steps.
-const EVERYDAY_AGENTS = new Set(['knowledge-companion', 'graph-analyst', 'kpi-decision-assistant', 'data-quality-monitor']);
+const EVERYDAY_AGENTS = new Set(['windchill-parts', 'knowledge-companion', 'graph-analyst', 'kpi-decision-assistant', 'data-quality-monitor']);
 // What the agent returned, in one line; the records follow in a table.
 const resultSummary = result => {
   const rows = resultRows(result);
   if (!rows) return 'The agent returned a result.';
+  if (result?.view?.type === 'windchill-bom') {
+    const part = `${result.part?.partNumber || 'this part'} (${result.view.name} view)`;
+    if (!rows.length) return `${part} has no components in Windchill.`;
+    return `${result.view.truncated ? `First ${rows.length} BOM lines` : `${rows.length} BOM line${rows.length === 1 ? '' : 's'}`} for ${part}, read live from Windchill.${result.view.truncated ? ' The structure continues beyond this list.' : ''}`;
+  }
   if (rows.length && result?.view?.truncated) return `Showing the first ${rows.length} matching records. There may be more; use more specific search words to narrow them.`;
   const total = Number.isInteger(result?._page?.total) ? result._page.total : rows.length;
   return total ? `${total} matching record${total === 1 ? '' : 's'} found.` : 'No matching records were found. Try shorter or more specific search words.';

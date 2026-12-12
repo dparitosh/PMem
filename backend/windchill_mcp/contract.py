@@ -124,6 +124,23 @@ def parts_with_links(numbers: list[str], view: str, direction: str) -> tuple[str
                         'expand': PART_LINKS[direction]}
 
 
+SEARCH_TERM = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$')
+
+
+def parts_containing(terms: list[str], top: int = 50) -> tuple[str, dict]:
+    """Parts whose number or name contains every term (Windchill ignores case). Read only (GET)."""
+    if not terms or not all(SEARCH_TERM.match(t) for t in terms):
+        raise ContractError('Search words may hold letters, digits, dots, dashes and underscores.')
+    words = ' and '.join(f"(contains(Number,'{t}') or contains(Name,'{t}'))" for t in terms)
+    return TOOL_QUERY, {'domain': 'ProdMgmt', 'entity_set': 'Parts', 'filter': words, 'orderby': 'Number asc',
+                        'top': max(1, min(int(top), 201))}
+
+
+def part_views(number: str) -> tuple[str, dict]:
+    """One part in every view it has. Read only (GET)."""
+    return TOOL_QUERY, {'domain': 'ProdMgmt', 'entity_set': 'Parts', 'filter': f"Number eq '{_number(number)}'"}
+
+
 def changed_capas(since: str, top: int = 100) -> tuple[str, dict]:
     """The most recently modified CAPAs with their affected objects, newest first. Read only. The CAPA domain returns
     no rows for a LastModified filter (checked live on 2026-12-09), so the caller compares LastModified with `since`."""

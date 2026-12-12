@@ -30,7 +30,8 @@ proposal and any confirmation) and `POST .../investigations/{id}/escape-point/co
 personal approval key, role `rca_reviewer`; confirmations stored in PostgreSQL namespace
 `change_investigation_escape_points`). Root cause analysis for Windchill NC, problem report and CAPA records is served under `/api/v1/change-intelligence/rca/...`
 (Windchill read only; analyses in PostgreSQL namespace `windchill_rca_analyses`; confirmation by `rca_reviewer`); CAPA solution options under `/api/v1/change-intelligence/solution/CAPA/...`
-(namespace `windchill_capa_solutions`); summary reports under `/api/v1/change-intelligence/summary/...`
+(namespace `windchill_capa_solutions`); live Windchill part and BOM reads (nothing stored) under `/api/v1/change-intelligence/windchill/parts...`;
+summary reports under `/api/v1/change-intelligence/summary/...`
 (namespaces `windchill_summary_reports`, `windchill_lessons`).
 The Windchill poller (`backend.windchill_mcp.poller`) is a portless worker; with `WINDCHILL_ATTRIBUTE_WRITE_ENABLED=true` it writes agent results to the EIF_* attributes on CAPAs and change requests (`attribute_sync`).
 With `WINDCHILL_AUTO_APPROVE=true` (off by default) it also accepts, authorizes and executes each change's event-processing request with `DATA_JOB_EXECUTION_TOKEN` (status read with `GRAPH_READ_TOKEN`, Change Control at `EIF_OSLC_BASE`), so the whole Windchill-to-decision flow runs unattended. EIF refuses it while a project approval directory (named approvers) is configured.

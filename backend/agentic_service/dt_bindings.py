@@ -44,6 +44,15 @@ KPI_TOOLS = [
     ("analytics.dataset.values", "data_pipeline", "GET", "/pipeline/semantic/datasets/{dataset_id}/values"),
 ]
 
+# Live Windchill reads for questions about parts and BOMs. Nothing is stored or written.
+WINDCHILL_TOOLS = [
+    ('windchill.parts', '/change-intelligence/windchill/parts',
+     'Find parts in Windchill, read live, by part number or name words. Always use this when the request says Windchill.'),
+    ('windchill.bom', '/change-intelligence/windchill/parts/{number}/bom',
+     'Show the bill of materials (BOM) of one part: every component below it with quantities, read live from Windchill. '
+     'Use for BOM, structure or component questions that name a part number.'),
+]
+
 KPI_DECISION_PROMPT = (
     'Your role is kpi-decision-assistant. Answer KPI and option-comparison questions only from approved '
     'business-mart evidence. List marts with analytics.marts, confirm the mart receipt and that its analytics '
@@ -61,14 +70,24 @@ COMPANION_PROMPT = (
     'document and OSLC evidence with citations. Route KPI values and option comparisons to kpi-decision-assistant '
     'evidence rather than restating numbers from graph properties. Report unanswerable questions as such.')
 
+WINDCHILL_PROMPT = (
+    'Your role is windchill-parts. Look up parts and bills of materials live in Windchill. Use windchill.bom when the '
+    'request asks for a BOM, structure, components or contents of a part number; set view only when the request names one, '
+    'such as Design or Manufacturing. Use windchill.parts to find parts by number or name, passing only the search words. '
+    'These are current Windchill records, not approved EIF evidence; never invent a part number.')
+
 # Agents that must be visible in Agentic Control alongside the catalog and DT roles.
 DECISION_AGENTS = [
+    # Two tools only: a small model chooses reliably here, and not among the larger agents' many searches.
+    dict(id='windchill-parts', name='Windchill Parts and BOM', approval_required=False,
+         description='Finds parts and shows bills of materials, read live from Windchill.',
+         tools=[tool[0] for tool in WINDCHILL_TOOLS], system_prompt=WINDCHILL_PROMPT),
     dict(id='kpi-decision-assistant', name='KPI Decision Assistant', approval_required=False,
          tools=[tool[0] for tool in KPI_TOOLS] + ['ceim.decision.validate', 'ontology.decision.entailment',
                                                   'graph.business_context'],
          system_prompt=KPI_DECISION_PROMPT),
     dict(id='knowledge-companion', name='Knowledge Companion', approval_required=False,
-         tools=['graph.search', 'context.search', 'graph.business_context', 'graph.business_answer', 'graph.document_evidence',
+         tools=['graph.search', 'windchill.parts', 'windchill.bom', 'context.search', 'graph.business_context', 'graph.business_answer', 'graph.document_evidence',
                 'oslc.graph_rag', 'analytics.marts', 'analytics.mart.rows'],
          system_prompt=COMPANION_PROMPT),
 ]
@@ -98,6 +117,10 @@ def extend_catalog(source):
     for identifier, service, method, path in KPI_TOOLS:
         if identifier not in existing:
             catalog['tools'].append(dict(id=identifier, service=service, method=method, path=path,
+                                         transport='openapi', mutates=False))
+    for identifier, path, description in WINDCHILL_TOOLS:
+        if identifier not in existing:
+            catalog['tools'].append(dict(id=identifier, description=description, service='agentic', method='GET', path=path,
                                          transport='openapi', mutates=False))
     ids = {agent["id"] for agent in catalog["agents"]}
     for role, tools in ROLE_TOOLS.items():

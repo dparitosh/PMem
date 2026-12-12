@@ -17,6 +17,12 @@ test('shows graph records as readable columns', () => {
   ]);
 });
 
+test('BOM lines show level, quantity and parent', () => {
+  render(<AgentResultTable result={{ results: [{ level: 1, parent: 'ASM-1', quantity: 4, unit: 'each', partNumber: 'NUT-1', name: 'Nut', type: 'Part', view: 'Design' }] }} />);
+  expect(screen.getAllByRole('columnheader').map(cell => cell.textContent)).toEqual(['Level', 'Name', 'Type', 'Number', 'Quantity', 'Used in', 'View']);
+  expect(screen.getAllByRole('cell').map(cell => cell.textContent)).toEqual(['1', 'Nut', 'Part', 'NUT-1', '4 each', 'ASM-1', 'Design']);
+});
+
 test('long results start with ten rows and expand', () => {
   render(<AgentResultTable result={{ nodes: Array.from({ length: 12 }, (_, i) => node({ label: `Part ${i}` })) }} />);
   expect(screen.getAllByRole('row')).toHaveLength(11);

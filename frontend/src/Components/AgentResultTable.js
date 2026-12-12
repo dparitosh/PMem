@@ -12,13 +12,19 @@ const typeName = record => {
 };
 const approval = value => String(value) === 'false' ? 'Not approved for engineering' : String(value) === 'true' ? 'Approved for engineering' : '';
 const COLUMNS = [
+  ['Level', record => text(record.level)],
   ['Name', record => text(record.label, record.name, record.title)],
   ['Type', record => typeName(record) || text(record.type)],
   ['Number', record => text(record.partNumber, record.number, record.externalId)],
+  ['Quantity', record => text([record.quantity, record.unit].filter(item => item || item === 0).join(' '))],
+  ['Used in', record => text(record.parent)],
   ['Revision', record => text(record.revision)],
+  ['View', record => text(record.view)],
   ['Status', record => text(record.status, approval(record.engineeringApproved))],
   ['Source', record => text(record.dataOrigin)],
 ];
+
+const NAME = COLUMNS.findIndex(([name]) => name === 'Name');
 
 export const resultRows = result => [result, result?.results, result?.nodes].find(Array.isArray);
 
@@ -27,7 +33,7 @@ export default function AgentResultTable({ result }) {
   const [all, setAll] = useState(false);
   const rows = (resultRows(result) || []).filter(row => row && typeof row === 'object')
     .map(row => { const record = { ...row, ...row.properties }; return COLUMNS.map(([, read]) => read(record)); });
-  if (!rows.some(row => row[0])) return null;
+  if (!rows.some(row => row[NAME])) return null;
   const columns = COLUMNS.map(([name], index) => ({ name, index })).filter(({ index }) => rows.some(row => row[index]));
   return <>
     <div style={{ overflowX: 'auto' }}><table className="eif-table" aria-label="Records found">

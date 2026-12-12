@@ -112,6 +112,19 @@ Limits: siblings of an affected part (other children of its parent) are not read
 
 Used on 2026-12-10 to retire the first BOM load's old identifiers (`SHAFT-1500@Design`, `doc:OP-020`): 00008 was read again, processed (CR-2026-000017, CO-2026-000012) and published into its old scope (CR-2026-000020). The scope now holds only Windchill numbers.
 
+### 2.1b Live part and BOM questions (Ask an agent)
+
+The **Windchill Parts and BOM** agent (Admin > Agents & workflows > Ask an agent) can read parts and BOMs straight from Windchill, also for parts no change has touched (`backend/windchill_mcp/part_lookup.py`). Nothing is stored, approved or written, and the parts do not enter the graph.
+
+| Agent tool | Route (agentic service, graph read access) | Returns |
+|---|---|---|
+| `windchill.parts` | `GET /api/v1/change-intelligence/windchill/parts?query=bearing 6206` | parts whose number or name contains every word, one row per view, up to 200 |
+| `windchill.bom` | `GET /api/v1/change-intelligence/windchill/parts/{number}/bom?view=` | all levels below the part with level, parent and quantity, up to 500 lines and 20 levels |
+
+The agent has only these two tools, so a small model picks the right one. Knowledge Companion also has them, but with many searches to choose from it may search the graph instead.
+
+Without a view the Design view is read, or the part's only view. Both use `wc_query` on `ProdMgmt/Parts` (GET); the gateway's `wf_` BOM tools are not used because the server does not mark them read only. `WINDCHILL_LOOKUP_TIMEOUT` (seconds, default 60) limits one question. The lookup uses the poller's connection settings, so it needs `WINDCHILL_MCP_ENABLED=true`.
+
 ### 2.2 Escape point: EIF proposes, quality confirms
 
 A permanent correction is recommended only when both the occurrence cause and the escape point (why the defect was not caught) have evidence. Quality can supply the escape point in either of two ways:
@@ -301,6 +314,7 @@ In a test Windchill, 2–3 change requests with affected objects and `EIF_SOURCE
 | `WINDCHILL_ATTACH_ENABLED` | `false` (default): EIF only reads. `true`: EIF attaches the files with `wc_attach_file`; needs `WINDCHILL_OUTBOX_DIR` |
 | `WINDCHILL_ATTACH_OBJECT_TYPE` | `CR` (default), `CN`, `PR`, `CAPA` or `NC` |
 | `WINDCHILL_BOM_ENABLED` | `false` (default). `true`: add affected parts and their whole BOM (all levels, read in batches) to each change event, for the graph (section 2.1) |
+| `WINDCHILL_LOOKUP_TIMEOUT` | default 60 (up to 300): longest wait in seconds for a live part or BOM question (section 2.1b) |
 | `EIF_PLM_SOURCE_ID` | the PLM source name from 5.3 |
 | `EIF_PLM_SOURCE_OWNER` | identity behind `SPEED_EVENT_TOKEN` |
 | `EIF_PLM_DATA_BASE` | default `http://127.0.0.1:8019`; plain HTTP to a private address needs `ALLOW_INSECURE_INTERNAL_HTTP=true` |
