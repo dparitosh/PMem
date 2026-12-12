@@ -855,6 +855,7 @@ def _investigation_result(inv):
         'summary': _clip(f"Recommend {chosen['title']}" + (' (matches the recorded decision).' if recorded == chosen['id'] else '.'), 240),
         'rationale': _clip(rationale, 320),
         'next_action': _clip(f"Engineering review: confirm {chosen['id']} by controlled testing, then approve the change.", 240),
+        'preferred': [chosen['id']],
     }, options
 
 
@@ -955,6 +956,8 @@ def plm_publication_summary(decision, evidence):
         if not isinstance(value, str) or not value.strip() or len(value) > limit:
             return None
         text[key] = ' '.join(value.split())
+    # The option EIF's own comparison prefers, else the one the linked investigation chose on the same basis.
+    preferred = (comparison or {}).get('preferred_record_ids') or result.get('preferred')
     return {
         'disposition': disposition, **text, 'advisory_only': True,
         'options': options,
@@ -962,9 +965,9 @@ def plm_publication_summary(decision, evidence):
         **({'correction_handoff': handoff} if handoff else {}),
         **({'selected_correction': decision['correction_selection']}
            if options and decision.get('correction_selection') else {}),
-        'recommendation': ({'preferred_option_iris': comparison['preferred_record_ids'],
+        'recommendation': ({'preferred_option_iris': preferred,
                             'basis': 'lowest_recorded_incremental_cost'}
-                           if comparison and comparison['preferred_record_ids'] else None),
+                           if preferred else None),
         **({'measurement_comparison': comparison,
             'measurement_source': {'type': 'retained_provider_event', 'tracking_id': evidence.get('tracking_id')}}
            if comparison else {}),

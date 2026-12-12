@@ -22,6 +22,17 @@ def test_without_an_investigation_the_case_still_needs_evidence(monkeypatch):
     result = _summary(monkeypatch, '99999')
     assert result['disposition'] == 'needs_evidence'
     assert result['rationale'] == 'No verification evidence was linked to this case.'
+    assert result['recommendation'] is None
+
+
+def test_the_recommended_option_reaches_the_windchill_json_and_pdf(monkeypatch):
+    from backend.windchill_mcp import outcome_pdf, poller
+    result = _summary(monkeypatch, '00009')
+    assert result['recommendation'] == {'preferred_option_iris': ['OPT-HS-B'], 'basis': 'lowest_recorded_incremental_cost'}
+    document = poller.outcome_document('00009', {'decision': {'result': result}}, [])
+    assert document['decision']['recommendation'] == result['recommendation']
+    rows = dict(row for block in outcome_pdf.blocks(document, 'x') if block[0] == 'rows' for row in block[1])
+    assert outcome_pdf._text(rows['Recommended option']) == 'OPT-HS-B (lowest recorded incremental cost)'
 
 
 def test_agent_goals_use_the_platform_model_not_the_companion_override(monkeypatch):
