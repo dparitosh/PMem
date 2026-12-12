@@ -26,6 +26,8 @@ const adminTabs = [{id:'overview',label:'Overview'}, {id:'access',label:'API acc
 
 // One-line description shown under the tab strip for each admin section.
 const ADMIN_VIEWS=adminTabs.map(tab=>tab.id);
+// Agents & workflows is split so one short view shows at a time instead of one long scrolling page.
+const agentViews=[{id:'check',label:'Health check'},{id:'ask',label:'Ask an agent'},{id:'runs',label:'Workflow runs'},{id:'registry',label:'Agent registry'}];
 const TAB_DESCRIPTIONS = {
   overview: 'Service health and operational summary.',
   access: 'Connect registered credentials, verify stored access, or reconnect an expired session.',
@@ -97,6 +99,8 @@ export default function AdminPage({ onSchemaCleaned }) {
   useEffect(()=>{const update=()=>setAgentSource(new URLSearchParams(window.location.hash.split('?')[1]||'').get('source'));window.addEventListener('hashchange',update);window.addEventListener('popstate',update);return()=>{window.removeEventListener('hashchange',update);window.removeEventListener('popstate',update);};},[]);
   const sourceIsDataFlow=agentSource==='data-flow';
   const [section, setSection] = useRouteView(ADMIN_VIEWS,'overview',undefined,'#/admin');
+  const [agentView, setAgentView] = useState(()=>{try{return sessionStorage.getItem('eif:admin-agent-view')||'check';}catch{return 'check';}});
+  useEffect(()=>{try{sessionStorage.setItem('eif:admin-agent-view',agentView);}catch{}},[agentView]);
   const legacySection = useRef((()=>{try{return sessionStorage.getItem('eif:admin-tab');}catch{return null;}})());
   useEffect(() => {
     // Honor the old header's one-shot access-tab handoff, then make URL history authoritative.
@@ -327,11 +331,12 @@ export default function AdminPage({ onSchemaCleaned }) {
       </div>
 
       <div hidden={section !== 'agents'} role="tabpanel" id="eif-admin-panel-agents" aria-labelledby="eif-admin-tab-agents">
-      {section === 'agents' && agenticConfigured && <AgentCheckPanel />}
-      {section === 'agents' && agenticConfigured && (sourceIsDataFlow ? <DataFlowAgentContext/> : <AgentProposalPanel />)}
-      {section === 'agents' && agenticConfigured && !sourceIsDataFlow && <AgentControlPanel />}
+      {section === 'agents' && <div style={{ marginBottom: 12 }}><IxTabsBar tabs={agentViews} active={agentView} onChange={setAgentView} ariaLabel="Agents and workflows views" idPrefix="eif-admin-agents" /></div>}
+      {section === 'agents' && agenticConfigured && agentView === 'check' && <AgentCheckPanel />}
+      {section === 'agents' && agenticConfigured && agentView === 'ask' && (sourceIsDataFlow ? <DataFlowAgentContext/> : <AgentProposalPanel />)}
+      {section === 'agents' && agenticConfigured && agentView === 'runs' && !sourceIsDataFlow && <AgentControlPanel />}
 
-      <section className="eif-panel eif-agentic-catalog" aria-busy={agenticLoading} style={{ marginBottom: 12 }}>
+      <section hidden={agentView !== 'registry'} className="eif-panel eif-agentic-catalog" aria-busy={agenticLoading} style={{ marginBottom: 12 }}>
         <div className="eif-panel__header">
           <div>
             <div className="eif-panel__title">Agent Registry</div>

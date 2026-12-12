@@ -24,6 +24,7 @@ test('Admin groups sections and preserves credential input when switching tabs',
   fireEvent.click(screen.getByRole('tab', {name:'API access'}));
   fireEvent.change(screen.getByLabelText('Administrator key'), {target:{value:'draft-key'}});
   fireEvent.click(screen.getByRole('tab', {name:'Agents & workflows'}));
+  fireEvent.click(screen.getByRole('tab', {name:'Workflow runs'}));
   expect(screen.getByText('Workflow controls')).toBeVisible();
   expect(screen.queryByText('Cleanup controls')).toBeNull();
   fireEvent.click(screen.getByRole('tab', {name:'API access'}));
@@ -50,6 +51,7 @@ test('Agent Registry exposes responsibility and readiness without treating regis
   agenticAPI.registry.mockResolvedValue(registryResponse([{id:'ontology-steward',description:'Review mappings for ambiguity',registration_status:'registered; live dependencies unverified'}]));
   render(<AdminPage />);
   fireEvent.click(screen.getByRole('tab', {name:'Agents & workflows'}));
+  fireEvent.click(screen.getByRole('tab', {name:'Agent registry'}));
   const panel = within(screen.getByRole('tabpanel', {name:'Agents & workflows'}));
   expect(panel.getByText('Agent Registry')).toBeVisible();
   expect(await panel.findByText(/Review mappings for ambiguity/)).toBeVisible();
@@ -95,6 +97,7 @@ test('reconnect clears already displayed registry data before loading the next s
   agenticAPI.registry.mockResolvedValueOnce(registryResponse([{id:'old',description:'Previous session registry'}]));
   render(<AdminPage />);
   fireEvent.click(screen.getByRole('tab', {name:'Agents & workflows'}));
+  fireEvent.click(screen.getByRole('tab', {name:'Agent registry'}));
   await screen.findByText(/Previous session registry/);
   agenticAPI.registry.mockImplementationOnce(() => new Promise(() => {}));
   fireEvent(window, new CustomEvent('eif:credentials-changed'));

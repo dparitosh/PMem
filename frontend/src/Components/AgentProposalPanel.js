@@ -7,10 +7,17 @@ import { buildSemanticServiceUrl } from '../config';
 import { getCredentialProfile } from '../services/serviceAuth';
 import { operationForUrl } from '../services/serviceContractRegistry';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
-import { Bot, ListChecks, MessageSquare, ShieldCheck } from 'lucide-react';
+import { Bot } from 'lucide-react';
 
 const contextIdentity = value => JSON.stringify(value, (key, item) => item && typeof item === 'object' && !Array.isArray(item)
   ? Object.fromEntries(Object.keys(item).sort().map(name => [name, item[name]])) : item);
+// Agents an end user typically asks directly, each with a read-only example task. The rest are ontology or pipeline steps.
+const EVERYDAY_AGENTS = {
+  'knowledge-companion': 'Which parts had quality issues in the last year, and what was decided?',
+  'graph-analyst': 'Summarize what is in the knowledge graph: the main entity types and how many of each.',
+  'kpi-decision-assistant': 'Which KPIs are trending worse this quarter, and why?',
+  'data-quality-monitor': 'Check the latest imported data for missing or inconsistent values.',
+};
 const validFailure = value => value?.status === 'failed' && typeof value.agent_id === 'string' && value.execution === 'not_executable' && value.prompt_details && typeof value.prompt_details === 'object' && ['model', 'prompt_version', 'user_request', 'system_prompt', 'user_prompt'].every(key => value.prompt_details[key] === undefined || typeof value.prompt_details[key] === 'string');
 const validProposal = value => value && value.command && typeof value.command.agent_id === 'string' && typeof value.command.tool_id === 'string' &&
   value.command.inputs && typeof value.command.inputs === 'object' && !Array.isArray(value.command.inputs) && typeof value.requires_approval === 'boolean' &&
@@ -118,22 +125,17 @@ export default function AgentProposalPanel({ agentIds, context = null, title = '
   return <section aria-label="Agent recommendations" className="eif-panel eif-agent-recommendations">
     <div className="eif-panel__header"><h3><Bot size={20} aria-hidden="true" /> {title}</h3><span className="eif-badge">Review before execution</span></div>
     <div className="eif-panel__body">
-    <ol className="eif-action-steps" aria-label="Recommendation steps">
-      <li><ListChecks size={18} aria-hidden="true" /><span><strong>1. Select</strong><small>Choose an agent for your task</small></span></li>
-      <li><MessageSquare size={18} aria-hidden="true" /><span><strong>2. Describe</strong><small>Request a permitted action</small></span></li>
-      <li><ShieldCheck size={18} aria-hidden="true" /><span><strong>3. Review</strong><small>Check inputs and approve execution</small></span></li>
-    </ol>
-    <p className="eif-agent-intro">Recommendations propose actions. Execution requires your review and any applicable approval.</p>
-    <details><summary>Who recommends and who approves?</summary><p>The agent proposes a permitted action. The approver is the person authorised to review and accept its inputs. A recommendation does not grant approval.</p></details>
+    <p className="eif-agent-intro">Pick an agent, describe what you need, and review its proposal. Nothing runs until you approve it.</p>
     <div className="eif-agent-compose">
     <div className="eif-agent-selection">
     <button disabled={busy} onClick={() => { reset(); operate('load'); }}>Load agents</button>
-    <label>Agent <select aria-label="Recommendation agent" disabled={busy || !agents.length} value={agent} onChange={event => { reset(); setAgent(event.target.value); }}>{!agents.length && <option value="">Load agents to select an agent</option>}{agents.map(item => <option key={item.id} value={item.id}>{item.name || item.id}</option>)}</select></label>
+    <label>Agent <select aria-label="Recommendation agent" disabled={busy || !agents.length} value={agent} onChange={event => { reset(); setAgent(event.target.value); }}>{!agents.length && <option value="">Load agents to select an agent</option>}{agents.some(item => EVERYDAY_AGENTS[item.id]) && <optgroup label="Everyday">{agents.filter(item => EVERYDAY_AGENTS[item.id]).map(item => <option key={item.id} value={item.id}>{item.name || item.id}</option>)}</optgroup>}{agents.some(item => !EVERYDAY_AGENTS[item.id]) && <optgroup label="Advanced (ontology and pipeline)">{agents.filter(item => !EVERYDAY_AGENTS[item.id]).map(item => <option key={item.id} value={item.id}>{item.name || item.id}</option>)}</optgroup>}</select></label>
     {agent && <p>{agents.find(item => item.id === agent)?.description} {agents.find(item => item.id === agent)?.registration_status}</p>}
     {agents.find(item => item.id === agent)?.system_prompt && <details><summary>Agent instructions from the catalog</summary><pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{agents.find(item => item.id === agent).system_prompt}</pre></details>}
     </div>
     <div className="eif-agent-task">
-    <label>Task <textarea aria-label="Recommendation task" placeholder="Describe the outcome you need and the ontology or data to use…" rows={4} maxLength={8000} disabled={busy} value={task} onChange={event => { reset(); setTask(event.target.value); }} /></label>
+    {EVERYDAY_AGENTS[agent] && <p className="eif-agent-example">Example: <button type="button" className="eif-link-button" disabled={busy} onClick={() => { reset(); setTask(EVERYDAY_AGENTS[agent]); }}>{EVERYDAY_AGENTS[agent]}</button></p>}
+    <label>Task <textarea aria-label="Recommendation task" placeholder="Describe what you need in plain words…" rows={4} maxLength={8000} disabled={busy} value={task} onChange={event => { reset(); setTask(event.target.value); }} /></label>
     <label>Source attachment (for import tasks)<input type="file" disabled={busy} onChange={event => { reset(); setAttachment(event.target.files?.[0] || null); }} /></label>
     <button disabled={busy || !agent || !task.trim()} onClick={() => operate('suggest')}>Get recommendation</button>
     </div>
