@@ -838,7 +838,8 @@ def _investigation_result(inv):
     chosen = next((o for o in inv['options'] if o['id'] == inv.get('engine_choice')), None)
     evidence = [e['id'] for e in inv.get('evidence', [])]
     failing = [o for o in inv['options'] if not o['passes']]
-    options = [{'option_iri': o['id'], 'finding_coverage': 'verified' if o['passes'] else 'incomplete',
+    # The investigation checks requirements only. 'verified' is kept for cause and escape-point evidence that was checked.
+    options = [{'option_iri': o['id'], 'finding_coverage': 'requirements_met' if o['passes'] else 'requirements_not_met',
                 'evidence': ([o['validation']] if o.get('validation') else []) + (evidence if o is chosen else [])}
                for o in inv['options']]
     if not chosen:

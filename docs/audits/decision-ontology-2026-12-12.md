@@ -1,7 +1,7 @@
 # Decision ontology audit (2026-12-12)
 
 Scope: `data/ceim/ceim-decision-v1.ttl`, its SHACL shapes, and the code that builds, checks and uses decision data.
-Read only: no code, ontology or Windchill data was changed.
+The audit itself changed no code, ontology or Windchill data; later fixes are marked in the table.
 
 ## Result
 
@@ -23,7 +23,7 @@ engineering investigation's requirement checks, not from this ontology.
 | # | Severity | Finding | Evidence |
 |---|---|---|---|
 | D1 | High | A Windchill change cannot pass the gate. (a) The event never sends `revision_uri`, which the gate requires. (b) The gate accepts exactly one affected revision, while investigations list several (3 and 4 here). (c) Each source must be an OSLC `TestResult` named `urn:eif:record:<id>`, an identifier the projection makes up. | `event_sync.py` (no `revision_uri`); `goal_routes._assess_plm_projection`, `_resolve_plm_qm_records`; `decision_projection.build` |
-| D2 | High | 00009 was recommended without this gate. With `projection_missing`, `plm_publication_summary` falls back to the linked investigation, and `_investigation_result` sets `finding_coverage: 'verified'` when an option passes its requirement checks. The outcome in Windchill therefore says "verified" for OPT-HS-B and OPT-HS-D although no cause or escape-point link was checked. The disposition is correctly `review_required`. | stored goal run; `00009-v341300-r2.json` |
+| D2 | High | 00009 was recommended without this gate. With `projection_missing`, `plm_publication_summary` falls back to the linked investigation, and `_investigation_result` sets `finding_coverage: 'verified'` when an option passes its requirement checks. The outcome in Windchill therefore says "verified" for OPT-HS-B and OPT-HS-D although no cause or escape-point link was checked. The disposition is correctly `review_required`. **Fixed the same day:** the fallback now says `requirements_met` or `requirements_not_met`; files already in Windchill are unchanged. | stored goal run; `00009-v341300-r2.json` |
 | D3 | High | The projection states links that nobody recorded. Every evidence item is declared applicable to every affected item, and every option that passes its checks is declared to address both findings. The revision and option checks then pass by construction. Affected items that are process operations (`OP-ASSY-040`) are also stated as revisions. | `decision_projection.build`; CHG-INV-045 passes for OPT-HS-B and OPT-HS-D, with an inspection plan (`INSP-PLAN-HS-020`) as escape evidence |
 | D4 | Medium | The gate accepts weak evidence: one evidence item for both findings, one source record for both, evidence that is its own source, and an option that is also a criterion and evidence. The only disjointness is between the two finding types. | probes against `validate_case` |
 | D5 | Medium | The reasoner adds no assurance on evidence: an option whose findings have no evidence at all is still `entailed`. It repeats the link test that validation already does. The class comment says so, but the status name reads as a stronger result. | probe against `check_option_links` |

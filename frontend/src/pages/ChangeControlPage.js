@@ -441,7 +441,9 @@ function RetainedDecision({change}) {
      <ul>{result.options.map(option => <li key={option.option_iri}>
       <strong>{measurements.get(option.option_iri)?.name || option.option_iri.split(/[:/#]/).filter(Boolean).pop()}</strong>
       {' · '}{({verified: 'Both RCA findings verified', requires_verification: 'Source evidence needs verification',
-       incomplete: 'Evidence for both RCA findings is incomplete'})[option.finding_coverage]}
+       incomplete: 'Evidence for both RCA findings is incomplete',
+       requirements_met: 'Meets every requirement; RCA findings not checked',
+       requirements_not_met: 'Does not meet every requirement'})[option.finding_coverage]}
       {result.recommendation?.preferred_option_iris?.includes(option.option_iri) && <strong> · Preferred</strong>}
       {measurements.get(option.option_iri)?.cost_unit && measurements.get(option.option_iri)?.cost != null &&
        <span> · Incremental cost: {measurements.get(option.option_iri).cost} {measurements.get(option.option_iri).cost_unit}</span>}
@@ -463,7 +465,7 @@ function RetainedDecision({change}) {
         <dt>Configuration</dt><dd>{state.decisionCase.affected_item?.configuration || 'Not linked'}</dd>
         <dt>Option identifier</dt><dd>{option.option_iri}</dd>
        </dl>
-       {option.evidence?.length > 0 ? <ul>{option.evidence.map(item => <li key={item.finding_iri + item.evidence_iri}>
+       {option.evidence?.length > 0 ? <ul>{option.evidence.map(item => typeof item === 'string' ? <li key={item}>{item}</li> : <li key={item.finding_iri + item.evidence_iri}>
         <strong>{item.finding_type?.endsWith('EscapePointFinding') ? 'Inspection escape point' : 'Occurrence cause'}</strong>
         {' · '}{item.source_record_iri}
        </li>)}</ul> : <p>No verified QM evidence for this option.</p>}

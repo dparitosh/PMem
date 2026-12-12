@@ -373,6 +373,7 @@ JSON fields:
 | `windchill.change_number`, `.object_id`, `.iteration` | The Windchill change the outcome belongs to |
 | `eif.change_request_number`, `.change_order_number`, `.case_id`, `.decision_run_id`, `.completed_at` | EIF references |
 | `decision.disposition`, `.summary`, `.rationale`, `.next_action`, `.recommendation` | The EIF decision |
+| `options[].coverage` | What was checked per option. `verified`, `requires_verification`, `incomplete`: evidence for the occurrence cause and escape point. `requirements_met`, `requirements_not_met`: the linked investigation's requirement checks only |
 | `evidence` | Source references used |
 | `approvals` | EIF Change Control actions (accept, authorize, execute): who and when |
 | `advisory_only` | always `true` |

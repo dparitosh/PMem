@@ -24,6 +24,16 @@ VALUE_CHARS, FULL_CHARS = 72, 104       # wrap widths at 8.5 pt
 TITLE = 'Change Impact Assessment Record'
 
 
+# Words for the JSON field options[].coverage.
+COVERAGE = {
+    'verified': 'Occurrence cause and escape point evidence verified',
+    'requires_verification': 'Source evidence needs verification',
+    'incomplete': 'Occurrence cause and escape point evidence incomplete',
+    'requirements_met': 'Meets every requirement; occurrence cause and escape point evidence not checked',
+    'requirements_not_met': 'Does not meet every requirement',
+}
+
+
 def _text(value: Any) -> str:
     if value in (None, '', [], {}):
         return 'Not recorded'
@@ -64,7 +74,7 @@ def blocks(document: dict[str, Any], json_sha256: str) -> list[tuple]:
                     for i, v in enumerate(evidence)]
     findings = [(str(i + 1), _text(f.get('type')).replace('_', ' ').capitalize(), _short(f.get('record')))
                 for i, f in enumerate(document.get('findings') or []) if isinstance(f, dict)]
-    options = [(_short(o.get('option')), _text(o.get('coverage')).replace('_', ' ').capitalize())
+    options = [(_short(o.get('option')), COVERAGE.get(o.get('coverage')) or _text(o.get('coverage')).replace('_', ' ').capitalize())
                for o in document.get('options') or [] if isinstance(o, dict)]
     precedent = document.get('precedents') if isinstance(document.get('precedents'), dict) else {}
     precedents = [(_text(c.get('past_record')), _text(c.get('past_disposition')), f"{_text(c.get('current_option'))}: {_text(c.get('current_check'))}")
@@ -88,7 +98,7 @@ def blocks(document: dict[str, Any], json_sha256: str) -> list[tuple]:
                   ('Next action', d.get('next_action')), ('Assessment completed', _when(e.get('completed_at')))]),
         ('section', '4  Evidence'),
         *([('table', ('#', 'Finding', 'Source record'), findings, (0.06, 0.34, 0.60))] if findings else []),
-        *([('table', ('Option', 'Finding coverage'), options, (0.30, 0.70))] if options else []),
+        *([('table', ('Option', 'What was checked'), options, (0.30, 0.70))] if options else []),
         ('rows', evidence or [('Evidence', None)]),
         ('section', '5  Historical precedents and lessons learned'),
         *([('para', f"{_text(precedent.get('summary'))} Past dispositions are weighed as evidence; each option was "

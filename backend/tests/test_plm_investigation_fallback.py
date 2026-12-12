@@ -14,7 +14,10 @@ def test_linked_investigation_gives_a_review_required_recommendation(monkeypatch
     assert result['disposition'] == 'review_required'
     assert 'Option B' in result['summary'] and 'recorded decision' in result['summary']
     chosen = next(o for o in result['options'] if o['option_iri'] == 'OPT-HS-B')
-    assert chosen['finding_coverage'] == 'verified' and 'QIF-HS-118-001' in chosen['evidence']
+    assert {o['option_iri']: o['finding_coverage'] for o in result['options']} == {
+        'OPT-HS-A': 'requirements_not_met', 'OPT-HS-B': 'requirements_met',
+        'OPT-HS-C': 'requirements_not_met', 'OPT-HS-D': 'requirements_met'}   # never 'verified': no finding was checked
+    assert 'QIF-HS-118-001' in chosen['evidence']
     assert result['advisory_only'] is True
 
 
@@ -32,6 +35,8 @@ def test_the_recommended_option_reaches_the_windchill_json_and_pdf(monkeypatch):
     document = poller.outcome_document('00009', {'decision': {'result': result}}, [])
     assert document['decision']['recommendation'] == result['recommendation']
     rows = dict(row for block in outcome_pdf.blocks(document, 'x') if block[0] == 'rows' for row in block[1])
+    table = next(block[2] for block in outcome_pdf.blocks(document, 'x') if block[0] == 'table' and block[1][0] == 'Option')
+    assert dict(table)['OPT-HS-B'] == 'Meets every requirement; occurrence cause and escape point evidence not checked'
     assert outcome_pdf._text(rows['Recommended option']) == 'OPT-HS-B (lowest recorded incremental cost)'
 
 

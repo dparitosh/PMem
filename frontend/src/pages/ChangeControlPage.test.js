@@ -189,7 +189,8 @@ it('opens a QMS issue’s governing CR, holds at D4, and displays signed D5 opti
  const result = { ...hold, summary: 'RCA verified. Review corrective option evidence.',
   investigation: {stage: 'D5'}, options: [{option_iri: 'urn:option:A', finding_coverage: 'verified',
    evidence: [{finding_type:'urn:qm:EscapePointFinding', finding_iri:'urn:finding:escape',
-    evidence_iri:'urn:evidence:1', source_record_iri:'urn:qm:test-result:1'}]}]};
+    evidence_iri:'urn:evidence:1', source_record_iri:'urn:qm:test-result:1'}]},
+   {option_iri: 'OPT-FIT', finding_coverage: 'requirements_met', evidence: ['TEST-FIT-1']}]};
  const decided = {...result,
   correction_handoff: {stage:'D6', status:'awaiting_correction_authorization', change_request_number:'CR-101'},
   measurement_source: {type:'retained_provider_event', tracking_id:'plm-1'},
@@ -254,8 +255,12 @@ it('opens a QMS issue’s governing CR, holds at D4, and displays signed D5 opti
   expect(screen.queryByRole('region', {name:'Corrective options'})).toBeNull();
   fireEvent.click(screen.getByRole('button', {name:'View retained decision'}));
   expect(await screen.findByRole('region', {name:'Corrective options'})).toBeVisible();
+  const fit = screen.getByText('OPT-FIT', {selector:'strong'}).closest('li');
+  expect(fit).toHaveTextContent('Meets every requirement; RCA findings not checked');
+  expect(fit).toHaveTextContent('TEST-FIT-1');
+  expect(fit).not.toHaveTextContent(/findings verified|Occurrence cause/);
   expect(screen.getByRole('button', {name:'Rerun RCA checks'})).toBeEnabled();
-  fireEvent.click(screen.getByText('View option evidence'));
+  fireEvent.click(screen.getAllByText('View option evidence')[0]);
   expect(within(screen.getByRole('region', {name:'Corrective options'})).getByText('urn:qm:test-result:1', {exact:false})).toBeVisible();
   expect(screen.getByText('Event-processing CO: CO-101')).toBeVisible();
   expect(screen.queryByRole('button', {name:'Record correction selection'})).toBeNull();
