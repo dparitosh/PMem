@@ -552,7 +552,7 @@ async def advance(settings: Settings, state: dict, *, transport: httpx.AsyncBase
 OUTCOME_CONTRACT = 'eif-windchill-outcome-v1'
 
 
-def outcome_document(number: str, decision: dict, approvals: list[dict]) -> dict:
+def outcome_document(number: str, decision: dict, approvals: list[dict], lessons: list[dict] | None = None) -> dict:
     """The JSON Windchill attaches to the change. Advisory: it records EIF's decision, it changes nothing."""
     run = decision.get('decision') or {}
     result = run.get('result') or {}
@@ -572,6 +572,8 @@ def outcome_document(number: str, decision: dict, approvals: list[dict]) -> dict
                     for o in result.get('options') or [] if isinstance(o, dict)],
         # Past cases the investigation weighed (Engineering ODS organizational memory), and how each fared then.
         'precedents': result.get('precedents') if isinstance(result.get('precedents'), dict) else None,
+        # Approved lessons from earlier changes and CAPAs on the same parts (learning agent, quality-reviewed).
+        'lessons': lessons or [],
         'approvals': approvals,
         'advisory_only': True,
     }
@@ -594,7 +596,8 @@ async def write_outcome(settings: Settings, http: httpx.AsyncClient, number: str
         change = await http.get(f"{settings.data_base.rstrip('/')}/api/v1/pipeline/speed/event-changes/{item['processing_change_id']}/change", headers=headers)
         if change.status_code == 200:
             approvals = _approvals(change.json())
-    document = outcome_document(number, response.json(), approvals)
+    from backend.agentic_service.change_workspace import lessons_for_parts  # noqa: PLC0415
+    document = outcome_document(number, response.json(), approvals, lessons_for_parts(item.get('parts') or []))
     iteration = re.sub(r'[^A-Za-z0-9._-]', '_', str(document['windchill']['iteration'] or 'unknown'))
     content = json.dumps(document, indent=1, sort_keys=True).encode('utf-8')
     digest = __import__('hashlib').sha256(content).hexdigest()

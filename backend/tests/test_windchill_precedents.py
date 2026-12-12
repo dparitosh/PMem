@@ -52,7 +52,7 @@ def test_attachment_json_and_pdf_carry_the_precedents():
     document = poller.outcome_document('10020', decision, [])
     assert document['precedents']['cases'][0]['past_record'] == '8D-2023-044-OPT-A'
     content = outcome_pdf.blocks(document, 'abc')
-    assert ('section', '5  Historical precedents') in content
+    assert ('section', '5  Historical precedents and lessons learned') in content
     table = next(b for b in content if b[0] == 'table' and b[1][0] == 'Past record')
     assert table[2][1] == ('8D-2023-044-OPT-B', 'Selected in the historical case', 'OPT-B: meets every requirement')
     assert outcome_pdf.render(document, 'abc').startswith(b'%PDF')
@@ -62,3 +62,24 @@ def test_attachment_says_when_no_past_case_was_linked():
     document = poller.outcome_document('10021', {'decision': {'result': {}}}, [])
     assert document['precedents'] is None
     assert ('para', 'No past case was linked to this assessment.') in outcome_pdf.blocks(document, 'abc')
+
+
+def test_attachment_lists_approved_lessons_on_the_parts():
+    lessons = [{'part': 'HOUS-1500', 'lesson': 'Check resin drying logs before torque changes.', 'source': 'CR:10010',
+                'approved_by': 'quality.lead', 'approved_at': '2026-12-01'}]
+    document = poller.outcome_document('10022', {'decision': {'result': {}}}, [], lessons)
+    assert document['lessons'] == lessons
+    table = next(b for b in outcome_pdf.blocks(document, 'abc') if b[0] == 'table' and b[1][0] == 'Part')
+    assert table[2] == [('HOUS-1500', 'Check resin drying logs before torque changes.', 'CR:10010 (quality.lead)')]
+
+
+def test_attachment_says_when_no_lesson_is_approved():
+    document = poller.outcome_document('10023', {'decision': {'result': {}}}, [])
+    table = next(b for b in outcome_pdf.blocks(document, 'abc') if b[0] == 'table' and b[1][0] == 'Part')
+    assert table[2] == [('-', 'No approved lesson on these parts yet.', '')]
+
+
+def test_lessons_for_parts_is_empty_when_the_store_cannot_be_read(monkeypatch):
+    from backend.agentic_service import change_workspace, summary_agent
+    monkeypatch.setattr(summary_agent, 'Store', lambda: (_ for _ in ()).throw(RuntimeError('no database')))
+    assert change_workspace.lessons_for_parts(['HOUS-1500']) == []

@@ -163,4 +163,17 @@ async def assessment(number: str, read_rows, analysis_lookup=None, state: dict[s
                             'shared_parts': shared, 'eif_status': entry.get('detail') or '',
                             'reports': list(entry.get('eif_attached') or []), 'analysis': _analysis_summary(stored)})
     return {'number': number, 'affected_parts': parts, 'impact': impact, 'top_assemblies': tops,
-            'parts_in_scope': bom['all_parts'], 'related': related, 'gaps': gaps, 'investigation': investigation_for(number)}
+            'parts_in_scope': bom['all_parts'], 'related': related, 'gaps': gaps, 'investigation': investigation_for(number),
+            'lessons': lessons_for_parts(parts)}
+
+
+def lessons_for_parts(parts: list[str]) -> list[dict[str, Any]]:
+    """Approved lessons (learning agent, quality-reviewed at CR Resolved / CAPA Closure) on these parts. Empty when
+    none are approved or the lesson store cannot be read; a lesson is evidence to weigh, never a decision."""
+    from . import summary_agent  # noqa: PLC0415
+    try:
+        items = summary_agent.Store().lessons_for(list(parts or []))
+    except Exception:  # noqa: BLE001 - no lesson store: the assessment stands without lessons
+        return []
+    return [{'part': x.get('part'), 'lesson': x.get('lesson'), 'source': x.get('source'),
+             'approved_by': x.get('approved_by'), 'approved_at': x.get('approved_at')} for x in items if isinstance(x, dict)][:20]
