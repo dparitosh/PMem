@@ -3,7 +3,7 @@
 | Object | State          | Agent    | Attributes                                                  | EIF_STATUS when complete |
 |--------|----------------|----------|-------------------------------------------------------------|--------------------------|
 | CAPA   | Investigation  | RCA      | EIF_INV_SUMMAY (spelled so in Windchill), EIF_RCA           | COMPLETED_INVESTIGATION  |
-| CAPA   | Implementation | Solution | EIF_SOLU_OPTIONS, EIF_RECOMM_OPTION                         | COMPLETED_IMPLEMENTATION |
+| CAPA   | Plan           | Solution | EIF_SOLU_OPTIONS, EIF_RECOMM_OPTION                         | COMPLETED_IMPLEMENTATION |
 | Change | Open           | Impact   | EIF_IMPACT_SUMMARY                                          | COMPLETED_IMPACT         |
 
 Every write also sets EIF_STATUS and EIF_SOURCE_ID. Windchill sequence (Windchill team, 2026-12-10): outcome

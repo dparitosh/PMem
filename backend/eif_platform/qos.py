@@ -46,6 +46,9 @@ def request_budget(path):
     # match, because '/pipeline/jobs/runs/{id}/replay' also contains '/runs'.
     if '/pipeline/' in path and path.endswith(('/run', '/replay', '/transform')):
         return bounded_timeout_seconds('EIF_PIPELINE_JOB_TIMEOUT_SECONDS', default=900, maximum=86400) + 30
+    # The Windchill agents (RCA, solution, summary) read Windchill and make up to two model calls.
+    if path.startswith(tuple(f'/api/v1/change-intelligence/{name}/' for name in ('rca', 'solution', 'summary'))):
+        return agent_run_timeout_seconds() + 30
     # Ontology-agent orchestration and governed semantic workflows run bounded
     # but multi-minute agent work; the SPA's own timeouts already assume this.
     if any(part in path for part in ('/workflow-runs', '/runs', '/chat', '/suggest', '/ontology-agents/', '/workflows/execute')):

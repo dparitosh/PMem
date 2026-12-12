@@ -65,3 +65,31 @@ def test_gate_rejects_unknown_parts_uncovered_escape_and_ruled_out_cause():
     assert not out['accepted'] and len(calls) == 2
     text = ' '.join(out['problems'])
     assert 'HOUS-9999' in text and 'No option addresses C2' in text and 'ruled-out' in text
+
+
+def test_prompt_has_no_sample_part_and_correction_asks_for_every_option():
+    assert not any(part in sa.SYSTEM for part in PARTS)   # small models copy a sample part into their answer
+    prompts = []
+
+    async def chat(s, p):
+        prompts.append(json.loads(p))
+        return json.dumps(GOOD if len(prompts) == 2 else {**GOOD, 'recommendation': {**GOOD['recommendation'], 'options': ['O9']}}), {}
+    out = asyncio.run(sa.recommend(EVIDENCE, RCA, chat))
+    assert out['accepted'] and 'every option again' in prompts[1]['instruction']
+
+
+def test_a_rejected_run_keeps_the_accepted_recommendation():
+    approved = {'accepted': True, 'solution': GOOD, 'selection': {'options': ['O1']}, 'solution_digest': 'd1'}
+    rejected = {'accepted': False, 'created_at': 't2', 'problems': ['bad'], 'error': None}
+    kept = sa.to_store(rejected, approved)
+    assert {k: kept[k] for k in approved} == approved and kept['last_attempt']['problems'] == ['bad']
+    assert sa.to_store(rejected, None) is rejected and sa.to_store(rejected, rejected) is rejected
+    newer = {'accepted': True, 'solution_digest': 'd2'}
+    assert sa.to_store(newer, approved) is newer
+
+
+def test_agent_runs_get_the_agent_time_budget():
+    from backend.eif_platform.network import agent_run_timeout_seconds
+    from backend.eif_platform.qos import request_budget
+    for name in ('rca', 'solution', 'summary'):
+        assert request_budget(f'/api/v1/change-intelligence/{name}/CAPA/0000000001') == agent_run_timeout_seconds() + 30

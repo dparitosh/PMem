@@ -3,7 +3,7 @@
 | Object | Windchill state            | Agent                          | Output                                 |
 |--------|----------------------------|--------------------------------|----------------------------------------|
 | CAPA   | Investigation              | RCA agent                      | Investigation outcome                  |
-| CAPA   | Implementation             | Solution recommendation agent  | Solution options and recommendation    |
+| CAPA   | Plan                       | Solution recommendation agent  | Solution options and recommendation    |
 | Change | Open                       | Impact analysis agent          | Change impact assessment               |
 | Change | Resolved (post audit)      | Learning agent (data)          | Change summary report                  |
 | CAPA   | Closure (post effectiveness)| Learning agent (data)         | CAPA summary report                    |
@@ -45,7 +45,8 @@ class Rule:
 # WINDCHILL_STATES_<AGENT> (comma-separated internal values or display names), e.g. WINDCHILL_STATES_IMPACT=AI_PENDING.
 DEFAULT_RULES = (
     Rule('CAPA', ('INVESTIGATION',), 'rca', 'RCA agent', 'Investigation outcome'),
-    Rule('CAPA', ('IMPLEMENTATION',), 'solution', 'Solution recommendation agent', 'Solution options and recommendation'),
+    # Windchill team's agent sheet, 2026-12-12: the solution agent runs in Plan, no longer in Implementation.
+    Rule('CAPA', ('PLAN',), 'solution', 'Solution recommendation agent', 'Solution options and recommendation'),
     # The Windchill team's CR state for EIF (display name AI_PENDING, 2026-12-11); a plain Open CR does not start it.
     Rule('CR', ('AI_PENDING',), 'impact', 'Impact analysis agent', 'Change impact assessment'),
     Rule('CR', ('RESOLVED',), 'change_summary', 'Learning agent (data)', 'Change summary report'),
@@ -157,7 +158,7 @@ async def run_rca(number: str, settings: Any, state: dict, transport: httpx.Asyn
 
 
 async def run_solution(number: str, settings: Any, state: dict, transport: httpx.AsyncBaseTransport | None = None) -> tuple[str, str]:
-    """CAPA in Implementation: solution options per cause, with the parts and assemblies they touch (needs the RCA)."""
+    """CAPA in Plan: solution options per cause, with the parts and assemblies they touch (needs the RCA)."""
     if not settings.read_token:
         return 'failed', 'GRAPH_READ_TOKEN is needed to start the solution agent.'
     url = f"{settings.agentic_base.rstrip('/')}/api/v1/change-intelligence/solution/CAPA/{number}"
@@ -165,7 +166,7 @@ async def run_solution(number: str, settings: Any, state: dict, transport: httpx
     async with httpx.AsyncClient(timeout=600, transport=transport) as http:
         response = await http.post(url, headers=auth)
     if response.status_code == 409:
-        # Reached Implementation without an RCA: run it first, then the options.
+        # Reached Plan without an RCA: run it first, then the options.
         status, detail = await run_rca(number, settings, state, transport)
         if status != 'done':
             return status, f'Root cause analysis first: {detail}'

@@ -824,7 +824,7 @@ def capa_solution(number: str, _identity=Depends(graph_read_identity)):
 
 @router.post('/solution/CAPA/{number}')
 async def run_capa_solution(number: str, _identity=Depends(graph_read_identity)):
-    """CAPA in Implementation: options per cause, with the parts and assemblies (BOM) each touches. Needs an RCA."""
+    """CAPA in Plan: options per cause, with the parts and assemblies (BOM) each touches. Needs an RCA."""
     from backend.windchill_mcp import contract, poller, rca_evidence  # noqa: PLC0415
     from . import solution_agent  # noqa: PLC0415
     if not contract.NUMBER.match(number):
@@ -846,7 +846,8 @@ async def run_capa_solution(number: str, _identity=Depends(graph_read_identity))
         return await llm_chat(system, prompt, int(os.getenv('RCA_LLM_MAX_OUTPUT_TOKENS', '8000')))
     result = await solution_agent.recommend(evidence, rca, chat)
     try:
-        _solution_store().put(result)
+        store = _solution_store()
+        store.put(solution_agent.to_store(result, store.get(number)))
     except Exception:
         logger.warning('Solution recommendation for CAPA %s could not be stored.', number)
     return result
