@@ -48,3 +48,17 @@ Documentation-only change after 3ba4fc7 (`INSTALLATION.md`: where the ZIP comes 
 `3a5418f0fc7ce1bb84e64a278010712d28f09b1d49a37b3fef30f235522bf21d`, 1,326 files, built from a clean worktree at 0b801f2 with
 the same verified OWL-DL worker. Copy kept with its `.sha256` in `deliverables\customer-release\` (git-ignored). Code is
 identical to 3ba4fc7, so the test results above apply; installation-document tests: 48 passed.
+
+## Superseding build 0fcd75e (2026-12-12)
+
+| Item | Value |
+| --- | --- |
+| Commit | `0fcd75e` (EIF; also the GitHub default branch from 2026-12-12) |
+| ZIP | `EIF-customer-release-0fcd75e.zip`, 23,879,849 bytes, 1,326 files |
+| SHA-256 | `731fa38e4cc27ceb43bcb5df3da03a395f67896efd239c6efeec612b124ff4fc` |
+| Build | `build_customer_release.py` from a clean worktree with the verified reasoner jar: PASS |
+| Change since 0b801f2 | Start/Restart name missing Windchill settings instead of the poller exiting silently; CONFIGURATION.md "Windchill: turn it on" block |
+| Tests | deployment 43 passed; installation/documentation/configuration 134 passed, 1 skipped; `test-startup-control.ps1` PASS |
+| Content checks | startup check, settings block and jar present; no .env, keys, logs, poller state or node_modules |
+
+Use this ZIP instead of 0b801f2.
