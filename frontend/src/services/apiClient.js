@@ -479,6 +479,8 @@ export const dataPipelineAPI = {
   approveAnalyticsModel: (id,approval) => apiClient.post(buildUrl(`/api/v1/pipeline/semantic/models/${encodeURIComponent(id)}/approve`),approval),
   analyticsMembers: (id,class_iri,search='',options={}) => apiClient.get(buildUrl(`/api/v1/pipeline/semantic/datasets/${encodeURIComponent(id)}/members`),{...options,params:{class_iri,search}}),
   analyticsValues: (id,class_iri,property_iri,options={}) => apiClient.get(buildUrl(`/api/v1/pipeline/semantic/datasets/${encodeURIComponent(id)}/values`),{...options,params:{class_iri,property_iri}}),
+  marts: (options={}) => apiClient.get(buildUrl('/api/v1/pipeline/semantic/marts'),options),
+  martReport: (id,options={}) => apiClient.get(buildUrl(`/api/v1/pipeline/semantic/marts/${encodeURIComponent(id)}/report`),options),
   martRows: (id,table,offset=0,options={}) => apiClient.get(buildUrl(`/api/v1/pipeline/semantic/marts/${encodeURIComponent(id)}/rows`),{...options,params:{table,offset}}),
   semanticSources: (offset=0, options={}) => apiClient.get(buildUrl('/api/v1/pipeline/semantic/sources'),{...options,params:{offset}}),
   semanticDatasets: (offset=0, options={}) => apiClient.get(buildUrl('/api/v1/pipeline/semantic/datasets'),{...options,params:{offset}}),

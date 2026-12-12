@@ -144,6 +144,23 @@ one to refresh the tables. Questions, answers, reasons, prompts and model names
 are not read. Windchill cause, solution and summary results keep only the latest
 result per record and have no run time.
 
+## KPIs, history and the KPI Decision Assistant
+
+**Data Products > KPIs and trends** charts the newest approved snapshot of each
+reporting model. `GET /api/v1/pipeline/semantic/marts/{mart_id}/report` returns its
+KPIs, daily history, breakdowns and the KPI values of earlier snapshots. Daily
+history applies each KPI's approved definition to the records of one UTC day. It
+groups current values by that day; it is not the status the record had on that day.
+A record type without a day field has a total only. Change between snapshots appears
+after the same model is prepared a second time.
+
+`POST /api/v1/kpi-answers` answers a question. Metrics that share no subject with the
+question are refused before the language model is called. The model then only selects
+from the remaining metric names; names, figures and dates are copied from the report.
+A record number missing from the reports is refused. Without the language model,
+metrics are matched by words and the answer says so. The question is not stored in
+telemetry. Set `OLLAMA_KEEP_ALIVE` to avoid a slow first answer after a pause.
+
 ## Related references
 
 - [Current sequence](CURRENT_ARCHITECTURE_SEQUENCE.md)

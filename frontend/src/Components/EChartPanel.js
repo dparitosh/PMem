@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import * as echarts from 'echarts/core';
-import { BarChart, PieChart } from 'echarts/charts';
+import { BarChart, LineChart, PieChart } from 'echarts/charts';
 import { GridComponent, LegendComponent, TooltipComponent, MarkLineComponent } from 'echarts/components';
 import '../Components/ReportsAnalytics.css';
 import { CanvasRenderer } from 'echarts/renderers';
@@ -8,7 +8,7 @@ import { registerTheme, resolveEChartThemeName } from '@siemens/ix-echarts';
 
 let themesRegistered = false;
 
-echarts.use([BarChart, PieChart, GridComponent, LegendComponent, TooltipComponent, MarkLineComponent, CanvasRenderer]);
+echarts.use([BarChart, LineChart, PieChart, GridComponent, LegendComponent, TooltipComponent, MarkLineComponent, CanvasRenderer]);
 
 function ensureThemes() {
   if (themesRegistered) return;

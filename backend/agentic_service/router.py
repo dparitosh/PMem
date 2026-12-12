@@ -1,7 +1,7 @@
 """Catalog and bounded execution for independently extensible agents/tools."""
 from __future__ import annotations
 
-from backend.eif_platform.request_bodies import ApprovalBody, CompensationBody, DtManifestBody, DtRunBody, ToolRunBody, ToolSuggestionBody, WorkflowRunBody
+from backend.eif_platform.request_bodies import ApprovalBody, CompensationBody, DtManifestBody, DtRunBody, KpiQuestionBody, ToolRunBody, ToolSuggestionBody, WorkflowRunBody
 
 from backend.eif_platform.request_bodies import AgentPlanBody, OntologyAgentBody, OslcRetrievalBody, ReconcileWorkflowBody, SemanticWorkflowBody, WorkflowControlBody, WorkflowPlanBody
 import asyncio, base64, binascii, json, os, time
@@ -666,6 +666,33 @@ async def suggest_agent_tool(agent_id: str, payload: ToolSuggestionBody, request
         elif isinstance(exc, HTTPException):
             raise
         raise HTTPException(status, detail) from exc
+
+
+@router.post('/kpi-answers', summary='Answer a KPI question from approved reporting data', dependencies=[Depends(graph_read_identity)])
+async def kpi_answer(payload: KpiQuestionBody, request: Request) -> dict:
+    """Read-only. The question is not stored in telemetry."""
+    from .kpi_assistant import AGENT, answer
+    from backend.eif_platform.network import agent_run_timeout_seconds
+    observation, started = await _agent_io(telemetry.start, operation='kpi-answer', request_id=getattr(request.state, 'request_id', ''))
+    observation['agent_id'] = AGENT
+
+    async def read(tool_id, inputs):
+        began = time.perf_counter()
+        result = await _dispatch({'agent_id': AGENT, 'tool_id': tool_id, 'inputs': inputs}, request)
+        await _agent_io(_tool_span, observation, tool_id=tool_id, attempt=1, status='completed', duration_ms=(time.perf_counter() - began) * 1000)
+        return result['result']
+
+    try:
+        async with asyncio.timeout(agent_run_timeout_seconds()):
+            result = await answer(payload['question'], read)
+        await _agent_io(_finish_observation, observation, started, status='completed', evidence_count=len(result['metrics']))
+        return {**result, 'run_id': observation['run_id']}
+    except BaseException as exc:
+        status = 'interrupted' if isinstance(exc, asyncio.CancelledError) else 'timed_out' if isinstance(exc, TimeoutError) else 'failed'
+        await _agent_io(_finish_observation, observation, started, status=status, error_type=type(exc).__name__)
+        if isinstance(exc, TimeoutError):
+            raise HTTPException(504, 'The KPI answer took too long; try again') from exc
+        raise
 
 
 @router.get('/agent-recommendations/{recommendation_id}', dependencies=[Depends(graph_read_identity)])

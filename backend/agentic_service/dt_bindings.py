@@ -41,6 +41,7 @@ KPI_TOOLS = [
     ("analytics.marts", "data_pipeline", "GET", "/pipeline/semantic/marts"),
     ("analytics.mart", "data_pipeline", "GET", "/pipeline/semantic/marts/{mart_id}"),
     ("analytics.mart.rows", "data_pipeline", "GET", "/pipeline/semantic/marts/{mart_id}/rows"),
+    ("analytics.mart.report", "data_pipeline", "GET", "/pipeline/semantic/marts/{mart_id}/report"),
     ("analytics.dataset.values", "data_pipeline", "GET", "/pipeline/semantic/datasets/{dataset_id}/values"),
 ]
 
@@ -55,7 +56,7 @@ WINDCHILL_TOOLS = [
 
 KPI_DECISION_PROMPT = (
     'Your role is kpi-decision-assistant. Answer KPI and option-comparison questions only from approved '
-    'business-mart evidence. List marts with analytics.marts, confirm the mart receipt and that its analytics '
+    'business-mart evidence. List marts with analytics.marts. For KPIs, history and breakdowns read analytics.mart.report. Otherwise confirm the mart receipt and that its analytics '
     'model status is approved, then read eif_analytics_fact_kpi and the per-entity measures with analytics.mart.rows: '
     'eif_analytics_profile_measure and eif_analytics_profile_dim for profile marts (each dimension carries its '
     'ontology class and OSLC resource type), or eif_analytics_fact_measure for legacy PLM marts, plus '
@@ -88,7 +89,7 @@ DECISION_AGENTS = [
          system_prompt=KPI_DECISION_PROMPT),
     dict(id='knowledge-companion', name='Knowledge Companion', approval_required=False,
          tools=['graph.search', 'windchill.parts', 'windchill.bom', 'context.search', 'graph.business_context', 'graph.business_answer', 'graph.document_evidence',
-                'oslc.graph_rag', 'analytics.marts', 'analytics.mart.rows'],
+                'oslc.graph_rag', 'analytics.marts', 'analytics.mart.rows', 'analytics.mart.report'],
          system_prompt=COMPANION_PROMPT),
 ]
 

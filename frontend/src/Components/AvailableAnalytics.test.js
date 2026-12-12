@@ -9,13 +9,13 @@ beforeEach(()=>vi.resetAllMocks());
 test('distinguishes schema designs from loaded and published analytics',async()=>{
  dataPipelineAPI.analytics.mockResolvedValue({data:{datasets:[],total:0,next_offset:null}});
  const prepare=vi.fn();render(<AvailableAnalytics drafts={[{ontology_id:'private-id',label:'Parts design'}]} onPrepare={prepare}/>);
- await screen.findByText('Your reporting data is not ready yet');
+ await screen.findByText('No XML reporting data is loaded');
  fireEvent.click(screen.getByRole('button',{name:'Prepare data for Parts design'}));expect(prepare).toHaveBeenCalledWith('private-id');
  expect(screen.getByText('Preparing data does not automatically approve or publish it.')).toBeInTheDocument();
 });
 test('inventory failure is not reported as empty data',async()=>{
  dataPipelineAPI.analytics.mockRejectedValue(new Error('offline'));render(<AvailableAnalytics/>);
- await screen.findByRole('alert');expect(screen.queryByText('Your reporting data is not ready yet')).not.toBeInTheDocument();
+ await screen.findByRole('alert');expect(screen.queryByText('No XML reporting data is loaded')).not.toBeInTheDocument();
 });
 test('session replacement invalidates late dataset detail',async()=>{
  dataPipelineAPI.analytics.mockResolvedValue({data:{datasets:[{run_id:'r',schema:'parts',business_views:[]}],total:1,next_offset:null}});

@@ -357,6 +357,9 @@ class WorkflowRunBody(WorkflowPlanBody, ApprovalBody, total=False):
     inputs: dict[str, Any]
     step_inputs: list[dict[str, Any]] | None
 
+class KpiQuestionBody(RequestBody):
+    question: Annotated[str, Field(min_length=3, max_length=1000)]
+
 class ToolSuggestionBody(RequestBody, total=False):
     submission_id: Annotated[str, Field(pattern=r"^[a-f0-9-]{36}$")]
     task: Required[Text]

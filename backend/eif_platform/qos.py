@@ -51,7 +51,7 @@ def request_budget(path):
         return agent_run_timeout_seconds() + 30
     # Ontology-agent orchestration and governed semantic workflows run bounded
     # but multi-minute agent work; the SPA's own timeouts already assume this.
-    if any(part in path for part in ('/workflow-runs', '/runs', '/chat', '/suggest', '/ontology-agents/', '/workflows/execute')):
+    if any(part in path for part in ('/workflow-runs', '/runs', '/chat', '/suggest', '/kpi-answers', '/ontology-agents/', '/workflows/execute')):
         return agent_run_timeout_seconds() + 30
     return bounded_timeout_seconds('EIF_REQUEST_TIMEOUT_SECONDS', default=90, maximum=86400)
 

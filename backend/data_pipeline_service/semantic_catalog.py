@@ -201,6 +201,21 @@ def analytics_mart(mart_id: str):
         return row[0]
     except (DatabaseError,RuntimeError,OSError):raise HTTPException(503,'Analytics mart is unavailable') from None
 
+@router.get('/marts/{mart_id}/report', summary='Read KPIs, daily history, breakdowns and earlier snapshots of one reporting mart')
+def analytics_mart_report(mart_id: str, find: str=Query('',max_length=200,description='Optional comma-separated identifiers to look for')):
+    import re
+    from .mart_report import build_report
+    terms=[term.strip() for term in find.split(',') if term.strip()][:5]
+    if not re.fullmatch('[0-9a-f]{64}',mart_id):raise HTTPException(422,'Invalid mart identity')
+    try:
+        with PostgresRegistry('analytics_marts')._connect() as db,db.transaction(),db.cursor() as c:
+            c.execute('SET TRANSACTION READ ONLY');c.execute("SET LOCAL statement_timeout='10s'")
+            report=build_report(c,mart_id,terms)
+    except ValueError as exc:raise HTTPException(422,str(exc)) from None
+    except (DatabaseError,RuntimeError,OSError):raise HTTPException(503,'KPI report is unavailable') from None
+    if report is None:raise HTTPException(404,'Analytics mart not found')
+    return report
+
 @router.get('/marts/{mart_id}/rows')
 def analytics_mart_rows(mart_id: str,table: str,offset: int=Query(0,ge=0)):
     import re

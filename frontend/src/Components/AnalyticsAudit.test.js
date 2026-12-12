@@ -29,5 +29,5 @@ test('AUD-02 an out-of-range page must not claim that the database is empty',asy
  await waitFor(()=>expect(dataPipelineAPI.analytics.mock.calls.length).toBeGreaterThanOrEqual(2));
  await screen.findByText('remaining-dataset');
  expect(dataPipelineAPI.analytics).toHaveBeenLastCalledWith({limit:20,offset:0},expect.anything());
- expect(screen.queryByText('Your reporting data is not ready yet')).not.toBeInTheDocument();
+ expect(screen.queryByText('No XML reporting data is loaded')).not.toBeInTheDocument();
 });
