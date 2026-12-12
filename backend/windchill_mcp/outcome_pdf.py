@@ -236,9 +236,9 @@ class _Pages:
             self.put(LEFT, 0.040, f"Generated {self.generated}  |  Fingerprint {self.meta['fingerprint'][:16]}...", 7, False, MUTED)
 
 
-def render(document: dict[str, Any], json_sha256: str) -> bytes:
+def render(document: dict[str, Any], json_sha256: str, revision: int = 1) -> bytes:
     """PDF bytes. Raises ImportError when matplotlib is not installed in this runtime."""
-    return render_record(outcome_meta(document, json_sha256), blocks(document, json_sha256))
+    return render_record({**outcome_meta(document, json_sha256), 'revision': str(revision)}, blocks(document, json_sha256))
 
 
 def _fill(meta: dict[str, str], content: list[tuple], bottom: float) -> '_Pages':

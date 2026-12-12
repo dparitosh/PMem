@@ -131,13 +131,17 @@ def _outbox(tmp_path):
     return box, hashlib.sha256(b'{"contract": "eif-windchill-outcome-v1"}').hexdigest()
 
 
-def _attach_handler(calls, refuse=False):
+def _attach_handler(calls, refuse=False, listing=None):
+    """`listing()` gives Windchill's change rows with attachments; without it the attachment list is unreadable."""
     def handler(request):
         body = json.loads(request.content)
         if body.get('method') == 'initialize':
             return httpx.Response(200, json={'jsonrpc': '2.0', 'id': 1, 'result': {}}, headers={'mcp-session-id': 's'})
         if body.get('method') != 'tools/call':
             return httpx.Response(202)
+        if body['params']['name'] == 'wc_query':
+            text = json.dumps({'value': listing()}) if listing else 'unreadable'
+            return httpx.Response(200, json={'jsonrpc': '2.0', 'id': body['id'], 'result': {'content': [{'type': 'text', 'text': text}]}})
         calls.append(body['params'])
         return httpx.Response(200, json={'jsonrpc': '2.0', 'id': body['id'],
                                          'result': {'isError': refuse, 'content': [{'type': 'text', 'text': 'ok'}]}})
@@ -165,6 +169,76 @@ def test_attach_sends_json_and_pdf_once(tmp_path):
     assert item['stage'] == 'attached'
     asyncio.run(poller.attach_outcome(settings, '00008', item, {}, transport=httpx.MockTransport(_attach_handler(calls))))
     assert len(calls) == 2
+
+
+def _rows(*files):
+    return [{'Number': '00008', 'Attachments': [{'FileName': n, 'FileSize': s} for n, s in files]}]
+
+
+def _attach(settings, item, calls, listing):
+    asyncio.run(poller.attach_outcome(settings, '00008', item, {}, transport=httpx.MockTransport(_attach_handler(calls, listing=listing))))
+
+
+def test_attached_means_windchill_lists_both_files(tmp_path):
+    box, digest = _outbox(tmp_path)
+    settings = _settings(tmp_path, WINDCHILL_ATTACH_ENABLED='true', WINDCHILL_OUTBOX_DIR=str(box))
+    sizes = [(f.name, f.stat().st_size) for f in sorted(box.iterdir())]
+    calls = []
+    item = {'stage': 'outcome_written', 'outcome_file': '00008-A.1.json', 'outcome_sha256': digest}
+    _attach(settings, item, calls, lambda: _rows(*sizes[:len(calls)]))          # listed as they arrive
+    assert item['stage'] == 'attached' and len(calls) == 2
+    again = {'stage': 'outcome_written', 'outcome_file': '00008-A.1.json', 'outcome_sha256': digest}
+    _attach(settings, again, calls, lambda: _rows(('00008-A.1-1.json', sizes[0][1]), sizes[1]))
+    assert again['stage'] == 'attached' and len(calls) == 2                       # already there: nothing is sent
+
+
+def test_a_file_windchill_does_not_list_is_not_called_attached(tmp_path):
+    box, digest = _outbox(tmp_path)
+    settings = _settings(tmp_path, WINDCHILL_ATTACH_ENABLED='true', WINDCHILL_OUTBOX_DIR=str(box))
+    calls = []
+    item = {'stage': 'outcome_written', 'outcome_file': '00008-A.1.json', 'outcome_sha256': digest}
+    older = lambda: _rows(('00008-A.1.json', 1), ('00008-A.1.pdf', 1))
+    _attach(settings, item, calls, older)
+    assert item['stage'] == 'outcome_written' and item['attached'] == []
+    _attach(settings, item, calls, older)
+    _attach(settings, item, calls, older)
+    assert item['stage'] == 'needs_review' and len(calls) == 6                    # bounded, then a person looks
+
+
+def test_a_change_deleted_in_windchill_is_not_attached(tmp_path):
+    box, digest = _outbox(tmp_path)
+    settings = _settings(tmp_path, WINDCHILL_ATTACH_ENABLED='true', WINDCHILL_OUTBOX_DIR=str(box))
+    calls = []
+    item = {'stage': 'outcome_written', 'outcome_file': '00008-A.1.json', 'outcome_sha256': digest}
+    _attach(settings, item, calls, lambda: [])
+    assert calls == [] and item['stage'] == 'needs_review' and 'no longer in Windchill' in item['detail']
+
+
+def test_each_different_outcome_gets_its_own_name(tmp_path):
+    import hashlib
+    from backend.windchill_mcp import outcome_files
+    sha = lambda b: hashlib.sha256(b).hexdigest()
+    assert outcome_files.stem_for(tmp_path, '9-v1', sha(b'a')) == '9-v1'
+    (tmp_path / '9-v1.json').write_bytes(b'a')
+    assert outcome_files.stem_for(tmp_path, '9-v1', sha(b'a')) == '9-v1'
+    assert outcome_files.stem_for(tmp_path, '9-v1', sha(b'b')) == '9-v1-r2'
+    (tmp_path / '9-v1-r2.json').write_bytes(b'b')
+    assert outcome_files.stem_for(tmp_path, '9-v1', sha(b'b')) == '9-v1-r2'
+    assert outcome_files.stem_for(tmp_path, '9-v1', sha(b'a')) == '9-v1-r3'       # the latest file is always the current one
+    assert [outcome_files.revision_of(s) for s in ('9-v1', '9-v1-r2')] == [1, 2]
+
+
+def test_agent_check_reports_stale_and_deleted_attachments(tmp_path, monkeypatch):
+    from backend.windchill_mcp import acceptance, outcome_files
+    box, _ = _outbox(tmp_path)
+    settings = _settings(tmp_path, WINDCHILL_ATTACH_ENABLED='true', WINDCHILL_OUTBOX_DIR=str(box))
+    item = {'stage': 'attached', 'outcome_file': '00008-A.1.json'}
+    async def listed(*_args): return {'00008': [{'FileName': '00008-A.1.json', 'FileSize': 1}]}
+    monkeypatch.setattr(outcome_files, 'attachments', listed)
+    report = acceptance.Report()
+    asyncio.run(acceptance.check_attachments(report, settings, {'changes': {'00008': item, '7': dict(item)}}, {}))
+    assert [r['outcome'] for r in report.rows] == ['WARN', 'WARN']
+    assert 'Missing or older files: 00008' in report.rows[0]['detail'] and 'No longer in Windchill' in report.rows[1]['detail']
 
 
 def test_attach_refused_or_tampered_is_not_marked_attached(tmp_path):

@@ -81,6 +81,15 @@ def capas_with_affected_objects(top: int = 200) -> tuple[str, dict]:
                         'orderby': 'LastModified desc', 'top': max(1, min(int(top), 500))}
 
 
+def change_request_attachments(numbers: list[str]) -> tuple[str, dict]:
+    """Change requests by number with their attachment list (names and sizes). Read only."""
+    unique = list(dict.fromkeys(_number(n) for n in numbers))
+    if not 0 < len(unique) <= 50:
+        raise ContractError('Read 1 to 50 changes at a time.')
+    return TOOL_QUERY, {'domain': 'ChangeMgmt', 'entity_set': 'ChangeRequests', 'expand': 'Attachments',
+                        'filter': ' or '.join(f"Number eq '{n}'" for n in unique)}
+
+
 TOOL_ATTACH = 'wc_attach_file'
 ATTACH_NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,127}\.(json|pdf)$')
 

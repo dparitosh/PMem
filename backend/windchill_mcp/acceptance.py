@@ -75,6 +75,32 @@ def check_proposal_mode(report: Report) -> None:
                                 'llama3) refuse every agent recommendation with HTTP 400. Use structured unless the model was verified.')
 
 
+async def check_attachments(report: Report, settings, state: dict, headers: dict) -> None:
+    """Does Windchill hold the outcome files EIF recorded as attached? Read only; nothing is sent again."""
+    from . import outcome_files
+    if not settings.attach_enabled or settings.attach_object_type != 'CR' or not settings.outbox_dir:
+        return
+    sent = {n: i['outcome_file'] for n, i in (state.get('changes') or {}).items() if i.get('stage') == 'attached' and i.get('outcome_file')}
+    if not sent:
+        return
+    try:
+        listed = await outcome_files.attachments(settings.mcp_url, list(sent), headers)
+    except Exception as exc:  # noqa: BLE001 - reported
+        report.add('attachments', WARN, f'Not checked: {type(exc).__name__}: {str(exc)[:200]}')
+        return
+    gone = sorted(n for n in sent if n not in listed)
+    wrong = []
+    for number, name in sent.items():
+        files = [settings.outbox_dir / name, settings.outbox_dir / (name[:-5] + '.pdf')]
+        if number in listed and not all(outcome_files.holds(listed[number], f.name, f.stat().st_size) for f in files if f.is_file()):
+            wrong.append(number)
+    good = len(sent) - len(gone) - len(wrong)
+    report.add('attachments', WARN if wrong else PASS, f'{good} of {len(sent) - len(gone)} change(s) hold the current outcome files in Windchill.'
+               + (f" Missing or older files: {', '.join(sorted(wrong))}." if wrong else ''))
+    if gone:
+        report.add('attachments', WARN, f"No longer in Windchill, so EIF cannot write to them: {', '.join(gone)}.")
+
+
 async def run(args, env=os.environ) -> Report:
     from . import contract, event_sync, orchestrator, poller
     report = Report()
@@ -156,6 +182,8 @@ async def run(args, env=os.environ) -> Report:
         outcome = FAIL if stuck else PASS
         report.add(f'process:{rule.agent}', outcome, (', '.join(f'{k} {v}' for k, v in sorted(counts.items())) or 'no records yet')
                    + ('. Gave up: ' + '; '.join(stuck[:5]) if stuck else ''))
+
+    await check_attachments(report, settings, state, headers)
 
     # EIF services
     eif_headers = {'Authorization': f'Bearer {settings.read_token}'} if settings.read_token else {}

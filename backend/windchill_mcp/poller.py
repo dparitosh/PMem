@@ -612,7 +612,8 @@ def _approvals(change: dict) -> list[dict]:
 
 
 async def write_outcome(settings: Settings, http: httpx.AsyncClient, number: str, item: dict) -> None:
-    """Writes <change>-<iteration>.json and its .sha256 to the outbox once the decision has completed."""
+    """Writes <change>-<iteration>.json and its .sha256 to the outbox once the decision has completed. A redone decision
+    for the same iteration is written beside it as -r2, -r3, so it is attached too (outcome_files.py)."""
     headers = {'Authorization': f'Bearer {settings.read_token}'}
     response = await http.get(f"{settings.agentic_base.rstrip('/')}/api/v1/plm-events/{item['tracking_id']}/decision", headers=headers)
     if response.status_code != 200 or not ((response.json() or {}).get('decision') or {}).get('completed_at'):
@@ -628,7 +629,9 @@ async def write_outcome(settings: Settings, http: httpx.AsyncClient, number: str
     content = json.dumps(document, indent=1, sort_keys=True).encode('utf-8')
     digest = __import__('hashlib').sha256(content).hexdigest()
     settings.outbox_dir.mkdir(parents=True, exist_ok=True)
-    target = settings.outbox_dir / f'{number}-{iteration}.json'
+    from . import outcome_files
+    stem = outcome_files.stem_for(settings.outbox_dir, f'{number}-{iteration}', digest)
+    target = settings.outbox_dir / f'{stem}.json'
     temporary = target.with_suffix('.part')
     temporary.write_bytes(content)
     temporary.replace(target)  # Windchill never sees a half-written file.
@@ -636,7 +639,7 @@ async def write_outcome(settings: Settings, http: httpx.AsyncClient, number: str
     try:
         from . import outcome_pdf
         pdf = settings.outbox_dir / f'{target.stem}.pdf'
-        pdf.with_suffix('.part').write_bytes(outcome_pdf.render(document, digest))
+        pdf.with_suffix('.part').write_bytes(outcome_pdf.render(document, digest, outcome_files.revision_of(stem)))
         pdf.with_suffix('.part').replace(pdf)
     except ImportError:
         log.warning('PDF copy skipped: matplotlib is not installed in this runtime. The JSON outcome was written.')
@@ -644,13 +647,40 @@ async def write_outcome(settings: Settings, http: httpx.AsyncClient, number: str
     log.info('Outcome for change %s written to the outbox.', number)
 
 
+MAX_UNCONFIRMED = 3
+
+
+async def _listed_attachments(settings: Settings, number: str, headers: dict[str, str], transport) -> dict[str, list] | None:
+    """Windchill's own attachment list for the change; None when it cannot be read (nothing is concluded from that)."""
+    from . import outcome_files
+    if settings.attach_object_type != 'CR':
+        return None
+    try:
+        return await outcome_files.attachments(settings.mcp_url, [number], headers, transport)
+    except (client.WindchillMCPError, event_sync.MappingError, contract.ContractError) as exc:
+        log.warning('Attachments of change %s could not be read (%s).', number, type(exc).__name__)
+        return None
+
+
 async def attach_outcome(settings: Settings, number: str, item: dict, headers: dict[str, str], *,
                          transport: httpx.AsyncBaseTransport | None = None) -> None:
     """Attaches the outcome JSON and PDF to the Windchill change with wc_attach_file. Runs only when
-    WINDCHILL_ATTACH_ENABLED=true. Each file is sent once; a failure is retried next cycle."""
+    WINDCHILL_ATTACH_ENABLED=true. Each file is sent once; a failure is retried next cycle. The change is 'attached'
+    only when Windchill lists both files; a file it does not list is sent again, at most MAX_UNCONFIRMED times."""
+    from . import outcome_files
     attached = set(item.get('attached') or [])
     json_name = item.get('outcome_file') or ''
     names = [json_name, json_name[:-5] + '.pdf' if json_name.endswith('.json') else '']
+    files = {n: (settings.outbox_dir / n).stat().st_size for n in names if n and (settings.outbox_dir / n).is_file()}
+    listed = await _listed_attachments(settings, number, headers, transport)
+    if listed is not None and number not in listed:
+        item.update(stage='needs_review', detail='The change is no longer in Windchill; its outcome was not attached.')
+        log.warning('Change %s is no longer in Windchill; its outcome was not attached.', number)
+        return
+    for name, size in files.items():
+        if listed is not None and outcome_files.holds(listed[number], name, size):
+            attached.add(name)   # already there, for example after an interrupted cycle
+    item['attached'] = sorted(attached)
     for name in [n for n in names if n and n not in attached]:
         path = settings.outbox_dir / name
         if not path.is_file():
@@ -671,7 +701,18 @@ async def attach_outcome(settings: Settings, number: str, item: dict, headers: d
             return
         attached.add(name)
         item['attached'] = sorted(attached)
-    if all(n in attached for n in names if n and (settings.outbox_dir / n).is_file()):
+    listed = await _listed_attachments(settings, number, headers, transport)
+    missing = [] if listed is None else [n for n, size in files.items() if not outcome_files.holds(listed.get(number, []), n, size)]
+    if missing:
+        item['attached'] = sorted(attached - set(missing))
+        item['unconfirmed'] = item.get('unconfirmed', 0) + 1
+        log.warning('Windchill accepted but does not list %s on change %s (check %d of %d).', ', '.join(missing), number,
+                    item['unconfirmed'], MAX_UNCONFIRMED)
+        if item['unconfirmed'] >= MAX_UNCONFIRMED:
+            item.update(stage='needs_review', detail='Windchill does not list the attached outcome files.')
+        return
+    item.pop('unconfirmed', None)
+    if all(n in attached for n in files):
         item['stage'] = 'attached'
         log.info('Outcome files attached to Windchill change %s.', number)
 

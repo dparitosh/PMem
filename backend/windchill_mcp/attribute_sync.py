@@ -173,8 +173,9 @@ def _outcome_pdf(settings: Any, item: dict) -> tuple[str, bytes]:
     name = str(item.get('outcome_file') or '')[:-5] + '.pdf'
     path = settings.outbox_dir / name
     if not path.is_file():
-        from . import outcome_pdf
-        path.write_bytes(outcome_pdf.render(_outcome(settings, item) or {}, str(item.get('outcome_sha256') or '')))
+        from . import outcome_files, outcome_pdf
+        path.write_bytes(outcome_pdf.render(_outcome(settings, item) or {}, str(item.get('outcome_sha256') or ''),
+                                            outcome_files.revision_of(path.stem)))
     return name, path.read_bytes()
 
 

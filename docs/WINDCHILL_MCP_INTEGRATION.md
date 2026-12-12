@@ -363,6 +363,7 @@ For each completed decision the poller writes, atomically:
 | `<change>-<iteration>.json` | The outcome (below) |
 | `<change>-<iteration>.json.sha256` | SHA-256 of the JSON |
 | `<change>-<iteration>.pdf` | Readable report of the same content, printing the same SHA-256 |
+| `<change>-<iteration>-r2.json`, `.sha256`, `.pdf` | The decision was redone for the same iteration with a different result: next revision (`-r3` and so on). The highest revision is current; earlier files stay |
 
 JSON fields:
 

@@ -132,16 +132,26 @@ def test_outcome_json_and_pdf_carry_the_escape_point_and_attach_once(tmp_path):
     assert all(x in text for x in ('00008', 'CR-2026-000012', 'CO-2026-000009', f'EIF-ESCAPE-{CASE}'))
     assert not list(outbox.glob('*.part'))
 
-    calls = []
-    asyncio.run(poller.attach_outcome(settings, '00008', item, {}, transport=_windchill([], calls)))
+    # Windchill's change, whose attachment list is filled in by each accepted attach call.
+    row = {'Number': '00008', 'Attachments': []}
+
+    class Calls(list):
+        def append(self, params):
+            if params['name'] == 'wc_attach_file':
+                super().append(params)
+                name = params['arguments']['file_name']
+                row['Attachments'].append({'FileName': name, 'FileSize': (outbox / name).stat().st_size})
+    calls = Calls()
+    asyncio.run(poller.attach_outcome(settings, '00008', item, {}, transport=_windchill([row], calls)))
     assert item['stage'] == 'attached' and len(calls) == 2
-    calls = []
-    asyncio.run(poller.attach_outcome(settings, '00008', item, {}, transport=_windchill([], calls)))
+    calls = Calls()
+    asyncio.run(poller.attach_outcome(settings, '00008', item, {}, transport=_windchill([row], calls)))
     assert calls == []
+    row['Attachments'].clear()
 
     changed = dict(item, stage='outcome_written', attached=[])
     (outbox / '00008-v340726.json').write_bytes(raw.replace(b'recommend', b'reject!!!'))
-    asyncio.run(poller.attach_outcome(settings, '00008', changed, {}, transport=_windchill([], calls)))
+    asyncio.run(poller.attach_outcome(settings, '00008', changed, {}, transport=_windchill([row], calls)))
     assert changed['stage'] == 'needs_review' and calls == []
 
 
