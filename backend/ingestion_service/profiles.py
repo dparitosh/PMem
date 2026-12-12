@@ -14,6 +14,7 @@ from typing import Any, Iterable
 from defusedxml import ElementTree as ET
 
 from backend.mesh_store import PostgresRegistry
+from .record_mapping import map_file, validate_mapping
 
 
 def _now() -> str:
@@ -112,6 +113,8 @@ class SourceProfileStore:
         if not profile_id:
             raise ValueError("profile_id or name is required")
         self._validate_id(profile_id)
+        if 'records' in (profile.get("mapping") or {}):
+            validate_mapping(profile["mapping"])
         if self._postgres_enabled:
             with self.registry.advisory_lock(f"version:{profile_id}") as acquired:
                 if not acquired:
@@ -277,6 +280,17 @@ class SourceProfileStore:
         return [self._xml_record(element, qualified=mapping.get('namespace_mode') == 'qualified') for element in selected]
 
     def normalize_batch(self, *, profile: dict[str, Any], filename: str, content: bytes) -> dict[str, Any]:
+        if 'records' in (profile.get("mapping") or {}):
+            mapped = map_file(filename, content, profile["mapping"])
+            return {
+                "entities": [{"type": row["entity_type"], **{key: value for key, value in row.items()
+                              if key not in {"entity_type", "import_row_key", "source_element_name"}}} for row in mapped["rows"]],
+                "relationships": [{"source_id": item["from_props"]["id"], "target_id": item["to_props"]["id"], "type": item["type"]}
+                                  for item in mapped["relationships"]],
+                "unresolved": mapped["unresolved"],
+                "records_processed": len(mapped["rows"]),
+                "provenance": {"profile_id": profile["profile_id"], "profile_version": profile["version"], "source_filename": filename},
+            }
         records = self.extract_records(profile=profile, filename=filename, content=content)
         entities: list[dict[str, Any]] = []
         relationships: list[dict[str, Any]] = []

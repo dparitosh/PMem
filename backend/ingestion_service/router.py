@@ -395,6 +395,25 @@ async def inspect_source_profile(file: UploadFile = File(...)) -> dict:
         raise HTTPException(status_code=422, detail=f"Source inspection failed: {exc}") from exc
 
 
+@router.post("/source-profiles/detect", summary="Propose record types and named links for a JSON or XML file")
+async def detect_source_mapping(file: UploadFile = File(...)) -> dict:
+    """Read-only: nothing is saved or loaded."""
+    from .record_mapping import map_file
+    content = await _read_bounded_upload(file)
+    try:
+        mapped = await run_in_threadpool(map_file, file.filename or "source", content)
+    except Exception as exc:
+        from defusedxml.common import DefusedXmlException
+        if isinstance(exc, (ValueError, DefusedXmlException)):
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        raise
+    counts: dict[str, int] = {}
+    for row in mapped["rows"]:
+        counts[row["entity_type"]] = counts.get(row["entity_type"], 0) + 1
+    return {"mapping": mapped["mapping"], "records": counts, "links": len(mapped["relationships"]),
+            "unresolved": mapped["unresolved"][:100], "sample": mapped["rows"][:5]}
+
+
 @router.post('/analytics/xml-artifacts', summary='Retain a bounded XML instance for an approved analytics job')
 async def retain_analytics_xml(file: UploadFile = File(...)) -> dict:
     from backend.artifact_store import ArtifactStore

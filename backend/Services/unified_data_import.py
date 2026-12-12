@@ -751,6 +751,8 @@ class FileParser:
         """
         parse_options = parse_options or {}
         try:
+            if parse_options.get('source_mapping'):
+                return FileParser._parse_mapped_records(file_content, file_type, parse_options['source_mapping'])
             return route_parse_request(
                 file_type=file_type,
                 file_content=file_content,
@@ -774,6 +776,28 @@ class FileParser:
             logging.error(f"Error parsing {file_type.value}: {str(e)}")
             return [], {'error': str(e), 'file_type': file_type.value}
     
+    @staticmethod
+    def _parse_mapped_records(file_content: bytes, file_type: FileType, source_mapping: Dict[str, Any]):
+        """JSON and XML records through one reviewed mapping, with named links."""
+        from backend.eif_platform.bridge_contract import digest
+        from backend.ingestion_service.record_mapping import map_file
+
+        if file_type not in {FileType.JSON, FileType.XML}:
+            raise ValueError('A source mapping applies to JSON or XML records only')
+        mapped = map_file('source.' + file_type.value, file_content, source_mapping['mapping'])
+        rows, relationships, unresolved = mapped['rows'], mapped['relationships'], mapped['unresolved']
+        columns = list(dict.fromkeys(key for row in rows for key in row))
+        return rows, {
+            'format': file_type.value.upper(), 'row_count': len(rows),
+            'column_count': len(columns), 'columns': columns,
+            'source_mapping': {key: source_mapping.get(key) for key in ('profile_id', 'version')},
+            'entities_found': len(rows), 'relationships_found': len(relationships), 'unresolved_references': len(unresolved),
+            'unresolved_links': unresolved[:100],
+            # The approved change pins stats, so it also pins these links.
+            'mapped_links_sha256': digest(relationships),
+            '_xmi_relationships': relationships,
+        }
+
     @staticmethod
     def _parse_reqif(file_content: bytes) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
         """Parse ReqIF 1.2 XML into requirement, specification, and relation preview rows.
@@ -3266,6 +3290,10 @@ class UnifiedDataImportService:
 
         # ── XMI relationship edges ───────────────────────────────────────────
         xmi_rels = task.get('_xmi_relationships', [])
+        if _stats.get('mapped_links_sha256'):
+            from backend.eif_platform.bridge_contract import digest as _links_digest
+            if _links_digest(xmi_rels) != _stats['mapped_links_sha256']:
+                raise ValueError('The mapped links differ from the reviewed import; start the import again')
         schema_labels = [nd.get('label', '') for nd in schema.get('nodes', []) if nd.get('label')]
         _label_hint = f":`{schema_labels[0]}`" if len(schema_labels) == 1 else ''
         row_id_set = {str(r.get('id')) for r in rows if r.get('id') is not None}

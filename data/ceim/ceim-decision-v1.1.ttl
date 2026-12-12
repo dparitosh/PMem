@@ -1,0 +1,159 @@
+@prefix dec: <https://depo.example.org/ceim/decision/1.0/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+dec:Ontology a owl:Ontology ; rdfs:label "Decision ontology 1.1" ;
+  owl:versionInfo "1.1" ;
+  rdfs:comment "Terms EIF uses to check an engineering decision. Version 1.1 adds labels, definitions and related terms; the rules of version 1.0 are unchanged." .
+dec:DecisionCase a owl:Class .
+dec:PermanentCorrectionCase a owl:Class ; rdfs:subClassOf dec:DecisionCase .
+dec:Criterion a owl:Class .
+dec:Option a owl:Class .
+dec:Evidence a owl:Class .
+dec:Finding a owl:Class .
+dec:OccurrenceCauseFinding a owl:Class ; rdfs:subClassOf dec:Finding ;
+  owl:disjointWith dec:EscapePointFinding .
+dec:EscapePointFinding a owl:Class ; rdfs:subClassOf dec:Finding .
+dec:Disposition a owl:Class .
+dec:EffectivenessResult a owl:Class ; rdfs:subClassOf dec:Evidence .
+
+dec:changeRequest a owl:ObjectProperty .
+dec:affectedRevision a owl:ObjectProperty .
+dec:configuration a owl:ObjectProperty .
+dec:criterion a owl:ObjectProperty ; rdfs:range dec:Criterion .
+dec:option a owl:ObjectProperty ; rdfs:range dec:Option .
+dec:addressesFinding a owl:ObjectProperty ; rdfs:range dec:Finding .
+dec:verificationEvidence a owl:ObjectProperty ; rdfs:range dec:Evidence .
+dec:sourceRecord a owl:ObjectProperty .
+dec:applicableRevision a owl:ObjectProperty .
+dec:disposition a owl:ObjectProperty ; rdfs:range dec:Disposition .
+dec:effectivenessResult a owl:ObjectProperty ; rdfs:range dec:EffectivenessResult .
+@prefix dec: <https://depo.example.org/ceim/decision/1.0/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+dec:RootAndEscapeLinkedOption a owl:Class ;
+  rdfs:comment "An option with recorded links to both finding types. This classification carries no verification or approval." ;
+  owl:equivalentClass [
+    a owl:Class ;
+    owl:intersectionOf (
+      dec:Option
+      [ a owl:Restriction ; owl:onProperty dec:addressesFinding ; owl:someValuesFrom dec:OccurrenceCauseFinding ]
+      [ a owl:Restriction ; owl:onProperty dec:addressesFinding ; owl:someValuesFrom dec:EscapePointFinding ]
+    )
+  ] .
+
+
+# Normalized D6 fields for provider work and QM records.
+dec:ActualWorkRecord a owl:Class ; rdfs:subClassOf dec:Evidence ;
+  rdfs:comment "Completed corrective work. A provider may map a completed AP239 ActualActivity to this evidence class." .
+dec:correctiveOrder a owl:ObjectProperty .
+dec:implementationRecord a owl:ObjectProperty ; rdfs:range dec:ActualWorkRecord .
+dec:completedAt a owl:DatatypeProperty .
+dec:observedAt a owl:DatatypeProperty .
+dec:effectivenessVerdict a owl:DatatypeProperty .
+dec:evidenceMode a owl:DatatypeProperty ;
+  rdfs:comment "D6–D8 evidence provenance mode. The literal demonstration identifies authored demo evidence. Source records may use source or omit the mode." .
+
+# Normalized evidence for authorized recurrence prevention and retained lessons.
+dec:PreventionPlan a owl:Class ; rdfs:subClassOf dec:Evidence ;
+  rdfs:comment "Reviewed recurrence prevention scope. A scope extension requires a linked change request." .
+dec:PreventionControlUpdate a owl:Class ; rdfs:subClassOf dec:Evidence ;
+  rdfs:comment "Published record of an updated control under a separately authorized prevention order." .
+dec:ClosureLesson a owl:Class ; rdfs:subClassOf dec:Evidence ;
+  rdfs:comment "Retained lesson tied to verified corrective effectiveness and recurrence prevention evidence." .
+dec:updatedControl a owl:ObjectProperty .
+dec:preventionOrder a owl:ObjectProperty .
+dec:preventionPlan a owl:ObjectProperty ; rdfs:range dec:PreventionPlan .
+dec:preventionRecord a owl:ObjectProperty ; rdfs:range dec:PreventionControlUpdate .
+dec:preventionScope a owl:DatatypeProperty .
+dec:implementedAt a owl:DatatypeProperty .
+dec:lessonSummary a owl:DatatypeProperty .
+
+# Version 1.1: labels and definitions. No class, range or rule of version 1.0 is changed.
+dec:DecisionCase rdfs:label "Decision case"@en ;
+  rdfs:comment "One engineering decision to be made for a change: what is affected, the criteria, the options and the recorded evidence."@en .
+dec:PermanentCorrectionCase rdfs:label "Permanent correction case"@en ;
+  rdfs:comment "A decision case for a permanent correction. At least one option must address the cause and the escape point with recorded evidence."@en .
+dec:Criterion rdfs:label "Criterion"@en ;
+  rdfs:comment "A requirement or check an option is judged against."@en .
+dec:Option rdfs:label "Option"@en ;
+  rdfs:comment "A possible action considered in a decision case. Being listed does not mean it was selected or approved."@en .
+dec:Evidence rdfs:label "Evidence"@en ;
+  rdfs:comment "A record that supports or contradicts a finding or an option."@en .
+dec:Finding rdfs:label "Finding"@en ;
+  rdfs:comment "A recorded conclusion of an investigation."@en .
+dec:OccurrenceCauseFinding rdfs:label "Occurrence cause finding"@en ;
+  rdfs:comment "Why the problem happened."@en .
+dec:EscapePointFinding rdfs:label "Escape point finding"@en ;
+  rdfs:comment "Why the problem was not detected, and where it should have been."@en .
+dec:Disposition rdfs:label "Disposition"@en ;
+  rdfs:comment "The outcome recorded for a decision case, for example needs evidence or review required."@en .
+dec:EffectivenessResult rdfs:label "Effectiveness result"@en ;
+  rdfs:comment "The result of checking, after the work was completed, whether the correction worked."@en .
+dec:RootAndEscapeLinkedOption rdfs:label "Option linked to cause and escape point"@en .
+dec:ActualWorkRecord rdfs:label "Actual work record"@en .
+dec:PreventionPlan rdfs:label "Prevention plan"@en .
+dec:PreventionControlUpdate rdfs:label "Prevention control update"@en .
+dec:ClosureLesson rdfs:label "Closure lesson"@en .
+dec:changeRequest rdfs:label "change request"@en ;
+  rdfs:comment "The change request the case or record belongs to."@en .
+dec:affectedRevision rdfs:label "affected revision"@en ;
+  rdfs:comment "A part or document revision the decision applies to."@en .
+dec:configuration rdfs:label "configuration"@en ;
+  rdfs:comment "The product configuration the case or evidence applies to."@en .
+dec:criterion rdfs:label "has criterion"@en ;
+  rdfs:comment "Links a decision case to a criterion."@en .
+dec:option rdfs:label "has option"@en ;
+  rdfs:comment "Links a decision case, or a work record, to an option."@en .
+dec:addressesFinding rdfs:label "addresses finding"@en ;
+  rdfs:comment "Links an option to a finding it is meant to resolve."@en .
+dec:verificationEvidence rdfs:label "verification evidence"@en ;
+  rdfs:comment "Links a finding to the evidence recorded for it."@en .
+dec:sourceRecord rdfs:label "source record"@en ;
+  rdfs:comment "The original record the evidence comes from."@en .
+dec:applicableRevision rdfs:label "applicable revision"@en ;
+  rdfs:comment "A revision the evidence is valid for."@en .
+dec:disposition rdfs:label "has disposition"@en ;
+  rdfs:comment "Links a decision case to its disposition."@en .
+dec:effectivenessResult rdfs:label "has effectiveness result"@en ;
+  rdfs:comment "Links to the recorded effectiveness result."@en .
+dec:correctiveOrder rdfs:label "corrective order"@en ;
+  rdfs:comment "The change order that authorized the corrective work."@en .
+dec:implementationRecord rdfs:label "implementation record"@en ;
+  rdfs:comment "Links an effectiveness result to the work it checks."@en .
+dec:completedAt rdfs:label "completed at"@en ;
+  rdfs:comment "When the corrective work was completed, with time zone."@en .
+dec:observedAt rdfs:label "observed at"@en ;
+  rdfs:comment "When the effectiveness result was observed, with time zone."@en .
+dec:effectivenessVerdict rdfs:label "effectiveness verdict"@en ;
+  rdfs:comment "Whether the correction worked: effective or ineffective."@en .
+dec:evidenceMode rdfs:label "evidence mode"@en .
+dec:updatedControl rdfs:label "updated control"@en ;
+  rdfs:comment "The control that was changed to prevent recurrence."@en .
+dec:preventionOrder rdfs:label "prevention order"@en ;
+  rdfs:comment "The change order that authorized the prevention work."@en .
+dec:preventionPlan rdfs:label "has prevention plan"@en ;
+  rdfs:comment "Links to the reviewed prevention plan."@en .
+dec:preventionRecord rdfs:label "has prevention record"@en ;
+  rdfs:comment "Links to the published record of the updated control."@en .
+dec:preventionScope rdfs:label "prevention scope"@en ;
+  rdfs:comment "The scope the prevention work covers."@en .
+dec:implementedAt rdfs:label "implemented at"@en ;
+  rdfs:comment "When the prevention control was put in place, with time zone."@en .
+dec:lessonSummary rdfs:label "lesson summary"@en ;
+  rdfs:comment "A short statement of the lesson kept for reuse."@en .
+
+# Related terms in the Engineering ODS vocabulary. Related does not mean the same: rdfs:seeAlso adds no inference.
+@prefix ceim: <https://depo.example.org/ceim/0.1/> .
+@prefix eng: <https://example.org/nexus/engineering-ods/vocabulary/v1/> .
+dec:Evidence rdfs:seeAlso ceim:Test .
+dec:Criterion rdfs:seeAlso ceim:Requirement .
+dec:changeRequest rdfs:seeAlso ceim:Change .
+dec:affectedRevision rdfs:seeAlso ceim:ProductRevision .
+dec:configuration rdfs:seeAlso ceim:Configuration .
+dec:option rdfs:seeAlso eng:considersAlternative .
+dec:verificationEvidence rdfs:seeAlso eng:hasEvidence .
+dec:effectivenessResult rdfs:seeAlso eng:hasTestResult .
+dec:Finding rdfs:seeAlso eng:finding .
+dec:ClosureLesson rdfs:seeAlso eng:lesson .

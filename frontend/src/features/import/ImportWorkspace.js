@@ -861,6 +861,7 @@ export default function ImportWorkspace({initialWorkflow=null, changeId=null, on
       const ontologyToUse = policy.isStep ? policy.forcedMapping : getOntologyForFile(file.name);
       if (ontologyToUse) formData.append('ontology_id', ontologyToUse);
       formData.append('change_id', change.task_id);
+      if (file.sourceProfile === 'records' && /\.(json|xml)$/i.test(file.name)) formData.append('source_mapping', 'detect');
 
       const uploadData = await apiClient.post(API.import.upload, formData, {
         headers: { Authorization: `Bearer ${uploadToken}` },
@@ -1438,6 +1439,7 @@ export default function ImportWorkspace({initialWorkflow=null, changeId=null, on
             <label htmlFor="instance-source-adapter">Source format</label>
             <select id="instance-source-adapter" value={selectedWorkflow==='architecture.archimate'?selectedWorkflow:instanceSourceProfile} onChange={event => {const value=event.target.value;setInstanceSourceProfile(value==='instance.import'?'auto':value);setSelectedWorkflow(value==='architecture.archimate'?value:'instance.import');}}>
               <option value="auto">Detect from source file</option>
+              <option value="records">JSON or XML records with links</option>
               <option value="plmxml">PLMXML (.xml)</option>
               <option value="sysml-v1">SysML XML instances</option>
               <option value="qif">QIF XML instances</option>

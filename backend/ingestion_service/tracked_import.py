@@ -34,10 +34,33 @@ def create_import_change(request: Request, filename: str = Form('')):
     return import_change.draft(filename, actor)
 
 
+def resolve_source_mapping(selection, filename, content):
+    """Return the saved mapping, or one detected from this file for "detect"."""
+    from backend.Services.import_format_helpers import detect_xml_family
+    from .record_mapping import map_file
+    from .router import profiles
+
+    if filename.lower().endswith('.xml'):
+        family = detect_xml_family(content)
+        if family != 'xml':
+            raise ValueError(f'This is a {family} file; choose its own source format instead of record mapping')
+    if selection == 'detect':
+        profile = {'profile_id': None, 'version': None}
+    else:
+        try:
+            profile = profiles.get(selection)
+        except KeyError as exc:
+            raise HTTPException(404, 'The selected source mapping was not found') from exc
+        if not isinstance(profile.get('mapping', {}).get('records'), list):
+            raise ValueError('The selected source mapping does not define record types for graph import')
+    mapped = map_file(filename, content, profile.get('mapping'))
+    return {'profile_id': profile['profile_id'], 'version': profile['version'], 'mapping': mapped['mapping']}
+
+
 @router.post('/upload')
 async def upload(request: Request, change_id: UUID = Form(...), file: UploadFile = File(...),
                  ontology_id: str = Form(''), ontology_mapping: str = Form(''),
-                 metadata_exclusion_tags: str = Form('')):
+                 metadata_exclusion_tags: str = Form(''), source_mapping: str = Form('', max_length=128)):
     from . import import_change
 
     actor = approval_identity(request, {}, token_env='INGESTION_WRITE_TOKEN')
@@ -57,6 +80,9 @@ async def upload(request: Request, change_id: UUID = Form(...), file: UploadFile
         task_id = str(change_id)
         filename = file.filename or 'source'
         options = {'metadata_exclusion_tags': [tag.strip() for tag in metadata_exclusion_tags.split(',') if tag.strip()]}
+        if source_mapping:
+            # Freeze the exact mapping so the reviewed change and the load agree.
+            options['source_mapping'] = await run_in_threadpool(resolve_source_mapping, source_mapping, filename, content)
         with import_change.store.advisory_lock(task_id) as acquired:
             if acquired is False:
                 raise HTTPException(409, 'This import request is busy')

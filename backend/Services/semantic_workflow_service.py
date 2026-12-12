@@ -651,7 +651,11 @@ class SemanticWorkflowService:
 
             source_type = cls._classify_source_row(row)
             scored_matches: Dict[str, Dict[str, Any]] = {}
-            row_signals = [*cls._collect_row_signals(row), *metadata_signals]
+            row_signals = cls._collect_row_signals(row)
+            # A file name or another row's type says nothing about a record that
+            # states its own type; use those only when the record has no type.
+            if not any(signal["signal_type"] == "type" for signal in row_signals):
+                row_signals = [*row_signals, *metadata_signals]
             for signal in row_signals:
                 matches = term_lookup.get(signal["normalized"], [])
                 for match in matches:

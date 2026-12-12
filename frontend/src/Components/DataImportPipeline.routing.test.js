@@ -534,3 +534,25 @@ test('STEP Start stages and submits the same CR without dispatch', async () => {
     window.location.hash = '#/import';
   }
 });
+
+test.each([['records', 'detect'], ['auto', null]])('source format %s sends source mapping %s', async (format, expected) => {
+  window.localStorage.clear();
+  window.location.hash = '#/import';
+  mockListRegistered.mockResolvedValue({ data: { ontologies: [] } });
+  mockWorkflowOptions.mockResolvedValue({ data: { workflows: [] } });
+  apiClient.get.mockResolvedValue({ data: {} });
+  apiClient.post.mockReset();
+  apiClient.post.mockImplementation(async url => ({ data: { task_id: 'mapped-change', request_number: 'CR-2026-000003', url } }));
+  setCredentialProfile('INGESTION_WRITE_TOKEN', 'fixture-write');
+  try {
+    await renderPipeline();
+    fireEvent.change(screen.getByLabelText('Source format'), { target: { value: format } });
+    fireEvent.change(document.querySelector('input[type="file"]'), { target: { files: [new File(['[{"id":"1"}]'], 'cases.json')] } });
+    fireEvent.click(await screen.findByRole('button', { name: /^Start$/i }));
+    await waitFor(() => expect(apiClient.post.mock.calls.some(([url]) => url === '/api/v1/import/upload')).toBe(true));
+    const upload = apiClient.post.mock.calls.find(([url]) => url === '/api/v1/import/upload');
+    expect(upload[1].get('source_mapping')).toBe(expected);
+  } finally {
+    setCredentialProfile('INGESTION_WRITE_TOKEN', '');
+  }
+});

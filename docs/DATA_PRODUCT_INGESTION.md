@@ -27,6 +27,7 @@ ontology is not proof of an RDF publication or a PostgreSQL instance load.
 | Path | Existing implementation | Boundary / remaining work |
 | --- | --- | --- |
 | Engineering structured sources | Supported engineering parsers and CEIM mapping packs; `normalize-ceim` and `validate-semantic-batch` jobs | Select a supported source profile and mapping; an arbitrary XML or JSON shape has no automatic business meaning. |
+| JSON / XML business records | One mapping for both formats ([`record_mapping.py`](../backend/ingestion_service/record_mapping.py)): typed records, named links, then the tracked import and Semantic Bridge | Opt-in: choose **JSON or XML records with links** on Import. Records need an identifier. Not connected to the PostgreSQL ODS yet. Files in an engineering standard keep their own parser. |
 | CSV / XLSX | Tabular ingestion parses CSV and the active XLSX worksheet | Not connected to the XSD/XML PostgreSQL materializer. An approved tabular-to-ODS mapping/loading contract remains needed. Legacy XLS is rejected. |
 | Unstructured evidence | `validate-unstructured-evidence`, `enrich-document-evidence`, `normalize-unstructured-ceim`; fixed document-evidence workflow | Retained evidence and proposals enter semantic validation. This does not mean arbitrary documents, OCR inputs or formats are supported by every extractor. |
 | XSD / XML ODS | `xml-analytics-materialize` validates a retained XSD closure and XML, then commits structural PostgreSQL records and a load receipt | Supported XSD projection only; unsupported constructs fail validation. This is not a universal JSON/CSV/XLSX loader. |
@@ -37,6 +38,25 @@ ontology is not proof of an RDF publication or a PostgreSQL instance load.
 The executable job list is owned by
 [`handlers.py`](../backend/data_pipeline_service/handlers.py). Not every proposed
 job name in an older architecture document is an executable handler.
+
+### JSON and XML record mapping
+
+The file is read into one tree, so the same mapping gives the same result for
+JSON and XML. Detection proposes the mapping: every object with an identifier
+(`id`, `uid`, `uuid`, `identifier` or `number`) is a record, nesting gives a
+`has_<name>` link, and an `_id`, `_ids`, `_ref` or `_refs` field whose values
+are all known identifiers gives a reference link.
+
+- `POST /source-profiles/detect` shows the proposed mapping, record counts and
+  unresolved links. It saves and loads nothing.
+- `POST /source-profiles` saves a reviewed mapping under `mapping.records`.
+- `POST /import/upload` takes `source_mapping`: `detect` or a saved profile ID.
+  The exact mapping and a digest of the links are part of the reviewed change.
+
+Two different records with one identifier stop the import. A link whose target
+is missing is reported, never invented. XML values stay text, so a JSON number
+and the same XML value are different values. The Import page offers detection
+only; saved mappings are selected through the API.
 
 ## Storage responsibilities
 

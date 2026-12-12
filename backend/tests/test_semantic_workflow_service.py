@@ -607,3 +607,18 @@ def test_instance_link_preview_does_not_record_agent_memory(monkeypatch):
     })
 
     assert recorded == {"mappings": None, "trace": None}
+
+
+def test_typed_record_is_not_matched_by_file_name_or_first_row(monkeypatch):
+    def term(name):
+        return {name.upper(): [{"element_id": name, "class_name": name, "prefix": "d", "normalized": name.upper(),
+                                "tokens": [name.lower()], "is_generic": False}]}
+    monkeypatch.setattr("backend.Services.semantic_workflow_service.UnifiedDataImportService._load_ontology_class_lookup",
+                        lambda _prefix: {**term("Criterion"), **term("Decision")})
+    monkeypatch.setattr("backend.Services.semantic_workflow_service.AgentMemoryService", None)
+    row = {"import_row_key": "c1", "entity_type": "Criterion", "source_element_name": "Criterion", "name": "Evidence"}
+    task = {"filename": "decision.json", "preview_data": {"sample_rows": [{"entity_type": "Decision"}]}}
+
+    candidates = SemanticWorkflowService._build_link_candidates([row], "d", "i", import_task=task)
+
+    assert [item["ontology_term"] for item in candidates] == ["Criterion"]
