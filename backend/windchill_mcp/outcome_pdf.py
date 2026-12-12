@@ -152,7 +152,7 @@ class _Pages:
         m = self.meta
         self.put(LEFT, self.y, m['title'], 15, True, ACCENT)
         self.y -= 0.03
-        rows = [('Record number', m['record_number'], 'Revision', '1'),
+        rows = [('Record number', m['record_number'], 'Revision', m.get('revision', '1')),
                 ('Prepared by', m['prepared_by'], 'Classification', 'Advisory - internal'),
                 ('Approved in', m['approved_in'], 'Issued', self.generated)]
         top = self.y
@@ -225,7 +225,7 @@ class _Pages:
             self.fig = fig
             # Header
             self.put(LEFT, 0.962, 'Engineering Intelligence Fabric  |  Quality management record', 8, True, ACCENT)
-            self.put(RIGHT, 0.962, f"{self.meta['reference']}  |  Rev 1", 8, False, MUTED, 'right')
+            self.put(RIGHT, 0.962, f"{self.meta['reference']}  |  Rev {self.meta.get('revision', '1')}", 8, False, MUTED, 'right')
             self.put(LEFT, 0.945, self.meta['title'], 7.5, False, MUTED)
             self.put(RIGHT, 0.945, self.meta['eif_reference'], 7.5, False, MUTED, 'right')
             self.rule(0.927, ACCENT, 1.0)
