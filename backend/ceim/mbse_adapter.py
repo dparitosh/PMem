@@ -6,10 +6,17 @@ from .contract import contract
 from backend.Services.xmi_validation import validate_xmi_root, xmi_attribute, local_reference
 
 
+def is_requirement_stereotype(name: str) -> bool:
+    """SysML requirement, or one of its published or customer specialisations such as functionalRequirement."""
+    return name.lower().endswith('requirement') or name in {'designConstraint', 'DesignConstraint'}
+
+
 def mbse_to_ceim_batch(content: bytes, *, version: str) -> dict[str, Any]:
     standard = 'sysml-v' + version
     records, links = [], []
-    relation_kinds = {'Satisfy': 'SATISFIES', 'SatisfyRequirementUsage': 'SATISFIES', 'Verify': 'VERIFY', 'RequirementVerificationMembership': 'VERIFY', 'DeriveReqt': 'DERIVED_FROM'}
+    trace_kinds = {'Refine': 'REFINE', 'Allocate': 'ALLOCATE'}
+    relation_kinds = {'Satisfy': 'SATISFIES', 'SatisfyRequirementUsage': 'SATISFIES', 'Verify': 'VERIFY', 'RequirementVerificationMembership': 'VERIFY', 'DeriveReqt': 'DERIVED_FROM',
+                      **trace_kinds}
     if version == '1':
         if b'<!DOCTYPE' in content.replace(b'\x00', b'').upper() or b'<!ENTITY' in content.replace(b'\x00', b'').upper():
             raise ValueError('XMI DTD and entity declarations are not supported')
@@ -26,9 +33,12 @@ def mbse_to_ceim_batch(content: bytes, *, version: str) -> dict[str, Any]:
                 if str(child.tag).rsplit('}', 1)[-1] == name:
                     values.extend((attr(child, 'idref') or child.get('href', '')).split())
             return [local_reference(value) for value in values]
+        def bases(e):
+            return [value for key, value in e.attrib.items() if key.rsplit('}', 1)[-1].startswith('base_')]
         for e in root.iter():
             identifier = attr(e, 'id')
-            if not identifier:
+            # A stereotype application describes its base element; it is not another model element.
+            if not identifier or (bases(e) and not attr(e, 'type')):
                 continue
             kind = attr(e, 'type').split(':')[-1] or e.tag.rsplit('}', 1)[-1]
             raw = dict(e.attrib)
@@ -45,21 +55,32 @@ def mbse_to_ceim_batch(content: bytes, *, version: str) -> dict[str, Any]:
                     links.append((source, target, 'TRACE'))
         # Profile applications refer to the underlying UML element.
         by_id = {r['id']: r for r in records}
+        sysml_kinds = set()
         for e in root.iter():
-            for key, value in e.attrib.items():
-                if key.rsplit('}', 1)[-1].startswith('base_'):
-                    value = local_reference(value)
-                    if value not in by_id:
-                        raise ValueError('SysML stereotype references an unknown model element')
-                    by_id[value]['kind'] = e.tag.rsplit('}', 1)[-1]
-                    by_id[value]['raw']['stereotype_attributes'] = dict(e.attrib)
-                    if by_id[value]['kind'] in relation_kinds:
-                        raw = by_id[value]['raw']
-                        for source in raw.get('client_refs', []):
-                            for target in raw.get('supplier_refs', []):
-                                if (source, target, 'TRACE') in links:
-                                    links.remove((source, target, 'TRACE'))
-                                links.append((source, target, relation_kinds[by_id[value]['kind']]))
+            for value in dict.fromkeys(bases(e)):
+                value = local_reference(value)
+                if value not in by_id:
+                    raise ValueError('SysML stereotype references an unknown model element')
+                record, raw = by_id[value], by_id[value]['raw']
+                name = e.tag.rsplit('}', 1)[-1]
+                raw.setdefault('stereotypes', []).append({'name': name, 'attributes': dict(e.attrib)})
+                requirement = is_requirement_stereotype(name)
+                standard_profile = requirement or 'sysml' in e.tag.rsplit('}', 1)[0].lower()
+                # Tool bookkeeping must not hide a SysML meaning, and nothing hides a requirement.
+                if not record.get('requirement') and (standard_profile or value not in sysml_kinds):
+                    record['kind'] = name
+                    raw['stereotype_attributes'] = dict(e.attrib)
+                    record['requirement'] = requirement
+                if standard_profile:
+                    sysml_kinds.add(value)
+                if requirement:
+                    record['text'], record['number'] = e.get('Text') or e.get('text'), e.get('Id') or e.get('id')
+                if name in relation_kinds:
+                    for source in raw.get('client_refs', []):
+                        for target in raw.get('supplier_refs', []):
+                            if (source, target, 'TRACE') in links:
+                                links.remove((source, target, 'TRACE'))
+                            links.append((source, target, relation_kinds[name]))
     elif version == '2':
         data = json.loads(content)
         if not isinstance(data, (list, dict)):
@@ -108,6 +129,6 @@ def mbse_to_ceim_batch(content: bytes, *, version: str) -> dict[str, Any]:
     if unresolved:
         raise ValueError(f'Model has {len(unresolved)} unresolved references; include referenced elements')
     requirement_kinds = {'Requirement', 'RequirementDefinition', 'RequirementUsage'}
-    entities = [contract.normalize_entity(standard=standard, record={'source_id': r['id'], 'source_type': 'Requirement' if r['kind'].rsplit(':', 1)[-1] in requirement_kinds else 'Element', 'attributes': {'name': r['name'], 'model_type': r['kind'], 'source_payload': json.dumps(r['raw'], sort_keys=True)}}) for r in records]
+    entities = [contract.normalize_entity(standard=standard, record={'source_id': r['id'], 'source_type': 'Requirement' if r.get('requirement') or r['kind'].rsplit(':', 1)[-1] in requirement_kinds else 'Element', 'attributes': {'name': r['name'], 'model_type': r['kind'], 'requirement_text': r.get('text'), 'requirement_number': r.get('number'), 'source_payload': json.dumps(r['raw'], sort_keys=True)}}) for r in records]
     relationships = [contract.normalize_relationship(standard=standard, record={'source_type': 'VERIFIED_BY' if kind == 'VERIFY' else kind, 'source_id': target if kind == 'VERIFY' else source, 'target_id': source if kind == 'VERIFY' else target}) for source, target, kind in dict.fromkeys(links)]
     return {'standard': standard, 'entities': entities, 'relationships': relationships, 'source_summary': {'elements': len(entities), 'relationships': len(relationships)}, 'ceim_version': contract.version}

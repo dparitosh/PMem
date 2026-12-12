@@ -17,6 +17,10 @@ source artifact through the existing governed job path. They do not write the gr
 Element IDs, names, original attributes and type names are retained. Requirements
 are canonical requirements; other model elements currently use Resource with their
 original model type retained. Containment and source/target trace links are mapped.
+In SysML v1, specialised requirements (for example `functionalRequirement`) are also
+canonical requirements; their text and number are stored as `requirementText` and
+`identifier`. A stereotype describes its base element and is not a separate record.
+Refine and allocate links are trace links with their source type in the mapping provenance.
 Duplicate IDs and unresolved extracted links reject the import.
 
 This is initial model interchange support, not full SysML language conformance.
