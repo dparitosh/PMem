@@ -568,7 +568,7 @@ async def advance(settings: Settings, state: dict, *, transport: httpx.AsyncBase
                     item.update(stage='decision_started', decision_run=(response.json() or {}).get('run_id'))
                 # 404 / 409: Change Control has not approved and run the processing yet; try again next cycle.
             if item.get('stage') == 'decision_started' and settings.outbox_dir and settings.read_token:
-                await write_outcome(settings, http, number, item)
+                await write_outcome(settings, http, number, item, mcp_headers, transport)
             if item.get('stage') == 'outcome_written' and settings.attach_enabled and mcp_headers is not None:
                 await attach_outcome(settings, number, item, mcp_headers, transport=transport)
             stages[item.get('stage', 'unknown')] += 1
@@ -611,7 +611,39 @@ def _approvals(change: dict) -> list[dict]:
             for row in request.get('history') or [] if isinstance(row, dict) and row.get('action') in {'accept', 'authorize', 'execute'}]
 
 
-async def write_outcome(settings: Settings, http: httpx.AsyncClient, number: str, item: dict) -> None:
+MAX_LINK_READS = 3
+
+
+async def linked_records(settings: Settings, http: httpx.AsyncClient, number: str, item: dict, mcp_headers: dict[str, str],
+                         transport=None) -> dict | None:
+    """The linked CAPAs and past records of a change. None: not readable now, try again next cycle (MAX_LINK_READS times,
+    then the record says that they could not be read)."""
+    from . import linked_quality
+
+    async def read(tool, args):
+        return await event_sync.read_all(settings.mcp_url, tool, args, mcp_headers, transport)
+
+    async def stored(path):
+        response = await http.get(f"{settings.agentic_base.rstrip('/')}/api/v1/change-intelligence/{path}",
+                                  headers={'Authorization': f'Bearer {settings.read_token}'})
+        if response.status_code == 404:
+            return None
+        response.raise_for_status()
+        return response.json()
+    try:
+        found = await linked_quality.collect(number, read, stored)
+    except Exception as exc:  # noqa: BLE001 - the outcome is still written, and says what is missing
+        item['link_reads'] = item.get('link_reads', 0) + 1
+        log.warning('Linked records of change %s could not be read (%s), try %d of %d.', number, type(exc).__name__, item['link_reads'], MAX_LINK_READS)
+        if item['link_reads'] < MAX_LINK_READS:
+            return None
+        found = {'capas': [], 'history': [], 'unread': True}
+    item.pop('link_reads', None)
+    return found
+
+
+async def write_outcome(settings: Settings, http: httpx.AsyncClient, number: str, item: dict, mcp_headers: dict[str, str] | None = None,
+                        transport=None) -> None:
     """Writes <change>-<iteration>.json and its .sha256 to the outbox once the decision has completed. A redone decision
     for the same iteration is written beside it as -r2, -r3, so it is attached too (outcome_files.py)."""
     headers = {'Authorization': f'Bearer {settings.read_token}'}
@@ -625,6 +657,12 @@ async def write_outcome(settings: Settings, http: httpx.AsyncClient, number: str
             approvals = _approvals(change.json())
     from backend.agentic_service.change_workspace import lessons_for_parts  # noqa: PLC0415
     document = outcome_document(number, response.json(), approvals, lessons_for_parts(item.get('parts') or []))
+    if mcp_headers is not None:
+        from . import linked_quality
+        found = await linked_records(settings, http, number, item, mcp_headers, transport)
+        if found is None:
+            return
+        document = linked_quality.apply(document, found)
     iteration = re.sub(r'[^A-Za-z0-9._-]', '_', str(document['windchill']['iteration'] or 'unknown'))
     content = json.dumps(document, indent=1, sort_keys=True).encode('utf-8')
     digest = __import__('hashlib').sha256(content).hexdigest()

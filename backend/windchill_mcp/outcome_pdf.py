@@ -63,6 +63,43 @@ def _when(value: Any) -> str:
     return text[:16].replace('T', ' ') + ' UTC' if len(text) >= 16 else _text(value)
 
 
+def _linked_capas(document: dict[str, Any]) -> list[tuple]:
+    """Section 4: each linked CAPA's root cause and selected options, and whether a person reviewed them."""
+    from .linked_quality import CAUSE_WORDS
+    found = document.get('linked_quality') or {}
+    out: list[tuple] = []
+    for c in found.get('capas') or []:
+        out += [('rows', [('Linked CAPA', f"{c['number']} {c['title']}"),
+                          ('Occurrence cause', f"{c['cause']} ({CAUSE_WORDS.get(c['cause_status'], 'status not recorded')})" if c['cause'] else 'No accepted root cause'),
+                          ('Escape point', c['escape_point'] or 'Not shown by the evidence'),
+                          ('Root cause review', f"Confirmed by {c['reviewed_by']}" if c['reviewed_by'] else 'Agent result, not yet confirmed by a reviewer'),
+                          ('Option selection', f"Selected by {c['selected_by']}" if c['selected_by'] else 'Recommended by the agent, not yet selected by a reviewer'),
+                          ('Why these options', c['rationale'])])]
+        if c['options']:
+            out += [('table', ('Option', 'Action', 'Parts', 'How its effect is verified'),
+                     [(o['id'], f"{str(o['type'] or '').capitalize()}: {o['title']}", ', '.join(o['parts']) or '-', o['verification'] or 'Not recorded') for o in c['options']],
+                     (0.08, 0.40, 0.18, 0.34))]
+    if found.get('unread'):
+        out.append(('para', 'The records linked to this change could not be read from Windchill when this was written.'))
+    return out
+
+
+def _past_records(document: dict[str, Any]) -> list[tuple]:
+    """Section 5: earlier changes and CAPAs on the same parts with the decision EIF wrote on each."""
+    found = document.get('linked_quality') or {}
+    history = found.get('history') or []
+    if not history:
+        return []
+    repeats = [h['number'] for h in history if h['same_title']]
+    out = [('para', f"Other Windchill changes and CAPAs on the same parts: {found.get('history_total', len(history))}"
+                    + (f', the {len(history)} most relevant are listed' if found.get('history_total', 0) > len(history) else '') + '.'
+                    + (f" Changes {', '.join(repeats)} have the same title as this one: check whether this repeats them." if repeats else '')),
+           ('table', ('Record', 'Title and state', 'Same parts', 'Decision recorded then'),
+            [(h['number'] if h['number'].startswith('CAPA') else f"{'Change' if h['kind'] == 'CR' else 'CAPA'} {h['number']}", f"{h['title']} ({h['state']})", ', '.join(h['parts']), h['decision']) for h in history],
+            (0.18, 0.30, 0.18, 0.34))]
+    return out
+
+
 def blocks(document: dict[str, Any], json_sha256: str) -> list[tuple]:
     """Layout-independent content: ('section', title) | ('rows', [(label, value)]) | ('table', head, rows) | ('para', text)."""
     w, e, d = document.get('windchill') or {}, document.get('eif') or {}, document.get('decision') or {}
@@ -97,6 +134,7 @@ def blocks(document: dict[str, Any], json_sha256: str) -> list[tuple]:
                   ('Recommended option', d.get('recommendation')), ('Rationale', d.get('rationale')),
                   ('Next action', d.get('next_action')), ('Assessment completed', _when(e.get('completed_at')))]),
         ('section', '4  Evidence'),
+        *_linked_capas(document),
         *([('table', ('#', 'Finding', 'Source record'), findings, (0.06, 0.34, 0.60))] if findings else []),
         *([('table', ('Option', 'What was checked'), options, (0.30, 0.70))] if options else []),
         ('rows', evidence or [('Evidence', None)]),
@@ -104,7 +142,8 @@ def blocks(document: dict[str, Any], json_sha256: str) -> list[tuple]:
         *([('para', f"{_text(precedent.get('summary'))} Past dispositions are weighed as evidence; each option was "
                     'checked again against current requirements.'),
            ('table', ('Past record', 'Disposition then', 'Current option and check'), precedents, (0.24, 0.38, 0.38))]
-          if precedents else [('para', 'No past case was linked to this assessment.')]),
+          if precedents else [] if (document.get('linked_quality') or {}).get('history') else [('para', 'No past case was linked to this assessment.')]),
+        *_past_records(document),
         ('para', 'Lessons learned on the affected parts (approved by quality at earlier change or CAPA closure):'),
         ('table', ('Part', 'Lesson', 'From (approved by)'), lessons or [('-', 'No approved lesson on these parts yet.', '')],
          (0.18, 0.54, 0.28)),

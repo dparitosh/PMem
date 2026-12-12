@@ -91,6 +91,12 @@ def record_attachments(numbers: list[str], kind: str = 'CR') -> tuple[str, dict]
                         'filter': ' or '.join(f"Number eq '{n}'" for n in unique)}
 
 
+def change_with_references(number: str) -> tuple[str, dict]:
+    """One change request with its affected objects and the records linked to it as references (for example a CAPA). Read only."""
+    return TOOL_QUERY, {'domain': 'ChangeMgmt', 'entity_set': 'ChangeRequests', 'filter': f"Number eq '{_number(number)}'",
+                        'expand': 'AffectedObjects,ReferenceObjects'}
+
+
 TOOL_ATTACH = 'wc_attach_file'
 ATTACH_NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,127}\.(json|pdf)$')
 

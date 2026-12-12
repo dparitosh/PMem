@@ -163,6 +163,14 @@ All Windchill reads follow paging (`event_sync.read_all`): parts and documents c
 
 **Run again on request:** set `EIF_STATUS` back to PENDING on a CAPA that is still in Investigation or Plan. On its next poll (every `WINDCHILL_MCP_POLL_SECONDS`, 120 by default) EIF runs that agent once more and writes the new result and report. If the new run gives no accepted result, the earlier accepted one is written back.
 
+### 2.4a Linked CAPA and past records in a change result
+
+When EIF writes the result of a change, it reads the CAPAs linked to the change as reference objects, and the other changes and CAPAs on the same parts.
+
+- **Linked CAPA:** its cause, escape point and selected options are shown with their source and review status. If the decision had no EIF case to check, the reason names the CAPA and lists what is missing. The disposition stays `needs_evidence` until results are recorded.
+- **Past records:** up to 12 are listed with the decision EIF wrote on them. Changes with the same title are pointed out as possible repeats.
+- A result written earlier is not changed. If Windchill cannot be read, the result waits for up to three cycles and is then written with a note.
+
 ### 2.5 Solution recommendation (CAPA in Plan)
 
 `backend/agentic_service/solution_agent.py`, button **Recommend solutions** in the Root cause analysis tab, and started by the orchestrator when a CAPA is in Plan (it runs the RCA first if there is none). Inputs: the RCA evidence, the CAPA plan and actions (`Plan($expand=Actions)`), and for each affected part the where-used chain up the BOM to the top assembly (batched, up to 10 levels) and its children. Output: 3 to 8 containment, correction, corrective or preventive options, each naming the causes it addresses, the parts and assemblies it touches, cited evidence, effort, risk and verification; plus a recommended set. The gate checks action types, cause ids (not ruled out), evidence ids and part numbers against the structure, and requires the occurrence cause and escape point to be covered. A reviewer (`rca_reviewer`) selects the options. Stored in namespace `windchill_capa_solutions`. API: `POST|GET /api/v1/change-intelligence/solution/CAPA/{number}`, `POST .../selection`.
