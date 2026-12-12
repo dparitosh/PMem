@@ -1,5 +1,6 @@
 """Parameterized, scoped search of graph objects and relationship evidence."""
 import time
+from .business_types import reviewed_record_filter
 from .neo4j_publisher import publisher
 from backend.eif_platform.graph_access import graph_projection_reader
 
@@ -11,7 +12,8 @@ def eligible(alias):
       AND ((NOT $instances_only AND ({alias}:OntologyResource OR {alias}:OntologyClass OR {alias}:ObjectProperty OR {alias}:DatatypeProperty OR {alias}:AnnotationProperty OR {alias}:NamedIndividual))
         OR any(label IN labels({alias}) WHERE label IN $instance_labels)
         OR {alias}:NamedIndividual OR ({alias}:OntologyResource AND {alias}.kind IN ['NamedIndividual','Individual','individual'])
-        OR {alias}.is_cad_business_object=true OR {alias}.semantic_role IN $instance_roles)
+        OR {alias}.is_cad_business_object=true OR {alias}.semantic_role IN $instance_roles
+        OR {reviewed_record_filter(alias)})
       AND (NOT $instances_only OR (NOT ({alias}:OntologyClass OR {alias}:ObjectProperty OR {alias}:DatatypeProperty OR {alias}:AnnotationProperty)
         AND (NOT {alias}:OntologyResource OR {alias}.kind IN ['NamedIndividual','Individual','individual'])))
       AND ($scope='' OR $scope IN [{alias}.ontology_id,{alias}.source_ontology,{alias}.prefix,{alias}.ontology_prefix]

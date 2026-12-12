@@ -143,3 +143,13 @@ test('AP242 contextual traversal retains typed product and shape objects without
  expect(context.nodes.map(n=>n.elementId).sort()).toEqual(['definition','root','shape']);
  expect(context.links).toHaveLength(2);
 });
+
+test('keeps reviewed imported records whose type is not a listed business label', () => {
+  const record = (elementId, label) => ({ elementId, labels: [label], properties: { name: elementId, import_row_key: elementId } });
+  const graph = sanitizeContextualGraph({
+    nodes: [record('case', 'DecisionCase'), record('criterion', 'Criterion'), { elementId: 'cls', labels: ['OntologyClass'], properties: { import_row_key: 'x' } }],
+    links: [{ elementId: 'l1', source: 'case', target: 'criterion', type: 'HAS_CRITERION' }, { elementId: 'l2', source: 'case', target: 'cls', type: 'INSTANCE_OF' }],
+  }, 'case');
+  expect(graph.nodes.map(node => node.elementId)).toEqual(['case', 'criterion']);
+  expect(graph.links).toHaveLength(1);
+});

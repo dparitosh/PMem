@@ -497,6 +497,10 @@ class GraphViewService:
             return True
         if is_cad_business_object and not GraphViewService._is_schema_node(node):
             return True
+        # The query returns an imported record only with a listed type or a
+        # reviewed ontology link, so its own type name need not be listed here.
+        if props.get("import_row_key") and props.get("import_id") and not GraphViewService._is_schema_node(node):
+            return True
         if semantic_role in GraphViewService.INSTANCE_SEMANTIC_ROLES and not GraphViewService._is_schema_node(node):
             return True
         return False

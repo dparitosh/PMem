@@ -13,9 +13,13 @@ def business_instance_filter(alias):
 def canonical_business_filter(alias):
     if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*',alias):raise ValueError('Invalid Cypher variable')
     return f'({alias}:OntologyResource AND any(rdf_type IN (coalesce({alias}.rdf_types,[]) + coalesce({alias}.inferred_rdf_types,[])) WHERE rdf_type IN {json.dumps(CEIM_IRIS)}))'
+def reviewed_record_filter(alias):
+    """An imported record with a published, reviewed ontology link, whatever its type is called."""
+    if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*',alias):raise ValueError('Invalid Cypher variable')
+    return f'({alias}.import_row_key IS NOT NULL AND EXISTS {{ ({alias})-[:SEMANTICALLY_MAPPED_TO]->() }})'
 def include_canonical_business_types(query):
     pattern=r'any\(label IN labels\(([A-Za-z_][A-Za-z0-9_]*)\) WHERE label IN \$instance_node_labels\)'
-    return re.sub(pattern,lambda m:'('+m.group(0)+' OR '+canonical_business_filter(m.group(1))+')',query)
+    return re.sub(pattern,lambda m:'('+m.group(0)+' OR '+canonical_business_filter(m.group(1))+' OR '+reviewed_record_filter(m.group(1))+')',query)
 
 def is_canonical_business_instance(node):
     labels=set(node.get('labels') or [])

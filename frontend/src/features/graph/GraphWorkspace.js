@@ -323,7 +323,7 @@ export const sanitizeContextualGraph = (graphData, rootNodeId) => {
   const nodes = (neighborhood.nodes || []).filter((node) => {
     if (!node?.elementId) return false;
     if (node.elementId === rootId) return true;
-    const business = isCadBusinessObjectNode(node) || (node.labels || []).some(label=>businessLabels.has(String(label).toLowerCase())) || businessLabels.has(String(node.properties?.semantic_role || '').trim().toLowerCase());
+    const business = isCadBusinessObjectNode(node) || Boolean(node.properties?.import_row_key) || (node.labels || []).some(label=>businessLabels.has(String(label).toLowerCase())) || businessLabels.has(String(node.properties?.semantic_role || '').trim().toLowerCase());
     return business && !isMetadataWrapperNode(node)
       && (preserveSchemaNodes || !isSchemaTerminalNode(node));
   });
