@@ -1,6 +1,7 @@
 import TaskProgress from './TaskProgress';
 import { pageTaskContext, taskBookmarkKey } from '../services/pageTasks';
 import ReadGoalPanel from './ReadGoalPanel';
+import AgentResultTable, { resultRows } from './AgentResultTable';
 import React, { useEffect, useRef, useState } from 'react';
 import { agenticClient } from '../services/agenticApi';
 import { buildSemanticServiceUrl } from '../config';
@@ -13,10 +14,11 @@ const contextIdentity = value => JSON.stringify(value, (key, item) => item && ty
   ? Object.fromEntries(Object.keys(item).sort().map(name => [name, item[name]])) : item);
 // Agents an end user typically asks directly. The rest are ontology or pipeline steps.
 const EVERYDAY_AGENTS = new Set(['knowledge-companion', 'graph-analyst', 'kpi-decision-assistant', 'data-quality-monitor']);
-// What the agent returned, in one line; the records themselves are in the expandable detail.
+// What the agent returned, in one line; the records follow in a table.
 const resultSummary = result => {
-  const rows = [result, result?.results, result?.nodes].find(Array.isArray);
+  const rows = resultRows(result);
   if (!rows) return 'The agent returned a result.';
+  if (rows.length && result?.view?.truncated) return `Showing the first ${rows.length} matching records. There may be more; use more specific search words to narrow them.`;
   const total = Number.isInteger(result?._page?.total) ? result._page.total : rows.length;
   return total ? `${total} matching record${total === 1 ? '' : 's'} found.` : 'No matching records were found. Try shorter or more specific search words.';
 };
@@ -154,7 +156,7 @@ export default function AgentProposalPanel({ agentIds, context = null, title = '
     </div>}
     {busy && <><button onClick={reset}>Stop waiting</button><p>Stopping the wait does not undo an execution. Inspect agent telemetry before retrying a write.</p></>}
     {message && <p role="status">{message}</p>}
-    {execution?.status === 'completed' && execution.result != null && <section aria-label="Agent result"><h4>Result</h4><p>{resultSummary(execution.result)}</p><details><summary>Show returned data</summary><pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: 320, overflow: 'auto' }}>{JSON.stringify(execution.result, null, 2)}</pre></details></section>}
+    {execution?.status === 'completed' && execution.result != null && <section aria-label="Agent result"><h4>Result</h4><p>{resultSummary(execution.result)}</p><AgentResultTable key={execution.run_id} result={execution.result} /><details><summary>Technical data</summary><pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: 320, overflow: 'auto' }}>{JSON.stringify(execution.result, null, 2)}</pre></details></section>}
     {execution && <><button onClick={() => {
       try { sessionStorage.setItem('eif:admin-tab', 'agents'); sessionStorage.setItem('eif:inspect-agent-run', JSON.stringify({ run_id: execution.run_id, execution_kind: execution.execution_kind, status: execution.status })); } catch { /* navigation remains available */ }
       window.dispatchEvent(new CustomEvent('eif:inspect-agent-run', {detail:execution}));
