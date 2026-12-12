@@ -2,6 +2,7 @@ import useRouteView from '../app/useRouteView';
 import CredentialSettings from '../Components/CredentialSettings';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
 import AgentControlPanel from '../Components/AgentControlPanel';
+import AgentCheckPanel from '../Components/AgentCheckPanel';
 import DataFlowAgentContext from '../Components/DataFlowAgentContext';
 import AgentProposalPanel from '../Components/AgentProposalPanel';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -326,6 +327,7 @@ export default function AdminPage({ onSchemaCleaned }) {
       </div>
 
       <div hidden={section !== 'agents'} role="tabpanel" id="eif-admin-panel-agents" aria-labelledby="eif-admin-tab-agents">
+      {section === 'agents' && agenticConfigured && <AgentCheckPanel />}
       {section === 'agents' && agenticConfigured && (sourceIsDataFlow ? <DataFlowAgentContext/> : <AgentProposalPanel />)}
       {section === 'agents' && agenticConfigured && !sourceIsDataFlow && <AgentControlPanel />}
 

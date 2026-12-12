@@ -104,9 +104,14 @@ async def run(args, env=os.environ) -> Report:
             report.add('windchill', PASS, f'{kind}: {len(rows_by_kind[kind])} record(s) read in {time.monotonic() - started:.1f} s.')
         except Exception as exc:  # noqa: BLE001 - reported, never raised
             rows_by_kind[kind] = []
-            report.add('windchill', FAIL, f'{kind} could not be read: {type(exc).__name__}.')
+            report.add('windchill', FAIL, f'{kind} could not be read: {type(exc).__name__}: {str(exc)[:300]}')
     in_state: dict[str, list[str]] = {}
     for rule in orchestrator.RULES:
+        if not rows_by_kind.get(rule.kind) and any(r['hop'] == 'windchill' and r['outcome'] == FAIL and r['detail'].startswith(rule.kind + ' ')
+                                                   for r in report.rows):
+            in_state[rule.agent] = []
+            report.add(f'states:{rule.agent}', WARN, f'Not checked: {rule.kind} records could not be read from Windchill.')
+            continue
         matches = [r.get('Number') for r in rows_by_kind.get(rule.kind, [])
                    if orchestrator.rule_for(rule.kind, *_state_of(r)) is rule and r.get('Number')]
         in_state[rule.agent] = matches

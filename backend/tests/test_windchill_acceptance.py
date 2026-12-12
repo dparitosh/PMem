@@ -30,3 +30,32 @@ def test_report_fails_only_on_fail_rows():
     assert not report.failed
     report.add('poller', acceptance.FAIL, 'stale')
     assert report.failed
+
+
+def test_admin_agent_check_is_read_only_and_returns_counts(monkeypatch):
+    import asyncio
+    from backend.agentic_service import change_intelligence_routes as routes
+    seen = {}
+
+    async def fake_run(args):
+        seen['run_agents'] = args.run_agents
+        report = acceptance.Report()
+        report.add('settings', acceptance.PASS, 'ok')
+        report.add('windchill', acceptance.FAIL, 'HTTP 500')
+        return report
+    monkeypatch.setattr(acceptance, 'run', fake_run)
+    body = asyncio.run(routes.agent_check(_identity=None))
+    assert seen['run_agents'] is False
+    assert body['counts'] == {'PASS': 1, 'WARN': 0, 'FAIL': 1} and body['failed'] is True
+    assert [r['hop'] for r in body['rows']] == ['settings', 'windchill']
+
+
+def test_state_keeps_health_and_submit_failures_across_restarts(tmp_path):
+    path = tmp_path / 'state.json'
+    state = poller.load_state(path)
+    state['submit_failures'] = {'10015': {'detail': 'Change 10015 has no affected objects with a valid ID.', 'at': 't'}}
+    poller.record_health(state, 'WindchillMCPError: HTTP 500', at='2026-12-12T07:07:00+00:00')
+    poller.save_state(path, state)
+    again = poller.load_state(path)
+    assert again['submit_failures']['10015']['detail'].startswith('Change 10015')
+    assert again['health']['failing_since'] == '2026-12-12T07:07:00+00:00'

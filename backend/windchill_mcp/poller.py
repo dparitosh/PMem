@@ -292,7 +292,9 @@ def load_state(path: Path | None) -> dict:
         state = {}
     return {'checkpoint': state.get('checkpoint') or '', 'capa_checkpoint': state.get('capa_checkpoint') or '',
             'changes': dict(state.get('changes') or {}), 'process': dict(state.get('process') or {}),
-            'eif_writes': dict(state.get('eif_writes') or {})}
+            'eif_writes': dict(state.get('eif_writes') or {}),
+            # Kept across restarts: changes EIF could not submit (retried only after an edit) and poller health.
+            'submit_failures': dict(state.get('submit_failures') or {}), 'health': dict(state.get('health') or {})}
 
 
 def record_health(state: dict, error: str | None, at: str | None = None) -> None:

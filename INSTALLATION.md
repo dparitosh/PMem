@@ -313,6 +313,26 @@ After EIF is installed and running, double-click `Load-EIF-Demo.cmd` in the rele
 
 Recommendations from history appear only after the ODS investigations are published and the Windchill change carries `EIF_SOURCE_ID`; before that, change impact shows "needs evidence". Runtime state is kept in `data\demo\engineering-ods\`. The demo data is authored, not customer or engineering-approved data.
 
+### 4.3 Check the agents
+
+Run this after installation, after a configuration change, or when agents seem to do nothing. It checks every step from the settings to the agents' results and prints one line per step: **PASS**, **WARN** or **FAIL**, with the reason. It is read only.
+
+- **Admin page:** **Admin → Agents & workflows → Check agents.**
+- **Command:** double-click `Check-EIF-Agents.cmd` in the release folder. Add `--run-agents` (`Check-EIF-Agents.cmd --run-agents`) to also run each agent once on a record that is in its trigger state now. That stores results in EIF only and never writes to Windchill.
+
+| Step | FAIL or WARN means | What to do |
+| --- | --- | --- |
+| settings | Windchill setting or credential missing | CONFIGURATION.md, "Windchill: turn it on"; Restart |
+| windchill | The Windchill MCP did not answer; the line gives its HTTP status and reason | Pass the reason (and `activityId`, if shown) to the Windchill or gateway team |
+| states:<agent> | No record is in that trigger state now; the states actually seen are listed | If the workflow names the state differently, set `WINDCHILL_STATES_<AGENT>` (`config/deployment.env.example`); Restart |
+| poller | The poller has not run, or polls are failing (since when, last success, error) | Restart EIF; if Windchill is down, the poller retries by itself |
+| process:<agent> | An agent gave up after `WINDCHILL_AGENT_MAX_ATTEMPTS` tries on a record (reason shown) | Fix the cause, then edit the record in Windchill so it runs again |
+| eif | An EIF service did not answer | Restart EIF |
+| llm | The language model is not ready, or its endpoint is not https | Check the model settings; use https for a remote model gateway |
+| lessons | The lesson store could not be read | Check the database connection |
+
+The poller's own log is `logs\windows-services\windchill-poller.err.log`; earlier runs are kept under `logs\windows-services\archive\`.
+
 ## 5. Update or repair
 
 1. Back up PostgreSQL, Neo4j, durable artifacts and configuration. Confirm the restore procedure for the current schema version.

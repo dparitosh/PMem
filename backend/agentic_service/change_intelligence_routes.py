@@ -9,7 +9,9 @@ CI_ENABLED=false turns the routes off for an environment.
 from __future__ import annotations
 
 import logging
+import asyncio
 import os
+from datetime import datetime, timezone
 import re
 from typing import Literal
 
@@ -970,6 +972,23 @@ def process_status(_identity=Depends(graph_read_identity)):
     records = sorted((state.get('process') or {}).values(), key=lambda e: (e.get('kind', ''), e.get('number', '')))
     # Poller health: a Windchill outage shows here instead of the last results looking current.
     return {'enabled': enabled, 'rules': rules, 'records': records, 'poller': state.get('health') or {}}
+
+
+@router.post('/agent-check')
+async def agent_check(_identity=Depends(graph_read_identity)):
+    """Admin 'Check agents': the end-to-end acceptance check (backend/windchill_mcp/acceptance.py), read only.
+    Settings, Windchill reads, trigger states, poller health, agent outcomes, EIF services, model and lessons.
+    It never runs an agent and never writes to Windchill (Check-EIF-Agents.cmd --run-agents does that)."""
+    import argparse  # noqa: PLC0415
+    from backend.windchill_mcp import acceptance  # noqa: PLC0415
+    args = argparse.Namespace(run_agents=False, top=int(os.getenv('WINDCHILL_ACCEPTANCE_TOP', '200')),
+                              timeout=float(os.getenv('WINDCHILL_ACCEPTANCE_TIMEOUT', '60')), json=None)
+    try:
+        report = await asyncio.wait_for(acceptance.run(args), timeout=180)
+    except asyncio.TimeoutError as exc:
+        raise HTTPException(504, 'The agent check did not finish within 3 minutes.') from exc
+    counts = {k: sum(r['outcome'] == k for r in report.rows) for k in ('PASS', 'WARN', 'FAIL')}
+    return {'rows': report.rows, 'counts': counts, 'failed': report.failed, 'checked_at': datetime.now(timezone.utc).isoformat(timespec='seconds')}
 
 
 @router.get('/changes')
