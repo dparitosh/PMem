@@ -1,0 +1,126 @@
+# Loads the EIF demo into a running installation. Safe to run again: each step skips what is already done.
+# It does only operator steps. Approvals, release and publication stay with the named owners in Change Control.
+#   1. Checks EIF is running and lists any missing Windchill setting (names only, never values).
+#   2. Engineering ODS: generates the two demo investigations (INV-2026-031 with its historical 8D case, and the
+#      follow-up INV-2026-044), registers them and requests review.
+#   3. Registers and approves the Windchill PLM source the poller records under.
+#   4. Prints what owners and the Windchill team still do.
+# Runtime state goes to data\demo\engineering-ods (not in git). Tokens come from .env.local and are never printed.
+param(
+  [string]$EnvFile = '.env.local',
+  [switch]$SkipWindchill
+)
+
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
+. (Join-Path $PSScriptRoot 'runtime-config.ps1')
+Import-EifEnvironment -Root $root -EnvFile $EnvFile
+$python = Join-Path $root 'backend\.dt_venv\Scripts\python.exe'
+if (-not (Test-Path -LiteralPath $python)) { throw "EIF is not installed here: $python is missing. Run Install-EIF.cmd first." }
+$toolkit = Join-Path $root 'deploy\standalone\engineering_ods'
+$todo = New-Object System.Collections.Generic.List[string]
+
+function Write-Step([string]$Text) { Write-Host ''; Write-Host "== $Text" -ForegroundColor Cyan }
+
+function Test-EifPort([int]$Port) {
+  $client = New-Object System.Net.Sockets.TcpClient
+  try { return $client.ConnectAsync('127.0.0.1', $Port).Wait(2000) -and $client.Connected } catch { return $false } finally { $client.Dispose() }
+}
+
+function Invoke-Ods([string]$Config, [string[]]$Arguments) {
+  # The toolkit prints JSON on success and one ERROR line (no credentials, no URLs) on failure.
+  $output = & $python -B (Join-Path $toolkit 'eif_ods.py') --config $Config @Arguments 2>&1
+  $text = ($output | ForEach-Object { [string]$_ }) -join "`n"
+  $json = $null
+  if ($LASTEXITCODE -eq 0 -or $text.TrimStart().StartsWith('{')) { try { $json = $text | ConvertFrom-Json } catch { $json = $null } }
+  return [pscustomobject]@{ Ok = ($LASTEXITCODE -eq 0); Json = $json; Text = $text }
+}
+
+# 1. EIF running
+Write-Step 'Checking EIF is running'
+$ports = [ordered]@{ 'ontology / session (8011)' = 8011; 'agentic (8012)' = 8012; 'OSLC change control (8015)' = 8015; 'data pipeline (8019)' = 8019 }
+$down = @($ports.Keys | Where-Object { -not (Test-EifPort $ports[$_]) })
+if ($down.Count) { throw ('EIF services not reachable: ' + ($down -join ', ') + '. Start EIF (Start-EIF / manage-eif.ps1 -Action Start), then run this again.') }
+Write-Host 'EIF services are up.'
+foreach ($token in @('GRAPH_READ_TOKEN', 'ONTOLOGY_APPROVAL_TOKEN')) {
+  if (-not ([string][Environment]::GetEnvironmentVariable($token)).Trim()) { throw "$token is not set in $EnvFile. Run Install-EIF.cmd (Setup writes it), then run this again." }
+}
+
+# 2. Engineering ODS demo investigations
+Write-Step 'Engineering ODS: historical case, decisions and demo investigations'
+$demoRoot = Join-Path $root 'data\demo\engineering-ods'
+New-Item -ItemType Directory -Force -Path $demoRoot | Out-Null
+$datasets = @(
+  @{ Name = 'original'; Label = 'INV-2026-031 bearing overheating, with its 2024 historical 8D case'; Config = 'config.example.json' },
+  @{ Name = 'followup'; Label = 'INV-2026-044 follow-up, which recalls INV-2026-031'; Config = 'config.2026-12-08.json' }
+)
+foreach ($dataset in $datasets) {
+  Write-Host ''
+  Write-Host $dataset.Label -ForegroundColor White
+  # A per-installation copy of the shipped config: same data, output kept under data\demo (outside git).
+  $source = Get-Content -LiteralPath (Join-Path $toolkit $dataset.Config) -Raw | ConvertFrom-Json
+  $source.output = $dataset.Name
+  $source.scenario = (Join-Path $toolkit $source.scenario)
+  $config = Join-Path $demoRoot ($dataset.Name + '.json')
+  $source | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $config -Encoding UTF8
+  $output = Join-Path $demoRoot $dataset.Name
+  $statePath = Join-Path $output 'load-state.json'
+
+  if (-not (Test-Path -LiteralPath $statePath)) {
+    $generated = Invoke-Ods $config @('generate')
+    if (-not $generated.Ok) { throw "Generating $($dataset.Name) failed: $($generated.Text)" }
+    $registered = Invoke-Ods $config @('register')
+    if (-not $registered.Ok) { throw "Registering $($dataset.Name) failed: $($registered.Text)" }
+    Write-Host "  Generated and registered ($($registered.Json.ontology_id))."
+    $review = Invoke-Ods $config @('lifecycle', '--target', 'in_review', '--reason', 'Demo dataset loaded by Load-EIF-Demo; requesting owner review.')
+    if ($review.Ok) { Write-Host '  Review requested.' } else { Write-Warning "  Review request was not accepted: $($review.Text)" }
+  } else {
+    $registered = Invoke-Ods $config @('register')
+    if (-not $registered.Ok) { throw "The saved $($dataset.Name) registration no longer matches this EIF: $($registered.Text) See deploy\standalone\engineering_ods\CUSTOMER_RUNBOOK.md section 7." }
+    Write-Host "  Already registered ($($registered.Json.ontology_id))."
+  }
+
+  $published = Invoke-Ods $config @('verify')
+  if ($published.Json -and $published.Json.verified) {
+    Write-Host "  Published and verified: $($published.Json.resources) resources, $($published.Json.relationships) relationships." -ForegroundColor Green
+  } else {
+    $status = if ($published.Json) { $published.Json.status } else { 'not published' }
+    Write-Host "  Not published yet (status: $status)." -ForegroundColor Yellow
+    $todo.Add("ODS $($dataset.Name): owners approve, release and publish it, then run Load-EIF-Demo.cmd again to confirm. Commands per step, with config $config :`n      lifecycle --target approved | release | change --action submit | accept | authorize | execute  (CUSTOMER_RUNBOOK.md section 4)")
+  }
+}
+
+# 3. Windchill source
+Write-Step 'Windchill'
+if ($SkipWindchill) {
+  Write-Host 'Skipped (-SkipWindchill).'
+} elseif ($env:WINDCHILL_MCP_ENABLED -ne 'true') {
+  Write-Host 'WINDCHILL_MCP_ENABLED is not true: the Windchill part of the demo is off.' -ForegroundColor Yellow
+  $todo.Add('Windchill: copy the block in docs\installation\CONFIGURATION.md ("Windchill: turn it on") into .env.local, Restart, then run Load-EIF-Demo.cmd again.')
+} else {
+  $missing = @(Get-EifWindchillMissingSettings)
+  if ($missing.Count) {
+    Write-Warning ('Windchill settings missing: ' + ($missing -join '; '))
+    $todo.Add('Windchill: set the missing settings (CONFIGURATION.md, "Windchill: turn it on"), Restart, then run Load-EIF-Demo.cmd again.')
+  }
+  $owner = ([string]$env:EIF_PLM_SOURCE_OWNER).Trim()
+  if (-not $owner -or -not ([string]$env:SPEED_PATH_APPROVAL_TOKEN).Trim()) {
+    $todo.Add('Windchill source: set EIF_PLM_SOURCE_OWNER (identity behind SPEED_EVENT_TOKEN) and SPEED_PATH_APPROVAL_TOKEN in .env.local, then run Load-EIF-Demo.cmd again.')
+  } else {
+    $sourceId = if (([string]$env:EIF_PLM_SOURCE_ID).Trim()) { $env:EIF_PLM_SOURCE_ID.Trim() } else { 'windchill-prod' }
+    Push-Location $root
+    try { $setup = & $python -B -m backend.windchill_mcp.setup_source --owner $owner --source-id $sourceId 2>&1 } finally { Pop-Location }
+    if ($LASTEXITCODE -eq 0) { Write-Host "  PLM source '$sourceId' is approved and enabled." -ForegroundColor Green }
+    else { Write-Warning ('  Windchill source setup failed: ' + (($setup | ForEach-Object { [string]$_ }) -join ' ')); $todo.Add('Windchill source: fix the error above and run Load-EIF-Demo.cmd again.') }
+  }
+  if ($env:WINDCHILL_ORCHESTRATOR_ENABLED -ne 'true') { $todo.Add('Set WINDCHILL_ORCHESTRATOR_ENABLED=true and Restart, so agents start on Windchill states.') }
+  $todo.Add('Windchill team: load deliverables\windchill-bearing-demo (CSV files, see its README), set EIF_SOURCE_ID=CHG-INV-031 on the demo change, then move the CR to AI_PENDING. Start any workflow review only after EIF_STATUS=COMPLETED_IMPACT.')
+}
+
+# 4. What is left
+Write-Step 'Still to do'
+if ($todo.Count -eq 0) { Write-Host 'Nothing. The demo is loaded.' -ForegroundColor Green }
+else { $i = 1; foreach ($item in $todo) { Write-Host ("{0}. {1}" -f $i, $item); $i++ } }
+Write-Host ''
+Write-Host 'The demo data is authored for demonstration; it is not customer or engineering-approved data.'
+exit 0

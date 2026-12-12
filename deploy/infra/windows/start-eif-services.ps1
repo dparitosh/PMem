@@ -371,20 +371,7 @@ Write-Host "EIF services are ready on $BindHost. Use deploy/infra/windows/stop-e
 # Values are never printed; a template placeholder counts as missing. See docs/installation/CONFIGURATION.md (Windchill: turn it on).
 $windchillMissing = @()
 if ($env:WINDCHILL_MCP_ENABLED -eq 'true') {
-  $windchillUnset = {
-    param([string]$Name)
-    $value = [string][Environment]::GetEnvironmentVariable($Name)
-    return (-not $value.Trim()) -or $value -match 'configure-locally|^<.*>$'
-  }
-  foreach ($name in @('WINDCHILL_MCP_URL', 'EIF_PLM_SOURCE_ID', 'SPEED_EVENT_TOKEN')) {
-    if (& $windchillUnset $name) { $windchillMissing += $name }
-  }
-  $windchillAuth = ([string]$env:WINDCHILL_MCP_AUTH).Trim().ToLowerInvariant()
-  if ($windchillAuth -eq 'mcp-managed') {
-    if ($env:WINDCHILL_MCP_AUTH_ACKNOWLEDGED -ne 'true') { $windchillMissing += 'WINDCHILL_MCP_AUTH_ACKNOWLEDGED=true (needed with WINDCHILL_MCP_AUTH=mcp-managed)' }
-  } elseif (& $windchillUnset 'WINDCHILL_MCP_SERVICE_TOKEN') {
-    $windchillMissing += 'WINDCHILL_MCP_SERVICE_TOKEN (Windows environment variable), or WINDCHILL_MCP_AUTH=mcp-managed with WINDCHILL_MCP_AUTH_ACKNOWLEDGED=true'
-  }
+  $windchillMissing = @(Get-EifWindchillMissingSettings)
   if ($windchillMissing.Count -gt 0) {
     Write-Warning ("Windchill auto-pull is on (WINDCHILL_MCP_ENABLED=true) but was not started. Missing: " + ($windchillMissing -join '; ') + '. See docs/installation/CONFIGURATION.md, section "Windchill: turn it on".')
   } elseif ($env:WINDCHILL_ORCHESTRATOR_ENABLED -ne 'true') {

@@ -328,3 +328,24 @@ function Get-EifNodeRuntime([string]$Root, [string]$NodeJsDir='') {
   }
   throw 'Node.js 24 or newer with npm is required. Install a supported version, or set EIF_NODEJS_DIR to its directory. Older Node.js versions are not supported.'
 }
+
+# Settings the Windchill auto-pull needs before it can start, by name. Values are never returned or printed;
+# a template placeholder counts as missing. Used by Start/Restart and Load-EIF-Demo.cmd.
+function Get-EifWindchillMissingSettings {
+  $unset = {
+    param([string]$Name)
+    $value = [string][Environment]::GetEnvironmentVariable($Name)
+    return (-not $value.Trim()) -or $value -match 'configure-locally|^<.*>$'
+  }
+  $missing = @()
+  foreach ($name in @('WINDCHILL_MCP_URL', 'EIF_PLM_SOURCE_ID', 'SPEED_EVENT_TOKEN')) {
+    if (& $unset $name) { $missing += $name }
+  }
+  $auth = ([string]$env:WINDCHILL_MCP_AUTH).Trim().ToLowerInvariant()
+  if ($auth -eq 'mcp-managed') {
+    if ($env:WINDCHILL_MCP_AUTH_ACKNOWLEDGED -ne 'true') { $missing += 'WINDCHILL_MCP_AUTH_ACKNOWLEDGED=true (needed with WINDCHILL_MCP_AUTH=mcp-managed)' }
+  } elseif (& $unset 'WINDCHILL_MCP_SERVICE_TOKEN') {
+    $missing += 'WINDCHILL_MCP_SERVICE_TOKEN (Windows environment variable), or WINDCHILL_MCP_AUTH=mcp-managed with WINDCHILL_MCP_AUTH_ACKNOWLEDGED=true'
+  }
+  return $missing
+}

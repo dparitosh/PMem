@@ -63,7 +63,9 @@ output (about 24 MB, including a generated OWL-DL worker) and git does not store
   `Get-FileHash <zip> -Algorithm SHA256`.
 
 The **release folder** (release root) in this runbook is the folder you extract the ZIP into, for example `E:\App\PMem`. It
-contains `Install-EIF.cmd` and `deploy\Setup-EIF.cmd`. Do **not** install from a `git clone` or GitHub's **Code → Download ZIP**: those copies lack the generated OWL-DL worker, and Setup stops with `Missing OWL-DL worker`.
+contains `Install-EIF.cmd` and `deploy\Setup-EIF.cmd`.
+
+**Installing from GitHub instead of a ZIP.** A `git clone -b EIF` or GitHub's **Code → Download ZIP** (the default branch is `EIF`) has the same code but not the generated OWL-DL worker. Build it once in that folder with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\reasoner\build.ps1` (Maven and JDK 17 or later), then use that folder as the release folder. Without it, Setup stops with `Missing OWL-DL worker`. A GitHub copy also has the Windchill demo load files in `deliverables\windchill-bearing-demo\`, which the release ZIP leaves out.
 
 | Action | Command | Expected |
 | --- | --- | --- |
@@ -298,6 +300,18 @@ Set `WINDCHILL_OUTBOX_DIR` to the folder the Windchill attach job reads (for exa
 For a change to get a recommendation, not only "needs evidence", Windchill must carry the EIF case id (`EIF_SOURCE_ID`, for example `CHG-INV-031`), and quality must record the escape point on a CAPA that shares an affected part with the change, as a line starting with `Escape point:` in **Description** or **Request additional information**. The CAPA Investigation tab is not published by the Windchill API, so EIF cannot read it there.
 
 Progress is kept in `data\windchill\poller-state.json`. To check it, read the log: each cycle prints `Discovered n change(s)` and `Change stages`. A change with no affected objects in Windchill is skipped and logged; edit it in Windchill and it is picked up. If the start step warns that auto-pull did not start, the rest of EIF is running; read the log, fix the setting it names, and choose **Restart**.
+
+### 4.2 Load the demo
+
+After EIF is installed and running, double-click `Load-EIF-Demo.cmd` in the release folder. It is safe to run again; each run skips what is already done and ends with a **Still to do** list.
+
+| It does (operator steps only) | You or the owners still do |
+| --- | --- |
+| Checks EIF is running and names any missing Windchill setting | Set them (CONFIGURATION.md, "Windchill: turn it on") and Restart |
+| Generates and registers the two Engineering ODS demo investigations (INV-2026-031 with its 2024 historical 8D case and decisions, and the follow-up INV-2026-044), and requests review | Owners approve, release and publish each one ([CUSTOMER_RUNBOOK.md](deploy/standalone/engineering_ods/CUSTOMER_RUNBOOK.md) section 4); run `Load-EIF-Demo.cmd` again to confirm "Published and verified" |
+| Registers and approves the Windchill PLM source (`setup_source`) | Windchill team loads `deliverables\windchill-bearing-demo\` (GitHub copy), sets `EIF_SOURCE_ID=CHG-INV-031` on the demo change and moves the CR to AI_PENDING |
+
+Recommendations from history appear only after the ODS investigations are published and the Windchill change carries `EIF_SOURCE_ID`; before that, change impact shows "needs evidence". Runtime state is kept in `data\demo\engineering-ods\`. The demo data is authored, not customer or engineering-approved data.
 
 ## 5. Update or repair
 

@@ -212,3 +212,6 @@ docs/audits/**/*.html
 
 # Environment-specific Windchill change lists (not source)
 data/windchill/
+
+# Load-EIF-Demo.cmd runtime state (per installation)
+data/demo/
