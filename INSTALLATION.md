@@ -328,7 +328,7 @@ Run this after installation, after a configuration change, or when agents seem t
 | poller | The poller has not run, or polls are failing (since when, last success, error) | Restart EIF; if Windchill is down, the poller retries by itself |
 | process:<agent> | An agent gave up after `WINDCHILL_AGENT_MAX_ATTEMPTS` tries on a record (reason shown) | Fix the cause, then edit the record in Windchill so it runs again |
 | eif | An EIF service did not answer | Restart EIF |
-| llm | The language model is not ready, or its endpoint is not https | Check the model settings; use https for a remote model gateway |
+| llm | The language model is not ready, its endpoint is not https, or `OLLAMA_PROPOSAL_MODE=native` with a model that has no tool calling | Check the model settings; set `OLLAMA_PROPOSAL_MODE=structured` unless the model supports tools; ask the gateway owner for https |
 | lessons | The lesson store could not be read | Check the database connection |
 
 The poller's own log is `logs\windows-services\windchill-poller.err.log`; earlier runs are kept under `logs\windows-services\archive\`.

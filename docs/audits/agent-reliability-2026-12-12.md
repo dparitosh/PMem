@@ -47,7 +47,8 @@ The hard-coding search found no customer record numbers, users or hosts in the a
 
 ## Open findings
 
-- **F1:** `OLLAMA_BASE_URL` uses `http://` to a remote API gateway. Change it to `https://` in `.env.local`. The operator edits that file.
+- **F1:** `OLLAMA_BASE_URL` uses `http://` to a remote API gateway, so the API key travels unencrypted. Checked later the same day: the gateway answers 404 on `https://`, so the URL cannot simply be changed. The gateway owner must offer the API over https first.
+- **F5 (found later the same day):** `.env.local` had `OLLAMA_PROPOSAL_MODE=native`, but `llama3:latest` has no tool calling. Every Admin agent recommendation failed with gateway HTTP 400 "does not support tools". `structured` works (reproduced: HTTP 200, valid proposal in 1.5 s). Fix: `OLLAMA_PROPOSAL_MODE=structured` in `.env.local`, then Restart. The agent check now warns on `native`.
 - **F2:** Windchill attribute names (`EIF_IMPACT_SUMMARY`, `EIF_RCA`, and so on) are a contract with the customer's Windchill type, and are still fixed in code. Make them configurable if a second customer uses other names.
 - **F3:** The process view in the frontend does not yet show the new `poller` health. The API returns it.
 - **F4:** Run the acceptance check with `--run-agents` once Windchill is up, and add it to the installation acceptance steps.

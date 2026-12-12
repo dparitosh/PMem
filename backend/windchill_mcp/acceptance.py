@@ -175,9 +175,13 @@ async def run(args, env=os.environ) -> Report:
                        + ('. Generation is not probed by health; --run-agents shows whether the agents get answers.' if unverified else
                           '' if ready else '. Agents fall back to evidence only.'))
             if plain:
-                report.add('llm', WARN, 'The model endpoint is plain http to a remote host: its API key travels unencrypted. Use https.')
+                report.add('llm', WARN, 'The model endpoint is plain http to a remote host: its API key travels unencrypted. '
+                                        'Ask the gateway owner to offer https, then change the URL.')
         except (httpx.HTTPError, ValueError) as exc:
             report.add('llm', FAIL, f'Health could not be read: {type(exc).__name__}.')
+    if os.getenv('OLLAMA_PROPOSAL_MODE', 'structured').strip().lower() == 'native':
+        report.add('llm', WARN, 'OLLAMA_PROPOSAL_MODE=native needs a model with tool calling; models without it (for example '
+                                'llama3) refuse every agent recommendation with HTTP 400. Use structured unless the model was verified.')
 
         # lessons
         try:
