@@ -198,6 +198,7 @@ def now() -> str:
 
 
 async def recommend(evidence: dict[str, Any], rca: dict[str, Any], chat) -> dict[str, Any]:
+    started, chat = rca_agent.time.monotonic(), rca_agent.traced('Solution', evidence, chat)
     known = {f['id'] for f in evidence['facts']}
     causes = {c['id']: c.get('status') for c in (rca.get('analysis') or {}).get('causes') or []}
     a = rca.get('analysis') or {}
@@ -218,6 +219,7 @@ async def recommend(evidence: dict[str, Any], rca: dict[str, Any], chat) -> dict
         error = f'The language model is unavailable ({type(exc).__name__}).'
     accepted = not problems and not error and proposal is not None
     plan = proposal if accepted else None
+    rca_agent.log_outcome('Solution', evidence, started, accepted, problems, error)
     return {'record': evidence['record'], 'evidence': evidence['facts'], 'gaps': evidence['gaps'], 'bom': evidence['bom'],
             'rca': {'analysis_digest': rca.get('analysis_digest'), 'confirmed': bool(rca.get('confirmation')),
                     'causes': ctx['causes'], 'occurrence_cause': a.get('occurrence_cause'), 'escape_point': a.get('escape_point')},

@@ -34,7 +34,7 @@ MORE = ' ... (full report in EIF)'
 AGENTS = ('rca', 'solution', 'impact')
 TEXT = {'rca': ('EIF_INV_SUMMAY', 'EIF_RCA'), 'solution': ('EIF_SOLU_OPTIONS', 'EIF_RECOMM_OPTION'),
         'impact': ('EIF_IMPACT_SUMMARY',)}
-MAX_ATTEMPTS = 3   # same limit as the orchestrator's agent retries
+from .orchestrator import MAX_ATTEMPTS  # noqa: E402 - same limit as the orchestrator's agent retries (WINDCHILL_AGENT_MAX_ATTEMPTS)
 
 
 def clip(text: str) -> str:
@@ -113,7 +113,7 @@ def solution_attributes(number: str, found: dict | None, failed: bool, done_stat
             'EIF_SOLU_OPTIONS': clip(chr(10).join(options)), 'EIF_RECOMM_OPTION': clip(chr(10).join(recomm))}
 
 
-def impact_attributes(number: str, item: dict | None, outcome: dict | None) -> dict[str, str]:
+def impact_attributes(number: str, item: dict | None, outcome: dict | None, done_status: str = 'COMPLETED_IMPACT') -> dict[str, str]:
     if not item or item.get('stage') not in ('outcome_written', 'attached') or not outcome:
         return {'EIF_STATUS': 'PENDING', 'EIF_SOURCE_ID': f"EIF-IMPACT:{(item or {}).get('tracking_id') or number}"}
     eif, decision = outcome.get('eif') or {}, outcome.get('decision') or {}
@@ -122,7 +122,7 @@ def impact_attributes(number: str, item: dict | None, outcome: dict | None) -> d
              f"EIF change request {eif.get('change_request_number')}, change order {eif.get('change_order_number')}.",
              'Approved: ' + '; '.join(f"{a.get('action')} by {a.get('by')}" for a in outcome.get('approvals') or [])]
     # 'EIF-' prefix: the change event reader knows this is EIF's own value, not an investigation case link.
-    return {'EIF_STATUS': 'COMPLETED_IMPACT', 'EIF_SOURCE_ID': f"EIF-IMPACT:{eif.get('change_request_number') or item.get('tracking_id')}",
+    return {'EIF_STATUS': done_status, 'EIF_SOURCE_ID': f"EIF-IMPACT:{eif.get('change_request_number') or item.get('tracking_id')}",
             'EIF_IMPACT_SUMMARY': clip(chr(10).join(lines))}
 
 
@@ -165,7 +165,7 @@ async def values_for(entry: dict, settings: Any, state: dict, transport=None) ->
     item = state.get('changes', {}).get(number)
     if failed and not item:
         return {'EIF_STATUS': 'FAILED', 'EIF_SOURCE_ID': f'EIF-IMPACT:{number}'}, None
-    return impact_attributes(number, item, _outcome(settings, item)), (lambda: _outcome_pdf(settings, item))
+    return impact_attributes(number, item, _outcome(settings, item), settings.eif_impact_status), (lambda: _outcome_pdf(settings, item))
 
 
 def _outcome_pdf(settings: Any, item: dict) -> tuple[str, bytes]:

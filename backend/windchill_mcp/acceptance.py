@@ -1,0 +1,224 @@
+"""End-to-end acceptance check for the Windchill agents and orchestration. Read only by default.
+
+    python -m backend.windchill_mcp.acceptance                 # check every hop, change nothing
+    python -m backend.windchill_mcp.acceptance --run-agents    # also run each agent once on a record in its state
+    python -m backend.windchill_mcp.acceptance --json report.json
+
+Hops checked, each PASS / WARN / FAIL with the reason:
+  settings      the poller's settings load and the Windchill credential is present
+  windchill     the Windchill MCP answers a read (change requests, CAPAs)
+  states        each agent's trigger states (WINDCHILL_STATES_*) occur in Windchill; a state never seen is a likely
+                name mismatch with this customer's workflow
+  poller        the poller process state is fresh (written within a few poll intervals)
+  process       per agent: records done, waiting, failed, given up (after WINDCHILL_AGENT_MAX_ATTEMPTS)
+  eif           the agentic API answers (process status, changes)
+  llm           the configured language model answers
+  lessons       the approved-lesson store can be read
+  agents        (--run-agents) each agent runs on one record that is in its trigger state now
+
+Nothing here is specific to one customer: record numbers come from Windchill, states and endpoints from settings.
+Credentials are read from the environment and never printed. Windchill is never written: --run-agents asks EIF to
+run an agent and stores its result in EIF only (attribute write-back stays with the poller and its switches).
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+import httpx
+
+PASS, WARN, FAIL = 'PASS', 'WARN', 'FAIL'
+AGENT_PATHS = {  # agent -> (record kind, agentic API path for one record); RCA also runs on NC/PR, here on CAPA
+    'rca': ('CAPA', '/api/v1/change-intelligence/rca/CAPA/{number}'),
+    'solution': ('CAPA', '/api/v1/change-intelligence/solution/CAPA/{number}'),
+    'impact': ('CR', '/api/v1/change-intelligence/changes/{number}/assessment'),
+    'change_summary': ('CR', '/api/v1/change-intelligence/summary/CR/{number}'),
+    'capa_summary': ('CAPA', '/api/v1/change-intelligence/summary/CAPA/{number}'),
+}
+
+
+class Report:
+    def __init__(self):
+        self.rows: list[dict[str, str]] = []
+
+    def add(self, hop: str, outcome: str, detail: str) -> None:
+        self.rows.append({'hop': hop, 'outcome': outcome, 'detail': ' '.join(str(detail).split())[:400]})
+
+    @property
+    def failed(self) -> bool:
+        return any(r['outcome'] == FAIL for r in self.rows)
+
+    def print(self) -> None:
+        width = max((len(r['hop']) for r in self.rows), default=8)
+        for r in self.rows:
+            print(f"{r['outcome']:<4}  {r['hop']:<{width}}  {r['detail']}")
+        counts = {k: sum(r['outcome'] == k for r in self.rows) for k in (PASS, WARN, FAIL)}
+        print(f"\n{counts[PASS]} passed, {counts[WARN]} warnings, {counts[FAIL]} failed.")
+
+
+def _state_of(row: dict[str, Any]) -> tuple[str, str]:
+    value = row.get('State')
+    if isinstance(value, dict):
+        return str(value.get('Value') or ''), str(value.get('Display') or '')
+    return str(value or ''), ''
+
+
+async def run(args, env=os.environ) -> Report:
+    from . import contract, event_sync, orchestrator, poller
+    report = Report()
+
+    # settings
+    try:
+        settings = poller.Settings.from_env(env)
+        token_provider = poller.build_token_provider(env)
+    except (poller.SettingsError, KeyError, ValueError) as exc:
+        report.add('settings', FAIL, f'{type(exc).__name__}: {exc}' if not isinstance(exc, KeyError) else f'Missing setting {exc}')
+        return report
+    if token_provider is None:
+        report.add('settings', FAIL, 'No Windchill credential: set WINDCHILL_MCP_SERVICE_TOKEN, or WINDCHILL_MCP_AUTH=mcp-managed.')
+        return report
+    switches = {name: env.get(name, 'false') for name in ('WINDCHILL_MCP_ENABLED', 'WINDCHILL_ORCHESTRATOR_ENABLED',
+                                                          'WINDCHILL_ATTRIBUTE_WRITE_ENABLED', 'WINDCHILL_ATTACH_ENABLED')}
+    off = [k for k in ('WINDCHILL_MCP_ENABLED', 'WINDCHILL_ORCHESTRATOR_ENABLED') if switches[k] != 'true']
+    report.add('settings', WARN if off else PASS, ('Off: ' + ', '.join(off) + '. ' if off else '') +
+               'Write-back ' + ('on' if switches['WINDCHILL_ATTRIBUTE_WRITE_ENABLED'] == 'true' else 'off') +
+               ', attachments ' + ('on' if switches['WINDCHILL_ATTACH_ENABLED'] == 'true' else 'off') + '.')
+
+    # windchill and states
+    headers = settings.mcp_headers(await token_provider())
+    rows_by_kind: dict[str, list[dict]] = {}
+    queries = {'CR': (contract.TOOL_QUERY, {'domain': 'ChangeMgmt', 'entity_set': 'ChangeRequests', 'select': 'Number,State',
+                                            'orderby': 'LastModified desc', 'top': args.top}),
+               'CAPA': (contract.TOOL_QUERY, {'domain': 'CAPA', 'entity_set': 'CAPAs', 'select': 'Number,State',
+                                              'orderby': 'LastModified desc', 'top': args.top})}
+    for kind, (tool, query) in queries.items():
+        started = time.monotonic()
+        try:
+            rows_by_kind[kind] = await event_sync.read_all(settings.mcp_url, tool, query, headers, None)
+            report.add('windchill', PASS, f'{kind}: {len(rows_by_kind[kind])} record(s) read in {time.monotonic() - started:.1f} s.')
+        except Exception as exc:  # noqa: BLE001 - reported, never raised
+            rows_by_kind[kind] = []
+            report.add('windchill', FAIL, f'{kind} could not be read: {type(exc).__name__}.')
+    in_state: dict[str, list[str]] = {}
+    for rule in orchestrator.RULES:
+        matches = [r.get('Number') for r in rows_by_kind.get(rule.kind, [])
+                   if orchestrator.rule_for(rule.kind, *_state_of(r)) is rule and r.get('Number')]
+        in_state[rule.agent] = matches
+        seen = sorted({orchestrator._key(_state_of(r)[0]) for r in rows_by_kind.get(rule.kind, [])} - {''})
+        report.add(f'states:{rule.agent}', PASS if matches else WARN,
+                   f"{rule.kind} in {'/'.join(rule.states)}: {len(matches)}" + ('' if matches else
+                   f". No {rule.kind} is in this state now; states seen: {', '.join(seen) or 'none'}. "
+                   f"If the workflow names it differently set WINDCHILL_STATES_{rule.agent.upper()}."))
+
+    # poller freshness and process outcomes
+    state_path = settings.state_file
+    if not state_path.is_file():
+        report.add('poller', FAIL, f'No poller state at {state_path}: the poller has not run.')
+        state = {}
+    else:
+        age = time.time() - state_path.stat().st_mtime
+        limit = max(3 * settings.interval_seconds, 300)
+        report.add('poller', PASS if age <= limit else FAIL,
+                   f'State written {age:.0f} s ago (limit {limit:.0f} s).' + ('' if age <= limit else ' The poller is not running: Restart EIF.'))
+        state = poller.load_state(state_path)
+        health = state.get('health') or {}
+        if health.get('error'):
+            report.add('poller', FAIL, f"Polls failing since {health.get('failing_since')} ({health.get('failed_cycles')} cycle(s)); "
+                       f"last success {health.get('last_success_at') or 'never'}: {health['error']}")
+        elif health.get('last_success_at'):
+            report.add('poller', PASS, f"Last successful poll {health['last_success_at']}.")
+    process = state.get('process') or {}
+    for rule in orchestrator.RULES:
+        entries = [e for e in process.values() if e.get('agent') == rule.agent]
+        counts: dict[str, int] = {}
+        for e in entries:
+            key = 'gave_up' if e.get('status') == 'failed' and e.get('attempts', 0) >= orchestrator.MAX_ATTEMPTS else e.get('status', '?')
+            counts[key] = counts.get(key, 0) + 1
+        stuck = [f"{e.get('number')}: {str(e.get('detail') or '')[:120]}" for e in entries
+                 if e.get('status') == 'failed' and e.get('attempts', 0) >= orchestrator.MAX_ATTEMPTS]
+        outcome = FAIL if stuck else PASS
+        report.add(f'process:{rule.agent}', outcome, (', '.join(f'{k} {v}' for k, v in sorted(counts.items())) or 'no records yet')
+                   + ('. Gave up: ' + '; '.join(stuck[:5]) if stuck else ''))
+
+    # EIF services
+    eif_headers = {'Authorization': f'Bearer {settings.read_token}'} if settings.read_token else {}
+    base = settings.agentic_base.rstrip('/')
+    async with httpx.AsyncClient(timeout=args.timeout, trust_env=False) as http:
+        for path, label in (('/api/v1/change-intelligence/process/status', 'process status'),
+                            ('/api/v1/change-intelligence/changes', 'changes')):
+            try:
+                response = await http.get(base + path, headers=eif_headers)
+                report.add('eif', PASS if response.status_code == 200 else FAIL, f'{label}: HTTP {response.status_code}.')
+            except httpx.HTTPError as exc:
+                report.add('eif', FAIL, f'{label}: {type(exc).__name__} (is EIF running?).')
+        try:
+            response = await http.get(base + '/api/v1/llm/health', headers=eif_headers)
+            body = response.json() if response.status_code == 200 else {}
+            status = str(body.get('status') or '')
+            ready = bool(body.get('ok') or body.get('ready') or status in ('ok', 'ready', 'available', 'generation_verified'))
+            unverified = status == 'generation_unverified'
+            endpoint = str(body.get('endpoint') or '')
+            plain = endpoint.startswith('http://') and not endpoint.startswith(('http://127.', 'http://localhost'))
+            report.add('llm', PASS if ready else WARN if unverified else FAIL,
+                       f"{status or 'HTTP ' + str(response.status_code)}; provider {body.get('provider', '?')}, model {body.get('model', '?')}"
+                       + ('. Generation is not probed by health; --run-agents shows whether the agents get answers.' if unverified else
+                          '' if ready else '. Agents fall back to evidence only.'))
+            if plain:
+                report.add('llm', WARN, 'The model endpoint is plain http to a remote host: its API key travels unencrypted. Use https.')
+        except (httpx.HTTPError, ValueError) as exc:
+            report.add('llm', FAIL, f'Health could not be read: {type(exc).__name__}.')
+
+        # lessons
+        try:
+            from backend.agentic_service import summary_agent
+            store = summary_agent.Store()
+            report.add('lessons', PASS, f'{len(store.lessons.all())} part(s) with approved lessons; '
+                       f'{len(store.reports.all())} summary report(s), approve them to keep lessons.')
+        except Exception as exc:  # noqa: BLE001 - reported
+            report.add('lessons', WARN, f'Lesson store could not be read: {type(exc).__name__}.')
+
+        # agents
+        if args.run_agents:
+            for agent, (kind, path) in AGENT_PATHS.items():
+                numbers = in_state.get(agent) or []
+                if not numbers:
+                    report.add(f'agent:{agent}', WARN, f'Not run: no {kind} is in its trigger state now.')
+                    continue
+                number = numbers[0]
+                started = time.monotonic()
+                method = 'GET' if agent == 'impact' else 'POST'
+                try:
+                    response = await http.request(method, base + path.format(number=number), headers=eif_headers,
+                                                  json=None if method == 'GET' else {})
+                    body = response.json() if response.headers.get('content-type', '').startswith('application/json') else {}
+                    ok = response.status_code in (200, 201, 202)
+                    note = body.get('problems') or body.get('detail') or body.get('status') or ''
+                    report.add(f'agent:{agent}', PASS if ok else FAIL, f'{kind} {number}: HTTP {response.status_code} in '
+                               f'{time.monotonic() - started:.0f} s' + (f'; {str(note)[:200]}' if note else '.'))
+                except (httpx.HTTPError, ValueError) as exc:
+                    report.add(f'agent:{agent}', FAIL, f'{kind} {number}: {type(exc).__name__} after {time.monotonic() - started:.0f} s.')
+    return report
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description='End-to-end acceptance check for the Windchill agents (read only by default).')
+    parser.add_argument('--run-agents', action='store_true', help='also run each agent once on a record in its trigger state')
+    parser.add_argument('--top', type=int, default=int(os.getenv('WINDCHILL_ACCEPTANCE_TOP', '200')), help='records read per type')
+    parser.add_argument('--timeout', type=float, default=float(os.getenv('WINDCHILL_ACCEPTANCE_TIMEOUT', '600')), help='seconds per agent call')
+    parser.add_argument('--json', type=Path, help='also write the report as JSON')
+    args = parser.parse_args(argv)
+    report = asyncio.run(run(args))
+    report.print()
+    if args.json:
+        args.json.write_text(json.dumps({'rows': report.rows, 'failed': report.failed}, indent=1), encoding='utf-8')
+    return 1 if report.failed else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

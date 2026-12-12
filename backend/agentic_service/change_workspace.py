@@ -9,6 +9,8 @@ Stages (one vocabulary for every screen):
 """
 from __future__ import annotations
 
+import logging
+
 import json
 import os
 from pathlib import Path
@@ -173,7 +175,8 @@ def lessons_for_parts(parts: list[str]) -> list[dict[str, Any]]:
     from . import summary_agent  # noqa: PLC0415
     try:
         items = summary_agent.Store().lessons_for(list(parts or []))
-    except Exception:  # noqa: BLE001 - no lesson store: the assessment stands without lessons
+    except Exception as exc:  # noqa: BLE001 - no lesson store: the assessment stands without lessons
+        logging.getLogger(__name__).warning('Approved lessons could not be read (%s); shown without lessons.', type(exc).__name__)
         return []
     return [{'part': x.get('part'), 'lesson': x.get('lesson'), 'source': x.get('source'),
              'approved_by': x.get('approved_by'), 'approved_at': x.get('approved_at')} for x in items if isinstance(x, dict)][:20]

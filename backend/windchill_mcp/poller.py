@@ -113,6 +113,7 @@ class Settings:
     attribute_write_enabled: bool = False
     eif_solution_status: str = 'COMPLETED_IMPLEMENTATION'
     eif_rca_status: str = 'COMPLETED_INVESTIGATION'
+    eif_impact_status: str = 'COMPLETED_IMPACT'
     allow_internal_http: bool = False
     discover: bool = False
     discover_since: str = ''
@@ -179,6 +180,7 @@ class Settings:
             attribute_write_enabled=_flag(env, 'WINDCHILL_ATTRIBUTE_WRITE_ENABLED'),
             eif_solution_status=_status_value(env.get('WINDCHILL_EIF_SOLUTION_STATUS', ''), 'WINDCHILL_EIF_SOLUTION_STATUS', 'COMPLETED_IMPLEMENTATION'),
             eif_rca_status=_status_value(env.get('WINDCHILL_EIF_RCA_STATUS', ''), 'WINDCHILL_EIF_RCA_STATUS', 'COMPLETED_INVESTIGATION'),
+            eif_impact_status=_status_value(env.get('WINDCHILL_EIF_IMPACT_STATUS', ''), 'WINDCHILL_EIF_IMPACT_STATUS', 'COMPLETED_IMPACT'),
             data_base=data_base,
             source_id=env['EIF_PLM_SOURCE_ID'].strip(),
             event_token=env['SPEED_EVENT_TOKEN'].strip(),
@@ -291,6 +293,28 @@ def load_state(path: Path | None) -> dict:
     return {'checkpoint': state.get('checkpoint') or '', 'capa_checkpoint': state.get('capa_checkpoint') or '',
             'changes': dict(state.get('changes') or {}), 'process': dict(state.get('process') or {}),
             'eif_writes': dict(state.get('eif_writes') or {})}
+
+
+def record_health(state: dict, error: str | None, at: str | None = None) -> None:
+    """Poller health kept in the state, so the process view and the acceptance check can tell 'nothing changed' from
+    'Windchill could not be read': last success, the current error and since when it has failed."""
+    at = at or datetime.now(timezone.utc).isoformat(timespec='seconds')
+    health = state.setdefault('health', {})
+    health['last_cycle_at'] = at
+    if error is None:
+        health.update(last_success_at=at, error=None, failing_since=None, failed_cycles=0)
+    else:
+        if not health.get('failing_since'):
+            health['failing_since'] = at
+        health.update(error=error[:400], failed_cycles=int(health.get('failed_cycles') or 0) + 1)
+
+
+def _save_failure(settings: 'Settings', state: dict, error: str) -> None:
+    record_health(state, error)
+    try:
+        save_state(settings.state_file, state)
+    except OSError:
+        log.error('Poller health could not be saved to %s.', settings.state_file)
 
 
 def save_state(path: Path | None, state: dict) -> None:
@@ -656,6 +680,13 @@ async def run(settings: Settings, *, token_provider: TokenProvider, cycles: int 
     state = load_state(settings.state_file)
     done: set[str] = {number for number, item in state['changes'].items() if item.get('tracking_id')}
     completed = 0
+    # Lifecycle: what this poller run does, so a log read later shows its switches (names and states only, no secrets).
+    from . import orchestrator as _orchestrator
+    log.info('Windchill poller started: every %ss; discover %s; orchestrator %s; attribute write %s; attach %s; '
+             'agent states %s; retries %s; last success %s.', f'{settings.interval_seconds:g}', settings.discover,
+             settings.orchestrator_enabled, settings.attribute_write_enabled, settings.attach_enabled,
+             {r.agent: '/'.join(r.states) for r in _orchestrator.RULES}, _orchestrator.MAX_ATTEMPTS,
+             (state.get('health') or {}).get('last_success_at') or 'never')
     while cycles is None or completed < cycles:
         try:
             if settings.discover:
@@ -707,14 +738,20 @@ async def run(settings: Settings, *, token_provider: TokenProvider, cycles: int 
                     log.info('EIF attributes: %s', await attribute_sync.writeback(settings, state, settings.mcp_headers(await token_provider()), attach=settings.attach_enabled))
                 except Exception:  # noqa: BLE001
                     log.exception('EIF attribute write-back failed this cycle.')
+            if (state.get('health') or {}).get('error'):
+                log.info('Windchill polls recovered after %s failed cycle(s) since %s.',
+                         state['health'].get('failed_cycles'), state['health'].get('failing_since'))
+            record_health(state, None)
             save_state(settings.state_file, state)
         except OSError as exc:
             log.error('Poll cycle could not read the change number file: %s', type(exc).__name__)
+            _save_failure(settings, state, f'Change number file could not be read ({type(exc).__name__}).')
         except (ValueError, client.WindchillMCPError, httpx.HTTPError) as exc:
-            # Bad bytes in the number file, or a response that is not usable. Keep polling. A mapping error names the
-            # change and the missing field (no secrets), so it is logged in full; others by type only.
-            detail = f': {str(exc)[:300]}' if isinstance(exc, event_sync.MappingError) else ''
+            # Bad bytes in the number file, or a response that is not usable. Keep polling. Mapping and Windchill MCP
+            # errors carry no secrets (change, field, HTTP status and the server's reason), so they are logged in full.
+            detail = f': {str(exc)[:300]}' if isinstance(exc, (event_sync.MappingError, client.WindchillMCPError)) else ''
             log.error('Poll cycle failed and will retry: %s%s', type(exc).__name__, detail)
+            _save_failure(settings, state, f'{type(exc).__name__}{detail}')
         completed += 1
         if cycles is None or completed < cycles:
             await sleep(settings.interval_seconds)

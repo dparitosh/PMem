@@ -968,7 +968,8 @@ def process_status(_identity=Depends(graph_read_identity)):
               'available': orchestrator.RUNNERS.get(r.agent) is not orchestrator.not_available} for r in orchestrator.RULES]
     enabled = os.getenv('WINDCHILL_ORCHESTRATOR_ENABLED', 'false').strip().lower() == 'true'
     records = sorted((state.get('process') or {}).values(), key=lambda e: (e.get('kind', ''), e.get('number', '')))
-    return {'enabled': enabled, 'rules': rules, 'records': records}
+    # Poller health: a Windchill outage shows here instead of the last results looking current.
+    return {'enabled': enabled, 'rules': rules, 'records': records, 'poller': state.get('health') or {}}
 
 
 @router.get('/changes')

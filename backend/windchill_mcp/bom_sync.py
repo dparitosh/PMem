@@ -17,6 +17,8 @@ has one number across views; the first view read (the affected part's own) is ke
 """
 from __future__ import annotations
 
+import logging
+
 import re
 from collections import deque
 from dataclasses import dataclass
@@ -26,6 +28,9 @@ from . import contract
 
 # Calls one MCP tool and returns its rows.
 RowReader = Callable[[str, dict], Awaitable[list[dict[str, Any]]]]
+
+log = logging.getLogger(__name__)
+
 
 VIEW_IN_VERSION = re.compile(r'\(([^()]+)\)\s*$')
 
@@ -145,7 +150,9 @@ async def collect(change_number: str, affected: list[dict], read_rows: RowReader
                 tool, args = contract.parts_with_links(numbers[start:start + limits.batch], view, direction)
                 try:
                     rows = await read_rows(tool, args)
-                except Exception:  # A batch that cannot be read leaves the rest of the structure intact.
+                except Exception as exc:  # noqa: BLE001 - a batch that cannot be read leaves the rest of the structure intact
+                    log.warning('BOM %s (%s view) batch of %d part(s) could not be read (%s); the structure is incomplete.',
+                                direction, view, len(numbers[start:start + limits.batch]), type(exc).__name__)
                     continue
                 for row in rows:
                     here = add_part(row, view)

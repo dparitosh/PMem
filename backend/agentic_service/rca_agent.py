@@ -16,7 +16,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
+import time
 from datetime import datetime, timezone
 from typing import Any
 
@@ -203,15 +205,59 @@ def result(evidence: dict[str, Any], proposal: Any, problems: list[str], model: 
             'created_at': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'confirmation': None}
 
 
+log = logging.getLogger('eif.agents')
+
+
+def _record_label(evidence: dict[str, Any]) -> str:
+    record = evidence.get('record') or {}
+    return f"{record.get('kind', '?')} {record.get('number', '?')}"
+
+
+def traced(agent: str, evidence: dict[str, Any], chat):
+    """Wrap chat(system, prompt) so every model call of an agent run is logged: start, model, duration, failure.
+    Logs names, sizes and timings only; never the prompt or the reply."""
+    label = _record_label(evidence)
+    calls = {'n': 0}
+
+    async def call(system, prompt):
+        calls['n'] += 1
+        started = time.monotonic()
+        log.info('%s agent %s: model call %d started (%d evidence item(s), prompt %d chars).', agent, label, calls['n'],
+                 len(evidence.get('facts') or []), len(prompt or ''))
+        try:
+            text, model = await chat(system, prompt)
+        except Exception as exc:
+            log.warning('%s agent %s: model call %d failed after %.1f s: %s.', agent, label, calls['n'], time.monotonic() - started, type(exc).__name__)
+            raise
+        log.info('%s agent %s: model call %d answered in %.1f s by %s (%d chars).', agent, label, calls['n'], time.monotonic() - started,
+                 (model or {}).get('model') or (model or {}).get('name') or '?', len(text or ''))
+        return text, model
+    return call
+
+
+def log_outcome(agent: str, evidence: dict[str, Any], started: float, accepted: bool, problems: list, error: str | None) -> None:
+    """One line per agent run: accepted, rejected by the gate (with why) or model unavailable."""
+    label, took = _record_label(evidence), time.monotonic() - started
+    if error:
+        log.warning('%s agent %s: finished in %.1f s without a model answer: %s', agent, label, took, error)
+    elif accepted:
+        log.info('%s agent %s: accepted in %.1f s.', agent, label, took)
+    else:
+        log.warning('%s agent %s: rejected by the evidence gate in %.1f s: %s', agent, label, took, '; '.join(map(str, problems))[:400])
+
+
 async def analyze(evidence: dict[str, Any], chat) -> dict[str, Any]:
     """chat(system, prompt) -> (text, model). One draft and at most one correction round."""
+    started, chat = time.monotonic(), traced('RCA', evidence, chat)
     known = {f['id'] for f in evidence['facts']}
     ctx = context(evidence)
     model: dict = {}
     try:
         text, model = await chat(SYSTEM, json.dumps(ctx))
     except Exception as exc:  # no model: the evidence map is still useful on its own
-        return result(evidence, None, [], {}, f'The language model is unavailable ({type(exc).__name__}).')
+        error = f'The language model is unavailable ({type(exc).__name__}).'
+        log_outcome('RCA', evidence, started, False, [], error)
+        return result(evidence, None, [], {}, error)
     proposal = set_aside_uncited(normalize(_json(text), known), evidence['facts'])
     problems = gate(proposal, known)
     if problems:
@@ -221,10 +267,11 @@ async def analyze(evidence: dict[str, Any], chat) -> dict[str, Any]:
             text, model = await chat(SYSTEM, fix)
             proposal = set_aside_uncited(normalize(_json(text), known), evidence['facts'])
             problems = gate(proposal, known)
-        except Exception:
-            pass
+        except Exception as exc:  # the first draft's problems stand; say why the correction round did not run
+            log.warning('RCA agent %s: correction round failed: %s.', _record_label(evidence), type(exc).__name__)
     if not problems:
         proposal = await find_escape_point(evidence, proposal, chat)
+    log_outcome('RCA', evidence, started, not problems, problems, None)
     return result(evidence, proposal, problems, model, None)
 
 

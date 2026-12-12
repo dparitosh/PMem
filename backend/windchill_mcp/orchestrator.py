@@ -19,6 +19,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -40,15 +41,45 @@ class Rule:
     output: str
 
 
-RULES = (
+# Default Windchill states per agent. Each customer's Windchill workflow may name them differently: override with
+# WINDCHILL_STATES_<AGENT> (comma-separated internal values or display names), e.g. WINDCHILL_STATES_IMPACT=AI_PENDING.
+DEFAULT_RULES = (
     Rule('CAPA', ('INVESTIGATION',), 'rca', 'RCA agent', 'Investigation outcome'),
     Rule('CAPA', ('IMPLEMENTATION',), 'solution', 'Solution recommendation agent', 'Solution options and recommendation'),
-    # The Windchill team's CR state for EIF (display name AI_PENDING, 2026-12-11); a plain Open CR no longer starts it.
+    # The Windchill team's CR state for EIF (display name AI_PENDING, 2026-12-11); a plain Open CR does not start it.
     Rule('CR', ('AI_PENDING',), 'impact', 'Impact analysis agent', 'Change impact assessment'),
     Rule('CR', ('RESOLVED',), 'change_summary', 'Learning agent (data)', 'Change summary report'),
     Rule('CAPA', ('CLOSURE', 'CLOSED'), 'capa_summary', 'Learning agent (data)', 'CAPA summary report'),
 )
-MAX_ATTEMPTS = 3   # a failing agent is tried at most this often per record edit (then it waits for an edit)
+
+
+def configured_rules(env=None) -> tuple:
+    """The rules with any WINDCHILL_STATES_<AGENT> override applied. An override with no usable state is refused,
+    so a typo cannot silently switch an agent off."""
+    env = os.environ if env is None else env
+    rules = []
+    for rule in DEFAULT_RULES:
+        name = f'WINDCHILL_STATES_{rule.agent.upper()}'
+        raw = env.get(name, '')
+        if raw.strip():
+            states = tuple(dict.fromkeys(_key(x) for x in raw.split(',') if _key(x)))
+            if not states or any(not re.fullmatch(r'[A-Z0-9_]{2,60}', x) for x in states):
+                raise ValueError(f'{name} must list Windchill state names, separated by commas.')
+            rule = Rule(rule.kind, states, rule.agent, rule.label, rule.output)
+        rules.append(rule)
+    return tuple(rules)
+
+
+def _attempts(env=None) -> int:
+    env = os.environ if env is None else env
+    raw = env.get('WINDCHILL_AGENT_MAX_ATTEMPTS', '').strip()
+    if not raw:
+        return 3
+    if not raw.isdigit() or not 1 <= int(raw) <= 20:
+        raise ValueError('WINDCHILL_AGENT_MAX_ATTEMPTS must be a whole number from 1 to 20.')
+    return int(raw)
+
+
 SOURCES = {'CAPA': {'domain': 'CAPA', 'entity_set': 'CAPAs'},
            'CR': {'domain': 'ChangeMgmt', 'entity_set': 'ChangeRequests'}}
 
@@ -88,6 +119,10 @@ def unchanged_under_old_definition(stored: str, row: dict) -> bool:
 
 def _key(text: str) -> str:
     return re.sub(r'[\s-]+', '_', str(text or '').strip()).upper()
+
+
+RULES = configured_rules()
+MAX_ATTEMPTS = _attempts()   # a failing agent is tried at most this often per record edit (then it waits for an edit)
 
 
 def rule_for(kind: str, state_value: str, display: str = '') -> Rule | None:
@@ -240,13 +275,24 @@ async def cycle(settings: Any, state: dict, headers: dict[str, str], transport: 
                          (entry.get('status') == 'failed' and entry.get('attempts', 0) >= MAX_ATTEMPTS)):
                 counts[entry['status']] = counts.get(entry['status'], 0) + 1
                 continue
+            attempt = (entry.get('attempts', 0) + 1) if same and entry.get('status') == 'failed' else 1
+            started = datetime.now(timezone.utc)
+            if entry.get('status') != 'waiting' or not same:
+                log.info('%s %s (%s): %s started (attempt %d of %d).', kind, number, display, rule.label, attempt, MAX_ATTEMPTS)
             try:
                 status, detail = await runners[rule.agent](number, settings, state, agent_transport)
             except (httpx.HTTPError, ValueError) as exc:
-                status, detail = 'failed', f'{type(exc).__name__}'
-            if status != entry.get('status') or not same:
-                log.info('%s %s (%s): %s -> %s. %s', kind, number, display, rule.label, status, detail)
+                status, detail = 'failed', f'{type(exc).__name__}: {str(exc)[:200]}'
+            took = (datetime.now(timezone.utc) - started).total_seconds()
             attempts = (entry.get('attempts', 0) + 1) if same and status == 'failed' else (1 if status == 'failed' else 0)
+            if status == 'failed':
+                log.warning('%s %s (%s): %s failed in %.1f s (attempt %d of %d). %s', kind, number, display, rule.label, took,
+                            attempts, MAX_ATTEMPTS, detail)
+                if attempts >= MAX_ATTEMPTS:
+                    log.warning('%s %s: %s gave up after %d attempts; it runs again when the record is edited in Windchill.',
+                                kind, number, rule.label, attempts)
+            elif status != entry.get('status') or not same:
+                log.info('%s %s (%s): %s -> %s in %.1f s. %s', kind, number, display, rule.label, status, took, detail)
             entry.update(agent=rule.agent, agent_label=rule.label, output=rule.output, modified=modified,
                          status=status, detail=detail, checked_at=now(), attempts=attempts,
                          fingerprint_version=FINGERPRINT_VERSION)

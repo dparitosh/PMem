@@ -15,6 +15,8 @@ Windchill.
 """
 from __future__ import annotations
 
+import logging
+
 import json
 import os
 import re
@@ -22,6 +24,9 @@ from pathlib import Path
 from typing import Any
 
 from . import rca_agent
+
+log = logging.getLogger(__name__)
+
 
 KINDS = {'CR': 'Change summary report', 'CAPA': 'CAPA summary report'}
 OUTCOMES = {'CR': ('implemented as assessed', 'implemented with deviations', 'not shown'),
@@ -216,6 +221,7 @@ def gate(p: Any, kind: str, known: set[str], parts: set[str]) -> list[str]:
 
 
 async def draft(evidence: dict[str, Any], chat) -> dict[str, Any]:
+    started, chat = rca_agent.time.monotonic(), rca_agent.traced('Summary', evidence, chat)
     kind = evidence['record']['kind']
     known = {f['id'] for f in evidence['facts']}
     parts = set(evidence['record']['parts'])
@@ -235,6 +241,7 @@ async def draft(evidence: dict[str, Any], chat) -> dict[str, Any]:
         error = f'The language model is unavailable ({type(exc).__name__}).'
     accepted = not problems and not error and report is not None
     final = report if accepted else None
+    rca_agent.log_outcome('Summary', evidence, started, accepted, problems, error)
     return {'record': evidence['record'], 'title': KINDS[kind], 'evidence': evidence['facts'], 'gaps': evidence['gaps'],
             'report': final, 'accepted': accepted, 'problems': [] if accepted else problems, 'error': error, 'model': model,
             'report_digest': rca_agent.digest(final) if final else None, 'created_at': rca_agent.datetime.now(rca_agent.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
@@ -290,7 +297,8 @@ def add_lessons(evidence: dict[str, Any], store: 'Store | None' = None) -> dict[
     try:
         store = store or Store()
         items = store.lessons_for(evidence['record'].get('parts') or [])
-    except Exception:
+    except Exception as exc:  # noqa: BLE001 - the run continues without lessons; say so
+        log.warning('Approved lessons could not be read (%s); this run has no lesson evidence.', type(exc).__name__)
         return evidence
     facts = list(evidence['facts'])
     for x in items:

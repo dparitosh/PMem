@@ -21,7 +21,9 @@ class WindchillMCPError(RuntimeError):
 def _parse(response: httpx.Response, request_id: int | None) -> dict[str, Any] | None:
     """Parse a JSON or text/event-stream response and return the JSON-RPC message with the given id."""
     if response.status_code >= 400:
-        raise WindchillMCPError(f'Windchill MCP returned HTTP {response.status_code}.')
+        # The server's own reason (first line, no headers), so an operator can tell a gateway fault from a Windchill one.
+        reason = ' '.join((response.text or '').split())[:160]
+        raise WindchillMCPError(f'Windchill MCP returned HTTP {response.status_code}' + (f': {reason}' if reason else '.'))
     if request_id is None:
         return None
     content_type = response.headers.get('content-type', '')

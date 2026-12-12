@@ -178,3 +178,28 @@ def test_change_that_cannot_be_submitted_fails_with_reason_until_edited(tmp_path
     assert status == 'failed' and 'no affected objects' in detail   # reported, not re-queued forever
     poller.note_submit_results(state, [SimpleNamespace(change_number='10015', outcome='accepted', tracking_id='t', detail='')])
     assert '10015' not in state['submit_failures']
+
+
+def test_agent_states_come_from_settings_with_the_defaults_unchanged():
+    from backend.windchill_mcp import orchestrator as o
+    assert [r.states for r in o.configured_rules({})] == [r.states for r in o.DEFAULT_RULES]
+    rules = o.configured_rules({'WINDCHILL_STATES_IMPACT': 'Ready for EIF, AI-PENDING', 'WINDCHILL_STATES_RCA': 'Analysis'})
+    impact = next(r for r in rules if r.agent == 'impact')
+    assert impact.states == ('READY_FOR_EIF', 'AI_PENDING')
+    assert next(r for r in rules if r.agent == 'rca').states == ('ANALYSIS',)
+
+
+def test_a_bad_state_setting_is_refused_not_ignored():
+    import pytest
+    from backend.windchill_mcp import orchestrator as o
+    with pytest.raises(ValueError, match='WINDCHILL_STATES_IMPACT'):
+        o.configured_rules({'WINDCHILL_STATES_IMPACT': ' , ; '})
+    with pytest.raises(ValueError, match='WINDCHILL_AGENT_MAX_ATTEMPTS'):
+        o._attempts({'WINDCHILL_AGENT_MAX_ATTEMPTS': '0'})
+    assert o._attempts({'WINDCHILL_AGENT_MAX_ATTEMPTS': '5'}) == 5
+
+
+def test_impact_completed_status_is_configurable():
+    from backend.windchill_mcp import attribute_sync as a
+    done = a.impact_attributes('9', {'stage': 'attached'}, {'eif': {}, 'decision': {}}, 'IMPACT_DONE')
+    assert done['EIF_STATUS'] == 'IMPACT_DONE'

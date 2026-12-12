@@ -390,6 +390,14 @@ if ($env:WINDCHILL_MCP_ENABLED -eq 'true' -and $windchillMissing.Count -eq 0) {
   }
   if (-not $pollerRunning) {
     $pollerPython = Get-EifServicePython -Root $root -ServiceId 'agentic-workflow-worker'
+    # Start-Process truncates the redirected logs: keep the previous run's poller log, as for the services.
+    $pollerLogs = @('windchill-poller.out.log', 'windchill-poller.err.log') | ForEach-Object { Join-Path $stateDir $_ } |
+      Where-Object { (Test-Path -LiteralPath $_ -PathType Leaf) -and (Get-Item -LiteralPath $_).Length -gt 0 }
+    if ($pollerLogs.Count -gt 0) {
+      $pollerArchive = Join-Path $stateDir ('archive/' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-windchill-poller')
+      New-Item -ItemType Directory -Path $pollerArchive -Force | Out-Null
+      foreach ($pollerLog in $pollerLogs) { Copy-Item -LiteralPath $pollerLog -Destination (Join-Path $pollerArchive (Split-Path $pollerLog -Leaf)) }
+    }
     $pollerProcess = Start-Process -FilePath $pollerPython -ArgumentList '-m backend.windchill_mcp.poller' -WorkingDirectory $root -WindowStyle Hidden `
       -RedirectStandardOutput (Join-Path $stateDir 'windchill-poller.out.log') -RedirectStandardError (Join-Path $stateDir 'windchill-poller.err.log') -PassThru
     Set-Content -LiteralPath $pollerPidFile -Value $pollerProcess.Id -NoNewline

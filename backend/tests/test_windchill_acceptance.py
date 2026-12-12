@@ -1,0 +1,32 @@
+"""Poller health and the acceptance report: a Windchill outage is visible, not silent."""
+import httpx
+import pytest
+
+from backend.windchill_mcp import acceptance, client, poller
+
+
+def test_health_records_failure_start_and_clears_on_success():
+    state = {}
+    poller.record_health(state, 'WindchillMCPError: Windchill MCP returned HTTP 500.', at='2026-12-12T07:07:00+00:00')
+    poller.record_health(state, 'WindchillMCPError: Windchill MCP returned HTTP 500.', at='2026-12-12T07:09:00+00:00')
+    assert state['health']['failing_since'] == '2026-12-12T07:07:00+00:00'
+    assert state['health']['failed_cycles'] == 2
+    poller.record_health(state, None, at='2026-12-12T08:00:00+00:00')
+    assert state['health'] == {'last_cycle_at': '2026-12-12T08:00:00+00:00', 'last_success_at': '2026-12-12T08:00:00+00:00',
+                               'error': None, 'failing_since': None, 'failed_cycles': 0}
+
+
+def test_mcp_error_carries_the_server_reason():
+    response = httpx.Response(500, text='  Backend   Windchill\nunavailable  ')
+    with pytest.raises(client.WindchillMCPError, match=r'HTTP 500: Backend Windchill unavailable'):
+        client._parse(response, 1)
+    with pytest.raises(client.WindchillMCPError, match=r'HTTP 502\.$'):
+        client._parse(httpx.Response(502, text=''), 1)
+
+
+def test_report_fails_only_on_fail_rows():
+    report = acceptance.Report()
+    report.add('llm', acceptance.WARN, 'unverified')
+    assert not report.failed
+    report.add('poller', acceptance.FAIL, 'stale')
+    assert report.failed

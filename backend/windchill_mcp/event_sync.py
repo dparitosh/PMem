@@ -8,6 +8,8 @@ published by the Windchill MCP server yet, so the caller supplies the change num
 """
 from __future__ import annotations
 
+import logging
+
 import dataclasses
 import json
 import re
@@ -17,6 +19,9 @@ from typing import Any, Awaitable, Callable, Iterable
 import httpx
 
 from . import client, contract
+
+log = logging.getLogger(__name__)
+
 
 ITERATION = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$')
 SOURCE_STANDARD = 'Windchill'
@@ -225,7 +230,9 @@ async def _read_escape_points(mcp_url, headers, transport) -> list[dict[str, Any
     tool, args = contract.capas_with_affected_objects()
     try:
         return capa_escape_points(await read_all(mcp_url, tool, args, headers, transport))
-    except (client.WindchillMCPError, MappingError):
+    except (client.WindchillMCPError, MappingError) as exc:
+        # Without escape points every change waits for evidence; say why instead of failing quietly.
+        log.warning('CAPA escape points could not be read from Windchill (%s); changes are assessed without them.', type(exc).__name__)
         return []
 
 
@@ -314,8 +321,10 @@ async def submit_changes(change_numbers: Iterable[str], *, mcp_url: str, mcp_hea
                     parts = {_first(item, 'Number') for item in rows[0].get('AffectedObjects') or [] if isinstance(item, dict)}
                     investigation = add_escape_points(await investigation_lookup(body['issue_id']), escapes, parts - {''})
                     body = attach_investigation(body, investigation)
-                except (httpx.HTTPError, ValueError, KeyError, TypeError):
-                    pass  # No evidence attached: the decision holds for evidence, which is the safe outcome.
+                except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+                    # No evidence attached: the decision holds for evidence, which is the safe outcome. Say why.
+                    log.warning('Change %s: EIF investigation %s could not be attached (%s); the decision will ask for evidence.',
+                                number, body['issue_id'], type(exc).__name__)
             try:
                 posted = await _post_event(http, url, body, event_token)
                 numbers = tuple(sorted({_first(item, 'Number') for item in rows[0].get('AffectedObjects') or [] if isinstance(item, dict)} - {''}))
