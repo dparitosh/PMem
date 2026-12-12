@@ -351,6 +351,13 @@ def confirmation_record(analysis: dict[str, Any], actor: str, occurrence: str, e
             'evidence_digest': analysis.get('evidence_digest')}
 
 
+def to_store(result: dict[str, Any], previous: dict[str, Any] | None) -> dict[str, Any]:
+    """A rejected run never replaces an accepted result (and its reviewer's decision); it is noted as last_attempt."""
+    if result.get('accepted') or not (previous or {}).get('accepted'):
+        return result
+    return {**previous, 'last_attempt': {'at': result.get('created_at'), 'problems': result.get('problems') or [], 'error': result.get('error')}}
+
+
 class Store:
     """Latest analysis per Windchill record (PostgreSQL namespace windchill_rca_analyses)."""
 

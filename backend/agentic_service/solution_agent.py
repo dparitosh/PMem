@@ -233,11 +233,7 @@ async def recommend(evidence: dict[str, Any], rca: dict[str, Any], chat) -> dict
             'solution_digest': rca_agent.digest(plan) if plan else None, 'created_at': now(), 'selection': None}
 
 
-def to_store(result: dict[str, Any], previous: dict[str, Any] | None) -> dict[str, Any]:
-    """A run without accepted options never replaces an accepted recommendation (and its reviewer's selection)."""
-    if result.get('accepted') or not (previous or {}).get('accepted'):
-        return result
-    return {**previous, 'last_attempt': {'at': result.get('created_at'), 'problems': result.get('problems') or [], 'error': result.get('error')}}
+to_store = rca_agent.to_store   # a rejected run keeps the accepted recommendation and its selection
 
 
 def selection_record(result: dict[str, Any], actor: str, options: list[str], note: str, expected: str | None) -> dict[str, Any]:

@@ -767,7 +767,8 @@ async def run_rca(kind: RCA_KIND, number: str, _identity=Depends(graph_read_iden
         return await llm_chat(system, prompt, int(os.getenv('RCA_LLM_MAX_OUTPUT_TOKENS', '8000')))
     result = await rca_agent.analyze(evidence, chat)
     try:
-        _rca_store().put(result)
+        store = _rca_store()
+        store.put(rca_agent.to_store(result, store.get(kind, number)))
     except Exception:
         logger.warning('RCA analysis for %s %s could not be stored; returned without storing.', kind, number)
     return result

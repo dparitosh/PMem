@@ -141,3 +141,33 @@ def test_unreadable_record_is_unavailable_not_missing():
         asyncio.run(rca_evidence.collect('CAPA', '0000010012', down))
     with pytest.raises(LookupError):
         asyncio.run(rca_evidence.collect('CAPA', '0000010012', empty))
+
+
+def test_rejected_run_through_the_route_keeps_the_accepted_analysis(monkeypatch):
+    from backend.agentic_service import change_intelligence_routes as routes, summary_agent
+    from backend.windchill_mcp import poller, rca_evidence
+    approved = {'record': {'kind': 'CAPA', 'number': '0000000001'}, 'accepted': True, 'analysis': {'causes': []}, 'confirmation': {'confirmed_by': 'q.lead'}}
+    saved = {('CAPA', '0000000001'): approved}
+
+    class Store:
+        def get(self, kind, number): return saved.get((kind, number))
+        def put(self, record): saved[(record['record']['kind'], record['record']['number'])] = record
+
+    outcomes = [{**approved, 'accepted': False, 'analysis': None, 'confirmation': None, 'problems': ['no causes'], 'error': None, 'created_at': 't2'},
+                {**approved, 'confirmation': None, 'created_at': 't3'}]
+
+    async def reader(): return None, None
+    async def collect(*_a): return {}
+    async def analyze(*_a): return outcomes.pop(0)
+    monkeypatch.setattr(routes, '_rca_store', Store)
+    monkeypatch.setattr(routes, '_windchill_reader', reader)
+    monkeypatch.setattr(rca_evidence, 'collect', collect)
+    monkeypatch.setattr(poller, 'investigation_lookup', lambda _s: None)
+    monkeypatch.setattr(summary_agent, 'add_lessons', lambda e: e)
+    monkeypatch.setattr(rca_agent, 'analyze', analyze)
+    key = ('CAPA', '0000000001')
+    shown = asyncio.run(routes.run_rca(*key, _identity=None))
+    assert shown['accepted'] is False                                    # the person who ran it sees the rejection
+    assert saved[key]['confirmation'] == {'confirmed_by': 'q.lead'} and saved[key]['last_attempt']['problems'] == ['no causes']
+    asyncio.run(routes.run_rca(*key, _identity=None))
+    assert saved[key]['created_at'] == 't3' and 'last_attempt' not in saved[key]
