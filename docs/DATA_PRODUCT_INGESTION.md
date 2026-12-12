@@ -136,6 +136,14 @@ name, otherwise `urn:pmem:source:<name>`. `config/analytics-profiles/engineering
 is the profile for change decisions. A count KPI may add
 `where: {property_iri, equals}` to count records with one recorded value.
 
+The source **EIF approvals and agent runs** uses the same route for change
+requests, decisions, agent runs, tool calls and processing jobs. Use
+`eif-approvals.json` and `eif-agent-runs.json` from `config/analytics-profiles`.
+A snapshot covers records up to the time the source list was loaded; take a new
+one to refresh the tables. Questions, answers, reasons, prompts and model names
+are not read. Windchill cause, solution and summary results keep only the latest
+result per record and have no run time.
+
 ## Related references
 
 - [Current sequence](CURRENT_ARCHITECTURE_SEQUENCE.md)

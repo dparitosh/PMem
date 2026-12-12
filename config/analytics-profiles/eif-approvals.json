@@ -1,0 +1,133 @@
+{
+  "name": "EIF approvals",
+  "version": "1.0.0",
+  "scope": "Control: change requests, the decisions recorded on them, who decided and how long authorization took. Covers records up to the snapshot time.",
+  "profile": {
+    "vertical": "EIF control",
+    "industry": "All industries",
+    "dimensions": [
+      {
+        "role": "change",
+        "class_iri": "urn:pmem:activity:Change",
+        "oslc_resource_type": "http://open-services.net/ns/cm#ChangeRequest",
+        "label": "Change request"
+      },
+      {
+        "role": "decision",
+        "class_iri": "urn:pmem:activity:Decision",
+        "oslc_resource_type": "http://open-services.net/ns/am#Resource",
+        "label": "Decision"
+      },
+      {
+        "role": "reviewer",
+        "class_iri": "urn:pmem:activity:Reviewer",
+        "oslc_resource_type": "http://open-services.net/ns/am#Resource",
+        "label": "Requester or reviewer"
+      }
+    ],
+    "relations": [
+      {
+        "name": "Decisions per change",
+        "property_iri": "urn:pmem:activity:decision",
+        "from_role": "change",
+        "to_role": "decision"
+      },
+      {
+        "name": "Decisions by reviewer",
+        "property_iri": "urn:pmem:activity:decided_by",
+        "from_role": "decision",
+        "to_role": "reviewer"
+      },
+      {
+        "name": "Changes by requester",
+        "property_iri": "urn:pmem:activity:requested_by",
+        "from_role": "change",
+        "to_role": "reviewer"
+      }
+    ],
+    "measures": [
+      {
+        "name": "Hours to authorization",
+        "role": "change",
+        "property": "urn:pmem:activity:hours_to_authorization",
+        "unit": "h"
+      }
+    ],
+    "kpis": [
+      {
+        "name": "Change requests",
+        "op": "count",
+        "role": "change"
+      },
+      {
+        "name": "Changes executed",
+        "op": "count",
+        "role": "change",
+        "where": {
+          "property_iri": "urn:pmem:activity:status",
+          "equals": "executed"
+        }
+      },
+      {
+        "name": "Changes awaiting review",
+        "op": "count",
+        "role": "change",
+        "where": {
+          "property_iri": "urn:pmem:activity:status",
+          "equals": "submitted"
+        }
+      },
+      {
+        "name": "Changes needing recovery",
+        "op": "count",
+        "role": "change",
+        "where": {
+          "property_iri": "urn:pmem:activity:status",
+          "equals": "needs_recovery"
+        }
+      },
+      {
+        "name": "Decisions recorded",
+        "op": "count",
+        "role": "decision"
+      },
+      {
+        "name": "Authorizations",
+        "op": "count",
+        "role": "decision",
+        "where": {
+          "property_iri": "urn:pmem:activity:outcome",
+          "equals": "authorized"
+        }
+      },
+      {
+        "name": "Returned requests",
+        "op": "count",
+        "role": "decision",
+        "where": {
+          "property_iri": "urn:pmem:activity:outcome",
+          "equals": "returned"
+        }
+      },
+      {
+        "name": "Requested and authorized by the same account",
+        "op": "count",
+        "role": "change",
+        "where": {
+          "property_iri": "urn:pmem:activity:same_requester_and_authorizer",
+          "equals": "yes"
+        }
+      },
+      {
+        "name": "Average hours to authorization",
+        "op": "average",
+        "measure": "Hours to authorization"
+      },
+      {
+        "name": "Longest hours to authorization",
+        "op": "maximum",
+        "measure": "Hours to authorization"
+      }
+    ]
+  }
+}

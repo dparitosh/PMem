@@ -5,15 +5,17 @@ from rdflib.namespace import RDF
 from backend.eif_platform.graph_access import projection_access
 from .neo4j_publisher import publisher
 from .import_snapshot import IMPORT_PREFIX, import_scopes
+from .activity_snapshot import ACTIVITY_PREFIX, activity_scopes, activity_snapshot
 
 
 def snapshot_scopes():
     with projection_access():
-        return publisher._session_rows("MATCH (p:OntologyPublication) WHERE p.current=true AND p.status='published' RETURN p.ontology_id AS ontology_id,p.prefix AS name,p.publication_id AS publication_id ORDER BY ontology_id LIMIT 201") + import_scopes(publisher._session_rows)
+        return publisher._session_rows("MATCH (p:OntologyPublication) WHERE p.current=true AND p.status='published' RETURN p.ontology_id AS ontology_id,p.prefix AS name,p.publication_id AS publication_id ORDER BY ontology_id LIMIT 201") + import_scopes(publisher._session_rows) + activity_scopes()
 
 
 def projection_snapshot(ontology_id,namespace=''):
     if not isinstance(ontology_id,str) or not 1<=len(ontology_id)<=256 or len(namespace)>800:raise ValueError('Select a published graph and optional namespace')
+    if ontology_id.startswith(ACTIVITY_PREFIX):return activity_snapshot(ontology_id,namespace)
     if ontology_id.startswith(IMPORT_PREFIX):
         from .import_snapshot import import_snapshot
         return import_snapshot(ontology_id,namespace)

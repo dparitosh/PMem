@@ -1,0 +1,163 @@
+{
+  "name": "EIF agent and job runs",
+  "version": "1.0.0",
+  "scope": "Capabilities: agent runs, the tools they called and processing jobs, with outcome and time taken. Covers records up to the snapshot time.",
+  "profile": {
+    "vertical": "EIF capabilities",
+    "industry": "All industries",
+    "dimensions": [
+      {
+        "role": "agent",
+        "class_iri": "urn:pmem:activity:Agent",
+        "oslc_resource_type": "http://open-services.net/ns/auto#AutomationPlan",
+        "label": "Agent"
+      },
+      {
+        "role": "agent_run",
+        "class_iri": "urn:pmem:activity:AgentRun",
+        "oslc_resource_type": "http://open-services.net/ns/auto#AutomationResult",
+        "label": "Agent run"
+      },
+      {
+        "role": "tool",
+        "class_iri": "urn:pmem:activity:Tool",
+        "oslc_resource_type": "http://open-services.net/ns/am#Resource",
+        "label": "Tool"
+      },
+      {
+        "role": "tool_call",
+        "class_iri": "urn:pmem:activity:ToolCall",
+        "oslc_resource_type": "http://open-services.net/ns/auto#AutomationResult",
+        "label": "Tool call"
+      },
+      {
+        "role": "processing_job",
+        "class_iri": "urn:pmem:activity:ProcessingJob",
+        "oslc_resource_type": "http://open-services.net/ns/auto#AutomationResult",
+        "label": "Processing job"
+      }
+    ],
+    "relations": [
+      {
+        "name": "Runs by agent",
+        "property_iri": "urn:pmem:activity:performed_by",
+        "from_role": "agent_run",
+        "to_role": "agent"
+      },
+      {
+        "name": "Tool calls per run",
+        "property_iri": "urn:pmem:activity:tool_call",
+        "from_role": "agent_run",
+        "to_role": "tool_call"
+      },
+      {
+        "name": "Calls by tool",
+        "property_iri": "urn:pmem:activity:used_tool",
+        "from_role": "tool_call",
+        "to_role": "tool"
+      }
+    ],
+    "measures": [
+      {
+        "name": "Agent run time",
+        "role": "agent_run",
+        "property": "urn:pmem:activity:run_seconds",
+        "unit": "s"
+      },
+      {
+        "name": "Tool call time",
+        "role": "tool_call",
+        "property": "urn:pmem:activity:call_seconds",
+        "unit": "s"
+      },
+      {
+        "name": "Job time including queue",
+        "role": "processing_job",
+        "property": "urn:pmem:activity:job_seconds",
+        "unit": "s"
+      }
+    ],
+    "kpis": [
+      {
+        "name": "Agent runs",
+        "op": "count",
+        "role": "agent_run"
+      },
+      {
+        "name": "Agent runs completed",
+        "op": "count",
+        "role": "agent_run",
+        "where": {
+          "property_iri": "urn:pmem:activity:outcome",
+          "equals": "completed"
+        }
+      },
+      {
+        "name": "Agent runs failed or interrupted",
+        "op": "count",
+        "role": "agent_run",
+        "where": {
+          "property_iri": "urn:pmem:activity:outcome",
+          "equals": "failed"
+        }
+      },
+      {
+        "name": "Agent results that did not pass checks",
+        "op": "count",
+        "role": "agent_run",
+        "where": {
+          "property_iri": "urn:pmem:activity:outcome",
+          "equals": "result checks not passed"
+        }
+      },
+      {
+        "name": "Tool calls",
+        "op": "count",
+        "role": "tool_call"
+      },
+      {
+        "name": "Tool calls failed",
+        "op": "count",
+        "role": "tool_call",
+        "where": {
+          "property_iri": "urn:pmem:activity:outcome",
+          "equals": "failed"
+        }
+      },
+      {
+        "name": "Processing jobs",
+        "op": "count",
+        "role": "processing_job"
+      },
+      {
+        "name": "Processing jobs failed",
+        "op": "count",
+        "role": "processing_job",
+        "where": {
+          "property_iri": "urn:pmem:activity:outcome",
+          "equals": "failed"
+        }
+      },
+      {
+        "name": "Average agent run time",
+        "op": "average",
+        "measure": "Agent run time"
+      },
+      {
+        "name": "Longest agent run time",
+        "op": "maximum",
+        "measure": "Agent run time"
+      },
+      {
+        "name": "Average tool call time",
+        "op": "average",
+        "measure": "Tool call time"
+      },
+      {
+        "name": "Average job time including queue",
+        "op": "average",
+        "measure": "Job time including queue"
+      }
+    ]
+  }
+}
