@@ -846,13 +846,28 @@ def _investigation_result(inv):
                                   'rationale': _clip(f"Investigation {inv['change']}: {inv.get('reason') or ''}", 320),
                                   'next_action': 'Revise the options in the engineering investigation.'}, options
     recorded = (inv.get('recorded_decision') or {}).get('option')
-    rationale = (f"{(inv.get('reason') or '').rstrip('.')}. {chosen['id']} meets all {len(chosen['checks'])} requirements "
-                 f"at the lowest cost; {', '.join(o['id'] for o in failing) or 'no other option'} fail.")
+    past = next((o['historical'] for o in inv['options'] if o is chosen and isinstance(o.get('historical'), dict)), None)
+    rationale = (f"{chosen['id']} meets all {len(chosen['checks'])} requirements at the lowest cost; "
+                 f"{', '.join(o['id'] for o in failing) or 'no other option'} fail."
+                 + (f" Past case {past['id']}: {past.get('status')}." if past else '')
+                 + f" {(inv.get('reason') or '').rstrip('.')}.")
     return 'review_required', {
         'summary': _clip(f"Recommend {chosen['title']}" + (' (matches the recorded decision).' if recorded == chosen['id'] else '.'), 240),
         'rationale': _clip(rationale, 320),
         'next_action': _clip(f"Engineering review: confirm {chosen['id']} by controlled testing, then approve the change.", 240),
     }, options
+
+
+def _investigation_precedents(inv):
+    """Past cases the investigation weighed (rule B06): which historical option each current option comes from and how
+    it was disposed of then. Recorded as evidence only; every option is still checked against today's requirements."""
+    history = next((r for r in (inv.get('rules') or {}).get('rules', []) if r.get('rule') == 'B06'), {})
+    rows = [{'past_record': o['historical']['id'], 'title': o['historical'].get('title'), 'past_disposition': o['historical'].get('status'),
+             'current_option': o['id'], 'current_check': 'meets every requirement' if o.get('passes') else 'fails or lacks evidence for a requirement'}
+            for o in inv.get('options') or [] if isinstance(o.get('historical'), dict) and o['historical'].get('id')]
+    if not rows:
+        return None
+    return {'check': history.get('outcome'), 'summary': history.get('explanation'), 'investigation': inv.get('change'), 'cases': rows}
 
 
 def plm_publication_summary(decision, evidence):
@@ -862,6 +877,7 @@ def plm_publication_summary(decision, evidence):
     disposition = result.get('disposition')
     options = []
     comparison = None
+    precedents = None
     if _requires_correction_gate(evidence):
         check = decision.get('plm_check') or {}
         reason = {
@@ -898,6 +914,7 @@ def plm_publication_summary(decision, evidence):
         investigation = _linked_investigation(case) if check.get('status') == 'projection_missing' else None
         if investigation:
             disposition, result, options = _investigation_result(investigation)
+            precedents = _investigation_precedents(investigation)
         signoff = decision.get('rca_signoff') or {}
         if (_rca_reviewable(check) and signoff.get('evidence_digest') == engine.fingerprint(check)
                 and signoff.get('case_digest') == _plm_check_fingerprint(evidence)):
@@ -941,6 +958,7 @@ def plm_publication_summary(decision, evidence):
     return {
         'disposition': disposition, **text, 'advisory_only': True,
         'options': options,
+        **({'precedents': precedents} if precedents else {}),
         **({'correction_handoff': handoff} if handoff else {}),
         **({'selected_correction': decision['correction_selection']}
            if options and decision.get('correction_selection') else {}),

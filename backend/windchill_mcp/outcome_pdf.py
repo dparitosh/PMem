@@ -66,6 +66,9 @@ def blocks(document: dict[str, Any], json_sha256: str) -> list[tuple]:
                 for i, f in enumerate(document.get('findings') or []) if isinstance(f, dict)]
     options = [(_short(o.get('option')), _text(o.get('coverage')).replace('_', ' ').capitalize())
                for o in document.get('options') or [] if isinstance(o, dict)]
+    precedent = document.get('precedents') if isinstance(document.get('precedents'), dict) else {}
+    precedents = [(_text(c.get('past_record')), _text(c.get('past_disposition')), f"{_text(c.get('current_option'))}: {_text(c.get('current_check'))}")
+                  for c in precedent.get('cases') or [] if isinstance(c, dict)]
     approvals = [(str(i + 1), _text(a.get('action')).capitalize(), _text(a.get('by')), _when(a.get('at')))
                  for i, a in enumerate(document.get('approvals') or [])]
     return [
@@ -85,9 +88,14 @@ def blocks(document: dict[str, Any], json_sha256: str) -> list[tuple]:
         *([('table', ('#', 'Finding', 'Source record'), findings, (0.06, 0.34, 0.60))] if findings else []),
         *([('table', ('Option', 'Finding coverage'), options, (0.30, 0.70))] if options else []),
         ('rows', evidence or [('Evidence', None)]),
-        ('section', '5  Approvals (EIF Change Control)'),
+        ('section', '5  Historical precedents'),
+        *([('para', f"{_text(precedent.get('summary'))} Past dispositions are weighed as evidence; each option was "
+                    'checked again against current requirements.'),
+           ('table', ('Past record', 'Disposition then', 'Current option and check'), precedents, (0.24, 0.38, 0.38))]
+          if precedents else [('para', 'No past case was linked to this assessment.')]),
+        ('section', '6  Approvals (EIF Change Control)'),
         ('table', ('#', 'Step', 'By', 'Date / time'), approvals or [('-', 'None recorded', '', '')], (0.06, 0.25, 0.35, 0.34)),
-        ('section', '6  Record integrity'),
+        ('section', '7  Record integrity'),
         ('rows', [('Record format', document.get('contract')), ('JSON SHA-256', json_sha256),
                   ('Decision run', e.get('decision_run_id'))]),
     ]

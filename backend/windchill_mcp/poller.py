@@ -570,6 +570,8 @@ def outcome_document(number: str, decision: dict, approvals: list[dict]) -> dict
                      for f in ((result.get('investigation') or {}).get('findings') or []) if isinstance(f, dict)],
         'options': [{'option': o.get('option_iri'), 'coverage': o.get('finding_coverage')}
                     for o in result.get('options') or [] if isinstance(o, dict)],
+        # Past cases the investigation weighed (Engineering ODS organizational memory), and how each fared then.
+        'precedents': result.get('precedents') if isinstance(result.get('precedents'), dict) else None,
         'approvals': approvals,
         'advisory_only': True,
     }
