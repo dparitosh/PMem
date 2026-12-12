@@ -59,3 +59,16 @@ def test_state_keeps_health_and_submit_failures_across_restarts(tmp_path):
     again = poller.load_state(path)
     assert again['submit_failures']['10015']['detail'].startswith('Change 10015')
     assert again['health']['failing_since'] == '2026-12-12T07:07:00+00:00'
+
+
+def test_native_warning_does_not_gate_the_lessons_and_agent_steps(monkeypatch):
+    import ast
+    import inspect
+    for mode, rows in (('native', 1), ('structured', 0)):
+        monkeypatch.setenv('OLLAMA_PROPOSAL_MODE', mode)
+        report = acceptance.Report()
+        acceptance.check_proposal_mode(report)
+        assert len(report.rows) == rows
+    # The steps after the model check belong to run() itself, never to a condition on the proposal mode.
+    tree = ast.parse(inspect.getsource(acceptance.run))
+    assert not [n for n in ast.walk(tree) if isinstance(n, ast.If) and 'OLLAMA_PROPOSAL_MODE' in ast.dump(n.test)]

@@ -164,3 +164,18 @@ test('unverified credential identity cannot execute a reviewed agent proposal',a
  expect(await screen.findByText('Approval identity could not be verified. No action was submitted.')).toBeVisible();
  expect(agenticClient.post).not.toHaveBeenCalled();
 });
+
+test.each([
+  [{results:[],_page:{total:0}}, /No matching records were found/],
+  [{results:[{id:'a'}],_page:{total:12}}, /12 matching records found/],
+])('a completed read shows its result', async (result, expected) => {
+  agenticClient.get.mockResolvedValue({data:{command:{agent_id:'knowledge-companion',tool_id:'context.search',inputs:{query:'x'}},requires_approval:false}});
+  render(<AgentProposalPanel />);
+  fireEvent.change(screen.getByLabelText('Saved recommendation ID'), {target:{value:'saved-read'}});
+  fireEvent.click(screen.getByText('Load saved recommendation'));
+  await screen.findByText('Proposed tool: context.search');
+  fireEvent.click(screen.getByRole('checkbox'));
+  agenticClient.post.mockResolvedValueOnce({data:{run_id:'read-run',status:'completed',result}});
+  fireEvent.click(screen.getByText('Execute reviewed recommendation'));
+  expect(await screen.findByText(expected)).toBeVisible();
+});

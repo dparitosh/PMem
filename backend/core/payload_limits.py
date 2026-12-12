@@ -19,6 +19,9 @@ def check_model_budget(body):
     completion = (body.get('options') or {}).get('num_predict', 1024)
     if type(completion) is not int or completion <= 0:
         raise ValueError('A positive bounded model completion budget is required')
+    # Ollama's 'format' constrains decoding and is never prompt text, so it takes no context. Cloud providers
+    # send schemas as 'response_format' or 'tools', which still count.
+    body = {key: value for key, value in body.items() if key != 'format'}
     size = len(json.dumps(body, ensure_ascii=False, allow_nan=False).encode('utf-8'))
     if size + completion + 2048 > context:
         raise PromptBudgetExceeded('Prompt exceeds the configured model context budget; narrow evidence or tool selection')

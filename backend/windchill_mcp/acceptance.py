@@ -69,6 +69,12 @@ def _state_of(row: dict[str, Any]) -> tuple[str, str]:
     return str(value or ''), ''
 
 
+def check_proposal_mode(report: Report) -> None:
+    if os.getenv('OLLAMA_PROPOSAL_MODE', 'structured').strip().lower() == 'native':
+        report.add('llm', WARN, 'OLLAMA_PROPOSAL_MODE=native needs a model with tool calling; models without it (for example '
+                                'llama3) refuse every agent recommendation with HTTP 400. Use structured unless the model was verified.')
+
+
 async def run(args, env=os.environ) -> Report:
     from . import contract, event_sync, orchestrator, poller
     report = Report()
@@ -179,9 +185,7 @@ async def run(args, env=os.environ) -> Report:
                                         'Ask the gateway owner to offer https, then change the URL.')
         except (httpx.HTTPError, ValueError) as exc:
             report.add('llm', FAIL, f'Health could not be read: {type(exc).__name__}.')
-    if os.getenv('OLLAMA_PROPOSAL_MODE', 'structured').strip().lower() == 'native':
-        report.add('llm', WARN, 'OLLAMA_PROPOSAL_MODE=native needs a model with tool calling; models without it (for example '
-                                'llama3) refuse every agent recommendation with HTTP 400. Use structured unless the model was verified.')
+        check_proposal_mode(report)
 
         # lessons
         try:

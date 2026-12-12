@@ -265,7 +265,20 @@ async def summarize(question, evidence, on_token=None, prompt_details=None):
 
 def proposal_prompt_tools(tools, mode):
     """Native tool definitions already carry schemas; avoid duplicating them in prose."""
-    return [{'id':tool['id'], 'function_name':'tool_'+str(index)} for index,tool in enumerate(tools)] if mode == 'native' else tools
+    if mode == 'native':
+        return [{'id':tool['id'], 'function_name':'tool_'+str(index)} for index,tool in enumerate(tools)]
+    # Only what helps the model choose; transport, service, method and path are dispatch details.
+    return [{key: tool[key] for key in ('id', 'name', 'description', 'mutates', 'input_schema') if key in tool} for tool in tools]
+
+
+def proposal_format(provider, tools, schema):
+    """Decoding schema for a structured proposal. Ollama compiles it to a grammar, and one union of many tool contracts
+    stops its model runner (HTTP 500 with 20 tools), so several tools share a flat shape. The prompt still carries each
+    tool's input schema and suggest_tool validates the answer against the full contract."""
+    if provider != 'ollama' or len(tools) == 1:
+        return schema
+    return {'type': 'object', 'required': ['tool_id', 'inputs'], 'additionalProperties': False,
+            'properties': {'tool_id': {'type': 'string', 'enum': [tool['id'] for tool in tools]}, 'inputs': {'type': 'object'}}}
 
 
 async def suggest_tool(agent, tools, task, *, context=None, attachment_metadata=None, prompt_details=None):
@@ -316,7 +329,7 @@ async def suggest_tool(agent, tools, task, *, context=None, attachment_metadata=
                 if closed_schema(function['parameters']):
                     function.update(strict=True, parameters=native_schema(function['parameters']))
 
-    else: body['format'] = protect_schema(schema)
+    else: body['format'] = protect_schema(proposal_format(provider, tools, schema))
     from backend.core.payload_limits import check_model_budget
     check_model_budget(body)
     async with httpx.AsyncClient(timeout=timeout, trust_env=False) as client:
@@ -341,6 +354,22 @@ async def suggest_tool(agent, tools, task, *, context=None, attachment_metadata=
         if not isinstance(proposal, dict) or proposal.get('tool_id') not in identifiers or not isinstance(proposal.get('inputs'), dict):
             raise ValueError('Proposal must select one allowlisted tool and object inputs')
         from .input_contracts import validate
+        if provider == 'ollama' and mode == 'structured' and len(tools) > 1 and agent.get('execution_contract') != 'read-goal':
+            # The shared flat shape does not constrain inputs. When they miss the chosen tool's contract, ask once more
+            # with that contract alone as the decoding schema; the final validation below still decides.
+            branch = next(item for item in schema['oneOf'] if item['properties']['tool_id']['enum'] == [proposal['tool_id']])
+            try:
+                validate(proposal, branch, branch)
+            except ValueError:
+                token = AGENT_CALL.set(True)
+                try:
+                    result = await _post_json(client, _tool_endpoint(provider), headers, {**body, 'format': protect_schema(branch)})
+                finally:
+                    AGENT_CALL.reset(token)
+                content = _content(result, 'chat')
+                if result.get('done') is not True or not isinstance(content, str) or len(content) > 65536:
+                    raise ValueError('Invalid agent proposal response')
+                proposal = json.loads(content)
         if agent.get('execution_contract') == 'read-goal' and not proposal['tool_id'].startswith('goal.'):
             selected = next(tool for tool in tools if tool['id'] == proposal['tool_id'])
             pad = (context or {}).get('untrusted_scratchpad', {})
