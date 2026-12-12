@@ -1,5 +1,7 @@
 """Knowledge Companion answers about Windchill CAPAs, changes and polling. Read only, and never worded by a model.
 
+A request to process a record is answered with what would happen; a person confirms it through the process request route.
+
 A named record is read from Windchill at the moment of the question; lists and poller health come from EIF's own
 record of the last poll. Every answer says which of the two it used and when."""
 from __future__ import annotations
@@ -17,6 +19,8 @@ log = logging.getLogger(__name__)
 MAX_RECORDS, MAX_ROWS = 4, 25
 OTHER_TOPIC = re.compile(r'\b(mappings?|ontolog(?:y|ies)|schemas?|workflows?|definition|means?|meaning)\b', re.I)
 POLLING = re.compile(r'\bpoll(?:ing|er|s|ed)?\b|\bwindchill\b.*\b(connect(?:ed|ion)?|reachable|sync(?:ed|ing)?|up to date|last read)\b', re.I)
+PROCESS = re.compile(r'^\W*(?:(?:please|can you|could you|i want to|(?:ask|tell)(?: the)? poller to|delegate)\W+)*'
+                     r'(?:re-?process|process|re-?run|run|re-?start|start|trigger|retry|redo|re-?read|delegate)\b(?!\s+(?:status|state))', re.I)
 CHECK = re.compile(r'\b(?:windchill|eif|capa)\b.*\bagents?\b.*\b(?:check|health\w*|ok|working|running|ready)\b|'
                    r'\b(?:check|run|health|are|is)\b.*\b(?:windchill|eif|capa)\b.*\bagents?\b|\bagents?[ -](?:health[ -])?check\b|'
                    r'\bhealth check\b.*\b(?:windchill|agents?)\b', re.I)
@@ -61,7 +65,7 @@ def _kind(word: str) -> str:
 
 
 def intent(question: str, state: dict) -> tuple[str, Any] | None:
-    """('records', [(kind, number)]), ('list', kind), ('check', None), ('polling', None), or None when the question is about something else."""
+    """('process', [(kind, number)]), ('records', [(kind, number)]), ('list', kind), ('check', None), ('polling', None), or None when the question is about something else."""
     if OTHER_TOPIC.search(question):
         return None
     process = state.get('process') or {}
@@ -72,6 +76,8 @@ def intent(question: str, state: dict) -> tuple[str, Any] | None:
         if token not in taken:
             known = [(kind, token) for kind in ('CAPA', 'CR') if f'{kind}:{token}' in process]
             named += known[:1] if len(known) == 1 else known
+    if named and PROCESS.search(question):
+        return 'process', list(dict.fromkeys(named))
     # A change EIF does not track is answered here only when its status is asked; otherwise the graph is searched.
     tracked = state.get('changes') or {}
     named = [item for item in dict.fromkeys(named) if item[0] == 'CAPA' or status or item[1] in tracked]
@@ -99,10 +105,14 @@ def _filters(question: str, kind: str, state: dict) -> tuple[set[str], set[str]]
     return states, outcomes
 
 
+def poll_seconds() -> int:
+    return int(float(os.getenv('WINDCHILL_MCP_POLL_SECONDS', '').strip() or 120))
+
+
 def _health(state: dict) -> tuple[bool, str]:
     health = state.get('health') or {}
     last = health.get('last_success_at')
-    interval = int(os.getenv('WINDCHILL_MCP_POLL_SECONDS', '').strip() or 120)
+    interval = poll_seconds()
     if health.get('error'):
         return False, f"Polling is failing since {_when(health.get('failing_since'))}. The last successful poll was {_when(last) if last else 'never'}."
     if not last:
@@ -159,12 +169,91 @@ def _record_text(kind: str, number: str, entry: dict, row: dict | None, live: st
         add('Missing attachments', ', '.join(missing))
         add('Last changed in Windchill', _when(row['LastModified']) if row.get('LastModified') else '')
     notes = [live]
+    waiting = _pending(kind, number, state)
+    if waiting:
+        notes.append(f"Processing was requested by {waiting['by']} at {_when(waiting['at'])} and has not finished.")
+    elif (entry.get('request') or {}).get('refused'):
+        notes.append(f"The last processing request was not carried out: {entry['request']['refused']}")
     if row and entry.get('state') and name and entry['state'] != name:
         notes.append(f"EIF last saw this record in state {entry['state']} and picks up the change at its next poll.")
     if not entry:
         notes.append('EIF has not processed this record yet.')
     step = _next_step(entry, name, status)
     return '\n'.join(lines) + '\n\n' + ' '.join([*notes, *([step] if step else [])])
+
+
+def _pending(kind: str, number: str, state: dict) -> dict | None:
+    from backend.windchill_mcp import process_requests
+    try:
+        return process_requests.pending(change_workspace._state_path(), state, kind, number)
+    except OSError:
+        return None
+
+
+WRITES = {'rca': 'The root cause fields and EIF_STATUS of this CAPA are replaced in Windchill, and a new report is attached. An accepted result is approved automatically under the CAPA owner.',
+          'solution': 'The solution fields and EIF_STATUS of this CAPA are replaced in Windchill, and a new report is attached. An accepted result is approved automatically under the CAPA owner.',
+          'impact': 'EIF reads the change again. New content starts a new impact assessment with the usual approvals; unchanged content is not assessed again.'}
+SUMMARY_WRITES = 'EIF drafts the summary report again. A person approves it in EIF.'
+
+
+async def plan(kind: str, number: str) -> dict[str, Any]:
+    """What the poller would do with this record now: {eligible, reason} and, when eligible, agent, state and effect."""
+    from backend.windchill_mcp import contract, orchestrator
+    name = f'{LABEL[kind]} {number}'
+
+    def no(reason):
+        return {'eligible': False, 'kind': kind, 'number': number, 'reason': reason}
+    if not contract.NUMBER.match(number):
+        return no(f'{name} is not a valid number.')
+    if os.getenv('WINDCHILL_ORCHESTRATOR_ENABLED', 'false').strip().lower() != 'true':
+        return no('Automatic agents are switched off (WINDCHILL_ORCHESTRATOR_ENABLED), so the poller cannot process a record.')
+    try:
+        state = await asyncio.to_thread(change_workspace.load_state)
+        row = await _live(kind, number)
+    except Exception as exc:  # noqa: BLE001 - nothing is started on an unknown state
+        log.warning('Processing plan for %s: %s', name, type(exc).__name__)
+        return no(f'{name} could not be read from Windchill just now, so nothing was started. Try again later.')
+    if row is None:
+        return no(f'Windchill has no {name}.')
+    healthy, health = _health(state)
+    if not healthy:
+        return no(health + ' A request would not be picked up.')
+    value, display = orchestrator._state(row)
+    shown = display or value
+    rule = orchestrator.rule_for(kind, value, display)
+    if not rule:
+        states = sorted({s.replace('_', ' ').capitalize() for r in orchestrator.RULES if r.kind == kind for s in r.states})
+        return no(f"{name} is in {shown}, and no EIF agent runs in that state. Agents run in: {', '.join(states)}.")
+    waiting = _pending(kind, number, state)
+    if waiting:
+        return no(f"{name} was already requested by {waiting['by']} at {_when(waiting['at'])} and has not finished.")
+    if rule.agent in ('capa_summary', 'change_summary'):
+        from .summary_agent import Store
+        try:
+            stored = await asyncio.to_thread(lambda: Store().get(kind, number))
+        except Exception:  # noqa: BLE001
+            return no('The stored summary report could not be checked, so nothing was started.')
+        if stored and (stored.get('approval') or stored.get('accepted')):
+            return no(f'{name} already has an accepted summary report; running the agent again would replace it.')
+    return {'eligible': True, 'kind': kind, 'number': number, 'title': str(row.get('Name') or '')[:300], 'state': shown, 'agent': rule.agent,
+            'agent_label': rule.label, 'effect': WRITES.get(rule.agent, SUMMARY_WRITES), 'eif_status': _words(row.get('EIF_STATUS')) or 'Not set'}
+
+
+async def _process_answer(items: list[tuple[str, str]]) -> dict[str, Any]:
+    if len(items) > 1:
+        names = ', '.join(f'{LABEL[k]} {n}' for k, n in items)
+        return _result([], [f'Ask for one record at a time. You named {names}.'])
+    found = await plan(*items[0])
+    if not found['eligible']:
+        return _result([], ['Not started. ' + found['reason']])
+    name = f"{LABEL[found['kind']]} {found['number']}"
+    text = (f"**Process {name}** {found['title']}\n\n| Item | Value |\n|---|---|\n| State in Windchill | {cell(found['state'])} |\n"
+            f"| EIF status now | {cell(found['eif_status'])} |\n| Agent that runs | {cell(found['agent_label'])} |\n| What changes | {cell(found['effect'])} |\n\n"
+            f"Nothing has started. Confirm below to hand this to the poller; it starts within about {poll_seconds()} seconds, after any agent that is already running.")
+    result = _result([_evidence(f"windchill:{found['kind']}:{found['number']}:request", f'Process {name}', text)], [])
+    action = {key: found[key] for key in ('kind', 'number', 'agent', 'agent_label', 'state')}
+    result['retrieval']['action'] = {'type': 'process_windchill_record', **action}
+    return result
 
 
 async def _records(items: list[tuple[str, str]], state: dict) -> tuple[list[dict], list[str]]:
@@ -243,6 +332,8 @@ async def answer(question: str) -> dict[str, Any] | None:
         return None
     what, value = found
     problems: list[str] = []
+    if what == 'process':
+        return await _process_answer(value)
     if what == 'records':
         evidence, problems = await _records(value, state)
     elif what == 'list':
@@ -255,6 +346,10 @@ async def answer(question: str) -> dict[str, Any] | None:
             evidence, problems = [], ['The Windchill agent check could not be completed. ' + _health(state)[1]]
     else:
         evidence = [_evidence('windchill:polling', 'Windchill polling', _health(state)[1])]
+    return _result(evidence, problems)
+
+
+def _result(evidence: list[dict], problems: list[str]) -> dict[str, Any]:
     text = '\n\n'.join([*(f"{e['description']} [evidence:{e['resource_id']}]" for e in evidence), *problems])
     return {'status': 'grounded' if evidence else 'no_evidence', 'answerable': bool(evidence), 'response': text, 'evidence': evidence,
             'sources': ['windchill-process-status'] if evidence else [],

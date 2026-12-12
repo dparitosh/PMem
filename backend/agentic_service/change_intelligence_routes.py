@@ -976,6 +976,36 @@ def process_status(_identity=Depends(graph_read_identity)):
     return {'enabled': enabled, 'rules': rules, 'records': records, 'poller': state.get('health') or {}}
 
 
+class ProcessRequest(BaseModel):
+    agent: str = Field(min_length=1, max_length=40)
+    state: str = Field(min_length=1, max_length=80)
+    reviewed: bool
+
+
+@router.post('/process/requests/{kind}/{number}', status_code=202)
+async def request_processing(kind: Literal['CAPA', 'CR'], number: str, payload: ProcessRequest, request: Request):
+    """A person with approval access asks the poller to process one record. Only queued here: the poller runs the agent."""
+    from backend.eif_platform.project_approval import review_actor  # noqa: PLC0415
+    from fastapi.concurrency import run_in_threadpool  # noqa: PLC0415
+    from backend.windchill_mcp import process_requests  # noqa: PLC0415
+    from . import change_workspace, windchill_status  # noqa: PLC0415
+    actor = await run_in_threadpool(review_actor, request, 'CEIM_PUBLISH_APPROVAL_TOKEN', 'rca_reviewer')
+    if not payload.reviewed:
+        raise HTTPException(422, 'Confirm that EIF may process this record.')
+    plan = await windchill_status.plan(kind, number)
+    if not plan['eligible']:
+        raise HTTPException(409, plan['reason'])
+    if (plan['agent'], plan['state']) != (payload.agent, payload.state):
+        raise HTTPException(409, f"The record is now in {plan['state']}. Ask again to see what EIF would do.")
+    try:
+        item = await run_in_threadpool(process_requests.submit, change_workspace._state_path(), kind, number, plan['agent'], actor)
+    except (OSError, ValueError) as exc:
+        raise HTTPException(503, 'The request could not be queued; nothing was started.') from exc
+    logger.info('Processing of %s %s requested by %s.', kind, number, actor)
+    return {'status': 'queued', 'kind': kind, 'number': number, 'agent_label': plan['agent_label'], 'requested_by': actor, 'requested_at': item['at'],
+            'poll_seconds': windchill_status.poll_seconds()}
+
+
 @router.post('/agent-check')
 async def agent_check(_identity=Depends(graph_read_identity)):
     """Admin 'Check agents': the end-to-end acceptance check (backend/windchill_mcp/acceptance.py), read only.

@@ -84,6 +84,7 @@ export const agenticAPI = {
     windchillChange: (number, options = {}) => agenticClient.get(agenticUrl(`/api/v1/change-intelligence/changes/${encodeURIComponent(number)}`), options),
     windchillChangeAssessment: (number, options = {}) => agenticClient.get(agenticUrl(`/api/v1/change-intelligence/changes/${encodeURIComponent(number)}/assessment`), { timeout: 120000, ...options }),
     processStatus: (options = {}) => agenticClient.get(agenticUrl('/api/v1/change-intelligence/process/status'), options),
+    requestProcessing: (kind, number, body, token) => agenticClient.post(agenticUrl(`/api/v1/change-intelligence/process/requests/${encodeURIComponent(kind)}/${encodeURIComponent(number)}`), body, { headers: { Authorization: 'Bearer ' + token }, timeout: 45000 }),
     agentCheck: (options = {}) => agenticClient.post(agenticUrl('/api/v1/change-intelligence/agent-check'), {}, { timeout: 200000, ...options }),
     rcaRecords: (options = {}) => agenticClient.get(agenticUrl('/api/v1/change-intelligence/rca/records'), { timeout: 120000, ...options }),
     rcaAnalysis: (kind, number, options = {}) => agenticClient.get(agenticUrl(`/api/v1/change-intelligence/rca/${encodeURIComponent(kind)}/${encodeURIComponent(number)}`), options),

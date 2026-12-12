@@ -732,6 +732,11 @@ async def run(settings: Settings, *, token_provider: TokenProvider, cycles: int 
              (state.get('health') or {}).get('last_success_at') or 'never')
     while cycles is None or completed < cycles:
         try:
+            from . import process_requests
+            taken = process_requests.take(settings.state_file, state) if settings.state_file and settings.orchestrator_enabled else None
+            if taken:
+                save_state(settings.state_file, state)
+                taken.unlink()
             if settings.discover:
                 headers = settings.mcp_headers(await token_provider())
                 # Edited changes come back with a newer LastModified, so they are read again: a new iteration, BOM or

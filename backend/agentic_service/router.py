@@ -573,7 +573,8 @@ async def companion_stream(payload: ChatRequest, request: Request) -> StreamingR
                 result = await _companion_chat(payload, request, on_token=token)
                 await queue.put({'response': result['response'], 'evidence': result['evidence'],
                     'sources': result['sources'], 'answerable': result['answerable'], 'run_id': result['run_id'],
-                    'retained_prompt_job_id': result['retained_prompt_job_id'], 'generation': result.get('generation')})
+                    'retained_prompt_job_id': result['retained_prompt_job_id'], 'generation': result.get('generation'),
+                    'action': (result.get('retrieval') or {}).get('action')})
                 await queue.put({'done': True})
             except Exception as exc:
                 await queue.put(stream_failure(exc, getattr(request.state, 'request_id', '')))

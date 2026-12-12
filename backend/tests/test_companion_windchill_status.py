@@ -146,3 +146,70 @@ def test_agent_check_is_the_admin_check_with_failures_first(windchill, monkeypat
 def test_off_when_windchill_is_not_enabled(monkeypatch):
     monkeypatch.setenv('WINDCHILL_MCP_ENABLED', 'false')
     assert asyncio.run(ws.answer('is polling working')) is None
+
+
+@pytest.fixture
+def agents_on(windchill, monkeypatch):
+    monkeypatch.setenv('WINDCHILL_ORCHESTRATOR_ENABLED', 'true')
+
+    async def live(kind, number):
+        return {**ROW, 'Number': number, 'State': {'Value': 'PLAN', 'Display': 'Plan'}} if number == '0000010017' else (
+            {**ROW, 'Number': number, 'State': {'Value': 'EVALUATION', 'Display': 'Evaluation'}} if number == 'CAPA-IM-0001' else None)
+    monkeypatch.setattr(ws, '_live', live)
+    return windchill
+
+
+@pytest.mark.parametrize('question,process', [
+    ('Process CAPA 0000010017', True), ('please re-run the agent for CAPA 0000010017', True), ('ask the poller to process change 00009', True),
+    ('process status of CAPA 0000010017', False), ('Has CAPA 0000010017 been processed?', False), ('is CAPA 0000010017 running', False)])
+def test_only_a_clear_instruction_is_a_processing_request(question, process):
+    assert (ws.intent(question, _state())[0] == 'process') is process
+
+
+def test_a_processing_request_only_shows_what_would_happen(agents_on):
+    result = ask('Process CAPA 0000010017')
+    assert result['retrieval']['action'] == {'type': 'process_windchill_record', 'kind': 'CAPA', 'number': '0000010017', 'agent': 'solution',
+                                             'agent_label': 'Solution recommendation agent', 'state': 'Plan'}
+    assert 'Nothing has started' in result['response'] and 'replaced in Windchill' in result['response']
+    assert not agents_on.with_name('process-requests.jsonl').exists()
+
+
+@pytest.mark.parametrize('question,reason', [
+    ('Process CAPA-IM-0001', 'no EIF agent runs in that state'), ('Process CAPA 0000099999', 'Windchill has no CAPA'),
+    ('Process CAPA 0000010017 and CAPA 0000010012', 'one record at a time')])
+def test_requests_that_cannot_run_offer_no_confirmation(agents_on, question, reason):
+    result = ask(question)
+    assert reason in result['response'] and 'action' not in result['retrieval']
+
+
+def _client(monkeypatch, actor='Reviewer'):
+    from fastapi import FastAPI, HTTPException
+    from fastapi.testclient import TestClient
+    from backend.agentic_service import change_intelligence_routes as routes
+    from backend.eif_platform import project_approval
+
+    def review(request, profile, role):
+        assert role == 'rca_reviewer'
+        if request.headers.get('authorization') != 'Bearer approval':
+            raise HTTPException(403, 'No approval access')
+        return actor
+    monkeypatch.setattr(project_approval, 'review_actor', review)
+    app = FastAPI()
+    app.include_router(routes.router)
+    path = next(r.path for r in routes.router.routes if r.path.endswith('/process/requests/{kind}/{number}'))
+    http = TestClient(app)
+    return lambda number, token='approval', **body: http.post(path.format(kind='CAPA', number=number), headers={'Authorization': 'Bearer ' + token},
+                                                              json={'agent': 'solution', 'state': 'Plan', 'reviewed': True, **body})
+
+
+def test_the_route_needs_approval_and_the_confirmed_state_and_queues_once(agents_on, monkeypatch):
+    post, queue = _client(monkeypatch), agents_on.with_name('process-requests.jsonl')
+    assert post('0000010017', token='read').status_code == 403
+    assert post('0000010017', reviewed=False).status_code == 422
+    assert post('0000010017', state='Investigation', agent='rca').status_code == 409
+    assert post('CAPA-IM-0001').status_code == 409
+    assert not queue.exists()
+    assert post('0000010017').json()['requested_by'] == 'Reviewer'
+    assert post('0000010017').status_code == 409 and len(queue.read_text(encoding='utf-8').splitlines()) == 1
+    assert 'Processing was requested by Reviewer' in ask('status of CAPA 0000010017')['response']
+    assert 'already requested by Reviewer' in ask('process CAPA 0000010017')['response']

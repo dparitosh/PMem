@@ -11,6 +11,7 @@ import { createChatFrameParser } from '../services/chatStreamFrames';
 import { companionFallbackPrompts } from '../services/companionPrompts';
 import { companionEvidenceIds } from '../features/graph/companionGraphEvidence';
 import {apiErrorMessage} from '../utils/apiErrorMessage';
+import ProcessRequestCard from './ProcessRequestCard';
 
 async function readErrorPayload(response){
  let data={};try{data=await response.json();}catch{}
@@ -275,7 +276,7 @@ const Chatbot = ({ setChatResults, graphData, ontologyId = '', ontologyPrefix = 
                         responseSources = Array.isArray(parsed.sources) ? parsed.sources : [];
                         responseAnswerable = parsed.answerable;
                         setChatMessages(prev => prev.map(m =>
-                            m.id === assistantId ? { ...m, text: accumulated, evidence: responseEvidence, sources: responseSources, answerable: responseAnswerable, generation: parsed.generation, runId: parsed.run_id, retainedPromptJobId: parsed.retained_prompt_job_id } : m
+                            m.id === assistantId ? { ...m, text: accumulated, evidence: responseEvidence, sources: responseSources, answerable: responseAnswerable, generation: parsed.generation, action: parsed.action, runId: parsed.run_id, retainedPromptJobId: parsed.retained_prompt_job_id } : m
                         ));
                     } else if (parsed.status) {
                         setStatusLabel(parsed.status);
@@ -584,6 +585,7 @@ const Chatbot = ({ setChatResults, graphData, ontologyId = '', ontologyPrefix = 
                                     {msg.role === 'assistant' ? (
                                         <>
                                             <div dangerouslySetInnerHTML={{ __html: formatChatMarkdown(msg.text, msg.evidence || []) }} />
+                                            {msg.action?.type === 'process_windchill_record' && !msg.streaming && <ProcessRequestCard action={msg.action} />}
                                             {Array.isArray(msg.evidence) && msg.evidence.length > 0 && (
                                                 <details style={{ marginTop: 8 }}>
                                                     <summary style={{ cursor: 'pointer', fontWeight: 700 }}>Evidence ({msg.evidence.length})</summary>

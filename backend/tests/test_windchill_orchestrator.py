@@ -229,3 +229,39 @@ def test_status_set_back_to_pending_runs_the_agent_once(tmp_path):
     assert run() == 3                                     # a second reset runs again
     other = {'agent': 'impact', 'eif_attributes': written}
     assert not orchestrator.reset_to_pending(other, row) and not orchestrator.reset_to_pending({'agent': 'rca'}, row)
+
+
+def test_a_confirmed_request_runs_the_agent_once_and_is_not_lost(tmp_path):
+    from backend.windchill_mcp import process_requests as pr
+    settings, state, calls = _settings(tmp_path), {'changes': {}}, []
+    row = dict(CAPAS[1])
+
+    def run():
+        asyncio.run(orchestrator.cycle(settings, state, {}, transport=_windchill([row], []), agent_transport=_agent(calls)))
+        return len(calls)
+    assert run() == 1 and run() == 1
+    entry = state['process']['CAPA:CAPA-IM-0003']
+    entry.update(eif_attributes={'digest': 'd', 'status': 'COMPLETED_IMPLEMENTATION'}, eif_attribute_failures={'count': 3}, eif_attached=['a.pdf'])
+    pr.submit(settings.state_file, 'CAPA', 'CAPA-IM-0003', 'solution', 'Reviewer')
+    assert pr.pending(settings.state_file, state, 'CAPA', 'CAPA-IM-0003')['by'] == 'Reviewer'
+    taken = pr.take(settings.state_file, {})       # stopped before its state was saved: the request is read again
+    assert taken.exists() and pr.take(settings.state_file, state) == taken
+    taken.unlink()
+    assert run() == 2 and run() == 2
+    assert entry['request']['by'] == 'Reviewer' and entry['eif_attributes']['digest'] is None and 'eif_attribute_failures' not in entry
+    assert pr.pending(settings.state_file, state, 'CAPA', 'CAPA-IM-0003') is None
+
+
+def test_a_request_is_dropped_when_the_record_moved_or_is_gone(tmp_path):
+    from backend.windchill_mcp import process_requests as pr
+    settings, calls = _settings(tmp_path), []
+    state = {'changes': {}}
+    for number in ('CAPA-IM-0002', 'CAPA-IM-0009'):
+        pr.submit(settings.state_file, 'CAPA', number, 'solution', 'Reviewer')
+    with pr.queue_file(settings.state_file).open('a') as handle:
+        handle.write('not json\n{"kind": "CAPA", "number": "x; drop", "agent": "solution", "by": "a", "at": "b"}\n')
+    pr.take(settings.state_file, state)
+    assert len(state['process_requests']) == 2
+    asyncio.run(orchestrator.cycle(settings, state, {}, transport=_windchill([CAPAS[2]], []), agent_transport=_agent(calls)))
+    assert calls == [] and state['process_requests'] == {}
+    assert 'Intake' in state['process']['CAPA:CAPA-IM-0002']['request']['refused']

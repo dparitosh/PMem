@@ -131,6 +131,29 @@ def reset_to_pending(entry: dict, row: dict) -> bool:
             and not any(entry.get(k) for k in ('eif_progress', 'eif_attribute_failures', 'eif_reset')))
 
 
+def start_over(entry: dict) -> None:
+    """Run the record's agent once more and write its result and report again, even if the result is the same."""
+    entry['eif_reset'] = now()
+    if entry.get('eif_attributes'):
+        entry['eif_attributes'] = {**entry['eif_attributes'], 'digest': None}
+    entry.pop('eif_attached', None)   # attached again, unless Windchill still lists it
+    for key in ('eif_progress', 'eif_attribute_failures'):
+        entry.pop(key, None)
+
+
+def take_request(state: dict, key: str, rule: 'Rule | None', entry: dict, display: str) -> bool:
+    """True when a person asked for this record and it is still in a state for the agent they confirmed."""
+    request = (state.get('process_requests') or {}).pop(key, None)
+    if not request:
+        return False
+    entry['request'] = request
+    if rule and rule.agent == request['agent']:
+        return True
+    entry['request'] = {**request, 'refused': f'The record moved to {display} before EIF could start.'}
+    log.warning('%s: the request by %s was not carried out; the record is now in %s.', key, request['by'], display)
+    return False
+
+
 def _key(text: str) -> str:
     return re.sub(r'[\s-]+', '_', str(text or '').strip()).upper()
 
@@ -271,6 +294,7 @@ async def cycle(settings: Any, state: dict, headers: dict[str, str], transport: 
                 entry['odata_type'] = str(row['@odata.type'])
             if row.get('CreatedBy'):
                 entry['owner'] = str(row['CreatedBy'])[:128]  # approves agent results (agentic orchestration)
+            requested = take_request(state, key, rule, entry, display or value)
             if not rule:
                 entry.update(agent=None, status='no_agent_for_state', detail=f'No agent runs in state {display or value}.')
                 process[key] = entry
@@ -283,9 +307,16 @@ async def cycle(settings: Any, state: dict, headers: dict[str, str], transport: 
                 entry['modified'], entry['fingerprint_version'], same = modified, FINGERPRINT_VERSION, True
             if same and entry.get('status') != 'waiting' and reset_to_pending(entry, row):
                 log.info('%s %s (%s): EIF_STATUS was set back to Pending in Windchill; %s runs again.', kind, number, display, rule.label)
-                same, entry['eif_reset'] = False, now()
-                entry['eif_attributes'] = {**entry['eif_attributes'], 'digest': None}   # written again even if the result is the same
-                entry.pop('eif_attached', None)   # so is its report, unless Windchill still lists it
+                same = False
+                start_over(entry)
+            if requested:
+                log.info('%s %s (%s): %s runs on request of %s.', kind, number, display, rule.label, entry['request']['by'])
+                same = False
+                if rule.agent == 'impact':   # its result comes from the change event, so the change is read again
+                    from . import poller
+                    poller.request_reread(settings, [number])
+                elif rule.agent in RESET_AGENTS:
+                    start_over(entry)
             # Finished, or not built yet: wait for an edit or a new state. Waiting or failed: check again.
             if not same and rule.agent == 'impact':
                 (state.get('submit_failures') or {}).pop(number, None)  # edited: try the submit again
@@ -317,4 +348,7 @@ async def cycle(settings: Any, state: dict, headers: dict[str, str], transport: 
                          fingerprint_version=FINGERPRINT_VERSION)
             process[key] = entry
             counts[status] = counts.get(status, 0) + 1
+        for key in [k for k in state.get('process_requests') or {} if k.startswith(f'{kind}:')]:
+            request = state['process_requests'].pop(key)
+            log.warning('%s: the request by %s was not carried out; Windchill does not list this record.', key, request['by'])
     return counts

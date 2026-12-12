@@ -20,7 +20,16 @@ Available when `WINDCHILL_MCP_ENABLED=true`. The answers come from records, neve
 | `Is polling working?` | EIF's record of the last poll |
 | `Check the Windchill agents` | The same read-only check as Admin > Health check; it runs no agent |
 
-The affected parts of a change that EIF tracks come from its change record; for other changes the graph is searched. The Companion does not start agents or ask the poller to process a record. Code: `backend/agentic_service/windchill_status.py`.
+The affected parts of a change that EIF tracks come from its change record; for other changes the graph is searched. Code: `backend/agentic_service/windchill_status.py`.
+
+### Ask the poller to process one record
+
+Type `Process CAPA 0000010011` or `Process change 10019`. The Companion reads the record from Windchill and shows its state, the agent that would run and what would be replaced. Nothing starts until a person with approval access (role `rca_reviewer`) ticks the box and selects **Confirm and process**.
+
+- The request is refused when no agent runs in the record's state, the state changed after the question, a request is already waiting, polling is not healthy, or an accepted summary report would be replaced.
+- `POST /api/v1/change-intelligence/process/requests/{CAPA|CR}/{number}` queues it in `process-requests.jsonl` next to the poller state file. The poller takes it on its next cycle, checks the state again and runs the agent once. The log names who asked.
+- A change is read again: new content starts an assessment with the usual approvals; unchanged content is not assessed again.
+- A saved answer does not show the confirmation again; ask once more.
 
 ## Optional language-model summaries
 
