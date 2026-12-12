@@ -109,6 +109,7 @@
       "id": "graph-analyst",
       "name": "Graph Analyst",
       "tools": [
+        "graph.search",
         "graph.analytics",
         "graph.neighborhood",
         "context.search",
@@ -117,7 +118,6 @@
         "recommendation.change_impact",
         "recommendation.similar_parts",
         "recommendation.manufacturing",
-        "graph.search",
         "graph.business_context",
         "graph.document_evidence",
         "graph.business_answer",
@@ -314,6 +314,7 @@
     },
     {
       "id": "context.search",
+      "description": "Search saved business-context notes only. For parts, changes, quality records or other engineering data use graph.search.",
       "transport": "openapi",
       "service": "ontology",
       "method": "GET",
@@ -632,6 +633,7 @@
     },
     {
       "id": "graph.search",
+      "description": "Find parts, products, changes, quality records and other engineering data in the knowledge graph by search words.",
       "transport": "openapi",
       "service": "graph",
       "method": "GET",

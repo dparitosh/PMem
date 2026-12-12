@@ -15,7 +15,7 @@ const contextIdentity = value => JSON.stringify(value, (key, item) => item && ty
 const EVERYDAY_AGENTS = new Set(['knowledge-companion', 'graph-analyst', 'kpi-decision-assistant', 'data-quality-monitor']);
 // What the agent returned, in one line; the records themselves are in the expandable detail.
 const resultSummary = result => {
-  const rows = Array.isArray(result) ? result : Array.isArray(result?.results) ? result.results : null;
+  const rows = [result, result?.results, result?.nodes].find(Array.isArray);
   if (!rows) return 'The agent returned a result.';
   const total = Number.isInteger(result?._page?.total) ? result._page.total : rows.length;
   return total ? `${total} matching record${total === 1 ? '' : 's'} found.` : 'No matching records were found. Try shorter or more specific search words.';

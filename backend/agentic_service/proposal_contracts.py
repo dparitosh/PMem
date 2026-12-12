@@ -10,6 +10,13 @@ def expand(value, document, depth=0):
     return {key: expand(item, document, depth+1) for key, item in value.items()}
 
 
+def purpose(document, tool):
+    """One line on what a tool does, from its live OpenAPI summary, so the model does not choose by ID alone."""
+    paths = document.get('paths', {})
+    path = paths.get('/api/v1'+tool['path']) or paths.get(tool['path']) or {}
+    return str((path.get(tool['method'].lower()) or {}).get('summary') or '')[:200]
+
+
 def input_schema(document, tool):
     path = document.get('paths', {}).get('/api/v1'+tool['path']) or document.get('paths', {}).get(tool['path']) or {}
     operation = path.get(tool['method'].lower())

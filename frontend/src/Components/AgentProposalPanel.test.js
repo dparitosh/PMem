@@ -168,6 +168,7 @@ test('unverified credential identity cannot execute a reviewed agent proposal',a
 test.each([
   [{results:[],_page:{total:0}}, /No matching records were found/],
   [{results:[{id:'a'}],_page:{total:12}}, /12 matching records found/],
+  [{nodes:[{elementId:'1'},{elementId:'2'}],relationships:[]}, /2 matching records found/],
 ])('a completed read shows its result', async (result, expected) => {
   agenticClient.get.mockResolvedValue({data:{command:{agent_id:'knowledge-companion',tool_id:'context.search',inputs:{query:'x'}},requires_approval:false}});
   render(<AgentProposalPanel />);

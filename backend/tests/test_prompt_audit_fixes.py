@@ -271,3 +271,16 @@ def test_inputs_that_miss_the_contract_are_asked_once_more_with_that_tool_alone(
     assert sent[1]['properties']['tool_id']['enum'] == ['context.search']
     assert len(run([good])[1]) == 1
     with pytest.raises(ValueError): run([bad, bad])
+
+
+def test_tool_purpose_comes_from_the_live_contract():
+    from backend.agentic_service.proposal_contracts import purpose
+    document = {'paths': {'/api/v1/graph/x': {'get': {'summary': 'Read x'}}}}
+    assert purpose(document, {'path': '/graph/x', 'method': 'GET'}) == 'Read x'
+    assert purpose(document, {'path': '/graph/y', 'method': 'GET'}) == ''
+
+
+def test_companion_can_search_the_engineering_graph():
+    from backend.agentic_service.dt_bindings import extend_catalog
+    agent = next(a for a in extend_catalog(CATALOG)['agents'] if a['id'] == 'knowledge-companion')
+    assert 'graph.search' in agent['tools']

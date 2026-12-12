@@ -620,6 +620,10 @@ async def suggest_agent_tool(agent_id: str, payload: ToolSuggestionBody, request
         selected = [tool for tool in selected if tool.get('input_kind') != 'multipart' or attachment is not None]
         selected = await _proposal_tools(selected, request)
         for tool in selected:
+            # Result paging is not a user's choice; a model that fills it in can cut the answer to one record.
+            schema = tool['input_schema']
+            for key in ('eif_limit', 'eif_cursor', 'eif_fields'):
+                if key not in schema.get('required', []): schema.get('properties', {}).pop(key, None)
             if tool.get('input_kind') == 'multipart':
                 schema = tool['input_schema']
                 schema['properties'].pop('file', None)
@@ -799,7 +803,7 @@ async def _await_pipeline_run(child_id):
 
 
 async def _proposal_tools(tools, request):
-    from .proposal_contracts import input_schema
+    from .proposal_contracts import input_schema, purpose
     documents, result = {}, []
     async with asyncio.timeout(30), httpx.AsyncClient(timeout=10, trust_env=False) as client:
         for tool in tools:
@@ -823,7 +827,8 @@ async def _proposal_tools(tools, request):
                 url = _base(service).removesuffix('/api/v1') + '/openapi.json'
                 response = await _bounded_tool_request(client, 'GET', url, headers=downstream_headers(request, url, tool=tool))
                 documents[service] = response.json()
-            result.append({**tool, 'input_schema': input_schema(documents[service], tool)})
+            result.append({**tool, 'description': tool.get('description') or purpose(documents[service], tool),
+                           'input_schema': input_schema(documents[service], tool)})
     return result
 
 

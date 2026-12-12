@@ -68,7 +68,7 @@ DECISION_AGENTS = [
                                                   'graph.business_context'],
          system_prompt=KPI_DECISION_PROMPT),
     dict(id='knowledge-companion', name='Knowledge Companion', approval_required=False,
-         tools=['context.search', 'graph.business_context', 'graph.business_answer', 'graph.document_evidence',
+         tools=['graph.search', 'context.search', 'graph.business_context', 'graph.business_answer', 'graph.document_evidence',
                 'oslc.graph_rag', 'analytics.marts', 'analytics.mart.rows'],
          system_prompt=COMPANION_PROMPT),
 ]
