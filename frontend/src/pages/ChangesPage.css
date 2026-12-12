@@ -84,6 +84,9 @@
 .changes__reason { display: block; color: var(--ui-muted, #62788a); margin-top: 2px; }
 
 .changes__investigation table { margin: 12px 0; }
+.changes__type { text-transform: capitalize; }
+.changes__result::first-letter { text-transform: uppercase; }
+.changes__partly { color: #7a5600; font-weight: 600; }
 .changes__investigation tr.is-recommended { background: #e2f5e9; }
 .changes__investigation td small { display: block; color: #1d6b3a; font-weight: 600; }
 .changes__pass { color: #1d6b3a; font-weight: 600; }

@@ -82,3 +82,15 @@ def test_scenarios_do_not_mix_inspections():
     b02 = {c: next(r for r in ci.resolve(c)['rules']['rules'] if r['rule'] == 'B02') for c in ('CHG-INV-031', 'CHG-INV-045')}
     assert all('QIF-HS' not in e for e in b02['CHG-INV-031']['evidence'])
     assert all(e.startswith('QIF-HS') for e in b02['CHG-INV-045']['evidence'])
+
+
+def test_a_change_gives_the_linked_records_of_its_result(tmp_path, monkeypatch):
+    import json
+    from backend.agentic_service import change_workspace
+    monkeypatch.setenv('WINDCHILL_OUTBOX_DIR', str(tmp_path))
+    found = {'capas': [{'number': 'C17'}], 'history': []}
+    (tmp_path / 'new.json').write_text(json.dumps({'decision': {}, 'linked_quality': found}), encoding='utf-8')
+    (tmp_path / 'old.json').write_text(json.dumps({'decision': {}}), encoding='utf-8')
+    state = {'changes': {'1': {'stage': 'attached', 'outcome_file': 'new.json'}, '2': {'stage': 'attached', 'outcome_file': 'old.json'}}}
+    assert change_workspace.change('1', state)['linked_quality'] == found
+    assert change_workspace.change('2', state)['linked_quality'] is None

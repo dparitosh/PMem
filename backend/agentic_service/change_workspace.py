@@ -86,7 +86,11 @@ def change(number: str, state: dict[str, Any] | None = None) -> dict[str, Any]:
     item = (state.get('changes') or {}).get(number)
     if item is None:
         raise LookupError(f'Windchill change {number} is not tracked by EIF.')
-    return {**_record(number, item, (state.get('process') or {}).get(f'CR:{number}') or {}), 'stages': list(STAGES)}
+    from backend.windchill_mcp import disposition  # noqa: PLC0415
+    outcome = _outcome(item.get('outcome_file')) if item.get('outcome_file') else {}
+    return {**_record(number, item, (state.get('process') or {}).get(f'CR:{number}') or {}), 'stages': list(STAGES),
+            'disposition_analysis': disposition.analyse(outcome),   # older results have none stored; it is derived from them
+            'linked_quality': outcome.get('linked_quality') or None}   # None: the result was written before EIF read the linked records
 
 
 def _analysis_summary(stored: dict[str, Any] | None) -> dict[str, Any] | None:

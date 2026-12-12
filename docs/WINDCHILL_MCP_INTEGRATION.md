@@ -168,6 +168,7 @@ All Windchill reads follow paging (`event_sync.read_all`): parts and documents c
 When EIF writes the result of a change, it reads the CAPAs linked to the change as reference objects, and the other changes and CAPAs on the same parts.
 
 - **Linked CAPA:** its cause, escape point and selected options are shown with their source and review status. If the decision had no EIF case to check, the reason names the CAPA and lists what is missing. The disposition stays `needs_evidence` until results are recorded.
+- **Disposition analysis:** the result file, the PDF (section 3) and the Outcome tab show the checks behind the disposition, the disposition of each option and the dispositions not given (`backend/windchill_mcp/disposition.py`). It explains the decision and does not change it. The change's `EIF_IMPACT_SUMMARY` holds only 500 characters, so it gives the number of checks met and points to the report.
 - **Past records:** up to 12 are listed with the decision EIF wrote on them. Changes with the same title are pointed out as possible repeats.
 - A result written earlier is not changed. If Windchill cannot be read, the result waits for up to three cycles and is then written with a note.
 

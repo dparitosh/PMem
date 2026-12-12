@@ -23,6 +23,7 @@ vi.mock('../services/agenticApi', () => ({ agenticAPI: { changeIntelligence: {
 vi.mock('./ChangeReviewForm', () => ({ default: ({ change }) => <p>Review form for {change.number}</p> }));
 
 import ChangesPage from './ChangesPage';
+import { agenticAPI } from '../services/agenticApi';
 
 describe('ChangesPage', () => {
   beforeEach(() => { window.location.hash = '#/changes'; });
@@ -46,5 +47,31 @@ describe('ChangesPage', () => {
     expect(screen.getByText('Fit loss')).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Review & approval' }));
     expect(screen.getByText('Review form for 00009')).toBeTruthy();
+  });
+
+  it('shows the linked CAPA options and the past decisions on the Outcome tab', async () => {
+    const decided = { ...change, number: '10019', stage: 'Closed', stages: ['New', 'In review', 'Approved', 'Decided', 'Closed'], decision: { disposition: 'needs_evidence' },
+      disposition_analysis: { disposition: 'needs evidence', met: 0, total: 1, rule: 'The rule.', checks: [{ check: 'Escape point', result: 'not met', basis: 'Not shown', decides: false }],
+        options: [{ option: 'O1 Rework', result: 'Decide in the CAPA', why: 'Containment' }], alternatives: [{ disposition: 'review required', given: false, why: 'Not possible yet' }] },
+      linked_quality: { capas: [{ number: 'C17', title: 'Slip', cause: 'Oversize seat', cause_status: 'supported', escape_point: null, rationale: 'Stops the slip', reviewed_by: null, selected_by: null,
+        options: [{ id: 'O1', type: 'containment', title: 'Rework shafts', parts: ['SHAFT-1500'], verification: 'Measure the fit' }] }],
+      history: [{ kind: 'CR', number: '10018', title: 'Seat tolerance', state: 'Open', parts: ['SHAFT-1500'], decision: 'Disposition: needs evidence', same_title: true }], history_total: 1 } };
+    agenticAPI.changeIntelligence.windchillChange.mockResolvedValueOnce({ data: decided });
+    window.location.hash = '#/changes?change=10019&tab=outcome';
+    render(<ChangesPage />);
+    expect((await screen.findByRole('table', { name: 'Options from CAPA C17' })).textContent).toContain('Rework shafts');
+    expect(screen.getByRole('table', { name: 'Disposition checks' }).textContent).toContain('Not shown');
+    expect(screen.getByRole('table', { name: 'Disposition by option' }).textContent).toContain('Decide in the CAPA');
+    expect(screen.getByRole('table', { name: 'Dispositions considered' }).textContent).toContain('Not possible yet');
+    expect(screen.getByText('Supported by evidence, to be confirmed by testing')).toBeTruthy();
+    expect(screen.getByRole('table', { name: 'Past changes and CAPAs' }).textContent).toContain('Change 10018');
+    expect(screen.getByText(/Same title as this change: 10018/)).toBeTruthy();
+  });
+
+  it('says so when an older result has no linked records', async () => {
+    agenticAPI.changeIntelligence.windchillChange.mockResolvedValueOnce({ data: { ...change, stages: ['Closed'], stage: 'Closed', decision: { disposition: 'needs_evidence' }, linked_quality: null } });
+    window.location.hash = '#/changes?change=00009&tab=outcome';
+    render(<ChangesPage />);
+    expect(await screen.findByText(/written before EIF included linked CAPAs/)).toBeTruthy();
   });
 });

@@ -90,3 +90,35 @@ def test_unreadable_links_are_tried_again_then_reported(monkeypatch):
     tries = [asyncio.run(poller.linked_records(settings, None, '10019', item, {})) for _ in range(3)]
     assert tries == [None, None, {'capas': [], 'history': [], 'unread': True}] and item == {}
     assert 'could not be read from Windchill' in json.dumps(outcome_pdf.blocks(lq.apply(outcome(), tries[2]), 'a'))
+
+
+def test_the_disposition_analysis_explains_the_decision_without_changing_it():
+    from backend.windchill_mcp import disposition
+    document = lq.apply(outcome(), collect())
+    document['disposition_analysis'] = a = disposition.analyse(document)
+    results = {c['check']: c['result'] for c in a['checks']}
+    assert results['Occurrence cause'] == 'partly met' and results['Escape point (why it was not caught)'] == 'not met'
+    assert results['Not a repeat of an earlier change'] == 'not met' and a['met'] == 0
+    assert [(x['disposition'], x['given']) for x in a['alternatives']] == [('needs evidence', True), ('review required', False)]
+    assert a['options'][0]['result'] == 'Decide in the CAPA' and document['decision']['disposition'] == 'needs_evidence'
+    text = attribute_sync.impact_attributes('10019', {'stage': 'attached'}, document)['EIF_IMPACT_SUMMARY']
+    assert text.startswith('Disposition: needs evidence (0 of 6 checks met, see report)') and len(text.encode()) <= 500
+    shown = json.dumps(outcome_pdf.blocks(document, 'a'))
+    assert 'Disposition analysis: 0 of 6 checks met' in shown and 'Disposition considered' in shown
+
+
+def test_the_analysis_of_a_checked_case_names_the_preferred_and_failing_options():
+    from backend.windchill_mcp import disposition
+    document = outcome(options=[{'option': 'OPT-A', 'coverage': 'requirements_not_met'}, {'option': 'OPT-B', 'coverage': 'requirements_met'}])
+    document['decision'].update(disposition='review_required', recommendation={'preferred_option_iris': ['OPT-B']})
+    a = disposition.analyse(document)
+    assert [o['result'] for o in a['options']] == ['Not suitable', 'Preferred, for engineering review']
+    assert [x['given'] for x in a['alternatives']] == [False, True]
+    assert {c['check']: c['result'] for c in a['checks']}['Occurrence cause and escape point'] == 'not met'
+    assert disposition.analyse({}) is None
+
+
+def test_results_written_before_the_analysis_keep_their_report_and_summary():
+    old = outcome()
+    assert 'Disposition analysis' not in json.dumps(outcome_pdf.blocks(old, 'a'))
+    assert attribute_sync.impact_attributes('1', {'stage': 'attached'}, old)['EIF_IMPACT_SUMMARY'].startswith('Disposition: needs_evidence\n')

@@ -663,6 +663,10 @@ async def write_outcome(settings: Settings, http: httpx.AsyncClient, number: str
         if found is None:
             return
         document = linked_quality.apply(document, found)
+    from . import disposition
+    analysis = disposition.analyse(document)
+    if analysis:
+        document['disposition_analysis'] = analysis
     iteration = re.sub(r'[^A-Za-z0-9._-]', '_', str(document['windchill']['iteration'] or 'unknown'))
     content = json.dumps(document, indent=1, sort_keys=True).encode('utf-8')
     digest = __import__('hashlib').sha256(content).hexdigest()

@@ -124,6 +124,9 @@ def impact_attributes(number: str, item: dict | None, outcome: dict | None, done
     if (outcome.get('linked_quality') or {}).get('capas') and decision.get('checked_reason'):
         from . import linked_quality
         lines = linked_quality.summary_lines(outcome)
+    elif outcome.get('disposition_analysis'):
+        analysis = outcome['disposition_analysis']
+        lines[0] = f"Disposition: {analysis['disposition']} ({analysis['met']} of {analysis['total']} checks met, see report)"
     # 'EIF-' prefix: the change event reader knows this is EIF's own value, not an investigation case link.
     return {'EIF_STATUS': done_status, 'EIF_SOURCE_ID': f"EIF-IMPACT:{eif.get('change_request_number') or item.get('tracking_id')}",
             'EIF_IMPACT_SUMMARY': clip(chr(10).join(lines))}

@@ -63,6 +63,22 @@ def _when(value: Any) -> str:
     return text[:16].replace('T', ' ') + ' UTC' if len(text) >= 16 else _text(value)
 
 
+def _disposition(document: dict[str, Any]) -> list[tuple]:
+    """Section 3: the checks behind the disposition, what it means for each option, and the dispositions not given."""
+    a = document.get('disposition_analysis')
+    if not a:
+        return []
+    out: list[tuple] = [
+        ('para', f"Disposition analysis: {a['met']} of {a['total']} checks met. {a['rule']}"),
+        ('table', ('Check', 'Result', 'Basis'), [(c['check'] + (' (deciding)' if c['decides'] else ''), c['result'].capitalize(), c['basis']) for c in a['checks']],
+         (0.32, 0.14, 0.54))]
+    if a['options']:
+        out.append(('table', ('Option', 'Disposition', 'Why'), [(o['option'], o['result'], o['why']) for o in a['options']], (0.36, 0.20, 0.44)))
+    out.append(('table', ('Disposition considered', 'Given', 'Why'),
+                [(x['disposition'].capitalize(), 'Yes' if x['given'] else 'No', x['why']) for x in a['alternatives']], (0.26, 0.10, 0.64)))
+    return out
+
+
 def _linked_capas(document: dict[str, Any]) -> list[tuple]:
     """Section 4: each linked CAPA's root cause and selected options, and whether a person reviewed them."""
     from .linked_quality import CAUSE_WORDS
@@ -133,6 +149,7 @@ def blocks(document: dict[str, Any], json_sha256: str) -> list[tuple]:
         ('rows', [('Disposition', _text(d.get('disposition')).replace('_', ' ').capitalize()), ('Summary', d.get('summary')),
                   ('Recommended option', d.get('recommendation')), ('Rationale', d.get('rationale')),
                   ('Next action', d.get('next_action')), ('Assessment completed', _when(e.get('completed_at')))]),
+        *_disposition(document),
         ('section', '4  Evidence'),
         *_linked_capas(document),
         *([('table', ('#', 'Finding', 'Source record'), findings, (0.06, 0.34, 0.60))] if findings else []),

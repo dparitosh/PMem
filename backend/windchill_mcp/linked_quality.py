@@ -125,10 +125,12 @@ def summary_lines(document: dict[str, Any]) -> list[str]:
     capa = next((c for c in found['capas'] if c['cause'] and c['options']), found['capas'][0])
     chosen = ', '.join(o['id'] for o in capa['options'])
     past = [h for h in found.get('history') or [] if h['decision'] != NO_DECISION]
-    return [f"Disposition: {str(decision.get('disposition')).replace('_', ' ')}",
+    analysis = document.get('disposition_analysis') or {}
+    checks = f" ({analysis['met']} of {analysis['total']} checks met, see report)" if analysis else ''
+    return [f"Disposition: {str(decision.get('disposition')).replace('_', ' ')}{checks}",
             f"Linked CAPA {capa['number']}: {_short(capa['cause'] or 'no accepted root cause', 110).rstrip('.')}"
             + (f" ({capa['cause_status']})" if capa['cause_status'] else ''),
             *([f'Recommended options from the CAPA: {chosen}'] if chosen else []),
             'Missing: ' + '; '.join(re.sub(r' \(.*?\)', '', m) for m in _missing(capa)),
-            f"Past records on these parts: {found.get('history_total', len(found.get('history') or []))}, {len(past)} with an EIF decision (see report)",
+            f"Past records on these parts: {found.get('history_total', len(found.get('history') or []))}, {len(past)} with an EIF decision" + ('' if checks else ' (see report)'),
             f"EIF change request {eif.get('change_request_number')}, change order {eif.get('change_order_number')}."]
