@@ -242,3 +242,12 @@ def test_agent_check_names_capa_reports_missing_in_windchill(monkeypatch):
     assert outcome == 'WARN' and detail.startswith('2 of 3') and '1: b.pdf.' in detail
     assert check(two) == [('PASS', '1 of 1 CAPA report(s) EIF attached are in Windchill.')]
     assert check() == []
+
+
+def test_a_requested_rerun_that_is_retried_does_not_put_the_old_result_back(monkeypatch):
+    async def values_for(*_args): raise AssertionError('not read while the run is retried')
+    monkeypatch.setattr(a, 'values_for', values_for)
+    counts = {}
+    entry = {'kind': 'CAPA', 'number': '1', 'agent': 'solution', 'status': 'failed', 'attempts': 1, 'eif_reset': 't'}
+    asyncio.run(a._one(SimpleNamespace(), {}, 'CAPA:1', entry, {}, None, None, True, counts))
+    assert counts == {'rerun_pending': 1}

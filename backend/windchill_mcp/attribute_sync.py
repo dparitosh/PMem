@@ -198,6 +198,9 @@ async def writeback(settings: Any, state: dict, headers: dict[str, str], transpo
 
 async def _one(settings: Any, state: dict, key: str, entry: dict, headers: dict, transport, agent_transport,
                attach: bool, counts: dict[str, int]) -> None:
+    if entry.get('eif_reset') and entry.get('status') == 'failed' and entry.get('attempts', 0) < MAX_ATTEMPTS:
+        counts['rerun_pending'] = counts.get('rerun_pending', 0) + 1
+        return   # the requested run is tried again: do not put the earlier result back meanwhile
     try:
         values, attachment = await values_for(entry, settings, state, agent_transport)
     except (httpx.HTTPError, ValueError) as exc:
@@ -229,6 +232,7 @@ async def _one(settings: Any, state: dict, key: str, entry: dict, headers: dict,
         counts['failed'] = counts.get('failed', 0) + 1
         return
     entry.pop('eif_attribute_failures', None)
+    entry.pop('eif_reset', None)
     entry['eif_attributes'] = {'digest': digest, 'status': values['EIF_STATUS'], 'written_at': _now()}
     log.info('EIF attributes written to %s: EIF_STATUS=%s.', key, values['EIF_STATUS'])
     counts['written'] = counts.get('written', 0) + 1

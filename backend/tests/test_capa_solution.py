@@ -122,3 +122,8 @@ def test_a_faulty_extra_option_is_left_out_but_three_sound_ones_are_still_needed
     assert 'Option O4: say how its effect is verified' in out['solution']['gaps'][-1]
     assert not run([*GOOD['options'][:2], faulty])['accepted']                     # only two sound options
     assert not run([*GOOD['options'], faulty], ('O1', 'O4'))['accepted']           # the faulty one is recommended
+
+
+def test_instruction_word_is_not_kept_in_the_verification():
+    out = sa.normalize({'options': [{**GOOD['options'][0], 'verification': 'required: measure the seat on every shaft'}]})
+    assert out['options'][0]['verification'] == 'measure the seat on every shaft' and 'required:' not in sa.SYSTEM

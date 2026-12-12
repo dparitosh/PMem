@@ -204,3 +204,28 @@ def test_impact_completed_status_is_configurable():
     from backend.windchill_mcp import attribute_sync as a
     done = a.impact_attributes('9', {'stage': 'attached'}, {'eif': {}, 'decision': {}}, 'IMPACT_DONE')
     assert done['EIF_STATUS'] == 'IMPACT_DONE'
+
+
+def test_status_set_back_to_pending_runs_the_agent_once(tmp_path):
+    settings, state, calls = _settings(tmp_path), {'changes': {}}, []
+    row = {**CAPAS[1], 'EIF_STATUS': {'Value': 'COMPLETED_IMPLEMENTATION'}}
+
+    def run(status=200):
+        asyncio.run(orchestrator.cycle(settings, state, {}, transport=_windchill([row], []), agent_transport=_agent(calls, status=status)))
+        return len(calls)
+    assert run() == 1
+    entry = state['process']['CAPA:CAPA-IM-0003']
+    written = {'digest': 'd1', 'status': 'COMPLETED_IMPLEMENTATION', 'written_at': 't'}
+    entry.update(eif_attributes=dict(written), eif_attached=['EIF-SOL-1.pdf'])
+    assert run() == 1                                     # final status, nothing to do
+    row['EIF_STATUS'] = {'Value': 'PENDING', 'Display': 'Pending'}
+    entry['eif_progress'] = {'digest': 'd1'}
+    assert run() == 1                                     # EIF's own PENDING while it writes is not a reset
+    entry.pop('eif_progress')
+    assert run() == 2                                     # a person reset it
+    assert entry['eif_attributes']['digest'] is None and 'eif_attached' not in entry   # both are written again
+    assert run() == 2                                     # one reset, one run
+    entry.pop('eif_reset'), entry.update(eif_attributes=dict(written))   # EIF wrote the new result
+    assert run() == 3                                     # a second reset runs again
+    other = {'agent': 'impact', 'eif_attributes': written}
+    assert not orchestrator.reset_to_pending(other, row) and not orchestrator.reset_to_pending({'agent': 'rca'}, row)

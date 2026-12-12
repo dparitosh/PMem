@@ -118,6 +118,19 @@ def unchanged_under_old_definition(stored: str, row: dict) -> bool:
     return any(stored == content_fingerprint(row, old) for old in PREVIOUS_NOT_CONTENT)
 
 
+RESET_AGENTS = ('rca', 'solution')   # CAPA agents; a change's result comes from Change Control, not from a new run
+
+
+def reset_to_pending(entry: dict, row: dict) -> bool:
+    """True when someone set EIF_STATUS back to PENDING in Windchill after EIF wrote a final status: run again.
+    EIF's own PENDING (a write still in progress or failing) is not a reset, and one reset starts one run."""
+    status = row.get('EIF_STATUS')
+    value = status.get('Value') or status.get('Display') if isinstance(status, dict) else status
+    written = str((entry.get('eif_attributes') or {}).get('status') or '')
+    return (entry.get('agent') in RESET_AGENTS and _key(value) == 'PENDING' and written.startswith(('COMPLETED', 'FAILED'))
+            and not any(entry.get(k) for k in ('eif_progress', 'eif_attribute_failures', 'eif_reset')))
+
+
 def _key(text: str) -> str:
     return re.sub(r'[\s-]+', '_', str(text or '').strip()).upper()
 
@@ -268,6 +281,11 @@ async def cycle(settings: Any, state: dict, headers: dict[str, str], transport: 
                     and unchanged_under_old_definition(str(entry.get('modified') or ''), row):
                 # Recorded under an older scheme and not edited since: adopt the current fingerprint without a new run.
                 entry['modified'], entry['fingerprint_version'], same = modified, FINGERPRINT_VERSION, True
+            if same and entry.get('status') != 'waiting' and reset_to_pending(entry, row):
+                log.info('%s %s (%s): EIF_STATUS was set back to Pending in Windchill; %s runs again.', kind, number, display, rule.label)
+                same, entry['eif_reset'] = False, now()
+                entry['eif_attributes'] = {**entry['eif_attributes'], 'digest': None}   # written again even if the result is the same
+                entry.pop('eif_attached', None)   # so is its report, unless Windchill still lists it
             # Finished, or not built yet: wait for an edit or a new state. Waiting or failed: check again.
             if not same and rule.agent == 'impact':
                 (state.get('submit_failures') or {}).pop(number, None)  # edited: try the submit again
