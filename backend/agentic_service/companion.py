@@ -115,6 +115,11 @@ class KnowledgeCompanion:
                 selected.setdefault('retrieval', {})['answerability'] = {key: coverage[key] for key in ('status', 'answerable')}
             if on_token: await on_token(selected['response'])
             return selected
+        from .windchill_status import answer as windchill_answer
+        process = await windchill_answer(query)
+        if process is not None:
+            if on_token: await on_token(process['response'])
+            return process
         if page == 'modeling' and node_id and ontology_id and re.search(r'\brequirement\s+(?:value|text|number|details?|description)\b', query, re.I):
             from .companion_context import selected_model_answer
             try:

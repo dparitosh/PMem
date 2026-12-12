@@ -9,6 +9,19 @@ Open **Chat** in the application header. Ask a specific question such as `What A
 - Saved reviews explain proposal counts, ambiguity, selected consolidations, retained validation and missing source registrations. A saved union with zero selected pairs is not an approved semantic alignment. Historical records do not establish current Neo4j publication.
 - The answer cites retained evidence identifiers. Expand **Evidence** to see the sources. The Companion does not approve mappings, publish graphs or modify data.
 
+## Windchill CAPA, change and polling status
+
+Available when `WINDCHILL_MCP_ENABLED=true`. The answers come from records, never from a language model, and nothing is written.
+
+| Ask | Source |
+|---|---|
+| `What is the status of CAPA 0000010017?`, `status of change 00009`, `What parts does change 00009 impact?` | Read from Windchill at that moment: state, EIF status, results, attachments, and files EIF attached that are missing. If Windchill does not answer within `COMPANION_WINDCHILL_TIMEOUT_SECONDS` (20 by default), the last poll is shown and the answer says so. |
+| `Which CAPAs failed?`, `List CAPAs in Plan` | EIF's record of the last poll |
+| `Is polling working?` | EIF's record of the last poll |
+| `Check the Windchill agents` | The same read-only check as Admin > Health check; it runs no agent |
+
+The affected parts of a change that EIF tracks come from its change record; for other changes the graph is searched. The Companion does not start agents or ask the poller to process a record. Code: `backend/agentic_service/windchill_status.py`.
+
 ## Optional language-model summaries
 
 Root `.env.local` controls `COMPANION_LLM_ENABLED` and `USE_LLM=ollama|openai|mistral|aoi`. Configure the selected provider's model and credentials using the installation guide, then restart the services. Enabling this flag does not install models or supply provider quota.
