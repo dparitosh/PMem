@@ -33,6 +33,11 @@ export function isOntologySourceFile(fileName = '') {
   return ONTOLOGY_SOURCE_TYPES.has(inferFileTypeFromExtension(fileName));
 }
 
+// An XMI file can be a profile (ontology) or a model. Choosing the SysML model format says it is a model.
+export function isModelInstanceFile(fileName, workflow, sourceProfile) {
+  return workflow === 'instance.import' && sourceProfile === 'sysml-v1' && ['.xmi', '.mdxml'].includes(getFileExtensionFromName(fileName));
+}
+
 export function requiresOntologyMetadataCapture(fileName = '') {
   return ONTOLOGY_METADATA_EXTENSIONS.has(getFileExtensionFromName(fileName));
 }

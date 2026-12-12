@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { selectSourceWorkflow, governedSourceProfile, getWorkflowNote, importJobState, isResumablePersistedJob, isTerminalPipelineStatus } from './importPresentation';
+import { isModelInstanceFile, selectSourceWorkflow, governedSourceProfile, getWorkflowNote, importJobState, isResumablePersistedJob, isTerminalPipelineStatus } from './importPresentation';
 
 describe('restored import summary', () => {
   it('resumes a fresh committing job at 100 percent, while keeping approval paused', () => {
@@ -55,4 +55,11 @@ it('selects the newest approved source-compatible workflow without lexical versi
  const base={job_id:'semantic-source-validation',job_type:'validate-semantic-batch',lifecycle_state:'approved',enabled:true,allowed_standards:['sysml-v1']};
  expect(selectSourceWorkflow([{...base,version:'1.2.0'},{...base,version:'1.10.0'},{...base,version:'2.0.0',lifecycle_state:'draft'}],'sysml-v1').version).toBe('1.10.0');
  expect(()=>selectSourceWorkflow([{...base,version:'1.0.0',allowed_standards:['ap242']}],'sysml-v1')).toThrow('No approved');
+});
+
+it('treats XMI as a model only when the SysML model format is chosen', () => {
+  expect(isModelInstanceFile('plant.xmi', 'instance.import', 'sysml-v1')).toBe(true);
+  expect(isModelInstanceFile('plant.xmi', 'instance.import', 'auto')).toBe(false);
+  expect(isModelInstanceFile('plant.xmi', 'ontology.create', 'sysml-v1')).toBe(false);
+  expect(isModelInstanceFile('schema.xsd', 'instance.import', 'sysml-v1')).toBe(false);
 });

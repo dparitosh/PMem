@@ -42,7 +42,7 @@ import useMountedRef from "../../hooks/useMountedRef";
 import useImportTaskTracking from "./hooks/useImportTaskTracking";
 import ImportLoadReview from "./ImportLoadReview";
 import { stageGovernedChangeSource } from "../../workflows/governedChangeSource";
-import { governedSourceProfile, importJobState, getFileExtensionFromName, getWorkflowNote, isOntologySourceFile, isResumablePersistedJob, isTerminalPipelineStatus, requiresOntologyMetadataCapture, serializeFileForPersistence } from "../../workflows/importPresentation";
+import { isModelInstanceFile, governedSourceProfile, importJobState, getFileExtensionFromName, getWorkflowNote, isOntologySourceFile, isResumablePersistedJob, isTerminalPipelineStatus, requiresOntologyMetadataCapture, serializeFileForPersistence } from "../../workflows/importPresentation";
 import { UI_COLORS as C } from "../../styles/uiTokens";
 
 const IMPORT_JOBS_STORAGE_KEY = 'eif.import.jobs.v2';
@@ -69,7 +69,7 @@ export default function ImportWorkspace({initialWorkflow=null, changeId=null, on
   const [selectedWorkflow, setSelectedWorkflow] = useState(initialWorkflow||'instance.import');
   const [ontologySourceFormat,setOntologySourceFormat]=useState('auto');
   const [instanceSourceProfile,setInstanceSourceProfile]=useState('auto');
-  const isOntologyInput=name=>isOntologySourceFile(name)||(selectedWorkflow==='ontology.create'&&ontologySourceFormat==='xmi'&&name.toLowerCase().endsWith('.xml'));
+  const isOntologyInput=name=>(isOntologySourceFile(name)&&!isModelInstanceFile(name,selectedWorkflow,instanceSourceProfile))||(selectedWorkflow==='ontology.create'&&ontologySourceFormat==='xmi'&&name.toLowerCase().endsWith('.xml'));
   useEffect(()=>{if(initialWorkflow)setSelectedWorkflow(initialWorkflow);},[initialWorkflow]);
   const [ontologyUploadLimits, setOntologyUploadLimits] = useState({ max_file_bytes: 25 * 1024 * 1024, max_schema_set_bytes: 25 * 1024 * 1024 });
   const [workflowOptions, setWorkflowOptions] = useState(workflowCatalog);
@@ -1441,7 +1441,7 @@ export default function ImportWorkspace({initialWorkflow=null, changeId=null, on
               <option value="auto">Detect from source file</option>
               <option value="records">JSON or XML records with links</option>
               <option value="plmxml">PLMXML (.xml)</option>
-              <option value="sysml-v1">SysML XML instances</option>
+              <option value="sysml-v1">SysML model (.xmi, .mdxml, .xml)</option>
               <option value="qif">QIF XML instances</option>
               <option value="architecture.archimate">ArchiMate Model Exchange XML</option>
             </select>

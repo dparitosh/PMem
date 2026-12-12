@@ -9,6 +9,9 @@ Use `INGESTION_WRITE_TOKEN` for staging and submission. Submit the request throu
 CO in Change Control.
 
 * SysML v1: use `profile=sysml-v1` with XMI. `.xmi` selects this profile automatically.
+  On the Import page choose **Import instance graph** and the source format
+  **SysML model**; otherwise an `.xmi` file opens ontology registration. An approved
+  `semantic-source-validation` version must list `sysml-v1` in its allowed standards.
 * SysML v2: use `profile=sysml-v2` with a JSON array of repository elements, or
   `{ "elements": [...] }`. Generic JSON requires the explicit profile.
 
