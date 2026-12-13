@@ -9,6 +9,7 @@ $fixture=Join-Path ([IO.Path]::GetTempPath()) ('pmem-preflight-'+[guid]::NewGuid
 foreach($folder in @('deploy/infra/windows','deploy/infra/deployment','backend/.dt_venv/Scripts','artifacts')) { New-Item -ItemType Directory -Path (Join-Path $fixture $folder) -Force | Out-Null }
 $global:setupPreflightTrace=[Collections.Generic.List[string]]::new()
 $global:setupPreflightFailure=''
+function Import-EifEnvironment {}
 function Read-EifEnvironment { @{ARTIFACT_STORAGE=(Join-Path $fixture 'artifacts')} }
 foreach($path in @('deploy/infra/windows/update-eif-windows.ps1','deploy/infra/windows/install-eif.ps1','deploy/infra/deployment/test-installation-package.ps1','deploy/infra/deployment/test-eif-deployment.ps1','deploy/infra/deployment/test-eif-frontend-config.ps1')) {
   Set-Content -LiteralPath (Join-Path $fixture $path) -Value @'
@@ -27,7 +28,8 @@ try {
   }
   $global:setupPreflightFailure=''
   Invoke-EifSetupPreflight $fixture 'fixture.env' 'TestPython'
-  Set-Content -LiteralPath (Join-Path $fixture 'backend/.dt_venv/Scripts/python.exe') -Value 'not executed'
+  # Stand-in runtime: reports the database driver and an existing deployment, as the installed Python would.
+  Add-Type -OutputType ConsoleApplication -OutputAssembly (Join-Path $fixture 'backend/.dt_venv/Scripts/python.exe') -TypeDefinition 'public static class Runtime { public static void Main(string[] a) { System.Console.WriteLine(a[0] == "-c" ? "yes" : "{\"mode\":\"existing\"}"); } }'
   $global:setupPreflightTrace.Clear()
   Invoke-EifSetupPreflight $fixture 'fixture.env' 'TestPython'
   if($global:setupPreflightTrace.Count -ne 1 -or $global:setupPreflightTrace[0] -ne 'update-eif-windows.ps1'){throw 'Existing setup did not reuse upgrade preflight'}

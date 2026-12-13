@@ -118,9 +118,9 @@ the application REST client as follows (HTTPS support must be verified on the
 gateway; the exported server advertises HTTP):
 
 ```dotenv
-OLLAMA_BASE_URL=https://azdtapimanager.azure-api.net/ollama
-OLLAMA_API_URL=https://azdtapimanager.azure-api.net/ollama/api/generate
-OLLAMA_CHAT_API_URL=https://azdtapimanager.azure-api.net/ollama/api/chat
+OLLAMA_BASE_URL=https://customer-nexus.azure-api.net/ollama
+OLLAMA_API_URL=https://customer-nexus.azure-api.net/ollama/api/generate
+OLLAMA_CHAT_API_URL=https://customer-nexus.azure-api.net/ollama/api/chat
 OLLAMA_API_KEY_HEADER=api-key
 OLLAMA_DISCOVERY_ENABLED=false
 ```

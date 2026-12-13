@@ -1,6 +1,8 @@
-# Engineering Intelligence Fabric deployment configuration
+# Configuring optional features
 
-Use this with [customer installation](../../INSTALLATION.md). The existing `.env.local` is authoritative; preserve it during upgrades. Never replace customer secrets with a template or use `deploy/configure-eif.ps1 -Force` as an upgrade step.
+**Installing for the first time?** Follow [INSTALLATION.md](../../INSTALLATION.md): step 1.4 lists the values to collect and step 2.3 checks them. This page is for step 2.6: access from other computers, Windchill, and Ollama with the demo data. What one setting does and what to enter is in the [settings reference](SETTINGS_REFERENCE.md).
+
+Keep the existing `.env.local` in an upgrade. Never replace it with a template or use `deploy/configure-eif.ps1 -Force`. After each change run `Check-EIF-Settings.cmd`, then Restart.
 
 Optional evaluation data is separate from infrastructure configuration. The [Engineering ODS toolkit](../../deploy/standalone/engineering_ods/README.md) takes service URLs and token **environment-variable names** in its own JSON file. Never copy customer token values, `.env.local` or registration receipts into the toolkit archive. PostgreSQL/Neo4j passwords are not required by the API loader.
 
@@ -15,23 +17,9 @@ Optional evaluation data is separate from infrastructure configuration. The [Eng
 
 For a first installation, guided `deploy/Setup-EIF.cmd` is the normal entry point. Advanced `deploy/configure-eif.ps1` creates root and frontend configuration without installing the application. `-GatewayUrl https://customer-nexus.azure-api.net` now sets root gateway routing as well as the public browser URL; it does not create the gateway or a key. Bootstrap private backend readiness and register the gateway before treating gateway-mode installation as complete.
 
-## Settings and ownership
+## Where each setting is explained
 
-| Root `.env.local` setting | Meaning |
-| --- | --- |
-| `EIF_ROUTING_MODE` | `local` derives per-service addresses; `gateway` derives gateway suffixes. |
-| `EIF_SERVICE_HOST` | Address the backend processes bind to; independent of the public gateway URL. A process listening only on 127.0.0.1 is inaccessible directly from another machine. |
-| `EIF_LOCAL_SERVICE_HOST` | Optional reachable local-mode host override. Never use 0.0.0.0 as a browser destination. |
-| `EIF_FRONTEND_HOST` | Frontend listener; not the public API endpoint. |
-| `EIF_API_GATEWAY_URL` | Gateway base, normally `https://<apim-name>.azure-api.net`, without service suffix or `/api/v1`. |
-| `EIF_APIM_SUBSCRIPTION_KEY` | Server-side APIM subscription credential. Leave empty in local mode or when the chosen proxy does not require one. |
-| `EIF_GATEWAY_<SERVICE>_PATH` | Optional custom suffix, e.g. `EIF_GATEWAY_GRAPH_PATH=engineering/graph`; no `/api/v1`. Default suffixes match `services.json`. |
-| `AUTH_MODE` | Default `token`; routing and authentication are separate choices. APIM does not require changing this to Entra. |
-| `EIF_CREDENTIAL_STORE` | Default `postgres`; application profiles/sessions are independently enforced behind APIM. |
-| `EIF_DATABASE_URL`, `EIF_DATABASE_SCHEMA` | Application/reporting database and schema; preserve during upgrades. |
-| `NEO4J_URI`, database/user/password settings | Graph connection; use the supported names in the template and avoid conflicting aliases. |
-| `ARTIFACT_STORAGE` | Absolute durable directory; preserve alongside database backups. |
-| `USE_LLM`, provider/model/key settings | AI provider configuration; independent of Engineering Intelligence Fabric API routing. |
+All settings, their meaning, what to enter and who supplies it: [settings reference](SETTINGS_REFERENCE.md). Addresses and ports are in section 2, gateway and sign-in in section 5. One gateway path can be changed with `EIF_GATEWAY_<SERVICE>_PATH`, for example `EIF_GATEWAY_GRAPH_PATH=engineering/graph`, without `/api/v1`.
 
 `frontend/.env.local` contains public settings only. Never put keys/passwords in `VITE_*` or `REACT_APP_*`. Root runtime routing takes precedence over older browser URL overrides; after changing root routing, restart the frontend launcher. Rebuild after source updates through the normal installer/updater. The frontend's Admin API access connection is separate from server configuration: follow its gateway subscription/application credential prompts when applicable.
 
@@ -89,10 +77,10 @@ EIF_PLM_SOURCE_OWNER=<identity behind SPEED_EVENT_TOKEN>
 
 # Agents start on Windchill states (CAPA Investigation, CAPA Implementation, CR AI_PENDING, CR Resolved, CAPA Closure)
 WINDCHILL_ORCHESTRATOR_ENABLED=true
-# Write EIF_STATUS / EIF_SOURCE_ID back to the Windchill object
-WINDCHILL_ATTRIBUTE_WRITE_ENABLED=true
-# Attach the outcome JSON and PDF to the Windchill change
-WINDCHILL_ATTACH_ENABLED=true
+# WRITES to Windchill: the EIF result fields. Set true only after the Windchill owner agrees
+WINDCHILL_ATTRIBUTE_WRITE_ENABLED=false
+# WRITES to Windchill: attaches the result files. Set true only after the Windchill owner agrees
+WINDCHILL_ATTACH_ENABLED=false
 WINDCHILL_OUTBOX_DIR=data/windchill/outbox
 # Read affected parts and their BOM
 WINDCHILL_BOM_ENABLED=true

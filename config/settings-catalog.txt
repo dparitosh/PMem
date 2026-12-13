@@ -1,0 +1,283 @@
+; Every EIF server setting: what it does, what to enter and who supplies it.
+; Single source of config/deployment.env.example and docs/installation/SETTINGS_REFERENCE.md.
+; After a change run:  python deploy/tools/documentation/build_settings_guide.py
+;
+; [id] title            starts a block; the next lines "intro:", "on:" and "needs:" describe it
+; NAME | default | action | what it does | what to enter
+;   "#" before NAME: written as a comment (off) in the template.   "-" as default: empty.
+;   action  enter = you must supply it   choose = decide if the default fits
+;           auto  = Setup creates it     keep   = leave it unless support or an error message names it
+
+[connections] 1. Connections you must provide
+intro: Guided Setup asks for these. Get them from the database administrators before you start.
+EIF_DATABASE_URL | postgresql://eif_app:<password>@<postgres-host>:5432/<database>?sslmode=require | enter | Address and login of the PostgreSQL database where EIF keeps its records, approvals and keys. | Host, port, database, role and password from the database administrator. Write special characters of the password URL-encoded (@ as %40, # as %23). End with sslmode=require, or with sslmode=disable&gssencmode=disable on a private network without SSL. Never use the postgres administrator.
+EIF_DATABASE_SCHEMA | eif | enter | Schema inside that database that holds the EIF tables. | Exactly the schema name created in INSTALLATION.md step 1.3. Keep eif unless the administrator chose another name.
+NEO4J_URI | neo4j+s://<neo4j-host> | enter | Address of the Neo4j server that holds the knowledge graph. | From the Neo4j administrator. With TLS: neo4j+s://host or bolt+s://host. Without TLS (this computer or a trusted private network): bolt://host:7687.
+NEO4J_USER | eif_graph | enter | Login EIF uses on Neo4j. | From the Neo4j administrator. A new Neo4j server starts with neo4j.
+NEO4J_PASS | <password> | enter | Password of that Neo4j login. | From the Neo4j administrator.
+NEO4J_DATABASE | ontology | enter | Which Neo4j database EIF reads and writes. | From the Neo4j administrator. Neo4j Community has one database, neo4j.
+NEO4J_TLS_MODE | required | choose | Whether the Neo4j connection must be encrypted. | required with neo4j+s:// or bolt+s://; disabled with bolt:// or neo4j://.
+NEO4J_ENCRYPTED | true | choose | Must agree with NEO4J_TLS_MODE. | true when NEO4J_TLS_MODE=required, false when it is disabled.
+NEO4J_TLS_VERIFY | true | keep | Checks that the Neo4j certificate is genuine. | Keep true. Turning it off removes the protection.
+NEO4J_AUTH_MODE | token | keep | Logs in to Neo4j with user and password. | Keep token. none is only for a private server that has no login.
+ARTIFACT_STORAGE | C:\EIF\data\artifacts | enter | Folder for uploaded and published files. It must survive upgrades and be backed up with the databases. | A full path on a local disk with space for your files. Setup uses data\artifacts in the release folder.
+EIF_TENANT_ID | <customer-id> | enter | Short name of your company, stored with every record so that data of different customers stays separate. | Lower-case letters, digits and hyphens, for example acme. Do not change it later. Setup uses local.
+EIF_PROJECT_ID | <project-id> | enter | Short name of the project inside that company. | For example bearings. Do not change it later. Setup uses pmem.
+AGENT_MEMORY_SCOPE | <customer-id>:<project-id> | enter | Keeps agent memory of one project separate from another. | The two names above joined with a colon, for example acme:bearings.
+
+[browser] 2. Where people open EIF
+intro: The defaults work when the browser runs on the same computer as EIF. Change them only for access from other computers.
+ALLOWED_ORIGINS | http://127.0.0.1:3000,http://localhost:3000 | choose | Browser addresses that may use the EIF services. From an address that is missing here the page opens without data. | The exact addresses people type, separated by commas: scheme, host and port, no path and no slash at the end. Example: https://eif.example.com
+EIF_FRONTEND_PORT | 3000 | choose | Port of the EIF web page. | Keep 3000 unless another program uses it. If you change it, change ALLOWED_ORIGINS too.
+EIF_FRONTEND_HOST | - | keep | Network address the web page listens on. | Empty follows EIF_SERVICE_HOST.
+EIF_SERVICE_HOST | 127.0.0.1 | choose | Network address the EIF services listen on. | Keep 127.0.0.1 for use on this computer only. For other computers: the private IP address of this server.
+EIF_LOCAL_SERVICE_HOST | 127.0.0.1 | choose | Address the browser uses to reach the services without a gateway. | Keep 127.0.0.1, or the name or IP address of this server when other computers connect directly.
+#EIF_LOCAL_SERVICE_BASE_PORT | 8010 | keep | First of the ten service ports (8010 to 8019). | Set it only when another program uses these ports.
+OSLC_BASE_URL | http://127.0.0.1:8015 | choose | Address other engineering tools use to read EIF links (OSLC). It is stored inside every published link. | Keep the default when no other tool connects. Behind a gateway: the gateway address of the OSLC API, for example https://gateway.example.com/oslc
+EIF_BROWSER_AUTH_MODE | manual | choose | How the browser on this computer signs in. | Setup sets local: the page connects by itself on this computer. manual asks for a key in Admin; use it for access from other computers.
+EIF_LOCAL_BROWSER_WRITES | false | choose | Whether that automatic local sign-in may also change data. | Setup sets true so that one person can use all functions. false is read-only.
+EIF_LOCAL_SESSION_AUTHORITY_URL | http://127.0.0.1:8011 | keep | Service that confirms the local sign-in. | Keep.
+
+[model] 3. Language model
+intro: Needed for AI answers and recommendations; everything else works without it. Setup asks which one you use. Fill in one provider and leave the lines of the others commented.
+USE_LLM | ollama | choose | Which language model provider EIF uses. | ollama (own server, works offline), openai, mistral, anthropic, aoi or azure.
+LLM_MODEL_NAME | llama3:latest | choose | Ollama model that writes answers. | The exact name shown by "ollama list" on the Ollama server.
+EMBED_MODEL_NAME | nomic-embed-text:latest | choose | Ollama model used for searching documents. | The exact name shown by "ollama list".
+OLLAMA_BASE_URL | http://127.0.0.1:11434 | choose | Address of the Ollama server. | Keep it when Ollama runs on this computer. Otherwise the address from its administrator, without /api/chat at the end.
+OLLAMA_API_KEY | - | choose | Key for an Ollama server behind a gateway. | Empty for a plain Ollama server. Otherwise the key from the gateway team.
+OLLAMA_API_KEY_HEADER | api-key | choose | Name of the header that carries that key. | Ask the gateway team: api-key, Ocp-Apim-Subscription-Key or Authorization.
+OLLAMA_DISCOVERY_ENABLED | true | choose | Lets EIF ask Ollama which models are installed. | true for a plain Ollama server. false behind a gateway that offers only /api/chat and /api/embed.
+OLLAMA_REQUIRE_HTTPS | false | choose | Refuses an Ollama address without encryption. | false for Ollama on this computer; true for a remote server with https.
+COMPANION_LLM_ENABLED | false | choose | Lets the Knowledge Companion write its answers with the model. | true once the model works. Setup sets it when you choose a provider.
+ONTOLOGY_AGENT_LLM_ENABLED | false | choose | Lets the ontology agents ask the model for review suggestions. They never approve anything. | true once the model works. Setup sets it when you choose a provider.
+AGENTIC_MODEL_CONTEXT_TOKENS | 32768 | choose | Largest request EIF sends for an investigation. | The context window of your model, for example 8192 for llama3. Too high a value makes requests fail; it does not enlarge the model.
+#OLLAMA_NUM_CTX | 8192 | choose | Context window requested from Ollama. Longer evidence is shortened to fit. | Keep 8192 for llama3. Higher only for a model and server that support it.
+#OLLAMA_NUM_CTX_MAX | 8192 | keep | Upper limit for OLLAMA_NUM_CTX. | Raise it together with OLLAMA_NUM_CTX.
+#OLLAMA_KEEP_ALIVE | 30m | choose | Keeps the model loaded, so that the first answer after a pause is not slow. | 30m, 2h, or -1 for always. It uses memory on the Ollama server.
+OLLAMA_PROPOSAL_MODE | structured | keep | How agents receive structured answers. | Keep structured. native only for a model with proven tool calling.
+OLLAMA_STREAMING_ENABLED | false | keep | Shows answers while they are written. | Keep false behind a gateway.
+OLLAMA_API_URL | - | keep | Full address of one Ollama operation, for a gateway that does not use the standard paths. | Empty. Use it instead of OLLAMA_BASE_URL only when the gateway team gives such an address.
+OLLAMA_CHAT_API_URL | - | keep | Separate address for chat requests. | Empty, unless the gateway team gives one.
+#OPENAI_API_KEY | <your-openai-key> | choose | Key for OpenAI. | From your OpenAI account. Only with USE_LLM=openai.
+#OPENAI_MODEL | <model-id> | choose | OpenAI model. | A model id enabled for your account.
+#OPENAI_EMBED_MODEL | text-embedding-3-small | choose | OpenAI model for document search. | Keep, and set EMBEDDING_VECTOR_DIMENSIONS=1536.
+#OPENAI_BASE_URL | https://api.openai.com/v1 | keep | Address of OpenAI. | Only for a compatible server of your own.
+#OPENAI_REASONING_EFFORT | low | keep | How long a reasoning model thinks. | low, medium or high, for models that support it.
+#MISTRAL_API_KEY | <your-mistral-key> | choose | Key for Mistral. | From your Mistral account. Only with USE_LLM=mistral.
+#MISTRAL_MODEL | <model-id> | choose | Mistral model. | A model id enabled for your account.
+#MISTRAL_EMBED_MODEL | mistral-embed | choose | Mistral model for document search. | Keep, and set EMBEDDING_VECTOR_DIMENSIONS=1024.
+#MISTRAL_BASE_URL | https://api.mistral.ai/v1 | keep | Address of Mistral. | Keep.
+#ANTHROPIC_API_KEY | <your-anthropic-key> | choose | Key for Anthropic. | From your Anthropic account. Only with USE_LLM=anthropic. Anthropic has no search model, so set USE_EMBEDDER to another provider.
+#ANTHROPIC_MODEL | <model-id> | choose | Anthropic model. | A model id enabled for your account.
+#ANTHROPIC_BASE_URL | https://api.anthropic.com | keep | Address of Anthropic. | Keep.
+#AOI_BASE_URL | http://127.0.0.1:8020/v1 | choose | Address of the AOI adapter. | See docs/installation/AOI_GATEWAY.md. Only with USE_LLM=aoi.
+#AOI_MODEL | aoi-chat | keep | Model name offered by the AOI adapter. | Keep.
+#AOI_GATEWAY_TOKEN | <same-token-as-the-adapter> | choose | Key shared by EIF and the AOI adapter. | The AOI_GATEWAY_TOKEN value of the adapter, at least 32 characters.
+#USE_EMBEDDER | ollama | choose | Provider for document search when it differs from USE_LLM. | Leave it out to use the same provider.
+#EMBEDDING_VECTOR_DIMENSIONS | 768 | choose | Size of the search vectors. It must match the search model, or document search fails. | 768 for nomic-embed-text, 1536 for text-embedding-3-small, 1024 for mistral-embed.
+#CI_LLM_PROVIDER | ollama | choose | Different provider for the change impact and root cause agents. | Leave it out to follow USE_LLM.
+#COMPANION_LLM_PROVIDER | ollama | choose | Different provider for Companion answers. | Leave it out to follow USE_LLM.
+#COEM_LLM_PROVIDER | ollama | keep | Different provider for drafting business rules. | Leave it out to follow USE_LLM.
+
+[windchill] 4. Optional: Windchill
+intro: Skip this block when you do not connect Windchill. The order of work is in docs/installation/CONFIGURATION.md, "Windchill: turn it on".
+on: WINDCHILL_MCP_ENABLED=true
+needs: WINDCHILL_MCP_URL EIF_PLM_SOURCE_ID SPEED_EVENT_TOKEN
+WINDCHILL_MCP_ENABLED | false | choose | Turns the Windchill connection on. | true when the other values in this block are complete.
+WINDCHILL_MCP_URL | - | choose | Address of the Windchill connection service (MCP). | From the Windchill or gateway team. It starts with https://
+WINDCHILL_MCP_APIM_HEADER | api-key | choose | Name of the header that carries the gateway key. | Ask the gateway team: api-key or Ocp-Apim-Subscription-Key.
+#WINDCHILL_MCP_APIM_KEY | configure-locally-never-commit-a-real-key | choose | Gateway key for that address. | From the gateway team. Set it as a Windows environment variable, not in this file.
+WINDCHILL_MCP_AUTH | service-token | choose | Who signs in to Windchill. | service-token: EIF sends a Windchill service login. mcp-managed: the connection service signs in by itself. Ask the Windchill team.
+WINDCHILL_MCP_AUTH_ACKNOWLEDGED | false | choose | Your confirmation that the connection service checks Windchill rights itself. | true, only together with WINDCHILL_MCP_AUTH=mcp-managed.
+#WINDCHILL_MCP_SERVICE_TOKEN | configure-locally-never-commit-a-real-token | choose | Windchill service login, for service-token. | From the Windchill team. Set it as a Windows environment variable, not in this file.
+EIF_PLM_SOURCE_ID | - | choose | Name under which EIF records Windchill changes. | The name printed by setup_source (CONFIGURATION.md), for example windchill-prod.
+EIF_PLM_SOURCE_OWNER | - | choose | Person or account responsible for that source. | The identity that belongs to SPEED_EVENT_TOKEN.
+EIF_PLM_DATA_BASE | http://127.0.0.1:8019 | keep | Address of the EIF service that records the changes. | Keep.
+WINDCHILL_ORCHESTRATOR_ENABLED | false | choose | Starts the agents when a CAPA or change reaches the right state. | true to let agents work by themselves. This alone writes nothing to Windchill.
+WINDCHILL_BOM_ENABLED | false | choose | Adds the affected parts and their product structure to each change. | true for a full impact analysis. It only reads Windchill.
+WINDCHILL_ATTRIBUTE_WRITE_ENABLED | false | choose | WRITES to Windchill: the EIF result fields on CAPAs and changes. | true only after the Windchill owner agrees.
+WINDCHILL_ATTACH_ENABLED | false | choose | WRITES to Windchill: attaches the result report to the record. | true only after the Windchill owner agrees. false: a Windchill job collects the files from WINDCHILL_OUTBOX_DIR.
+WINDCHILL_ESCAPE_WRITE_ENABLED | false | choose | WRITES to Windchill: the confirmed escape point into the CAPA description. | Keep false and copy it by hand, unless the Windchill owner agrees.
+WINDCHILL_AUTO_APPROVE | false | choose | Approves incoming Windchill changes in EIF without a person. | Keep false so that a person approves in Change Control.
+WINDCHILL_OUTBOX_DIR | data/windchill/outbox | choose | Folder for the result files. | Keep, or enter the shared folder the Windchill job reads.
+WINDCHILL_MCP_POLL_SECONDS | 120 | keep | How often EIF looks for changes, in seconds. | Keep.
+#WINDCHILL_MCP_DISCOVER_SINCE | 2026-12-01T00:00:00Z | choose | How far back the first run looks. | A UTC time. Leave it out for the last 7 days.
+WINDCHILL_MCP_CHANGE_NUMBERS_FILE | - | keep | Text file with change numbers to read, one per line. | Empty: EIF finds changed records by itself.
+WINDCHILL_ATTACH_OBJECT_TYPE | CR | keep | Type of record the report is attached to. | Keep CR. Others: CN, PR, CAPA, NC.
+WINDCHILL_LOOKUP_TIMEOUT | 60 | keep | Longest wait for one Windchill question, in seconds. | Keep, or up to 300 for a slow server.
+#WINDCHILL_STATES_RCA | INVESTIGATION | choose | CAPA state that starts the root cause agent. | Only when your Windchill uses other state names. Separate several names with commas.
+#WINDCHILL_STATES_SOLUTION | PLAN | choose | CAPA state that starts the solution agent. | Only when your Windchill uses other state names.
+#WINDCHILL_STATES_IMPACT | AI_PENDING | choose | Change state that starts the impact agent. | Only when your Windchill uses other state names.
+#WINDCHILL_STATES_CHANGE_SUMMARY | RESOLVED | choose | Change state that starts the change summary. | Only when your Windchill uses other state names.
+#WINDCHILL_STATES_CAPA_SUMMARY | CLOSURE,CLOSED | choose | CAPA states that start the CAPA summary. | Only when your Windchill uses other state names.
+#WINDCHILL_EIF_RCA_STATUS | COMPLETED_INVESTIGATION | keep | Value written to EIF_STATUS after a root cause analysis. | It must exist in the Windchill value list.
+#WINDCHILL_EIF_SOLUTION_STATUS | COMPLETED_IMPLEMENTATION | keep | Value written to EIF_STATUS after a solution. | It must exist in the Windchill value list.
+#WINDCHILL_EIF_IMPACT_STATUS | COMPLETED_IMPACT | keep | Value written to EIF_STATUS after an impact assessment. | It must exist in the Windchill value list.
+#WINDCHILL_AGENT_MAX_ATTEMPTS | 3 | keep | How often a failed agent run is repeated per record edit. | Keep.
+#ALLOW_INSECURE_INTERNAL_HTTP | false | choose | Allows a Windchill address without encryption. | true only for a private address on a trusted network.
+#EIF_OSLC_BASE | http://127.0.0.1:8015 | keep | Address of the EIF link service used by the Windchill reader. | Keep.
+
+[gateway] 5. Optional: access through a gateway or company sign-in
+intro: Skip this block when people open EIF on this computer or the same private network. See docs/installation/API_GATEWAY_SETUP.md.
+on: EIF_ROUTING_MODE=gateway
+needs: EIF_API_GATEWAY_URL
+EIF_ROUTING_MODE | local | choose | How the browser reaches the services. | local: directly. gateway: through your API gateway.
+EIF_API_GATEWAY_URL | - | choose | Address of the gateway. | Only for gateway, from the gateway team, for example https://customer-nexus.azure-api.net. Not the EIF page, the developer portal or the Ollama address.
+EIF_APIM_SUBSCRIPTION_KEY | - | choose | Azure API Management key for the EIF services. | Only when that gateway asks for one. It is not the Azure subscription ID and not an EIF key.
+AUTH_MODE | token | choose | How callers prove who they are. | Keep token. entra: company sign-in forwarded by a gateway. disabled: only for a demonstration on one computer.
+EIF_TRUSTED_GATEWAY_IPS | - | choose | Gateway addresses that may forward a company sign-in. | Only with AUTH_MODE=entra: the private IP addresses, separated by commas.
+EIF_ALLOW_INSECURE_LOCAL_AUTH | false | keep | Safety lock for AUTH_MODE=disabled. | Keep false.
+EIF_REQUIRE_TOKEN_ACTOR | false | choose | Demands a named person for every key. | true when approvals must be traceable to a person. Then set <KEY NAME>_ACTOR for each key.
+EIF_TOKEN_EXPIRES_AT | - | choose | End date of all keys. | Empty: no end date. Otherwise a UTC time such as 2027-12-31T00:00:00Z.
+
+[features] 6. Optional: other features
+intro: All are off or have a working default. Read only the lines of a feature you want.
+SMRL_SOURCE_DIR | - | choose | Folder with your licensed ISO schemas, for AP242 and AP239 files. | The folder that contains data. Leave it empty if you do not import these files.
+QIF_SOURCE_DIR | - | keep | Your own QIF 3.0 schemas instead of the supplied ones. | Empty uses the supplied schemas.
+QIF_SCHEMA_DIR | - | keep | Your own QIF workflow reference folder. | Empty uses the supplied one.
+EIF_REQUIRE_STANDARD_SCHEMAS | false | choose | Stops the installation when a standard schema is missing. | true for sites that must have AP242 and QIF.
+XSD_REMOTE_SCHEMA_ENABLED | true | choose | Lets EIF download a public schema that an import refers to. | false for a site without internet; then supply the complete schema folder.
+#XSD_REMOTE_SCHEMA_HOSTS | www.w3.org,standards.iso.org | choose | Limits those downloads to named hosts. | Host names separated by commas.
+AGENT_MEMORY_ENABLED | false | choose | Lets agents remember conversations and approved mappings. | true if wanted. It uses the Neo4j database and AGENT_MEMORY_SCOPE.
+AGENT_MEMORY_RETENTION_DAYS | 30 | choose | Days that conversations are kept. | Follow your company rule, 1 to 3650.
+#CI_ENABLED | true | choose | Shows Change Impact. | false hides it.
+#COEM_WORKBENCH_ENABLED | true | choose | Shows the Golden Configuration page. | false hides it.
+#EIF_PLUGINS_ENABLED | eif-mbse,computer-oem-npi | choose | Adds the agents of these plug-ins. | Plug-in names separated by commas.
+#MBSE_PLUGIN_URL | http://127.0.0.1:8180 | choose | Address of the MBSE plug-in. | Only with eif-mbse.
+#MBSE_PLUGIN_TOKEN | <from-the-mbse-plug-in> | choose | Key of the MBSE plug-in. | From the plug-in installation.
+#COEM_VIEWER_URL | http://127.0.0.1:8190 | keep | Address of the rule viewer. | Keep.
+EIF_REST_ALLOWED_HOSTS | - | choose | External data services that EIF may read. | Exact host names separated by commas. Empty: none.
+#EIF_REST_SECRET_PLM | configure-locally-never-commit-a-real-key | choose | Key for such a data service. PLM is an example; choose your own ending. | From the owner of the service. In Admin, enter only this setting name.
+OSLC_REMOTE_ENABLED | false | choose | Reads links from another OSLC tool. | true together with OSLC_REMOTE_BASE_URL.
+OSLC_REMOTE_BASE_URL | - | choose | Address of that tool. | From its administrator: the OSLC root address.
+OSLC_REMOTE_TOKEN | - | choose | Key for that tool. | From its administrator.
+OSLC_PROVIDER_APPROVALS_ENABLED | false | choose | Takes approvals from a PLM system. | true only with an agreed adapter and the two settings below.
+OSLC_APPROVAL_PROVIDER_ID | - | choose | Name of that PLM system. | Agreed with the PLM team.
+OSLC_APPROVAL_COLLECTION_PATH | - | choose | Path of its approval list. | A relative path, for example integration/eif/approvals.
+OSLC_OUTCOME_RECEIPT_PROVIDER_ID | - | choose | PLM system that confirms it received a result. | Agreed with the PLM team. Empty: not used.
+OSLC_OUTCOME_RECEIPT_ACTOR | - | choose | Account that gives that confirmation. | From the PLM team.
+OSLC_OUTCOME_RECEIPT_COLLECTION_PATH | - | choose | Path of those confirmations. | A relative path.
+DT_AGENT_ENABLED | false | choose | Uses an external digital twin service. It is not needed for the language model. | true together with the two settings below.
+DT_AGENT_GATEWAY_URL | - | choose | Address of that service. | From its administrator. It starts with https://
+DT_AGENT_GATEWAY_TOKEN | - | choose | Key of that service. | From its administrator.
+DOCUMENT_OCR_PROVIDER | auto | choose | Reads text in scanned documents. | auto uses an installed Tesseract or EasyOCR.
+DOCUMENT_OCR_LANGUAGES | en | choose | Languages of the scans. | Language codes installed in the OCR program, for example en,de.
+DOCUMENT_EASYOCR_MODEL_DIR | C:\EIF\models\easyocr | keep | Folder with EasyOCR models. | Only when EasyOCR is installed.
+DOCUMENT_EASYOCR_ALLOW_DOWNLOAD | false | keep | Lets EasyOCR download its models. | Keep false for a site without internet.
+DOCUMENT_OCR_GPU | false | keep | Uses the graphics card for OCR. | Keep false without a supported card.
+DOCUMENT_MAX_OCR_PAGES | 100 | keep | Most pages read per document. | Keep.
+EIF_SPARK_ENABLED | false | keep | Uses Apache Spark for very large data jobs. | Keep false; all normal jobs run without Spark. Otherwise see config/spark.env.example.
+EIF_SPARK_NEO4J_ENABLED | false | keep | Spark connection to Neo4j. | Keep false.
+EIF_SPARK_POSTGRES_ENABLED | false | keep | Spark connection to PostgreSQL. | Keep false.
+EIF_SPARK_POSTGRES_DRIVER_JAR | C:\EIF\drivers\postgresql-42.7.13.jar | keep | PostgreSQL driver file for Spark. | Only with Spark.
+EIF_PIPELINE_SCHEDULER_ENABLED | false | keep | Starts data jobs by timetable. | Keep false; people start the jobs.
+#CI_INVESTIGATION_SCENARIO | - | keep | Investigation file used instead of the knowledge graph. | Leave it out. Only for a site without a graph.
+#CI_INVESTIGATION_SCENARIO_DIR | - | keep | Folder with more such files. | Leave it out.
+#EIF_DEPLOYMENT_ID | <site-name> | choose | Name of this installation in the release certificate. | Only for deploy/certify-eif-release.ps1.
+#EIF_NODEJS_DIR | C:\Tools\nodejs | choose | Folder of Node.js. | Only when Setup does not find an installed Node.js.
+#EIF_REASONER_JAVA | C:\Program Files\Java\jdk-21\bin\java.exe | choose | Java program for ontology consistency checks. | Only when those checks do not find an installed Java.
+
+[keys] 7. Keys that Setup creates
+intro: You do not enter anything here. Each key allows one kind of work. Keep this file private and back it up: an upgrade needs the same keys.
+ADMIN_API_KEY | - | auto | Master key of the administrator. Paste it in Admin to connect a browser that does not sign in by itself. | Created by Setup. Give it to the EIF administrator only.
+GRAPH_READ_TOKEN | <long-random-secret> | auto | Reading data. | Created by Setup. Do not edit or share.
+CHANGE_CONTROL_READ_TOKEN | <long-random-secret> | auto | Reading approved corrections between EIF services. | Created by Setup. Do not edit or share.
+INGESTION_WRITE_TOKEN | <long-random-secret> | auto | Importing files. | Created by Setup. Do not edit or share.
+GRAPH_PUBLICATION_TOKEN | <long-random-secret> | auto | Publishing to the knowledge graph. | Created by Setup. Do not edit or share.
+ONTOLOGY_APPROVAL_TOKEN | <long-random-secret> | auto | Approving ontologies. | Created by Setup. Do not edit or share.
+VOCABULARY_APPROVAL_TOKEN | <long-random-secret> | auto | Approving vocabulary. | Created by Setup. Do not edit or share.
+AGENTIC_APPROVAL_TOKEN | <long-random-secret> | auto | Approving agent work. | Created by Setup. Do not edit or share.
+DATA_PRODUCT_APPROVAL_TOKEN | <long-random-secret> | auto | Approving data products. | Created by Setup. Do not edit or share.
+DATA_JOB_APPROVAL_TOKEN | <long-random-secret> | auto | Approving data jobs. | Created by Setup. Do not edit or share.
+DATA_JOB_EXECUTION_TOKEN | <long-random-secret> | auto | Running approved data jobs. | Created by Setup. Do not edit or share.
+CEIM_PUBLISH_APPROVAL_TOKEN | <long-random-secret> | auto | Approving publication of engineering data. | Created by Setup. Do not edit or share.
+CEIM_RESOLUTION_APPROVAL_TOKEN | <long-random-secret> | auto | Approving the merge of duplicate records. | Created by Setup. Do not edit or share.
+SPEED_PATH_APPROVAL_TOKEN | <long-random-secret> | auto | Approving a PLM source such as Windchill. | Created by Setup. Do not edit or share.
+SPEED_EVENT_TOKEN | <long-random-secret> | auto | Recording changes from a PLM source such as Windchill. | Created by Setup. Do not edit or share.
+SPARQL_FEDERATION_APPROVAL_TOKEN | <long-random-secret> | auto | Approving queries to other graphs. | Created by Setup. Do not edit or share.
+ARTIFACT_RETENTION_APPROVAL_TOKEN | <long-random-secret> | auto | Approving the deletion of old files. | Created by Setup. Do not edit or share.
+CATALOG_SERVICE_TOKEN | <long-random-secret> | auto | Updating the data catalogue. | Created by Setup. Do not edit or share.
+EIF_CREDENTIAL_STORE | postgres | keep | Where keys are checked. | Keep postgres.
+
+[tuning] 8. Technical limits
+intro: Leave these alone. Change one only when an error message or support names it, then restart EIF.
+#CI_WORKFLOW_MAX_RETRIES | 3 | keep | Retries of a change analysis step. | Keep.
+#CI_WORKFLOW_BACKOFF_SECONDS | 0.5 | keep | Pause before such a retry, in seconds. | Keep.
+#CI_WORKFLOW_MAX_REVISIONS | 2 | keep | Revisions of a conflicting plan before a person decides. | Keep.
+#CI_MAX_OPTIMALITY_GAP | 0.02 | keep | Largest accepted distance from the best plan (0.02 is 2 percent). | Keep.
+#CI_PROFILE_STORE | data/change-impact/profiles.json | keep | File with approved field mappings for investigations. | Keep, and include it in your backup.
+#RCA_LLM_MAX_OUTPUT_TOKENS | 8000 | keep | Longest root cause draft, in tokens. | Keep.
+#COMPANION_MAX_OUTPUT_TOKENS | 768 | keep | Longest Companion answer, in tokens (128 to 4096). | Raise it when answers are cut off.
+#COEM_PLM_SANDBOX | data/computer-oem-npi/plm-sandbox.json | keep | Practice PLM file for write-back. Never a real PLM. | Keep.
+DATA_PRODUCT_STORAGE | - | keep | Separate folder for data packages. | Empty uses products in ARTIFACT_STORAGE. Keep an existing value in an upgrade.
+EIF_MAX_INGEST_BYTES | 524288000 | keep | Largest import file (500 MB). | Raise it for larger files.
+AGENTIC_MAX_UPLOAD_BYTES | 26214400 | keep | Largest file for an agent (25 MB). | Keep.
+ONTOLOGY_MAX_UPLOAD_BYTES | 26214400 | keep | Largest ontology file (25 MB). | Keep.
+ONTOLOGY_AGENT_MAX_BYTES | 26214400 | keep | Largest file the ontology agents read (25 MB). | Keep.
+ONTOLOGY_AGENT_ALLOWED_ROOTS | data;ontology;backend/test_data;ontology_uploads | keep | Folders the ontology agents may read, separated by semicolons. | Keep.
+EIF_SERVICE_RUNTIME_MODE | shared | keep | One Python environment for all services, or one for each. | Keep shared.
+EIF_POSTGRES_MODE | external | keep | Whether EIF starts PostgreSQL itself. | Keep external: your administrator runs it. service and portable need the settings below.
+EIF_POSTGRES_SERVICE_NAME | - | keep | Windows service name of PostgreSQL. | Only with EIF_POSTGRES_MODE=service.
+EIF_POSTGRES_BIN_DIR | - | keep | Program folder of PostgreSQL. | Only with EIF_POSTGRES_MODE=portable.
+EIF_POSTGRES_DATA_DIR | - | keep | Data folder of PostgreSQL. | Only with EIF_POSTGRES_MODE=portable.
+EIF_POSTGRES_CONNECT_TIMEOUT_SECONDS | 10 | keep | Wait for a database connection (1 to 60 seconds). | Raise it only for a slow network.
+EIF_POSTGRES_POOL_SIZE | 8 | keep | Open database connections per service. | Keep.
+EIF_POSTGRES_GRAPH_POOL_SIZE | 4 | keep | Database connections reserved for graph reading. | Keep.
+EIF_POSTGRES_LEASE_POOL_SIZE | 4 | keep | Database connections reserved for job control. | Keep.
+EIF_METADATA_STORAGE | neo4j | keep | Where descriptive data is kept. | Keep. Changing it needs a migration.
+EIF_CEIM_IDENTITY_MODE | scoped | keep | How records get their identity. | Keep scoped. legacy is only for old data.
+OSLC_TRS_STORE | postgres | keep | Where link changes are recorded. | Keep postgres.
+OSLC_CLIENT_TIMEOUT_SECONDS | 20 | keep | Wait for another OSLC tool, in seconds. | Keep.
+EIF_PIPELINE_EXECUTION_MODE | worker | keep | Runs data jobs in the background. | Keep worker. Setup refuses other values.
+EIF_PIPELINE_LEASE_SECONDS | 300 | keep | How long a worker holds a job without a sign of life. | Keep.
+EIF_PIPELINE_POLL_SECONDS | 5 | keep | How often a worker looks for jobs. | Keep.
+EIF_PIPELINE_WORKER_STALE_SECONDS | 60 | keep | When a silent worker counts as stopped. | Keep.
+EIF_PIPELINE_JOB_TIMEOUT_SECONDS | 900 | keep | Longest data job, waiting time included. | Raise it when large jobs time out.
+EIF_REQUEST_TIMEOUT_SECONDS | 90 | keep | Longest page request, in seconds. | Keep.
+EIF_CONTROL_REQUEST_TIMEOUT_SECONDS | 15 | keep | Longest status or sign-in request. | Keep.
+EIF_MAX_INFLIGHT_REQUESTS | 64 | keep | Requests one service handles at the same time. | Keep.
+EIF_MAX_INFLIGHT_CONTROL_REQUESTS | 16 | keep | The same for status and sign-in. | Keep.
+GRAPH_PUBLICATION_TIMEOUT_SECONDS | 180 | keep | Longest publication to the graph, in seconds. | Raise it when a large model times out.
+#GRAPH_PUBLICATION_WRITE_TIMEOUT_SECONDS | 600 | keep | Separate limit for writing a large model. | Leave it out to use the value above.
+#GRAPH_PUBLICATION_ACTIVATION_TIMEOUT_SECONDS | 300 | keep | Separate limit for activating it. | Leave it out to use GRAPH_PUBLICATION_TIMEOUT_SECONDS.
+#ONTOLOGY_PUBLICATION_WORKER_CONCURRENCY | 2 | keep | Ontologies published at the same time (1 to 8). | Keep.
+#ONTOLOGY_PUBLICATION_QUEUE_TIMEOUT_SECONDS | 600 | keep | Longest wait before a publication starts. | Keep.
+#ONTOLOGY_PUBLICATION_JOB_TIMEOUT_SECONDS | 2430 | keep | Longest publication in total. | Keep.
+AGENTIC_EXECUTION_MODE | worker | keep | Runs agents in the background so that they survive a restart. | Keep worker. process only with AUTH_MODE=entra.
+AGENTIC_WORKER_CONCURRENCY | 4 | keep | Agents that run at the same time. | Keep.
+AGENTIC_TOOL_TIMEOUT_SECONDS | 330 | keep | Longest single agent step. | Keep.
+AGENTIC_RUN_TIMEOUT_SECONDS | 1800 | keep | Longest agent run. | Keep.
+LLM_REQUEST_TIMEOUT_SECONDS | 300 | keep | Longest wait for a model answer. | Keep.
+OLLAMA_MAX_CONCURRENCY | 4 | keep | Requests sent to Ollama at the same time. | Lower it for a small server.
+OLLAMA_FAILURE_THRESHOLD | 3 | keep | Failures before EIF pauses requests to Ollama. | Keep.
+OLLAMA_CIRCUIT_COOLDOWN_SECONDS | 30 | keep | Length of that pause. | Keep.
+COMPANION_RETRIEVAL_TIMEOUT_SECONDS | 15 | keep | Longest search for evidence. | Keep.
+COMPANION_WINDCHILL_TIMEOUT_SECONDS | 20 | keep | How long the Companion waits for Windchill before it uses the last known status. | Keep.
+AGENT_SESSION_IDLE_SECONDS | 1800 | keep | A Companion session ends after this time without use. | Keep.
+AGENT_SESSION_MAX_SECONDS | 86400 | keep | Longest Companion session. | Keep.
+AGENT_MEMORY_QUERY_TIMEOUT | 5 | keep | Longest search in agent memory. | Keep.
+AGENT_PROMPT_VERSION | 1 | keep | Label in the agent records. | Keep.
+AGENT_FAILURE_RATE_ALERT_THRESHOLD | 0.2 | keep | Share of failed runs that raises an alert (0.2 is 20 percent). | Keep.
+AGENT_STUCK_RUN_SECONDS | 900 | keep | When a run is reported as stuck. | Keep.
+AGENTIC_MCP_MAX_SESSIONS | 4 | keep | Connections to agent tools at the same time. | Keep.
+AGENTIC_MCP_IDLE_SECONDS | 60 | keep | When an unused tool connection closes. | Keep.
+ENGINEERING_WORKFLOW_TIMEOUT_SECONDS | 1500 | keep | Longest engineering import in total. | Raise it when a large import times out.
+ENGINEERING_CONVERSION_TIMEOUT_SECONDS | 180 | keep | Longest file conversion. | Raise it when a large file times out.
+#ENGINEERING_CONVERSION_MAX_RESULT_BYTES | 268435456 | keep | Largest conversion result (256 MB). | Raise it when an import reports this limit. Highest value 1073741824.
+MERGE_VALIDATION_TIMEOUT_SECONDS | 180 | keep | Longest check of a merge. | Keep.
+GOVERNANCE_AUDIT_TIMEOUT_SECONDS | 60 | keep | Longest ontology quality check (1 to 300). | Keep.
+DECISION_POLICY_TIMEOUT_SECONDS | 30 | keep | Longest check of decision rules (1 to 120). | Keep.
+EIF_REASONER_TIMEOUT_SECONDS | 60 | keep | Longest ontology consistency check. | Raise it for a large ontology.
+SYSML_V2_SNAPSHOT_TIMEOUT_SECONDS | 300 | keep | Longest read of a SysML v2 repository. | Keep.
+ONTOLOGY_GOVERNANCE_PROFILE | imported_standard | keep | Rule set for ontology quality checks. | Keep.
+ONTOLOGY_GOVERNANCE_POLICY_FILE | - | keep | Your own rule file (JSON). | Empty uses the supplied rules.
+QIF_TASK_STORAGE | local | keep | Where QIF work is kept. | Keep local for one server.
+#QIF_TASK_ROOT | E:/EIF-shared/qif-workflows | keep | Shared folder for QIF work. | Only with QIF_TASK_STORAGE=shared.
+QIF_MAX_PENDING_TASKS | 16 | keep | QIF files waiting at the same time. | Keep.
+#QIF_TASK_TIMEOUT_SECONDS | 900 | keep | Longest QIF task. | Keep.
+DATA_PRODUCT_OUTBOX_CONCURRENCY | 4 | keep | Data packages delivered at the same time. | Keep.
+DATA_PRODUCT_OUTBOX_BATCH_TIMEOUT_SECONDS | 30 | keep | Longest delivery round. | Keep.
+#USE_UNSTRUCTURED_LLM | false | keep | Uses a separate model that reads pictures in documents. | Keep false.
+#UNSTRUCTURED_LLM_TYPE | openai | keep | Provider of that model. | openai or mistral.
+#UNSTRUCTURED_OPENAI_MODEL | <vision-model-id> | keep | OpenAI model that reads pictures. | Only with UNSTRUCTURED_LLM_TYPE=openai.
+#UNSTRUCTURED_MISTRAL_MODEL | <vision-model-id> | keep | Mistral model that reads pictures. | Only with UNSTRUCTURED_LLM_TYPE=mistral.

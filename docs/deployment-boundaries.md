@@ -2,7 +2,7 @@
 
 EIF runs directly as process-managed services; Docker Compose is not part of
 the deployment model. Configure each service with `EIF_DATABASE_URL` and
-`EIF_DATABASE_SCHEMA=semantic` for the
+`EIF_DATABASE_SCHEMA=eif` for the
 shared PostgreSQL database and run it through the organization’s process or
 application-service manager.
 
@@ -20,7 +20,7 @@ Data Product API.
 ## Customer release controls
 
 Use a dedicated PostgreSQL application role with only the permissions needed on
-the `semantic` schema. Do not deploy using the PostgreSQL administrator role or
+the `eif` schema. Do not deploy using the PostgreSQL administrator role or
 local development credentials. Schema changes are applied through the
 versioned `eif_schema_migrations` table when a service starts; take and verify
 a database backup before applying a new release.

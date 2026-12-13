@@ -49,6 +49,7 @@ $requiredFiles = @(
   'frontend/src/utils/acquisitionReceipt.js', 'frontend/src/Components/DataSources.css', 'frontend/src/Components/OslcSourcesPanel.js',
   'backend/eif_platform/service_log_stream.py', 'frontend/src/app/useRouteView.js',
   'deploy/infra/postgres/migrations/017_speed_event_pagination.sql', 'backend/data_pipeline_service/connector_semantics.py', 'frontend/src/Components/EventReviewPanel.js',
+  'Check-EIF-Settings.cmd', 'deploy/infra/windows/check-eif-settings.ps1', 'config/settings-catalog.txt', 'docs/installation/SETTINGS_REFERENCE.md',
   'deploy/Setup-EIF.cmd', 'deploy/infra/windows/setup-eif.ps1', 'deploy/infra/windows/install-checkpoints.ps1',
   'docs/installation/OPERATOR_REFERENCE.md',
   'backend/eif_platform/import_cleanup.py', 'backend/eif_platform/ontology_maintenance.py',

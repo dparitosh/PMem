@@ -43,17 +43,17 @@ customer data before an upgrade. With the database already running:
 
 The application role must be able to connect and migrate its dedicated schema.
 Run this once as the PostgreSQL administrator in pgAdmin Query Tool, replacing
-`eif_app` and `semantic` when the customer uses different names:
+`eif_app` and `eif` when the customer uses different names:
 
 ```sql
 GRANT CONNECT ON DATABASE eif TO eif_app;
-GRANT USAGE, CREATE ON SCHEMA semantic TO eif_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA semantic TO eif_app;
-GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA semantic TO eif_app;
+GRANT USAGE, CREATE ON SCHEMA eif TO eif_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA eif TO eif_app;
+GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA eif TO eif_app;
 ```
 
 If the schema does not exist, the administrator should first run
-`CREATE SCHEMA semantic AUTHORIZATION eif_app;`. The migration command emits a
+`CREATE SCHEMA eif AUTHORIZATION eif_app;`. The migration command emits a
 sanitized `sqlstate` and a corrective `action` when authentication, networking,
 privileges, existing data, or untracked objects prevent an upgrade.
 
@@ -88,15 +88,15 @@ owner role whose privileges it inherits). Table DML grants alone do not permit A
 The existing `eif_ontology_analytics` view requires `SELECT`, not ownership:
 current migrations create it once and do not alter it on upgrades. A readable
 view owned by the DBA therefore does not block installation. If read access is
-missing, the DBA can run `GRANT SELECT ON semantic.eif_ontology_analytics TO eif_app;`
+missing, the DBA can run `GRANT SELECT ON eif.eif_ontology_analytics TO eif_app;`
 using the actual configured schema and migration role. No ownership transfer or
 view recreation is needed. Future migrations that alter views must validate
 the required ownership for those operations.
 Have the DBA review object ownership before upgrading an older installation;
 do not grant administrator privileges to the application to bypass this check.
 
-For DBA inspection, run `\dt semantic.*`, `\dv semantic.*` and
-`\d+ semantic.eif_registry` in authenticated `psql`, substituting the configured
+For DBA inspection, run `\dt eif.*`, `\dv eif.*` and
+`\d+ eif.eif_registry` in authenticated `psql`, substituting the configured
 schema. The automated check verifies names/types, critical constraints,
 operational indexes and migration history, but not all privileges or customer
 data. Inspect those and
@@ -106,7 +106,7 @@ requires the agreed backup recovery procedure; there is no automatic down migrat
 
 ## Current environment configuration reference
 
-For current `.env.local` ownership, copy-and-paste update commands, central credential synchronization and Ollama REST settings, use the [environment configuration reference](../../../deliverables/EIF_Environment_Configuration_Reference.md#applying-environment-configuration-in-sequence). Use the selected root server file consistently; never copy its secrets into public frontend variables. The [installation guide](../../../INSTALLATION.md) defines the complete deployment sequence.
+What each `.env.local` setting does and what to enter: [settings reference](../../../docs/installation/SETTINGS_REFERENCE.md). Use the selected root server file consistently; never copy its secrets into public frontend variables. The [installation guide](../../../INSTALLATION.md) defines the complete deployment sequence.
 
 Migration 011 adds the source identity lookup index used by ontology registration
 retries. The schema verifier checks its table, column order, expression and valid/

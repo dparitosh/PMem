@@ -38,6 +38,10 @@ if ([IO.Path]::GetFileName($PSCommandPath) -eq 'install-eif.ps1' -and (Split-Pat
   foreach ($name in @('stop-eif-frontend.ps1','stop-eif-services.ps1','initialize-eif-schema.ps1','test-eif-neo4j.ps1','install-eif.ps1','build-eif-frontend.ps1','start-eif-frontend.ps1')) {
     Set-Content -LiteralPath (Join-Path $scripts $name) -Value $stub
   }
+  New-Item -ItemType Directory -Path (Join-Path $workspace 'frontend') -Force | Out-Null
+  Set-Content -LiteralPath (Join-Path $workspace 'frontend/checkDependencies.mjs') -Value 'console.log(JSON.stringify({current:true}))'
+  # The retired-file clean-up has its own test; here it does nothing.
+  Set-Content -LiteralPath (Join-Path $scripts 'remove-retired-release-files.ps1') -Value 'param([string]$Root)'
   foreach ($name in @('test-installation-package.ps1','test-eif-deployment.ps1','test-eif-frontend-config.ps1')) {
     Set-Content -LiteralPath (Join-Path $workspace "deploy/infra/deployment/$name") -Value $stub
   }

@@ -3264,6 +3264,27 @@
         "a1df69f1679261ff617dbef69ec652c11c70658e6cd89bfac253ebc82c2ad3af",
         "cd4f2050ce2e5d64c92354372e829035beb9b8d11c519f7e24c8956cb7fcc0e1"
       ]
+    },
+    {
+      "path": "deploy/scripts/render_environment_reference.py",
+      "sha256": [
+        "748e069b49759ca2f3ccfa5e949ed41b30bd3144cfba500cfc45fb5e1b95c8bb",
+        "f0ac757cdbe604507e4b7240dc41807334f19d25e66ffb54c6b3d3fc0df6cddf"
+      ]
+    },
+    {
+      "path": "deploy/tools/documentation/build_env_reference.py",
+      "sha256": [
+        "3fa2dbba95f555ab8a9d1781d1c3eb41e20e3e01cf9c45e2373d55a66663b0f3",
+        "b93dc506a5cc7dd1fc7b58ee062775e7501abddd1b8f9a872894a020396aadc5"
+      ]
+    },
+    {
+      "path": "deploy/tools/documentation/expand_env_reference.py",
+      "sha256": [
+        "dd2d474bff4073e8ebd72c5c41d67299baf22c3c4067f8f0bb53e1e8a738e4c7",
+        "f3e790eb5b4b3d1a5ab04298811e6e4ed986941059cfdf262b16acc443914cea"
+      ]
     }
   ]
 }

@@ -123,7 +123,7 @@ From the repository root, run `powershell.exe -NoProfile -ExecutionPolicy Bypass
 
 ### Example with an Azure VM frontend on port 2200
 
-Suppose users open `http://azdtlabs.southindia.cloudapp.azure.com:2200` and PMem's private backend listens on `10.0.2.16:8010-8019`. The frontend listener alone cannot provide API access. Before sending credentials, configure an HTTPS endpoint for remote users and verify the API routes.
+Suppose users open `http://eif.example.com:2200` and PMem's private backend listens on `10.0.2.16:8010-8019`. The frontend listener alone cannot provide API access. Before sending credentials, configure an HTTPS endpoint for remote users and verify the API routes.
 
 - **Port 2200 serves only the frontend.** Set `EIF_API_GATEWAY_URL` to the separately deployed HTTPS APIM endpoint. APIM must have private network reachability to the PMem listeners. Set the subscription key in the root configuration when APIM requires it.
 - **An HTTPS reverse proxy serves the frontend and the APIs.** Forward each service prefix according to the service manifest. For example, route `/ontology/api/v1/ontologies/health` to `http://10.0.2.16:8011/api/v1/ontologies/health`. Use the proxy's actual HTTPS origin as the gateway base. A proxy that does not check an APIM subscription key can leave the subscription setting blank.

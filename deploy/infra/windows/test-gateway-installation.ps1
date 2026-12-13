@@ -4,7 +4,10 @@ $root=(Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $global:gatewayTestCalls=[Collections.Generic.List[object]]::new()
 $global:gatewayTestFailure=''
 function global:az {
-  $arguments=@($args);$global:gatewayTestCalls.Add($arguments)
+  $arguments=@($args)
+  # No API from a former release exists: the lookup fails and is not part of the counted calls.
+  if(($arguments -join ' ') -match '^apim api show'){$global:LASTEXITCODE=3;return}
+  $global:gatewayTestCalls.Add($arguments)
   $global:LASTEXITCODE=0
   if($global:gatewayTestFailure -and ($arguments -join ' ') -match $global:gatewayTestFailure){$global:LASTEXITCODE=42}
 }

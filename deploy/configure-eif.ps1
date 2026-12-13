@@ -119,6 +119,6 @@ Set-Content -LiteralPath $browser -Value $content -NoNewline
 Write-Host 'Created exactly two configuration files:' -ForegroundColor Green
 Write-Host "  $server"
 Write-Host "  $browser"
-Write-Host 'Complete the server placeholders, then run .\deploy\diagnose-eif.ps1 -Phase Prerequisites.'
+Write-Host 'Complete the server placeholders; Check-EIF-Settings.cmd explains each one. Then run .\deploy\diagnose-eif.ps1 -Phase Prerequisites.'
 
-Write-Host 'Configuration steps: docs/installation/CONFIGURATION.md. Gateway provisioning and subscription keys: docs/installation/API_GATEWAY_SETUP.md. Local mode requires neither.'
+Write-Host 'Every setting: docs/installation/SETTINGS_REFERENCE.md. Optional features: docs/installation/CONFIGURATION.md. Gateway provisioning and subscription keys: docs/installation/API_GATEWAY_SETUP.md. Local mode requires neither.'

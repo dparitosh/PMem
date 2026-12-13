@@ -178,13 +178,13 @@ password instead of writing it into PowerShell history. Replace only the server
 administrator account when it differs from `postgres`. The `-v` values are
 identifiers, not passwords; choose the same values that will be used in
 `.env.local`. The administrator retains database ownership; `eif_app` owns
-only the `semantic` schema.
+only the `eif` schema.
 
 ```powershell
 & "$pgBin\psql.exe" -U postgres -h 127.0.0.1 `
   -v eif_role=eif_app `
   -v eif_database=eif `
-  -v eif_schema=semantic `
+  -v eif_schema=eif `
   -f .\deploy\infra\postgres\create-eif-database.sql
 if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL database provisioning failed.' }
 ```
@@ -199,18 +199,18 @@ password into PowerShell history or source control.
 
 If PostgreSQL is hosted on another VM, do **not** install PostgreSQL or set a
 Windows PostgreSQL service name on the EIF application VM. Ask the DBA to
-create the database, role, and `semantic` schema on the database VM, permit the
+create the database, role, and `eif` schema on the database VM, permit the
 application VM's private IP on port `5432`, and provide the CA certificate.
 For an existing customer database, run the following in pgAdmin Query Tool as
 its administrator **before** the EIF installation. Replace the example role,
 database and schema with the customer's chosen identifiers:
 
 ```sql
-CREATE SCHEMA IF NOT EXISTS semantic AUTHORIZATION eif_app;
+CREATE SCHEMA IF NOT EXISTS eif AUTHORIZATION eif_app;
 GRANT CONNECT ON DATABASE eif TO eif_app;
-GRANT USAGE, CREATE ON SCHEMA semantic TO eif_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA semantic TO eif_app;
-GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA semantic TO eif_app;
+GRANT USAGE, CREATE ON SCHEMA eif TO eif_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA eif TO eif_app;
+GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA eif TO eif_app;
 ```
 
 After running `deploy/configure-eif.ps1` in Section 2, configure the application VM:
@@ -228,7 +228,7 @@ EIF_POSTGRES_MODE=external
 EIF_POSTGRES_SERVICE_NAME=
 EIF_POSTGRES_BIN_DIR=
 EIF_POSTGRES_DATA_DIR=
-EIF_DATABASE_SCHEMA=semantic
+EIF_DATABASE_SCHEMA=eif
 EIF_POSTGRES_CONNECT_TIMEOUT_SECONDS=10
 EIF_DATABASE_URL=postgresql://eif_app:URL_ENCODED_PASSWORD@postgres-db.internal.example:5432/eif?sslmode=disable
 ```
@@ -259,10 +259,10 @@ Open **Tools > Query Tool** and run these read-only checks:
 
 ```sql
 SELECT current_database(), current_user;
-SELECT has_schema_privilege(current_user, 'semantic', 'USAGE, CREATE') AS has_semantic_schema_grants;
+SELECT has_schema_privilege(current_user, 'eif', 'USAGE, CREATE') AS has_schema_grants;
 SELECT table_schema, table_name
 FROM information_schema.tables
-WHERE table_schema = 'semantic'
+WHERE table_schema = 'eif'
 ORDER BY table_name;
 ```
 
@@ -1369,7 +1369,7 @@ Invoke-WebRequest http://127.0.0.1:8012/api/v1/metrics | Select-Object -ExpandPr
 ```
 
 1. Set `EIF_DATABASE_URL` to the PostgreSQL connection URL and
-   `EIF_DATABASE_SCHEMA=semantic` (or the customer-approved schema). For the
+   `EIF_DATABASE_SCHEMA=eif` (or the customer-approved schema). For the
    local Windows service installed in section 1.1, also set
    `EIF_POSTGRES_MODE=service` and `EIF_POSTGRES_SERVICE_NAME` to the exact
    Windows service `Name`. For a managed or remote database, retain
@@ -1618,7 +1618,7 @@ keys instead of appending duplicates; duplicate keys fail validation.
 
 The backend services continue to use `psycopg` for migrations, transactions,
 and control-plane records. Enable JDBC only when an approved Spark data job must
-read PostgreSQL. Spark must not write the EIF-owned `semantic.eif_*` tables.
+read PostgreSQL. Spark must not write the EIF-owned `eif.eif_*` tables.
 
 Download the Java 8-or-newer PostgreSQL JDBC 4.2 driver from the official
 [pgJDBC download page](https://jdbc.postgresql.org/download/). The release
@@ -1847,14 +1847,14 @@ on the application VM. Run:
 SELECT current_database(), current_user;
 SELECT schema_name
 FROM information_schema.schemata
-WHERE schema_name = 'semantic';
+WHERE schema_name = 'eif';
 SELECT table_schema, table_name
 FROM information_schema.tables
-WHERE table_schema = 'semantic'
+WHERE table_schema = 'eif'
 ORDER BY table_name;
 ```
 
-The `semantic` schema must be present and the table query must return the EIF
+The `eif` schema must be present and the table query must return the EIF
 tables. On the application VM, confirm the runtime uses the remote mode:
 
 ```powershell
@@ -3316,9 +3316,9 @@ Put these values in the root `.env.local`, never the frontend environment. Use t
 USE_LLM=ollama
 USE_EMBEDDER=ollama
 # Public APIM root; use HTTPS. This example requires subscription authentication.
-OLLAMA_BASE_URL=https://azdtapimanager.azure-api.net/ollama
+OLLAMA_BASE_URL=https://customer-nexus.azure-api.net/ollama
 # Root defaults to POST /api/chat; APIM must expose it.
-# OLLAMA_API_URL=https://azdtapimanager.azure-api.net/ollama/api/chat
+# OLLAMA_API_URL=https://customer-nexus.azure-api.net/ollama/api/chat
 OLLAMA_API_KEY=<issued-subscription-key>
 OLLAMA_API_KEY_HEADER=Ocp-Apim-Subscription-Key
 LLM_MODEL_NAME=llama3.1:8b
@@ -3375,10 +3375,10 @@ The supplied `Ollama.openapi.json` declares `http://azdtapimanager.azure-api.net
 USE_LLM=ollama
 USE_EMBEDDER=ollama
 # Server and scheme from the supplied Ollama.openapi.json; POST /api/chat.
-OLLAMA_API_URL=http://azdtapimanager.azure-api.net/ollama
+OLLAMA_API_URL=http://customer-nexus.azure-api.net/ollama
 # To retain a native generate operation instead, replace the preceding entry:
-# OLLAMA_API_URL=http://azdtapimanager.azure-api.net/ollama/api/generate
-OLLAMA_CHAT_API_URL=http://azdtapimanager.azure-api.net/ollama/api/chat
+# OLLAMA_API_URL=http://customer-nexus.azure-api.net/ollama/api/generate
+OLLAMA_CHAT_API_URL=http://customer-nexus.azure-api.net/ollama/api/chat
 OLLAMA_DISCOVERY_ENABLED=false
 OLLAMA_API_KEY_HEADER=api-key
 OLLAMA_API_KEY=<your-current-api-key>
@@ -3553,12 +3553,12 @@ For a custom endpoint exposing native Ollama generation, retain the operation an
 ```dotenv
 USE_LLM=ollama
 # Root retains the APIM API suffix. The operation belongs in OLLAMA_API_URL.
-OLLAMA_BASE_URL=https://azdtapimanager.azure-api.net/ollama
+OLLAMA_BASE_URL=https://customer-nexus.azure-api.net/ollama
 # Native generation operation; sends model, prompt and optional system fields.
-OLLAMA_API_URL=https://azdtapimanager.azure-api.net/ollama/api/generate
+OLLAMA_API_URL=https://customer-nexus.azure-api.net/ollama/api/generate
 # Optional tool-chat route, only after verifying APIM exposes POST /api/chat:
-# OLLAMA_CHAT_API_URL=https://azdtapimanager.azure-api.net/ollama/api/chat
-# Discovery separately calls GET https://azdtapimanager.azure-api.net/ollama/api/tags.
+# OLLAMA_CHAT_API_URL=https://customer-nexus.azure-api.net/ollama/api/chat
+# Discovery separately calls GET https://customer-nexus.azure-api.net/ollama/api/tags.
 # A missing tags route does not establish whether generation works.
 OLLAMA_API_KEY=<existing-custom-api-key>
 OLLAMA_API_KEY_HEADER=api-key
@@ -3602,11 +3602,11 @@ repair the corresponding operations before expecting the checks to pass.
 
 | Setting or check | Example URL | Purpose |
 | --- | --- | --- |
-| `OLLAMA_BASE_URL` | `https://azdtapimanager.azure-api.net/ollama` | API root without an operation suffix |
-| `OLLAMA_API_URL` for generate | `https://azdtapimanager.azure-api.net/ollama/api/generate` | Native POST text generation |
-| `OLLAMA_API_URL` for chat | `https://azdtapimanager.azure-api.net/ollama/api/chat` | Alternative native POST chat generation |
-| `OLLAMA_CHAT_API_URL` | `https://azdtapimanager.azure-api.net/ollama/api/chat` | Optional native POST tool-chat route |
-| Derived model-list check | `https://azdtapimanager.azure-api.net/ollama/api/tags` | GET installed models; not a generation URL |
+| `OLLAMA_BASE_URL` | `https://customer-nexus.azure-api.net/ollama` | API root without an operation suffix |
+| `OLLAMA_API_URL` for generate | `https://customer-nexus.azure-api.net/ollama/api/generate` | Native POST text generation |
+| `OLLAMA_API_URL` for chat | `https://customer-nexus.azure-api.net/ollama/api/chat` | Alternative native POST chat generation |
+| `OLLAMA_CHAT_API_URL` | `https://customer-nexus.azure-api.net/ollama/api/chat` | Optional native POST tool-chat route |
+| Derived model-list check | `https://customer-nexus.azure-api.net/ollama/api/tags` | GET installed models; not a generation URL |
 
 Choose one generation operation. Update existing entries instead of appending
 duplicates. The local default in `config/deployment.env.example` remains
@@ -3884,7 +3884,7 @@ In Admin → API access, enter the current administrator key and select **Enable
 
 Use the configured Neo4j database and a role permitted to create schema. Cleanup targets that database; do not execute a destructive reset merely to test connectivity. An error from schema creation or PostgreSQL reconciliation must be corrected before treating the operation as complete.
 
-For current `.env.local` ownership, copy-and-paste update commands, central credential synchronization and Ollama REST settings, use the [environment configuration reference](../../deliverables/EIF_Environment_Configuration_Reference.md#applying-environment-configuration-in-sequence). Use the selected root server file consistently; never copy its secrets into public frontend variables.
+What each `.env.local` setting does and what to enter: [settings reference](SETTINGS_REFERENCE.md). Use the selected root server file consistently; never copy its secrets into public frontend variables.
 
 QIF XSD conversion expands local model groups and attribute groups before OWL
 translation. Attribute-group cycles and unresolved references fail explicitly;
@@ -5010,19 +5010,19 @@ Configure this before exposing a workstation installation to remote browsers. A 
    The diagnostic checks gateway health/readiness, API contracts and CORS. Entra deployments must supply a valid `-AccessToken` as a SecureString; see the operator reference. The frontend launcher regenerates `frontend/dist/eif-runtime-config.js` from root routing settings. Older releases without runtime routing support require a matching source update and frontend rebuild first.
 6. Hard-refresh the browser, reconnect using the configured authentication flow, and inspect DevTools → Network. Ontology and ingestion requests must target the public gateway prefixes, never `10.0.2.16:8011` or other private service ports. Verify ontology selection, import status and chat through the public URL. A server-side diagnostic alone does not establish remote browser connectivity.
 
-**Example for `http://azdtlabs.southindia.cloudapp.azure.com:2200/`:** use that address as `EIF_API_GATEWAY_URL` only if the listener on port 2200 actually proxies all service prefixes above. Serving PMem HTML on that port is insufficient; the PMem frontend launcher does not automatically create these gateway routes. If APIM is hosted elsewhere or under a base path, use that API gateway address instead. The actual proxy configuration for this host must be verified by its operator.
+**Example for `http://eif.example.com:2200/`:** use that address as `EIF_API_GATEWAY_URL` only if the listener on port 2200 actually proxies all service prefixes above. Serving PMem HTML on that port is insufficient; the PMem frontend launcher does not automatically create these gateway routes. If APIM is hosted elsewhere or under a base path, use that API gateway address instead. The actual proxy configuration for this host must be verified by its operator.
 
 #### Worked example: Azure VM public access on port 2200
 
-This example assumes a reverse proxy on `azdtlabs.southindia.cloudapp.azure.com:2200` serves the frontend and forwards API prefixes to the VM at `10.0.2.16`. It is a configuration example, not confirmation that your current listener has these routes. For a separate Azure APIM gateway, replace the API base URL with its actual gateway address and base path.
+This example assumes a reverse proxy on `eif.example.com:2200` serves the frontend and forwards API prefixes to the VM at `10.0.2.16`. It is a configuration example, not confirmation that your current listener has these routes. For a separate Azure APIM gateway, replace the API base URL with its actual gateway address and base path.
 
 **Step 1 — Edit the deployed root `.env.local`.** For an installation at `E:\App\PMem`, open `E:\App\PMem\.env.local` and update the existing routing entries:
 
 ```dotenv
 EIF_ROUTING_MODE=gateway
-EIF_API_GATEWAY_URL=http://azdtlabs.southindia.cloudapp.azure.com:2200
+EIF_API_GATEWAY_URL=http://eif.example.com:2200
 EIF_SERVICE_HOST=10.0.2.16
-ALLOWED_ORIGINS=http://azdtlabs.southindia.cloudapp.azure.com:2200,http://127.0.0.1:3000,http://localhost:3000
+ALLOWED_ORIGINS=http://eif.example.com:2200,http://127.0.0.1:3000,http://localhost:3000
 ```
 
 Retain any other origins your deployment requires and all existing credential/database settings. The HTTP address matches the supplied deployment for diagnosis; use HTTPS and update both URLs/origins before customer rollout. Do not add `/api/v1` to the gateway base URL.
@@ -5031,10 +5031,10 @@ Retain any other origins your deployment requires and all existing credential/da
 
 | Browser request | Forwarded backend request |
 | --- | --- |
-| `http://azdtlabs.southindia.cloudapp.azure.com:2200/ontology/api/v1/ontologies?limit=200&offset=0` | `http://10.0.2.16:8011/api/v1/ontologies?limit=200&offset=0` |
-| `http://azdtlabs.southindia.cloudapp.azure.com:2200/agentic/api/v1/agents` | `http://10.0.2.16:8012/api/v1/agents` |
-| `http://azdtlabs.southindia.cloudapp.azure.com:2200/ingestion/api/v1/engineering-workflows` | `http://10.0.2.16:8014/api/v1/engineering-workflows` |
-| `http://azdtlabs.southindia.cloudapp.azure.com:2200/ontology/readyz` | `http://10.0.2.16:8011/readyz` |
+| `http://eif.example.com:2200/ontology/api/v1/ontologies?limit=200&offset=0` | `http://10.0.2.16:8011/api/v1/ontologies?limit=200&offset=0` |
+| `http://eif.example.com:2200/agentic/api/v1/agents` | `http://10.0.2.16:8012/api/v1/agents` |
+| `http://eif.example.com:2200/ingestion/api/v1/engineering-workflows` | `http://10.0.2.16:8014/api/v1/engineering-workflows` |
+| `http://eif.example.com:2200/ontology/readyz` | `http://10.0.2.16:8011/readyz` |
 
 A request to an API route must reach the service, not fall back to the frontend `index.html`. An authentication error is different from a connection timeout; keep the configured authentication policy in place.
 
@@ -5046,7 +5046,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\deploymen
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\manage-eif.ps1 -Action Restart -EnvFile .\.env.local
 ```
 
-**Step 4 — Verify from the remote user's browser.** Open `http://azdtlabs.southindia.cloudapp.azure.com:2200/`, press Ctrl+F5 and reconnect access. In DevTools → Network, confirm ontology requests use `/ontology/api/v1/ontologies` on the public host and return JSON. Confirm agent and import requests use `/agentic/` and `/ingestion/`. If requests still target `10.0.2.16:8011`, check that the public proxy serves the updated frontend and `eif-runtime-config.js`; a stale public deployment/cache can retain old routing even when the private frontend was restarted.
+**Step 4 — Verify from the remote user's browser.** Open `http://eif.example.com:2200/`, press Ctrl+F5 and reconnect access. In DevTools → Network, confirm ontology requests use `/ontology/api/v1/ontologies` on the public host and return JSON. Confirm agent and import requests use `/agentic/` and `/ingestion/`. If requests still target `10.0.2.16:8011`, check that the public proxy serves the updated frontend and `eif-runtime-config.js`; a stale public deployment/cache can retain old routing even when the private frontend was restarted.
 
 
 ### Customer browser errors after an update
@@ -5534,7 +5534,7 @@ Existing Engineering Intelligence Fabric Agentic discovery APIs remain /api/v1/a
 
 Admin → Numbering configures future CR, CO, workflow, data-source, file and processing-run business references. Prefix, year inclusion and sequence width are configurable; existing references and UUIDs remain unchanged. Read access can inspect settings; verified Admin maintenance access is required to save. Stale revisions and concurrent configuration writes must be refreshed before retry.
 
-Identity mappings and sequence counters use the existing PostgreSQL `semantic.eif_registry` under `resource_identity_v1`; configuration uses `resource_numbering_config_v1`. No extra database or blockchain service is required. UUIDs identify records; business numbers identify them for operators; SHA-256 identifies retained content. These identifiers are distinct: matching content does not establish that two engineering objects or revisions are equivalent.
+Identity mappings and sequence counters use the existing PostgreSQL `eif.eif_registry` under `resource_identity_v1`; configuration uses `resource_numbering_config_v1`. No extra database or blockchain service is required. UUIDs identify records; business numbers identify them for operators; SHA-256 identifies retained content. These identifiers are distinct: matching content does not establish that two engineering objects or revisions are equivalent.
 
 File events retain source names and hashes. Governed ingestion links file identity to retained input artifacts, workflows and run manifests; existing approval/publication receipts remain authoritative. This is linked provenance, not an independently tamper-proof ledger. Configuration survives the supported local application reset, while reset object mappings and counters are removed with application data.
 

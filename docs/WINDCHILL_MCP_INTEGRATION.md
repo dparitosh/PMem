@@ -299,7 +299,7 @@ In a test Windchill, 2–3 change requests with affected objects and `EIF_SOURCE
 
 | # | Task | Done when |
 |---|---|---|
-| 1 | Publish the MCP server at `/wc-mcp` (for example `https://azdtapimanager.azure-api.net/wc-mcp/mcp`) | EIF hosts reach it |
+| 1 | Publish the MCP server at `/wc-mcp` (for example `https://customer-nexus.azure-api.net/wc-mcp/mcp`) | EIF hosts reach it |
 | 2 | IP allow list for the EIF hosts | Other hosts get 403 |
 | 3 | Subscription key for EIF, handed over through a secure channel. The `/wc-mcp` API reads it from the **`api-key`** header | Key set as `WINDCHILL_MCP_APIM_KEY` on the EIF host, and `WINDCHILL_MCP_APIM_HEADER=api-key` |
 | 4 | Rate limit, request size and timeout policies | Windchill VM protected |

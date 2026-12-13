@@ -6,7 +6,7 @@
 
 For remote access through Azure API Management, complete the separate [API gateway setup](docs/installation/API_GATEWAY_SETUP.md): provision/reach APIM, register the ten services, configure a product/subscription and policies, then switch routing. The gateway base normally looks like `https://<apim-name>.azure-api.net`; it is not the frontend, developer portal or LLM URL. Obtain the subscription key from that APIM instance's active API/product subscription, not from Nexus.
 
-Use the concise [configuration guide](docs/installation/CONFIGURATION.md) for listener, routing, authentication and secret ownership. Installation/update scripts do not provision Azure gateway resources or issue subscription keys. The longer operator reference is supplementary; follow this runbook for the installation sequence.
+**What to enter and why:** [step 1.4](#step-14-collect-the-values-setup-asks-for) lists the values to collect, [step 2.3](#step-23-check-your-settings) checks them, and the [settings reference](docs/installation/SETTINGS_REFERENCE.md) explains every setting. Installation/update scripts do not provision Azure gateway resources or issue subscription keys. The longer operator reference is supplementary; follow this runbook for the installation sequence.
 
 Follow this runbook in order. Commands use `E:\App\PMem` as the example release root; replace that directory with your installation location. Use **deploy/Setup-EIF.cmd** for Windows installation, update, repair, Start, Stop and Restart. Linux, gateways, remote databases and optional components have separate procedures in the [operator reference](docs/installation/OPERATOR_REFERENCE.md).
 
@@ -23,7 +23,6 @@ Two read-only checks are available with `deploy\diagnose-eif.ps1`, run from the 
 
 Readiness does not establish that every business workflow passed; section 3 is the acceptance check.
 
-No API gateway is needed for a local installation: Setup uses local routing (`EIF_ROUTING_MODE=local`) and never asks for a gateway URL or subscription key.
 ## Optional historical Engineering ODS evaluation data
 
 For an Ollama-based customer sandbox, follow the [provider configuration and demo acceptance sequence](docs/installation/CONFIGURATION.md#customer-sandbox-ollama-and-engineering-ods-acceptance). Model discovery, inference capability, governed publication and analytics publication are separate gates. The independent [Engineering ODS toolkit](deploy/standalone/engineering_ods/README.md) generates historical case/options, current evaluation records and their contextual links. Run it outside application startup; it uses existing ontology and central CR/CO APIs. Setup and upgrade do not seed historical decisions, fabricate agent memory or publish evaluation data automatically. The package includes no previous environment registration state or credentials. Use the customer's configured ontology and OSLC endpoints and authorized stage identities.
@@ -121,7 +120,24 @@ Setup does not create databases, roles or schemas. It only applies migrations to
 
 If a DBA prefers pgAdmin 4, the same result is described in the [prerequisites file](docs/installation/DATABASE_AND_PREREQUISITES.md#alternative-create-the-database-with-pgadmin-4). Use the same names.
 
-### Step 1.4 Open the release folder and check the tools
+### Step 1.4 Collect the values Setup asks for
+
+Fill in this table before you start. Setup asks for these values and nothing else; it creates all keys itself.
+
+| Setup question | Why EIF needs it | Who has the value | Usual value | Your value |
+| --- | --- | --- | --- | --- |
+| PostgreSQL host and port | EIF keeps its records and approvals there | Database administrator | `127.0.0.1` and `5432` on the same computer | |
+| Database, schema, user | The names created in step 1.3 | Database administrator | `eif`, `eif`, `eif_app` | |
+| Database password | Login of that user, not of `postgres` | Database administrator | none | keep it in your password store |
+| Neo4j address | EIF keeps the knowledge graph there | Neo4j administrator | `bolt://127.0.0.1:7687`; with encryption `bolt+s://server:7687` | |
+| Neo4j database and user | Where EIF may read and write | Neo4j administrator | `neo4j` and `neo4j` | |
+| Neo4j password | Login of that user | Neo4j administrator | none | keep it in your password store |
+| SSL/TLS supported? (remote servers only) | Encrypts passwords and data on the network | Database administrators | `y` | |
+| Language model (optional) | AI answers and recommendations | Whoever runs your model or cloud account | `0` (add it later), or Ollama with its address and model names | |
+
+Windchill, an API gateway and other options are **not** part of the first installation. Add them when EIF runs (step 2.6).
+
+### Step 1.5 Open the release folder and check the tools
 
 ```powershell
 Set-Location -LiteralPath 'E:\App\PMem'
@@ -144,10 +160,7 @@ Expected: `True`, Python 3.12.x, Node v24.x or newer, npm 10.2 or newer. Portabl
 
 Run **one** of these. Do not run two installers at once.
 
-- **One-click (new installation or reinstall):** double-click `Install-EIF.cmd` in the release folder. It runs the read-only
-  diagnostics (and offers fixes), stops any EIF services still running from an earlier installation, runs Setup, restarts all
-  EIF services and the frontend from this release, and verifies them. It ends with a report; if it stops, correct the reported
-  problem and double-click it again (completed stages are reused). A separate Start is not needed.
+- **One-click (new installation or reinstall):** double-click `Install-EIF.cmd` in the release folder. It runs the read-only diagnostics (and offers fixes), stops any EIF services still running from an earlier installation, runs Setup, restarts all EIF services and the frontend from this release, and verifies them. It ends with a report; if it stops, correct the reported problem and double-click it again (completed stages are reused). A separate Start is not needed.
 - **Menu (recommended):** open the release folder, double-click `deploy\Setup-EIF.cmd`, choose **1 — Install / update / repair**.
 - **PowerShell:**
 
@@ -155,18 +168,31 @@ Run **one** of these. Do not run two installers at once.
   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\setup-eif.ps1 -Action Setup
   ```
 
-On first use, Setup asks for:
-- PostgreSQL host, port, database (`eif`), role (`eif_app`) and password. The schema comes from `EIF_DATABASE_SCHEMA`; keep it equal to step 1.3.
-- Neo4j URI, database, user and password. Remote Neo4j requires verified TLS by default.
-- Whether the servers support SSL/TLS (answer `n` only on a trusted private network, then type `YES`).
+On first use, Setup asks the questions of [step 1.4](#step-14-collect-the-values-setup-asks-for) and says for each what it is for. Press Enter to accept a value in brackets. Answer `n` to the SSL/TLS question only on a trusted private network, then type `YES`.
 
 Password entry is hidden. Setup then validates the release, configuration, prerequisites and artifact storage **before** it stops any running application process.
 
-### Step 2.3 Review configuration and credential policy
+### Step 2.3 Check your settings
 
-- Root `.env.local` holds database connections, server keys and provider settings. Keep it private.
-- `frontend\.env.local` holds public browser routing only. Never put provider keys, database passwords or Admin keys in frontend variables.
-- First-run connection values are validated before staged configuration is promoted. Existing configuration files are reused.
+Setup writes your answers to `.env.local` in the release folder. Every setting in that file has a comment that says what it does and what to enter.
+
+1. Double-click **`Check-EIF-Settings.cmd`** (or choose **5** in `deploy\Setup-EIF.cmd`). It changes nothing and shows no passwords.
+2. Read the result:
+
+   | Result | Meaning | What to do |
+   | --- | --- | --- |
+   | `the settings are complete` | Nothing to correct | Continue with step 2.4 |
+   | `MUST FIX <setting>` | EIF cannot be installed like this | Enter the value described below the message |
+   | `FEATURE <setting>` | An optional feature is on but incomplete | Complete it, or turn the feature off |
+
+3. To correct a value, open `.env.local` in Notepad, change the text after `=`, save, and run the check again.
+4. For more about a setting, look it up in the **[settings reference](docs/installation/SETTINGS_REFERENCE.md)**. You normally need only its sections 1 to 3.
+
+Rules for the two files:
+
+- Keep `.env.local` private and back it up: it holds passwords and the keys Setup created. An upgrade needs the same file.
+- `frontend\.env.local` is public and normally needs no change. Never put a password or key in it.
+- First-run connection values are validated before staged configuration is promoted. An existing `.env.local` is never replaced. After an upgrade, `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\configure-eif.ps1 -CheckExisting` lists settings that are new in the release; `-UpdateMissing` adds them with their defaults.
 - Set `SMRL_SOURCE_DIR` to your licensed ISO SMRL folder so Setup loads only the AP242 ed. 5 and AP239 schema files the application needs. QIF 3.0 is bundled. List the files first with `python deploy/infra/deployment/load-standard-schemas.py --list`; see [industry-standard schemas](docs/installation/OPERATOR_REFERENCE.md#industry-standard-schemas-ap242-ap239-qif).
 - Guided setup defaults to `-CredentialPolicy Synchronize`. Repeating setup with the same file does not rotate matching keys. To reject replacements instead, add `-CredentialPolicy Validate`.
 
@@ -191,6 +217,17 @@ If stage 5 fails with `Configured PostgreSQL schema ... does not exist`, return 
 
 Expected messages: `EIF Windows installation completed successfully` and `Setup finished`. Open the frontend URL the installer reports (default `http://127.0.0.1:3000/`; the port is `EIF_FRONTEND_PORT` in root `.env.local`). Then continue with section 3 before treating the installation as accepted.
 
+### Step 2.6 Turn on optional features
+
+Do this only after step 2.5 succeeds, one feature at a time. Edit `.env.local`, run `Check-EIF-Settings.cmd`, then choose **Restart** in `deploy\Setup-EIF.cmd`.
+
+| Feature | Instructions |
+| --- | --- |
+| Language model, if you answered `0` | [Settings reference, section 3](docs/installation/SETTINGS_REFERENCE.md#3-language-model); Ollama in detail: [CONFIGURATION.md](docs/installation/CONFIGURATION.md#customer-sandbox-ollama-and-engineering-ods-acceptance) |
+| Windchill | [CONFIGURATION.md, "Windchill: turn it on"](docs/installation/CONFIGURATION.md#windchill-turn-it-on) |
+| Access from other computers, API gateway | [API_GATEWAY_SETUP.md](docs/installation/API_GATEWAY_SETUP.md) and [settings reference, sections 2 and 5](docs/installation/SETTINGS_REFERENCE.md#2-where-people-open-eif) |
+| AP242 and AP239 schemas, memory, OCR, other tools | [Settings reference, section 6](docs/installation/SETTINGS_REFERENCE.md#6-optional-other-features) |
+
 ## 3. Verify the application
 
 - Open the reported frontend URL and confirm services are available.
@@ -201,22 +238,13 @@ Expected messages: `EIF Windows installation completed successfully` and `Setup 
 - Open **Data Products → KPIs and trends**. It is empty until reporting data has been prepared once (section 3.2).
 - Send a small request to the configured LLM. HTTP 429 or unavailable local models means AI verification is incomplete even if installation succeeded.
 
-For model-assisted investigations, set `AGENTIC_MODEL_CONTEXT_TOKENS` in the repository-root `.env.local`
-to the selected provider/model's verified usable context window before restarting services. The example
-value is `32768`; this is a configuration limit, not automatic detection of the model's capacity.
-Requests use a conservative UTF-8 token upper bound, reserving the requested completion and 2,048 tokens
-for framing. Oversized prompts stop before inference; narrow the evidence/tool selection rather than
-raising the limit above the model's supported window. Goal memory retains observation identities and
-prioritizes recent results; omitted or partial results are explicitly marked. A `needs input` outcome
-asks for missing source fields and performs no write. Supply them and start a new investigation.
-Model summaries remain advisory: valid evidence references do not independently verify every claim.
-Shared service credentials represent one principal; use individual identities for person-specific history.
+For AI-assisted investigations, set `AGENTIC_MODEL_CONTEXT_TOKENS` in the root `.env.local` to the context window of your model (llama3: `8192`), then restart. A value above the real window makes the model lose part of the evidence; a request that is too long is stopped before it is sent. A `needs input` result names the missing fields and changes nothing. Model summaries are advice, not verification. Shared service credentials count as one person; use individual identities for personal history.
 
 ### 3.1 Decision intelligence: change impact and engineering investigations
 
 These features are part of the OEM NPI module and run in the agentic service. They are on by default.
 
-**Settings** (root `.env.local`; the full list with comments is in `config/deployment.env.example`):
+**Settings** (root `.env.local`; all settings: [settings reference](docs/installation/SETTINGS_REFERENCE.md)):
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
@@ -342,7 +370,7 @@ Run this after installation, after a configuration change, or when agents seem t
 | --- | --- | --- |
 | settings | Windchill setting or credential missing | CONFIGURATION.md, "Windchill: turn it on"; Restart |
 | windchill | The Windchill MCP did not answer; the line gives its HTTP status and reason | Pass the reason (and `activityId`, if shown) to the Windchill or gateway team |
-| states:<agent> | No record is in that trigger state now; the states actually seen are listed | If the workflow names the state differently, set `WINDCHILL_STATES_<AGENT>` (`config/deployment.env.example`); Restart |
+| states:<agent> | No record is in that trigger state now; the states actually seen are listed | If the workflow names the state differently, set `WINDCHILL_STATES_<AGENT>` ([settings reference, section 4](docs/installation/SETTINGS_REFERENCE.md#4-optional-windchill)); Restart |
 | poller | The poller has not run, or polls are failing (since when, last success, error) | Restart EIF; if Windchill is down, the poller retries by itself |
 | process:<agent> | An agent gave up after `WINDCHILL_AGENT_MAX_ATTEMPTS` tries on a record (reason shown) | Fix the cause, then edit the record in Windchill so it runs again |
 | eif | An EIF service did not answer | Restart EIF |

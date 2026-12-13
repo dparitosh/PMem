@@ -6,7 +6,7 @@ $fn=$tree.Find({param($node) $node -is [Management.Automation.Language.FunctionD
 . ([scriptblock]::Create($fn.Extent.Text))
 . (Join-Path $PSScriptRoot 'runtime-config.ps1')
 $testRoot=Join-Path ([IO.Path]::GetTempPath()) ('setup-config-'+[guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Path $testRoot | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $testRoot 'deploy') -Force | Out-Null
 try {
  # Execute the actual setup policy expression and installer command against a
  # stub installer. No real credentials, services or database are touched.
@@ -47,5 +47,6 @@ $global:capturedSetupSynchronization=[bool]$ReplaceExistingCredentials
  $file=Join-Path $testRoot '.env.local'
  if(Test-Path -LiteralPath $file){Remove-Item -LiteralPath $file -Force}
  Remove-Item -LiteralPath (Join-Path $testRoot 'deploy/install-eif.ps1') -Force
+ Remove-Item -LiteralPath (Join-Path $testRoot 'deploy')
  Remove-Item -LiteralPath $testRoot
 }

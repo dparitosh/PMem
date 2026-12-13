@@ -57,15 +57,15 @@ function Test-TcpPort([string]$HostName, [int]$Port) {
   $client = New-Object Net.Sockets.TcpClient
   try { $task = $client.ConnectAsync($HostName, $Port); return ($task.Wait(5000) -and $client.Connected) } catch { return $false } finally { $client.Dispose() }
 }
-function New-EifDatabase([string]$DbHost, [string]$DbPort, [string]$Role, [string]$DbName, [string]$SslMode) {
+function New-EifDatabase([string]$DbHost, [string]$DbPort, [string]$Role, [string]$DbName, [string]$SslMode, [string]$Schema) {
   $admin = Read-Value 'PostgreSQL administrator user' 'postgres'
-  if ("$DbHost$admin$Role$DbName" -notmatch '^[A-Za-z0-9_.-]+$' -or $DbPort -notmatch '^\d+$') { Write-Host 'Invalid host, port or identifier; nothing was created.' -ForegroundColor Red; return $false }
+  if ("$DbHost$admin$Role$DbName$Schema" -notmatch '^[A-Za-z0-9_.-]+$' -or $DbPort -notmatch '^\d+$') { Write-Host 'Invalid host, port or identifier; nothing was created.' -ForegroundColor Red; return $false }
   Write-Host "psql prompts for the '$admin' password, then for the new '$Role' password (twice). The '$Role' password must match EIF_DATABASE_URL in .env.local."
   $env:PGSSLMODE = $SslMode; $env:PGGSSENCMODE = 'disable'
   try {
     $global:LASTEXITCODE = 0
-    & psql -h $DbHost -p $DbPort -U $admin -d postgres -v eif_role=$Role -v eif_database=$DbName -v eif_schema=semantic -f (Join-Path $root 'deploy/infra/postgres/create-eif-database.sql')
-    if ($LASTEXITCODE -eq 0) { Write-Host "Created role $Role, database $DbName and schema semantic on ${DbHost}:$DbPort." -ForegroundColor Green; return $true }
+    & psql -h $DbHost -p $DbPort -U $admin -d postgres -v eif_role=$Role -v eif_database=$DbName -v eif_schema=$Schema -f (Join-Path $root 'deploy/infra/postgres/create-eif-database.sql')
+    if ($LASTEXITCODE -eq 0) { Write-Host "Created role $Role, database $DbName and schema $Schema on ${DbHost}:$DbPort." -ForegroundColor Green; return $true }
     Write-Host "psql exit $LASTEXITCODE. If the administrator is blocked by pg_hba.conf from this server, run deploy/infra/postgres/create-eif-database.sql on the database server itself, or give it to the DBA." -ForegroundColor Red
     return $false
   } finally { Remove-Item Env:PGSSLMODE, Env:PGGSSENCMODE -ErrorAction SilentlyContinue }
@@ -88,7 +88,7 @@ function Invoke-Diagnostics {
   $mvn = Get-Command mvn.cmd -ErrorAction SilentlyContinue; $javac = Get-Command javac -ErrorAction SilentlyContinue
   if (Test-Path -LiteralPath $jarPath -PathType Leaf) { Add-Result 'Package' 'OWL-DL worker JAR' 'PASS' '' }
   elseif ($mvn -and $javac) { Add-Result 'Package' 'OWL-DL worker JAR' 'FAIL' 'Missing (source download). Can be built now with Maven.'; $fixes.Add(@{Name='Build the OWL-DL worker JAR with Maven'; Kind='jar'}) }
-  else { Add-Result 'Package' 'OWL-DL worker JAR' 'FAIL' 'Missing. Use the customer release ZIP, or install Maven and a JDK 17+ and run deploy/infra/reasoner/build.ps1 (INSTALLATION.md 1.2).' }
+  else { Add-Result 'Package' 'OWL-DL worker JAR' 'FAIL' 'Missing. Use the customer release ZIP, or install Maven and a JDK 17+ and run deploy/infra/reasoner/build.ps1 (INSTALLATION.md step 1.1).' }
   if (-not $missing -and (Test-Path -LiteralPath $jarPath)) {
     $r = Invoke-Quiet { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'deploy/infra/deployment/test-installation-package.ps1') }
     if ($r.Exit -eq 0) { Add-Result 'Package' 'Package integrity and hashes' 'PASS' '' } else { Add-Result 'Package' 'Package integrity and hashes' 'FAIL' (Get-ErrorLine $r.Text) }
@@ -125,8 +125,16 @@ function Invoke-Diagnostics {
   $cfg = Read-EifEnvironment -Root $root -EnvFile $envFile
   $r = Invoke-Quiet { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'deploy/infra/deployment/test-eif-deployment.ps1') -EnvFile $envFile -Profile Production -SkipEndpointChecks }
   if ($r.Exit -eq 0) { Add-Result 'Config' '.env.local settings' 'PASS' '' } else { Add-Result 'Config' '.env.local settings' 'FAIL' (Get-ErrorLine $r.Text) }
+  $check = Invoke-Quiet { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'check-eif-settings.ps1') -EnvFile $envFile }
+  if ($check.Exit -eq 0) { Add-Result 'Config' 'Settings complete' 'PASS' '' }
+  elseif ($check.Exit -eq 2) { Add-Result 'Config' 'Settings complete' 'WARN' 'EIF can run, but an optional feature that is on is incomplete. Double-click Check-EIF-Settings.cmd.' }
+  else {
+    Add-Result 'Config' 'Settings complete' 'FAIL' 'Each setting to correct is explained below (or double-click Check-EIF-Settings.cmd).'
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'check-eif-settings.ps1') -EnvFile $envFile | Out-Host
+  }
   $routing = if ($cfg['EIF_ROUTING_MODE']) { $cfg['EIF_ROUTING_MODE'] } else { 'local' }
-  Add-Result 'Config' 'API gateway' 'PASS' "Not required (EIF_ROUTING_MODE=$routing)"
+  if ($routing -eq 'gateway') { Add-Result 'Config' 'API gateway' 'WARN' 'EIF_ROUTING_MODE=gateway: complete docs/installation/API_GATEWAY_SETUP.md; the gateway is not tested here.' }
+  else { Add-Result 'Config' 'API gateway' 'PASS' "Not required (EIF_ROUTING_MODE=$routing)" }
 
   # PostgreSQL
   $url = [string]$cfg['EIF_DATABASE_URL']
@@ -137,6 +145,7 @@ function Invoke-Diagnostics {
     $dbPort = if ($parsed.Port -gt 0) { $parsed.Port } else { 5432 }
     $sslMode = if ($parsed.Query -match 'sslmode=([a-z-]+)') { $Matches[1] } else { 'prefer' }
     $target = "$($parsed.Host):$dbPort"
+    $schemaName = if ($cfg['EIF_DATABASE_SCHEMA']) { $cfg['EIF_DATABASE_SCHEMA'] } else { 'eif' }
     if (-not (Test-TcpPort $parsed.Host $dbPort)) { Add-Result 'Database' "PostgreSQL port $target" 'FAIL' 'Not reachable. Check the host, the PostgreSQL service and the firewall.' }
     elseif (-not $script:psql) { Add-Result 'Database' "PostgreSQL port $target" 'PASS' 'Reachable; login not tested (psql missing).' }
     else {
@@ -146,8 +155,8 @@ function Invoke-Diagnostics {
         $hint = if ($probe.Text -match 'pg_hba\.conf') { "On $($parsed.Host) add to pg_hba.conf: host $dbName $role <this server IP>/32 scram-sha-256, then SELECT pg_reload_conf();" }
                 elseif ($probe.Text -match 'does not support SSL') { 'Server has no SSL: use sslmode=disable&gssencmode=disable (INSTALLATION.md, Network without SSL/TLS).' }
                 elseif ($probe.Text -match 'closed the connection unexpectedly') { 'Add gssencmode=disable to EIF_DATABASE_URL and check SSL support.' }
-                elseif ($probe.Text -match 'does not exist|password authentication failed') { $fixes.Add(@{Name="Create role $role, database $dbName and schema semantic on $($parsed.Host)"; Kind='db-existing'; Host=$parsed.Host; Port="$dbPort"; Role=$role; Db=$dbName; Ssl=$(if ($sslMode -eq 'require' -or $sslMode -like 'verify*') { 'require' } else { 'disable' })}); 'Role or database missing, or wrong password in EIF_DATABASE_URL.' }
-                else { 'See INSTALLATION.md 1.2.' }
+                elseif ($probe.Text -match 'does not exist|password authentication failed') { $fixes.Add(@{Name="Create role $role, database $dbName and schema $schemaName on $($parsed.Host)"; Kind='db-existing'; Host=$parsed.Host; Port="$dbPort"; Role=$role; Db=$dbName; Schema=$schemaName; Ssl=$(if ($sslMode -eq 'require' -or $sslMode -like 'verify*') { 'require' } else { 'disable' })}); 'Role or database missing, or wrong password in EIF_DATABASE_URL.' }
+                else { 'See INSTALLATION.md step 1.3.' }
         Add-Result 'Database' "Login as $role to $dbName on $target" 'FAIL' "$($probe.Text) $hint"
       }
     }
@@ -164,7 +173,8 @@ function Invoke-Diagnostics {
   # LLM
   $llm = [string]$cfg['USE_LLM']
   $llmUrl = if ($llm -eq 'ollama' -or -not $llm) { if ($cfg['OLLAMA_BASE_URL']) { $cfg['OLLAMA_BASE_URL'] } else { $cfg['OLLAMA_API_URL'] } }
-  if ($llmUrl) {
+  if ($llmUrl -and $cfg['OLLAMA_DISCOVERY_ENABLED'] -eq 'false') { Add-Result 'LLM' 'Ollama behind a gateway' 'SKIP' 'OLLAMA_DISCOVERY_ENABLED=false: test it after installation with deploy/infra/windows/test-eif-ollama.ps1 -ProbeChat.' }
+  elseif ($llmUrl) {
     try { [void](Invoke-WebRequest -UseBasicParsing ($llmUrl.TrimEnd('/') + '/api/tags') -TimeoutSec 8); Add-Result 'LLM' "Ollama at $llmUrl" 'PASS' '' }
     catch { Add-Result 'LLM' "Ollama at $llmUrl" 'WARN' 'Not reachable. Installation can continue; AI features stay unavailable until it responds.' }
   } else { Add-Result 'LLM' "Provider $(if ($llm) { $llm } else { 'not set' })" 'SKIP' 'Hosted provider endpoints are checked after installation.' }
@@ -183,13 +193,13 @@ function Invoke-Fixes {
         if (-not $env:JAVA_HOME) { $env:JAVA_HOME = Split-Path (Split-Path (Get-Command javac).Source) }
         & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'deploy/infra/reasoner/build.ps1')
       }
-      'db-existing' { [void](New-EifDatabase $fix.Host $fix.Port $fix.Role $fix.Db $fix.Ssl) }
+      'db-existing' { [void](New-EifDatabase $fix.Host $fix.Port $fix.Role $fix.Db $fix.Ssl $fix.Schema) }
       'db-new' {
         if ((Read-Value 'Has the EIF database, role and schema already been created on the PostgreSQL server? (y/n)' 'y') -match '^[nN]') {
           $h = Read-Value 'PostgreSQL server host' 'db-server'; $p = Read-Value 'PostgreSQL port' '5432'
-          $ro = Read-Value 'Application role to create' 'eif_app'; $d = Read-Value 'Database to create' 'eif'
+          $ro = Read-Value 'Application role to create' 'eif_app'; $d = Read-Value 'Database to create' 'eif'; $sc = Read-Value 'Schema to create in it' 'eif'
           $s = if ($h -in @('127.0.0.1','localhost')) { 'disable' } elseif ((Read-Value 'Does the PostgreSQL server support SSL? (y/n)' 'y') -match '^[nN]') { 'disable' } else { 'require' }
-          if (New-EifDatabase $h $p $ro $d $s) { Write-Host "In Setup use: host $h, port $p, database $d, user $ro." -ForegroundColor Yellow }
+          if (New-EifDatabase $h $p $ro $d $s $sc) { Write-Host "In Setup use: host $h, port $p, database $d, schema $sc, user $ro." -ForegroundColor Yellow }
         }
       }
     }

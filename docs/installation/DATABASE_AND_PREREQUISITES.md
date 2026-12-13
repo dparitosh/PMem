@@ -111,9 +111,9 @@ Run this on the database server or an administrator workstation. The result matc
 
 
 1. In pgAdmin, connect to the server as `postgres`. If pgAdmin runs on the database server itself, use host `localhost`.
-2. **Create the login:** right-click **Login/Group Roles ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ Create ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ Login/Group Role**. General: Name `eif_app`. Definition: Password (twice). Privileges: **Can login? = Yes**; all other switches No. Save.
-3. **Create the database:** right-click **Databases ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ Create ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ Database**. Database `eif`, Owner `postgres`. Save.
-4. Select database `eif`, open **Tools ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ Query Tool**, and run:
+2. **Create the login:** right-click **Login/Group Roles → Create → Login/Group Role**. General: Name `eif_app`. Definition: Password (twice). Privileges: **Can login? = Yes**; all other switches No. Save.
+3. **Create the database:** right-click **Databases → Create → Database**. Database `eif`, Owner `postgres`. Save.
+4. Select database `eif`, open **Tools → Query Tool**, and run:
    ```sql
    REVOKE ALL ON DATABASE eif FROM PUBLIC;
    GRANT CONNECT ON DATABASE eif TO eif_app;
@@ -134,6 +134,6 @@ Run this on the database server or an administrator workstation. The result matc
    The first query must return no rows. Use `host`, not `hostssl`, on a network without SSL.
 7. **Test from pgAdmin as `eif_app`** (optional): register a second server with user `eif_app`, database `eif`, SSL mode `Disable` on a network without SSL, and run `SELECT current_database(), current_user;`. A pgAdmin login proves the password; only `psql` or `deploy\Setup-EIF.cmd` run on the EIF server proves that server is allowed.
 
-More pgAdmin checks (privileges, existing tables, upgrades): [operator reference ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§1.1.1](OPERATOR_REFERENCE.md#111-test-the-remote-postgresql-connection-with-pgadmin-4) and [PostgreSQL schema](../../deploy/infra/postgres/SCHEMA.md).
+More pgAdmin checks (privileges, existing tables, upgrades): [operator reference §1.1.1](OPERATOR_REFERENCE.md#111-test-the-remote-postgresql-connection-with-pgadmin-4) and [PostgreSQL schema](../../deploy/infra/postgres/SCHEMA.md).
 
 Setup discovers PATH tools and supported adjacent portable Python312/NodeJS folders. It checks versions before installing dependencies. It does not install database engines or create database users. Provision those first using the operator reference. Dependency installation needs access to the package sources configured for your deployment.

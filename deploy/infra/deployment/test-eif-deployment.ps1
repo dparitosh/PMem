@@ -73,7 +73,7 @@ if ($sparkEnabled) {
 $required = @("EIF_DATABASE_URL", "EIF_DATABASE_SCHEMA", "AUTH_MODE", "NEO4J_URI", "NEO4J_DATABASE", "ALLOWED_ORIGINS")
 $neo4jAuthMode = if ($values.NEO4J_AUTH_MODE) { $values.NEO4J_AUTH_MODE } else { 'token' }
 if ($neo4jAuthMode -ne 'none') { $required += @('NEO4J_USER', 'NEO4J_PASS') }
-foreach ($name in $required) { if (-not $values[$name] -or $values[$name] -match '<.*>') { throw "Missing customer value for $name in $path" } }
+foreach ($name in $required) { if (-not $values[$name] -or $values[$name] -match '<.*>') { throw "Missing customer value for $name in $path. Double-click Check-EIF-Settings.cmd: it explains what to enter." } }
 $allowedOrigins = @($values.ALLOWED_ORIGINS.Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 if (-not $allowedOrigins.Count) { throw 'ALLOWED_ORIGINS must contain at least one exact HTTP or HTTPS browser origin.' }
 foreach ($origin in $allowedOrigins) {
@@ -87,7 +87,7 @@ foreach ($origin in $allowedOrigins) {
 Assert-EifOslcConfiguration -Values $values -Required:($Profile -eq 'Production')
 if ($Profile -eq "Production") {
   if ($values.EIF_DATABASE_URL -match '^postgres(?:ql)?://postgres(?::|@)') {
-    throw 'Production cannot use the PostgreSQL postgres administrator. Configure the application role described in INSTALLATION.md section 1.1 before installation.'
+    throw 'Production cannot use the PostgreSQL postgres administrator. Configure the application role described in INSTALLATION.md step 1.3 before installation.'
   }
   if ($values.AUTH_MODE -notin @('token', 'entra')) { throw 'Production requires API-key authentication (AUTH_MODE=token) or a configured gateway identity profile.' }
   # Exact HTTP and HTTPS browser origins are supported in every profile.
