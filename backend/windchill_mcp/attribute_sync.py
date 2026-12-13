@@ -20,6 +20,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import re
 from datetime import datetime, timezone
 from typing import Any, Callable
 
@@ -94,6 +95,35 @@ def solution_review(selection: dict, former: bool = False) -> str:
         return f"Selected: {options} by {selection.get('selected_by')} on {str(selection.get('selected_at'))[:10]}."
     day = str(selection.get('created_at'))[:10]
     return f"Selected: {options} by {selection['owner']} on {day}." if former else f'Proposed by the EIF agent on {day}: {options}. Not yet selected by a reviewer.'
+
+
+FORMER_REVIEW = {'EIF_RCA': ('rca', 'confirmation', re.compile(r'^Confirmed by .+ on (\d{4}-\d\d-\d\d)\.$', re.M)),
+                 'EIF_RECOMM_OPTION': ('solution', 'selection', re.compile(r'^Selected: (?P<options>.+?) by .+ on (\d{4}-\d\d-\d\d)\.', re.M))}
+
+
+def current_review(field: str, text: str, found: dict | None) -> str:
+    """Windchill text as EIF may repeat it. Results sent before 2026-12-13 name the record's owner as the reviewer of an
+    unreviewed draft; that sentence is replaced when EIF holds this result (same day) without a review. Text that does
+    not match, or whose result EIF does not hold, is returned as it is."""
+    _agent, review, pattern = FORMER_REVIEW[field]
+    match = pattern.search(text or '')
+    if not match or not found or not found.get('accepted') or found.get(review):
+        return text
+    day = match.groups()[-1]
+    if day != str(found.get('created_at'))[:10]:
+        return text
+    draft = {'draft': True, 'created_at': day, 'options': [match['options']] if review == 'selection' else []}
+    return text[:match.start()] + (rca_review(draft) if review == 'confirmation' else solution_review(draft)) + text[match.end():]
+
+
+async def with_current_review(row: dict, number: str, stored: Any) -> dict:
+    """The CAPA row with its review sentences corrected; stored reads 'rca/CAPA/<n>' or 'solution/CAPA/<n>' from EIF."""
+    changed = {}
+    for field, (agent, _review, pattern) in FORMER_REVIEW.items():
+        text = row.get(field)
+        if isinstance(text, str) and pattern.search(text):
+            changed[field] = current_review(field, text, await stored(f'{agent}/CAPA/{number}'))
+    return {**row, **changed}
 
 
 def rca_attributes(number: str, found: dict | None, failed: bool, approver: str = '',

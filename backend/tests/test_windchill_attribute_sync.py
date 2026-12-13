@@ -292,3 +292,20 @@ def test_a_requested_rerun_that_is_retried_does_not_put_the_old_result_back(monk
     entry = {'kind': 'CAPA', 'number': '1', 'agent': 'solution', 'status': 'failed', 'attempts': 1, 'eif_reset': 't'}
     asyncio.run(a._one(SimpleNamespace(), {}, 'CAPA:1', entry, {}, None, None, True, counts))
     assert counts == {'rerun_pending': 1}
+
+
+def test_former_reviewer_wording_is_corrected_when_read_unless_someone_reviewed():
+    rca = a.rca_attributes('1', RCA, False, 'Site, Administrator', former=True)
+    sol = a.solution_attributes('1', SOL, False, 'COMPLETED_IMPLEMENTATION', 'Site, Administrator', former=True)
+    row = {'Number': '1', 'EIF_RCA': rca['EIF_RCA'], 'EIF_RECOMM_OPTION': sol['EIF_RECOMM_OPTION']}
+
+    def read(r, s):
+        async def stored(path): return r if path == 'rca/CAPA/1' else s
+        return asyncio.run(a.with_current_review(row, '1', stored))
+    fixed = read(RCA, SOL)
+    assert 'Administrator' not in str(fixed) and 'Not yet confirmed by a reviewer.' in fixed['EIF_RCA']
+    assert fixed['EIF_RECOMM_OPTION'].startswith('Proposed by the EIF agent on 2026-12-10: O1. Not yet selected by a reviewer.')
+    assert 'EIF recommended: O1. Removes C1.' in fixed['EIF_RECOMM_OPTION']
+    assert read({**RCA, 'confirmation': {'confirmed_by': 'q'}}, {**SOL, 'selection': {'selected_by': 'q'}}) == row   # a real review
+    assert read(None, None) == row                                                         # EIF does not hold the result
+    assert read({**RCA, 'created_at': '2026-12-11'}, {**SOL, 'created_at': '2026-12-11'}) == row   # another result

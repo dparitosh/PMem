@@ -122,3 +122,10 @@ def test_results_written_before_the_analysis_keep_their_report_and_summary():
     old = outcome()
     assert 'Disposition analysis' not in json.dumps(outcome_pdf.blocks(old, 'a'))
     assert attribute_sync.impact_attributes('1', {'stage': 'attached'}, old)['EIF_IMPACT_SUMMARY'].startswith('Disposition: needs_evidence\n')
+
+
+@pytest.mark.parametrize('field,text', [('EIF_RECOMM_OPTION', 'Proposed by the EIF agent on 2026-12-13: O1. Not yet selected by a reviewer.'),
+                                        ('EIF_RCA', 'Drafted by the EIF agent on 2026-12-13. Not yet confirmed by a reviewer.\nOccurrence cause: C1'),
+                                        ('EIF_RCA', 'Confirmed by q.lead on 2026-12-13.\nOccurrence cause: C1')])
+def test_results_in_the_current_wording_stay_in_the_history(field, text):
+    assert lq._decision({'EIF_SOURCE_ID': 'EIF-RCA:1', field: text}, 'CAPA') == ' '.join(text.splitlines())

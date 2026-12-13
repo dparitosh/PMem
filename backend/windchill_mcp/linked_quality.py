@@ -15,7 +15,9 @@ CAPA_ID = 'com.ptc.qualitymanagement.capa'
 MAX_CAPAS, MAX_HISTORY = 3, 12
 TYPE_PREFIX = re.compile(r'(?i)^(?:containment|correction|corrective(?: action)?|prevention|preventive(?: action)?)\s*:\s*')   # shown in its own place
 NO_DECISION = 'No EIF decision recorded'
-EIF_TEXT = {'CR': (('EIF_IMPACT_SUMMARY', 'Disposition:'),), 'CAPA': (('EIF_RECOMM_OPTION', 'Selected:'), ('EIF_RCA', 'Occurrence cause:'))}
+EIF_TEXT = {'CR': (('EIF_IMPACT_SUMMARY', ('Disposition:',)),),
+            'CAPA': (('EIF_RECOMM_OPTION', ('Selected:', 'Proposed by the EIF agent')),
+                     ('EIF_RCA', ('Occurrence cause:', 'Drafted by the EIF agent', 'Confirmed by')))}
 CAUSE_WORDS = {'confirmed': 'confirmed', 'supported': 'supported by evidence, to be confirmed by testing', 'possible': 'possible, not confirmed'}
 
 
@@ -76,6 +78,9 @@ async def collect(number: str, read_rows: RowReader, stored: Stored) -> dict[str
             shared = sorted(parts & {i['number'] for i in affected(other)})
             if not shared or n in linked or (kind == 'CR' and n == number):
                 continue
+            if kind == 'CAPA':
+                from .attribute_sync import with_current_review
+                other = await with_current_review(other, n, stored)
             history.append({'kind': kind, 'number': n, 'title': _short(other.get('Name'), 160), 'state': _v(other.get('State')), 'parts': shared,
                             'decision': _decision(other, kind), 'same_title': kind == 'CR' and _v(other.get('Name')).casefold() == title,
                             'created': _v(other.get('CreatedOn'))[:10]})

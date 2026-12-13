@@ -256,6 +256,13 @@ async def _process_answer(items: list[tuple[str, str]]) -> dict[str, Any]:
     return result
 
 
+async def _stored(path: str) -> dict | None:
+    """The result EIF holds for 'rca/CAPA/<number>' or 'solution/CAPA/<number>'."""
+    from . import rca_agent, solution_agent
+    agent, _, number = path.split('/')
+    return await asyncio.to_thread(lambda: rca_agent.Store().get('CAPA', number) if agent == 'rca' else solution_agent.Store().get(number))
+
+
 async def _records(items: list[tuple[str, str]], state: dict) -> tuple[list[dict], list[str]]:
     evidence, absent = [], []
 
@@ -269,6 +276,12 @@ async def _records(items: list[tuple[str, str]], state: dict) -> tuple[list[dict
                 return number, None, f'{LABEL[kind]} {number} could not be checked: Windchill did not answer, and EIF has no record of it.'
             return number, _record_text(kind, number, entry, None, 'Windchill did not answer just now, so this is what EIF saw at its last poll ('
                                         + _when((state.get('health') or {}).get('last_success_at')) + ').', state), ''
+        if row and kind == 'CAPA':
+            from backend.windchill_mcp.attribute_sync import with_current_review
+            try:
+                row = await with_current_review(row, number, _stored)
+            except Exception as exc:  # noqa: BLE001 - the Windchill text is shown as it is
+                log.warning('EIF result of CAPA %s could not be checked for a review: %s', number, type(exc).__name__)
         if row is None:
             return number, None, f'Windchill has no {LABEL[kind]} {number}.' + (' EIF processed it earlier; it may have been deleted.' if entry else '')
         return number, _record_text(kind, number, entry, row, f'Read from Windchill at {_when(datetime.now(timezone.utc).isoformat())}.', state), ''
