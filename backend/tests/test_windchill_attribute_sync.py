@@ -21,7 +21,10 @@ def test_rca_pending_without_approver_then_completed_with_it():
     assert a.rca_attributes('1', RCA, False)['EIF_STATUS'] == 'PENDING'
     done = a.rca_attributes('1', RCA, False, 'Approver')
     assert done['EIF_STATUS'] == 'COMPLETED_INVESTIGATION' and 'C1: Seat out of tolerance' in done['EIF_RCA']
-    assert 'Confirmed by Approver' in done['EIF_RCA'] and 'not shown by the evidence' in done['EIF_RCA']
+    assert done['EIF_RCA'].startswith('Drafted by the EIF agent on 2026-12-10. Not yet confirmed by a reviewer.')
+    assert 'Approver' not in done['EIF_RCA'] and 'not shown by the evidence' in done['EIF_RCA']
+    confirmed = {**RCA, 'confirmation': {'occurrence_cause': 'Seat', 'escape_point': '', 'confirmed_by': 'q.lead', 'confirmed_at': '2026-12-12T08:00:00Z'}}
+    assert a.rca_attributes('1', confirmed, False, 'Approver')['EIF_RCA'].startswith('Confirmed by q.lead on 2026-12-12.')
     assert 'C1 [machine, supported]' in done['EIF_INV_SUMMAY']
     assert a.rca_attributes('1', {**RCA, 'accepted': False}, False, 'Approver')['EIF_STATUS'] == 'FAILED'
     assert a.rca_attributes('1', None, True)['EIF_STATUS'] == 'FAILED'
@@ -31,7 +34,45 @@ def test_solution_selects_recommendation_under_approver():
     assert a.solution_attributes('1', SOL, False, 'COMPLETED_SOLUTION')['EIF_STATUS'] == 'PENDING'
     done = a.solution_attributes('1', SOL, False, 'COMPLETED_SOLUTION', 'Approver')
     assert done['EIF_STATUS'] == 'COMPLETED_SOLUTION' and 'O1 [corrective] Regrind seat' in done['EIF_SOLU_OPTIONS']
-    assert done['EIF_RECOMM_OPTION'].startswith('Selected: O1 by Approver')
+    assert done['EIF_RECOMM_OPTION'].startswith('Proposed by the EIF agent on 2026-12-10: O1. Not yet selected by a reviewer.')
+    assert 'Approver' not in done['EIF_RECOMM_OPTION']
+    selected = {**SOL, 'selection': {'options': ['O1'], 'selected_by': 'q.lead', 'selected_at': '2026-12-12T08:00:00Z'}}
+    assert a.solution_attributes('1', selected, False, 'COMPLETED_SOLUTION', 'Approver')['EIF_RECOMM_OPTION'].startswith('Selected: O1 by q.lead')
+
+
+@pytest.mark.parametrize('agent,result,former', [
+    ('rca', RCA, lambda: a.rca_attributes('1', RCA, False, 'O', 'COMPLETED_INVESTIGATION', former=True)),
+    ('solution', SOL, lambda: a.solution_attributes('1', SOL, False, 'COMPLETED_IMPLEMENTATION', 'O', former=True))])
+def test_a_wording_change_alone_never_rewrites_a_record_in_windchill(monkeypatch, agent, result, former):
+    calls = []
+
+    async def call_tool(url, tool, args, headers, transport=None):
+        if tool == 'wc_query':
+            return {'content': [{'text': json.dumps({'value': [{'LastModified': 'x'}]})}]}
+        calls.append(tool)
+        return {}
+    monkeypatch.setattr(a.client, 'call_tool', call_tool)
+    assert ' by O on 2026-12-10.' in str(former())
+    settings = SimpleNamespace(agentic_base='http://x', read_token='t', mcp_url='m', outbox_dir=None,
+                               eif_solution_status='COMPLETED_IMPLEMENTATION', eif_rca_status='COMPLETED_INVESTIGATION')
+    entry = {'kind': 'CAPA', 'number': '1', 'agent': agent, 'status': 'done', 'owner': 'O', 'oid': 'OR:com.ptc.qualitymanagement.capa.CAPA:5',
+             'eif_attached': ['EIF-1.pdf'], 'eif_attributes': {'digest': a._digest([agent, former()]), 'status': former()['EIF_STATUS']}}
+    run = lambda found: asyncio.run(a.writeback(settings, {'process': {'CAPA:1': entry}}, {}, agent_transport=httpx.MockTransport(lambda r: httpx.Response(200, json=found))))
+    assert run(result) == {'unchanged': 1} and calls == []
+    reviewed = {'confirmation': {'occurrence_cause': 'Seat', 'confirmed_by': 'q.lead', 'confirmed_at': '2026-12-12'},
+                'selection': {'options': ['O1'], 'selected_by': 'q.lead', 'selected_at': '2026-12-12'}}
+    assert run({**result, **reviewed}) == {'written': 1}  # a real review is a new result: it is written and its report attached
+    assert 'wc_attach_file' in calls and any('-confirmed' in name or '-selected' in name for name in entry['eif_attached'])
+
+
+def test_reports_name_a_reviewer_only_when_there_is_one(monkeypatch):
+    from backend.windchill_mcp import capa_reports
+    seen = []
+    monkeypatch.setattr(capa_reports.outcome_pdf, 'render_record', lambda meta, content: seen.append(str((meta, content))) or b'')
+    capa_reports.rca_report('1', RCA, a.rca_confirmation(RCA, 'Approver'))
+    capa_reports.solution_report('1', SOL, a.solution_selection(SOL, 'Approver'))
+    assert all('Approver' not in text and 'Approved by' not in text for text in seen)
+    assert 'Not yet confirmed by a reviewer' in seen[0] and 'Not yet selected by a reviewer' in seen[1]
 
 
 def test_impact_needs_outcome():
@@ -72,7 +113,7 @@ def test_writeback_attributes_then_attachment_then_status(monkeypatch):
     run = lambda: asyncio.run(a.writeback(settings, state, {}, agent_transport=httpx.MockTransport(agent)))
     assert run() == {'written': 1}
     (t1, first), (t2, attach), (t3, last) = calls
-    assert first['body']['EIF_STATUS'] == {'Value': 'PENDING'} and first['body']['EIF_RCA'].startswith('Occurrence cause')
+    assert first['body']['EIF_STATUS'] == {'Value': 'PENDING'} and 'Occurrence cause' in str(first['body']['EIF_RCA'])
     assert t2 == 'wc_attach_file' and attach['object_type'] == 'CAPA' and attach['file_name'].startswith('EIF-RCA-1-')
     assert last['body'] == {'EIF_STATUS': {'Value': 'COMPLETED_INVESTIGATION'}, 'EIF_SOURCE_ID': first['body']['EIF_SOURCE_ID']}
     assert state['eif_writes'] == {'CAPA:1': '2026-12-10T12:00:00Z'} and state['process']['CAPA:1']['eif_attached']

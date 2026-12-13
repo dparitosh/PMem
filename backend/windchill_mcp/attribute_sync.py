@@ -56,7 +56,8 @@ def _cause(analysis: dict, cause_id: Any) -> str | None:
 
 
 def rca_confirmation(found: dict | None, approver: str) -> dict | None:
-    """A reviewer's confirmation, or (agentic orchestration) the accepted draft approved under the object's owner."""
+    """A reviewer's confirmation, or (agentic orchestration) the accepted draft, marked as a draft: it is released to
+    Windchill under the object's owner, but nobody has confirmed it."""
     if not found or not found.get('accepted'):
         return None
     if found.get('confirmation') or not approver:
@@ -64,21 +65,39 @@ def rca_confirmation(found: dict | None, approver: str) -> dict | None:
     a = found.get('analysis') or {}
     return {'occurrence_cause': _cause(a, a.get('occurrence_cause')),
             'escape_point': _cause(a, a.get('escape_point')) or 'not shown by the evidence',
-            'confirmed_by': approver, 'confirmed_at': found.get('created_at')}
+            'draft': True, 'owner': approver, 'created_at': found.get('created_at')}
 
 
 def solution_selection(found: dict | None, approver: str) -> dict | None:
-    """A reviewer's selection, or (agentic orchestration) the recommended options selected under the object's owner."""
+    """A reviewer's selection, or (agentic orchestration) the agent's recommended options, marked as a draft."""
     if not found or not found.get('accepted'):
         return None
     if found.get('selection') or not approver:
         return found.get('selection')
     return {'options': ((found.get('solution') or {}).get('recommendation') or {}).get('options') or [],
-            'selected_by': approver, 'selected_at': found.get('created_at')}
+            'draft': True, 'owner': approver, 'created_at': found.get('created_at')}
+
+
+def rca_review(confirmation: dict, former: bool = False) -> str:
+    """Who stands behind the root cause. former: the wording used before 2026-12-13, which named the owner of an
+    unconfirmed draft as its reviewer; kept only to recognise results already sent with it."""
+    if not confirmation.get('draft'):
+        return f"Confirmed by {confirmation.get('confirmed_by')} on {str(confirmation.get('confirmed_at'))[:10]}."
+    day = str(confirmation.get('created_at'))[:10]
+    return f"Confirmed by {confirmation['owner']} on {day}." if former else f'Drafted by the EIF agent on {day}. Not yet confirmed by a reviewer.'
+
+
+def solution_review(selection: dict, former: bool = False) -> str:
+    """Who chose the options; former as in rca_review."""
+    options = ', '.join(selection.get('options') or [])
+    if not selection.get('draft'):
+        return f"Selected: {options} by {selection.get('selected_by')} on {str(selection.get('selected_at'))[:10]}."
+    day = str(selection.get('created_at'))[:10]
+    return f"Selected: {options} by {selection['owner']} on {day}." if former else f'Proposed by the EIF agent on {day}: {options}. Not yet selected by a reviewer.'
 
 
 def rca_attributes(number: str, found: dict | None, failed: bool, approver: str = '',
-                   done_status: str = 'COMPLETED_INVESTIGATION') -> dict[str, str]:
+                   done_status: str = 'COMPLETED_INVESTIGATION', former: bool = False) -> dict[str, str]:
     if failed or (found and not found.get('accepted')):
         return {'EIF_STATUS': 'FAILED', 'EIF_SOURCE_ID': f'EIF-RCA:CAPA:{number}'}
     confirmation = rca_confirmation(found, approver)
@@ -90,13 +109,15 @@ def rca_attributes(number: str, found: dict | None, failed: bool, approver: str 
         lines.append(f"{c.get('id')} [{c.get('category')}, {c.get('status')}]: {c.get('statement')}")
     lines.append(f"Evidence items: {len(found.get('evidence') or [])}.")
     rca = [f"Occurrence cause: {confirmation.get('occurrence_cause') or 'not confirmed'}",
-           f"Escape point: {confirmation.get('escape_point') or 'not confirmed'}",
-           f"Confirmed by {confirmation.get('confirmed_by')} on {str(confirmation.get('confirmed_at'))[:10]}."]
+           f"Escape point: {confirmation.get('escape_point') or 'not confirmed'}"]
+    review = rca_review(confirmation, former)
+    rca = [*rca, review] if former else [review, *rca]   # first, so the length limit never cuts it off
     return {'EIF_STATUS': done_status, 'EIF_SOURCE_ID': f"EIF-RCA:CAPA:{number}:{str(found.get('analysis_digest'))[:12]}",
             'EIF_INV_SUMMAY': clip(chr(10).join(lines)), 'EIF_RCA': clip(chr(10).join(rca))}
 
 
-def solution_attributes(number: str, found: dict | None, failed: bool, done_status: str, approver: str = '') -> dict[str, str]:
+def solution_attributes(number: str, found: dict | None, failed: bool, done_status: str, approver: str = '',
+                        former: bool = False) -> dict[str, str]:
     if failed or (found and not found.get('accepted')):
         return {'EIF_STATUS': 'FAILED', 'EIF_SOURCE_ID': f'EIF-SOL:CAPA:{number}'}
     selection = solution_selection(found, approver)
@@ -106,8 +127,7 @@ def solution_attributes(number: str, found: dict | None, failed: bool, done_stat
     options = [f"{o.get('id')} [{o.get('action_type')}] {o.get('title')} (addresses {', '.join(o.get('addresses') or [])})"
                for o in solution.get('options') or []]
     rec = solution.get('recommendation') or {}
-    recomm = [f"Selected: {', '.join(selection.get('options') or [])} by {selection.get('selected_by')} on "
-              f"{str(selection.get('selected_at'))[:10]}.",
+    recomm = [solution_review(selection, former),
               f"EIF recommended: {', '.join(rec.get('options') or [])}. {rec.get('rationale') or ''}".strip()]
     return {'EIF_STATUS': done_status, 'EIF_SOURCE_ID': f"EIF-SOL:CAPA:{number}:{str(found.get('solution_digest'))[:12]}",
             'EIF_SOLU_OPTIONS': clip(chr(10).join(options)), 'EIF_RECOMM_OPTION': clip(chr(10).join(recomm))}
@@ -155,23 +175,26 @@ def _outcome(settings: Any, item: dict | None) -> dict | None:
 Attachment = Callable[[], tuple[str, bytes]]   # built only when it is about to be sent
 
 
-async def values_for(entry: dict, settings: Any, state: dict, transport=None) -> tuple[dict[str, str], Attachment | None]:
-    """Attribute values, and the report to attach before a COMPLETED status (None while PENDING or FAILED)."""
+async def values_for(entry: dict, settings: Any, state: dict, transport=None) -> tuple[dict[str, str], Attachment | None, dict[str, str] | None]:
+    """Attribute values, the report to attach before a COMPLETED status (None while PENDING or FAILED), and the values
+    in the former wording when that differs."""
     from . import capa_reports
     number, agent, owner = entry['number'], entry['agent'], entry.get('owner') or ''
     failed = entry.get('status') == 'failed' and entry.get('attempts', 0) >= MAX_ATTEMPTS
     if agent == 'rca':
         found = await _stored(settings, f'rca/CAPA/{number}', transport)
         values = rca_attributes(number, found, failed, owner, settings.eif_rca_status)
-        return values, (lambda: capa_reports.rca_report(number, found, rca_confirmation(found, owner)))
+        former = rca_attributes(number, found, failed, owner, settings.eif_rca_status, former=True)
+        return values, (lambda: capa_reports.rca_report(number, found, rca_confirmation(found, owner))), former
     if agent == 'solution':
         found = await _stored(settings, f'solution/CAPA/{number}', transport)
         values = solution_attributes(number, found, failed, settings.eif_solution_status, owner)
-        return values, (lambda: capa_reports.solution_report(number, found, solution_selection(found, owner)))
+        former = solution_attributes(number, found, failed, settings.eif_solution_status, owner, former=True)
+        return values, (lambda: capa_reports.solution_report(number, found, solution_selection(found, owner))), former
     item = state.get('changes', {}).get(number)
     if failed and not item:
-        return {'EIF_STATUS': 'FAILED', 'EIF_SOURCE_ID': f'EIF-IMPACT:{number}'}, None
-    return impact_attributes(number, item, _outcome(settings, item), settings.eif_impact_status), (lambda: _outcome_pdf(settings, item))
+        return {'EIF_STATUS': 'FAILED', 'EIF_SOURCE_ID': f'EIF-IMPACT:{number}'}, None, None
+    return impact_attributes(number, item, _outcome(settings, item), settings.eif_impact_status), (lambda: _outcome_pdf(settings, item)), None
 
 
 def _outcome_pdf(settings: Any, item: dict) -> tuple[str, bytes]:
@@ -202,13 +225,23 @@ async def writeback(settings: Any, state: dict, headers: dict[str, str], transpo
     return counts
 
 
+def _already_sent(entry: dict, values: dict, attach: bool) -> bool:
+    """Whether these values are in Windchill, complete for the current settings (the report too when attachments are on)."""
+    if values['EIF_STATUS'].startswith('COMPLETED'):
+        if not attach:
+            values = {**values, 'EIF_STATUS': 'PENDING'}
+        elif not entry.get('eif_attached'):
+            return False
+    return (entry.get('eif_attributes') or {}).get('digest') == _digest([entry['agent'], values])
+
+
 async def _one(settings: Any, state: dict, key: str, entry: dict, headers: dict, transport, agent_transport,
                attach: bool, counts: dict[str, int]) -> None:
     if entry.get('eif_reset') and entry.get('status') == 'failed' and entry.get('attempts', 0) < MAX_ATTEMPTS:
         counts['rerun_pending'] = counts.get('rerun_pending', 0) + 1
         return   # the requested run is tried again: do not put the earlier result back meanwhile
     try:
-        values, attachment = await values_for(entry, settings, state, agent_transport)
+        values, attachment, former = await values_for(entry, settings, state, agent_transport)
     except (httpx.HTTPError, ValueError) as exc:
         log.warning('EIF result for %s could not be read: %s', key, type(exc).__name__)
         counts['unreadable'] = counts.get('unreadable', 0) + 1
@@ -218,6 +251,11 @@ async def _one(settings: Any, state: dict, key: str, entry: dict, headers: dict,
         # The result no longer stands (failed or re-running): its earlier text must not stay beside the new status.
         values = {**values, **{name: None for name in TEXT[entry['agent']]}}
     digest = _digest([entry['agent'], values])
+    if former and former != values and _already_sent(entry, former, attach):
+        # The same result is already in Windchill in the former wording. A wording change alone never rewrites a
+        # quality record: it stays until the result itself changes or a reviewer confirms it.
+        counts['unchanged'] = counts.get('unchanged', 0) + 1
+        return
     reported = entry.get('eif_attached') or entry['kind'] == 'CR' or not values['EIF_STATUS'].startswith('COMPLETED')
     if values['EIF_STATUS'].startswith('COMPLETED') and not attach:
         # Attachments are off: the outcome attributes are written, the status stays PENDING (Windchill sequence).
