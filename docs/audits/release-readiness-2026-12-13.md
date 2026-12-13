@@ -41,3 +41,14 @@
 - No cause is confirmed and no lesson is approved yet, so the reuse section is empty. Several analysed records are Windchill test entries.
 - Record connections ranks model structure; in SugarPlant the top results are unnamed technical elements.
 - 29 backend files (7,601 lines) are not reached by a service, worker or script. Static evidence only; some are hand-run tools. Review separately before deleting.
+
+## Superseding build 36fbbaf (2026-12-13)
+
+| Item | Value |
+| --- | --- |
+| ZIP | `EIF-customer-release-36fbbaf.zip`, 23913718 bytes, 1332 files |
+| SHA-256 | `592765c7d10246a4c4ca2add66b5f325e512610c7c463233697cada3bbb4974a` |
+| Change since 3a492af | Memory insights tables; [unused code removal](unused-code-removal-2026-12-13.md) |
+| Tests | Backend 4,214 passed; frontend 1,345 tests pass (two suites rerun after the last change) |
+
+Use this ZIP instead of 3a492af. It has not been installed on a clean machine.
