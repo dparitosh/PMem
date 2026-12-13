@@ -130,6 +130,13 @@ class FrontendHandler(SimpleHTTPRequestHandler):
         finally:
             self.request_deadline.cancel()
 
+    def end_headers(self):
+        # Without this a browser may keep showing the previous release after an upgrade. Pages are rechecked on every
+        # load (304 when unchanged).
+        if not any(line.lower().startswith(b'cache-control:') for line in getattr(self, '_headers_buffer', [])):
+            self.send_header('Cache-Control', 'no-cache')
+        super().end_headers()
+
     def list_directory(self, path):
         self.send_error(403, 'Directory listing is disabled')
         return None

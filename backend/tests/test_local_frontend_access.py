@@ -151,3 +151,19 @@ def test_startup_probe_checks_business_reads_and_revokes_its_session(monkeypatch
 
 
 if __name__ == '__main__': unittest.main()
+
+
+def test_pages_are_rechecked_so_an_upgrade_is_visible_at_once():
+    with tempfile.TemporaryDirectory() as directory:
+        Path(directory, 'index.html').write_text('<div id="root"></div>', encoding='utf-8')
+        server = ThreadingHTTPServer(('127.0.0.1', 0), partial(FrontendHandler, directory=directory))
+        server.local_settings = {'mode': 'manual', 'writes': False}; server.capability = ''
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            with httpx.Client(base_url=f'http://127.0.0.1:{server.server_port}', trust_env=False, timeout=8) as client:
+                page = client.get('/')
+                assert page.headers.get_list('cache-control') == ['no-cache']
+                assert client.get('/', headers={'If-Modified-Since': page.headers['last-modified']}).status_code == 304
+                assert client.get(PREFIX + 'config').headers.get_list('cache-control') == ['no-store']
+        finally:
+            server.shutdown(); server.server_close()
