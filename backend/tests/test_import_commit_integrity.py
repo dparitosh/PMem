@@ -37,7 +37,7 @@ class RelationshipWriterTests(unittest.TestCase):
   calls=[]
   def execute(queries, rows, **kwargs):
    calls.extend(queries);return response
-  scope=dict(__package__='backend.Services',task={'_xmi_relationships':[{'from_props':{'id':'a'},'to_props':{'id':'b'},'type':'MASTER_REF'}]},
+  scope=dict(__package__='backend.Services',_stats={},task={'_xmi_relationships':[{'from_props':{'id':'a'},'to_props':{'id':'b'},'type':'MASTER_REF'}]},
    rows=[{'id':'a','element_type':'Part'},{'id':'b','element_type':'Revision'}],
    schema={'nodes':[{'label':'Part','_filter_key':'element_type','_filter_val':'Part'},{'label':'Revision','_filter_key':'element_type','_filter_val':'Revision'}]},
    task_id='import',result={'relationships_created':0,'relationships_skipped':0},_re=re,Dict=Dict,List=List,Any=Any,

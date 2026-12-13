@@ -197,6 +197,8 @@ Expected messages: `EIF Windows installation completed successfully` and `Setup 
 - Select an ontology and inspect its classes and namespaces.
 - Import a test schema and its dependencies, review the draft, and verify its publication job and Neo4j graph after approval.
 - Test an instance import, review its ontology links, and complete its approved graph load.
+- Test a SysML v1 model: **Import → Import instance graph**, source format **SysML model**, then your `.xmi` file. Approve it in Change Control and compare the loaded record and link counts with the request ([MBSE import](docs/MBSE_IMPORT.md)).
+- Open **Data Products → KPIs and trends**. It is empty until reporting data has been prepared once (section 3.2).
 - Send a small request to the configured LLM. HTTP 429 or unavailable local models means AI verification is incomplete even if installation succeeded.
 
 For model-assisted investigations, set `AGENTIC_MODEL_CONTEXT_TOKENS` in the repository-root `.env.local`
@@ -255,6 +257,19 @@ An **ontology upgrade review** notice means corrected drafts require review. It 
 
 In Admin → Maintenance, **Clear Import Workflows** removes quiescent instance-import and schema-set task history, task-owned files and PostgreSQL artifact manifests. Clear Graph and Import Workflows includes this operation. Running tasks and uncertain publication outcomes block cleanup. Graph Reset alone retains Import history. Published ontology artifacts, data products and separate agent audit history are retained. Small deletion receipts prevent stale workers from restoring cleared workflows. For disposable clean-reinstall tests, see [clean reinstall acceptance](docs/installation/OPERATOR_REFERENCE.md#clean-reinstall-acceptance-for-disposable-test-environments).
 
+### 3.2 Import workflows and KPI reporting
+
+Install, update and repair approve these bundled workflows through Change Control. Where the approval policy requires a separate reviewer, they wait there and the installer prints a warning; approve them in **Change Control → Workflow maintenance changes**.
+
+| Workflow | Needed for |
+| --- | --- |
+| `semantic-source-validation:1.2.0` | Import of AP242, PLMXML, QIF, ReqIF, Windchill and SysML v1 sources |
+| `graph-source-snapshot:1.0.0`, `rdf-semantic-materialize:1.0.0`, `semantic-business-mart:1.0.0` | Reporting tables behind **KPIs and trends** and the KPI Decision Assistant |
+
+Approving a workflow loads no data. Each model import and each reporting model still needs its own approval. Reporting data is a snapshot: prepare it again to refresh the figures. The steps are in [Data product ingestion](docs/DATA_PRODUCT_INGESTION.md#prepare-the-kpi-reports).
+
+Optional: set `OLLAMA_KEEP_ALIVE=30m` in root `.env.local` and restart, so the first KPI answer after a pause does not wait for the language model to load.
+
 ## 4. Start, stop and restart
 
 Open **deploy/Setup-EIF.cmd** and choose **Start**, **Stop** or **Restart**. Application lifecycle commands leave PostgreSQL and Neo4j servers running. Rerun Install/update/repair after changing source files or dependencies.
@@ -281,7 +296,7 @@ Before the first start:
 
 1. Set the Windchill values in `.env.local`. A new `.env.local` has them off, so copy the ready block in [CONFIGURATION.md, "Windchill: turn it on"](docs/installation/CONFIGURATION.md#windchill-turn-it-on): `WINDCHILL_MCP_ENABLED=true`, `WINDCHILL_MCP_URL`, the authentication (`WINDCHILL_MCP_AUTH`), `EIF_PLM_SOURCE_ID`, and `WINDCHILL_ORCHESTRATOR_ENABLED=true` so agents start on Windchill states. Start and Restart name any missing setting. Optional: `WINDCHILL_MCP_DISCOVER_SINCE` (how far back the first run looks; default 7 days) and `WINDCHILL_MCP_POLL_SECONDS` (default 120).
 2. Register the PLM source once (`python -m backend.windchill_mcp.setup_source`, see [docs/WINDCHILL_MCP_INTEGRATION.md](docs/WINDCHILL_MCP_INTEGRATION.md) section 5.3).
-3. Run Install/update/repair once, so the workflow `semantic-source-validation:1.1.0` (the first that accepts Windchill) is approved.
+3. Run Install/update/repair once, so the workflow `semantic-source-validation:1.1.0` (the first that accepts Windchill) is approved. Auto-pull keeps using 1.1.0; file imports use the newest approved version.
 
 What happens next, every cycle:
 
@@ -311,6 +326,7 @@ After EIF is installed and running, double-click `Load-EIF-Demo.cmd` in the rele
 | --- | --- |
 | Checks EIF is running and names any missing Windchill setting | Set them (CONFIGURATION.md, "Windchill: turn it on") and Restart |
 | Generates and registers the two Engineering ODS demo investigations (INV-2026-031 with its 2024 historical 8D case and decisions, and the follow-up INV-2026-044), and requests review | Owners approve, release and publish each one ([CUSTOMER_RUNBOOK.md](deploy/standalone/engineering_ods/CUSTOMER_RUNBOOK.md) section 4); run `Load-EIF-Demo.cmd` again to confirm "Published and verified" |
+| Checks that the SysML import and KPI reporting workflows are approved, and whether KPI reports exist | Approve a missing workflow; load your SysML model; prepare the KPI reports ([DEMO-USER-GUIDE.md](docs/DEMO-USER-GUIDE.md)) |
 | Registers and approves the Windchill PLM source (`setup_source`) | Windchill team loads `deliverables\windchill-bearing-demo\` (GitHub copy), sets `EIF_SOURCE_ID=CHG-INV-031` on the demo change and moves the CR to AI_PENDING |
 
 Recommendations from history appear only after the ODS investigations are published and the Windchill change carries `EIF_SOURCE_ID`; before that, change impact shows "needs evidence". Runtime state is kept in `data\demo\engineering-ods\`. The demo data is authored, not customer or engineering-approved data.

@@ -52,6 +52,11 @@ REQUIRED_MODULES = (
     'backend/graph_service/recommendation_engine.py', 'backend/graph_service/engineering_comparison.py',
     'backend/Services/recommendation_compat.py',
     'backend/ceim/ap242_pmi.py',
+    'backend/agentic_service/kpi_assistant.py', 'backend/agentic_service/memory_insights.py',
+    'backend/data_pipeline_service/mart_report.py',
+    'backend/ingestion_service/record_mapping.py',
+    'backend/graph_service/import_snapshot.py',
+    'backend/graph_service/activity_snapshot.py',
     'backend/graph_service/business_context.py', 'backend/graph_service/document_evidence.py',
 )
 

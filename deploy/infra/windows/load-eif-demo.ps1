@@ -4,7 +4,8 @@
 #   2. Engineering ODS: generates the two demo investigations (INV-2026-031 with its historical 8D case, and the
 #      follow-up INV-2026-044), registers them and requests review.
 #   3. Registers and approves the Windchill PLM source the poller records under.
-#   4. Prints what owners and the Windchill team still do.
+#   4. Checks that the SysML import and KPI reporting workflows are approved and whether KPI reports exist (read only).
+#   5. Prints what owners and the Windchill team still do.
 # Runtime state goes to data\demo\engineering-ods (not in git). Tokens come from .env.local and are never printed.
 param(
   [string]$EnvFile = '.env.local',
@@ -117,7 +118,30 @@ if ($SkipWindchill) {
   $todo.Add('Windchill team: load deliverables\windchill-bearing-demo (CSV files, see its README), set EIF_SOURCE_ID=CHG-INV-031 on the demo change, then move the CR to AI_PENDING. Start any workflow review only after EIF_STATUS=COMPLETED_IMPACT.')
 }
 
-# 4. What is left
+# 4. SysML import and KPI reporting (read only)
+Write-Step 'SysML import and KPI reporting'
+$pipelineUrl = ([string]$env:DATA_PIPELINE_SERVICE_URL).TrimEnd('/')
+if (-not $pipelineUrl) { $pipelineUrl = "http://127.0.0.1:$($ports['data pipeline (8019)'])/api/v1" }
+$readHeaders = @{ Authorization = "Bearer $($env:GRAPH_READ_TOKEN)" }
+if ($env:EIF_APIM_SUBSCRIPTION_KEY) { $readHeaders['Ocp-Apim-Subscription-Key'] = $env:EIF_APIM_SUBSCRIPTION_KEY }
+try {
+  $ready = @((Invoke-RestMethod -Uri "$pipelineUrl/pipeline/jobs/definitions" -Headers $readHeaders -TimeoutSec 30).definitions |
+    Where-Object { $_.lifecycle_state -eq 'approved' -and $_.enabled })
+  if (@($ready | Where-Object { $_.job_type -eq 'validate-semantic-batch' -and $_.allowed_standards -contains 'sysml-v1' }).Count) {
+    Write-Host '  SysML v1 models can be imported.' -ForegroundColor Green
+    $todo.Add('SysML model: Import > Import instance graph, source format "SysML model", then approve it in Change Control (docs\DEMO-USER-GUIDE.md section 1). Skip this if it is already loaded.')
+  } else { $todo.Add('SysML import is not approved: run Install / update / repair, or approve the pending workflow in Change Control (INSTALLATION.md section 3.2).') }
+  $absent = @('graph-source-snapshot', 'rdf-semantic-materialize', 'semantic-business-mart' | Where-Object { $_ -notin @($ready | ForEach-Object { $_.job_type }) })
+  if ($absent.Count) { $todo.Add('KPI reporting workflows not approved: ' + ($absent -join ', ') + '. Run Install / update / repair, or approve them in Change Control (INSTALLATION.md section 3.2).') }
+  $reports = @((Invoke-RestMethod -Uri "$pipelineUrl/pipeline/semantic/marts" -Headers $readHeaders -TimeoutSec 30).marts | Where-Object { $_.model_status -eq 'approved' })
+  if ($reports.Count) { Write-Host "  KPI reports available: $($reports.Count)." -ForegroundColor Green }
+  else { $todo.Add('KPI reports: prepare them once in Data Products > Prepare data (docs\DATA_PRODUCT_INGESTION.md, "Prepare the KPI reports").') }
+} catch {
+  Write-Warning "  Could not read the workflows: $($_.Exception.Message)"
+  $todo.Add('SysML import and KPI reporting could not be checked. Check the data pipeline service, then run Load-EIF-Demo.cmd again.')
+}
+
+# 5. What is left
 Write-Step 'Still to do'
 if ($todo.Count -eq 0) { Write-Host 'Nothing. The demo is loaded.' -ForegroundColor Green }
 else { $i = 1; foreach ($item in $todo) { Write-Host ("{0}. {1}" -f $i, $item); $i++ } }

@@ -144,6 +144,21 @@ one to refresh the tables. Questions, answers, reasons, prompts and model names
 are not read. Windchill cause, solution and summary results keep only the latest
 result per record and have no run time.
 
+## Prepare the KPI reports
+
+The installer approves the three workflows used here. In **Data Products > Prepare data**:
+
+1. Choose **Refresh published and registered sources** and select the source, for
+   example **EIF approvals and agent runs**.
+2. Choose **Create registered snapshot with worker**. Add its details and
+   **Register source draft**; the named owner approves it.
+3. Choose **Prepare semantic records with worker**.
+4. Under **Industry analytics profile**, create a profile model version from a file in
+   `config/analytics-profiles`. Another person can review it; approve it.
+5. Run the reporting-table workflow. The report appears in **KPIs and trends**.
+
+Repeat with a new snapshot to refresh the figures. Nothing refreshes them automatically.
+
 ## KPIs, history and the KPI Decision Assistant
 
 **Data Products > KPIs and trends** charts the newest approved snapshot of each

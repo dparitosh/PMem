@@ -1,6 +1,6 @@
 # EIF demo user guide
 
-Current: 2 November 2026. Companion: [business/CXO workflow deck](../deliverables/DEPO-Workflow-Audited.pptx). The slides explain business value and capabilities; this guide supplies presenter clicks, sample files and operator instructions. This replaces the older customer demo sequence. Dated audits remain historical evidence.
+Current: 13 December 2026. Companion: [business/CXO workflow deck](../deliverables/DEPO-Workflow-Audited.pptx). The slides explain business value and capabilities; this guide supplies presenter clicks, sample files and operator instructions. This replaces the older customer demo sequence. Dated audits remain historical evidence.
 
 ## Demo objective and preparation
 
@@ -29,7 +29,7 @@ Root: `D:\GenAI_Projects\SPLM_Folder`. These are local rehearsal inputs, not fil
 | `plmxml_individual\000138_A_4-JuicePurification-InductionMotor.xml` | Import instance graph | Product/assembly context where supplied |
 | `MBD3D_BO\DomainModel.xsd` plus referenced companions | Create ontology | AP242 vocabulary |
 | Intended root XSD and companions in `SPLMXML` | Create ontology; select together | One grouped PLMXML ontology |
-| `XMI\SugarPlantMBSE.xmi` | Create ontology | MBSE concepts and recorded relationships |
+| `XMI\SugarPlantMBSE.xmi` | Import instance graph, source format **SysML model** | System model with its requirements, structure and trace links |
 | A small supported file in `step_files`, e.g. Rotor Shaft Key | Engineering instance conversion | Retained Data Flow evidence, then separate publication |
 
 ## 1. Import business records
@@ -38,6 +38,14 @@ Root: `D:\GenAI_Projects\SPLM_Folder`. These are local rehearsal inputs, not fil
 2. Follow parsing, validation and loading. Inspect processing details and retain the request/task ID if it fails.
 3. Open the resulting graph only when the load/publication evidence supports it. STEP conversion may link to **Data Flow** for separate publication; conversion success alone is not graph publication.
 4. Add the product/assembly XML. Show its source filename and retained task.
+
+5. Add the system model: choose source format **SysML model**, then `SugarPlantMBSE.xmi`, and **Start workflow**. With **Detect from source file** the same file opens ontology registration, which is the wrong route for a model.
+6. In **Change Control**, accept, authorize and run source processing, then **Verify retained result**. Under **Publication**, select the approved semantic release and submit, accept, authorize and publish. Rehearse this; load the model before the session and show the completed request.
+7. In **Graph Explorer**, search `Bearing Assembly Subsystem` and show the connected structure and requirement links.
+
+**Check:** the rehearsal file gives 491 records, 497 links and 49 requirements (two have no text in the source). `output_SugarPlantMBSE.mdxml_*.xmi` is the same model; load only one.
+
+**Say:** “The engineering model and its requirements are now connected records, approved before they were loaded.”
 
 **Say:** “Every recorded business object has a source we can inspect.” Show terminal task state, scoped counts and the publication receipt where publication occurred. Refresh does not cancel a worker. After a lost acknowledgement, inspect retained status before submitting again.
 
@@ -116,6 +124,26 @@ Explain: **choose available data → prepare it → review an analysis → relea
 
 Migration creates supporting structures; an authorized worker populates the chosen dataset/mart; publication creates a package; delivery registers the release. These are separate observable outcomes.
 
+### Memory insights: what EIF has learned
+
+1. Open **Decision intelligence → Memory insights**. The first tab shows the results agents kept from CAPAs, nonconformances and problem reports.
+2. Under **What usually causes problems?**, select a bar; under **Which parts keep having problems?**, select a part. The record list below shows the matching records. **Show all** clears the selection.
+3. Open a record to see the causes considered, the proposed actions and the evidence still missing. These are agent proposals until a person confirms them.
+4. **What can be reused?** lists only lessons a reviewer approved. It is empty until the first closing report with lessons is approved.
+5. **Past questions** shows your own assistant questions, with repeated questions grouped. The other tabs are **Record connections**, **Loaded engineering data** and **Reporting datasets**.
+
+### KPIs and the KPI Decision Assistant
+
+Prepare the reports before the session ([steps](DATA_PRODUCT_INGESTION.md#prepare-the-kpi-reports)) and ask one question beforehand, because the first answer after a pause can take over a minute.
+
+1. Open **Data Products → KPIs and trends**. Point out the snapshot time, the KPI tiles, the daily history and **Show the figures** under each chart.
+2. Ask: `Which checks are not met?`, then `How long does authorization take on average, and what is the trend?`, then `Which agent is used the most?`
+3. Ask something that is not recorded, for example `What is the scrap cost of the bearing line?` The assistant refuses. This is the important moment.
+
+**Say:** “The assistant chooses which recorded measure answers the question. The numbers are copied from approved reporting data; it never calculates or invents one.”
+
+**Do not claim:** live figures (they are a snapshot), a figure for one record (reports cover all records), or a long trend when only a few days are recorded. Change between snapshots appears only after the data was prepared twice.
+
 ## 7. Change, approval, TRS and configuration demonstration
 
 ### Change Control and approval
@@ -164,9 +192,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\t
 
 Use `-InstallDependencies` when backend requirements changed or isolated runtimes are missing; frontend lockfile compatibility is checked automatically. Default update preserves timeouts; `-LlmTimeoutSeconds` explicitly requests a configuration update.
 
-Sequence: package/configuration/runtime checks → read-only database history/privileges and graph compatibility → managed application shutdown → root installer → pending checksum-verified PostgreSQL migrations → credential validation → graph provisioning/index checks → APIs/workers/endpoint checks → frontend build/readiness → upgrade reviews. Existing PostgreSQL/graph data is retained. Migration files currently run through **017**; older supported installations receive semantic datasets (**015**) and business marts (**016**). Migration and final schema verification share a transaction. New changes need new migrations, not edited historical checksums.
+Sequence: package/configuration/runtime checks → read-only database history/privileges and graph compatibility → managed application shutdown → root installer → pending checksum-verified PostgreSQL migrations → credential validation → graph provisioning/index checks → APIs/workers/endpoint checks → frontend build/readiness → upgrade reviews. Existing PostgreSQL/graph data is retained. Migration files currently run through **021**; older supported installations receive semantic datasets (**015**), business marts (**016**) and analytics profiles (**021**). Migration and final schema verification share a transaction. New changes need new migrations, not edited historical checksums.
 
-For failure, inspect `logs/installation/runs/` and `logs/windows-services/`, correct the reported cause, and rerun the same update. Do not drop schema/history or start an older release against a migrated schema without reviewed rollback. Reviews do not automatically approve/publish customer data. Refresh and reconnect after upgrade; check retained status before replay.
+For failure, inspect `logs/installation/runs/` and `logs/windows-services/`, correct the reported cause, and rerun the same update. Do not drop schema/history or start an older release against a migrated schema without reviewed rollback. The update also provides the SysML import and KPI reporting workflows (INSTALLATION.md section 3.2). Reviews do not automatically approve/publish customer data. Refresh and reconnect after upgrade; check retained status before replay.
 
 ## References
 

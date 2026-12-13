@@ -11,7 +11,12 @@ CO in Change Control.
 * SysML v1: use `profile=sysml-v1` with XMI. `.xmi` selects this profile automatically.
   On the Import page choose **Import instance graph** and the source format
   **SysML model**; otherwise an `.xmi` file opens ontology registration. An approved
-  `semantic-source-validation` version must list `sysml-v1` in its allowed standards.
+  `semantic-source-validation` version must list `sysml-v1` in its allowed standards;
+  the installer provides version 1.2.0, which does.
+  The request has two approvals: source processing, then **Publication** of the checked
+  records with an approved semantic release. Each model gets its own graph scope, so a
+  load replaces nothing unless **Replace graph scope** is filled in. Find the records with
+  **Graph Explorer** search; its ontology list does not include loaded models.
 * SysML v2: use `profile=sysml-v2` with a JSON array of repository elements, or
   `{ "elements": [...] }`. Generic JSON requires the explicit profile.
 

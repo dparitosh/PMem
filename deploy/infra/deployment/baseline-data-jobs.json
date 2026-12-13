@@ -21,6 +21,43 @@
       "retry_policy": {"max_attempts": 2, "backoff_seconds": 30}
     },
     {
+      "job_id": "semantic-source-validation",
+      "name": "Governed engineering-source semantic validation",
+      "version": "1.2.0",
+      "owner": "semantic-platform",
+      "job_type": "validate-semantic-batch",
+      "quality_profile": "semantic-core-v1",
+      "allowed_standards": ["ap242", "plmxml", "qif", "reqif", "sysml-v1", "windchill"],
+      "retry_policy": {"max_attempts": 2, "backoff_seconds": 30}
+    },
+    {
+      "job_id": "graph-source-snapshot",
+      "name": "Published graph snapshot",
+      "version": "1.0.0",
+      "owner": "semantic-platform",
+      "job_type": "graph-source-snapshot",
+      "quality_profile": "semantic-core-v1",
+      "retry_policy": {"max_attempts": 1, "backoff_seconds": 30}
+    },
+    {
+      "job_id": "rdf-semantic-materialize",
+      "name": "RDF semantic preparation",
+      "version": "1.0.0",
+      "owner": "semantic-platform",
+      "job_type": "rdf-semantic-materialize",
+      "quality_profile": "semantic-core-v1",
+      "retry_policy": {"max_attempts": 1, "backoff_seconds": 30}
+    },
+    {
+      "job_id": "semantic-business-mart",
+      "name": "Governed business reporting tables",
+      "version": "1.0.0",
+      "owner": "semantic-platform",
+      "job_type": "semantic-business-mart",
+      "quality_profile": "semantic-core-v1",
+      "retry_policy": {"max_attempts": 1, "backoff_seconds": 30}
+    },
+    {
       "job_id": "rdf-quality-statistics",
       "name": "Distributed RDF quality statistics",
       "version": "1.0.0",
