@@ -83,3 +83,12 @@ def _isolate_object_identity(monkeypatch):
 def _isolate_approval_matrix(monkeypatch, _isolate_object_identity):
     from backend.eif_platform import approval_matrix, resource_identity
     monkeypatch.setattr(approval_matrix,'configuration',resource_identity.configuration)
+
+
+@pytest.fixture(autouse=True)
+def _offline_investigations(monkeypatch):
+    """Unit tests read the Engineering ODS example files; the product reads investigations from the published graph."""
+    from pathlib import Path
+    folder = Path(__file__).resolve().parents[2] / 'deploy' / 'standalone' / 'engineering_ods'
+    monkeypatch.setenv('CI_INVESTIGATION_SCENARIO', str(folder / 'scenario.json'))
+    monkeypatch.setenv('CI_INVESTIGATION_SCENARIO_DIR', str(folder / 'scenarios'))

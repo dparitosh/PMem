@@ -339,7 +339,10 @@ def investigation_lookup(settings: Settings):
         async with httpx.AsyncClient(timeout=60) as http:
             response = await http.get(f"{settings.agentic_base.rstrip('/')}/api/v1/change-intelligence/investigations/{case_id}",
                                       headers={'Authorization': f'Bearer {settings.read_token}'})
-        return response.json() if response.status_code == 200 else None
+        if response.status_code == 404:
+            return None
+        response.raise_for_status()  # an unreadable source is reported, never taken as 'no investigation'
+        return response.json()
     return lookup
 
 

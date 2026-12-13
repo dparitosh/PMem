@@ -73,7 +73,7 @@ $requiredFiles = @(
   'backend/Services/recommendation_compat.py',
   'backend/ceim/ap242_pmi.py', 'data/ceim/mapping-packs/ap242.json', 'data/ceim/mapping-packs/sysml-v1.json',
   'deploy/infra/deployment/baseline-data-jobs.json',
-  'backend/agentic_service/kpi_assistant.py', 'backend/agentic_service/memory_insights.py', 'backend/data_pipeline_service/mart_report.py', 'backend/ingestion_service/record_mapping.py', 'backend/graph_service/import_snapshot.py', 'backend/graph_service/activity_snapshot.py',
+  'backend/agentic_service/kpi_assistant.py', 'backend/agentic_service/memory_insights.py', 'backend/agentic_service/investigation_graph.py', 'backend/data_pipeline_service/mart_report.py', 'backend/ingestion_service/record_mapping.py', 'backend/graph_service/import_snapshot.py', 'backend/graph_service/activity_snapshot.py',
   'config/analytics-profiles/eif-approvals.json', 'config/analytics-profiles/eif-agent-runs.json',
   'config/analytics-profiles/engineering-change-decision.json',
   'backend/ontology_service/decision_entailment.py',

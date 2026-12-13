@@ -5,6 +5,8 @@ import { apiErrorMessage } from '../utils/apiErrorMessage';
 import { getCredentialProfile } from '../services/serviceAuth';
 import { ImpactPaths, RuleChecks } from './ChangeAnalysisPanels';
 import MappingProfilePanel from './MappingProfilePanel';
+import { RcaResult, SolutionResult } from './RootCauseAnalysis';
+import { Outcome } from './ChangeOutcome';
 import EChartPanel from '../Components/EChartPanel';
 import { ImpactKpis, InvestigationSummary } from './ChangeDecision';
 import './GoldenConfigPage.css';
@@ -134,6 +136,11 @@ function AgentTab({ recommendation, busy, onAsk }) {
   </div>;
 }
 
+const RECORD_LABEL = { NC: 'Nonconformance', PR: 'Problem report', CAPA: 'CAPA' };
+const recordKey = record => `${record.kind}:${record.number}`;
+// One list of everything investigated, whatever its source. Keys are prefixed, so numbers cannot collide between sources.
+const listed = catalog => [...(catalog?.windchill_changes || []).map(item => ({ ...item, kind: 'CR' })), ...(catalog?.quality_records || [])];
+
 const INVESTIGATION_TABS = [['impact', 'Impact'], ['options', 'Options and requirements'], ['evidence', 'Evidence'], ['risk', 'Rules'], ['governance', 'Agents and governance'], ['mapping', 'Mapping profile']];
 
 export function InvestigationsView() {
@@ -141,12 +148,14 @@ export function InvestigationsView() {
   const [changeId, setChangeId] = useState('');
   const [result, setResult] = useState(null);
   const [recommendation, setRecommendation] = useState(null);
+  const [quality, setQuality] = useState(null);
+  const [decided, setDecided] = useState(null);
   const [tab, setTab] = useState('impact');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => {
     const controller = new AbortController();
-    api.investigations({ signal: controller.signal }).then(response => { setCatalog(response.data); setChangeId(response.data.change_orders[0]?.id || ''); })
+    api.investigations({ signal: controller.signal }).then(response => { setCatalog(response.data); const first = listed(response.data)[0]; setChangeId(first ? recordKey(first) : response.data.change_orders[0]?.id || ''); })
       .catch(failure => { if (!controller.signal.aborted) setError(apiErrorMessage(failure)); });
     return () => controller.abort();
   }, []);
@@ -155,8 +164,24 @@ export function InvestigationsView() {
     try { setRecommendation((await api.recommendInvestigation(id)).data); } catch (failure) { setError(`AI agent: ${apiErrorMessage(failure)}`); }
     setBusy(false);
   };
+  const records = listed(catalog);
+  const changes = records.filter(item => item.kind === 'CR');
+  const qualityRecords = records.filter(item => item.kind !== 'CR');
+  const record = records.find(item => recordKey(item) === changeId);
+  const clear = () => { setError(''); setResult(null); setRecommendation(null); setQuality(null); setDecided(null); };
+  // A Windchill record already has its results: read what EIF stored, with no model call and no Windchill access.
+  const openRecord = async () => {
+    setBusy(true); clear();
+    try {
+      if (record.kind === 'CR') { setDecided((await api.windchillChange(record.number)).data); setBusy(false); return; }
+      const [rca, solution] = await Promise.all([api.rcaAnalysis(record.kind, record.number),
+        record.options ? api.capaSolution(record.number) : Promise.resolve({ data: null })]);
+      setQuality({ rca: rca.data, solution: solution.data });
+    } catch (failure) { setError(apiErrorMessage(failure)); }
+    setBusy(false);
+  };
   const analyze = async () => {
-    setBusy(true); setError(''); setResult(null); setRecommendation(null);
+    setBusy(true); clear();
     try { setResult((await api.investigation(changeId)).data); } catch (failure) { setError(apiErrorMessage(failure)); setBusy(false); return; }
     await ask(changeId);
   };
@@ -166,18 +191,41 @@ export function InvestigationsView() {
     <section className="eif-panel ci-command">
       <div className="golden-config__row ci-command__fields">
         <label className="eif-field ci-field"><span>Engineering investigation</span>
-          <select value={changeId} onChange={event => { setChangeId(event.target.value); setResult(null); setRecommendation(null); }}>
-            {!catalog.change_orders.length && <option value="">No investigations available</option>}
-            {catalog.change_orders.map(change => <option key={change.id} value={change.id}>{change.id} · {change.title}</option>)}
+          <select value={changeId} onChange={event => { setChangeId(event.target.value); clear(); }}>
+            {!catalog.change_orders.length && !records.length && <option value="">No investigations available</option>}
+            {changes.length > 0 && <optgroup label={`Windchill changes (${changes.length})`}>
+              {changes.map(item => <option key={recordKey(item)} value={recordKey(item)}>Change {item.number} · {item.title} ({item.disposition})</option>)}
+            </optgroup>}
+            {qualityRecords.length > 0 && <optgroup label={`Windchill quality records (${qualityRecords.length})`}>
+              {qualityRecords.map(item => <option key={recordKey(item)} value={recordKey(item)}>{RECORD_LABEL[item.kind] || item.kind} {item.number} · {item.title} ({item.options ? `${item.options} corrective option${item.options === 1 ? '' : 's'}` : 'causes only'})</option>)}
+            </optgroup>}
+            {catalog.change_orders.length > 0 && <optgroup label={`Investigations with tested options (${catalog.change_orders.length})`}>
+              {catalog.change_orders.map(change => <option key={change.id} value={change.id}>{change.id} · {change.title}{change.evidence_mode === 'synthetic' ? ' (demo data)' : ''}</option>)}
+            </optgroup>}
           </select></label>
       </div>
       <div className="golden-config__actions">
-        <button type="button" className="eif-button" disabled={busy || !changeId} onClick={analyze}>{busy ? 'Analyzing…' : 'Analyze investigation'}</button>
-        <span className="eif-panel__meta">Traverses the ontology from the change to impacted parts, the investigation, its options and requirements, then asks the AI agent.</span>
+        {record ? <button type="button" className="eif-button" disabled={busy} onClick={openRecord}>{busy ? 'Opening…' : 'Open investigation'}</button>
+          : <button type="button" className="eif-button" disabled={busy || !changeId} onClick={analyze}>{busy ? 'Analyzing…' : 'Analyze investigation'}</button>}
+        <span className="eif-panel__meta">{record ? 'Shows the result EIF last recorded for this Windchill record. Works while Windchill is offline.'
+          : 'Traverses the ontology from the change to impacted parts, the investigation, its options and requirements, then asks the AI agent.'}</span>
       </div>
     </section>
     {error && <p role="alert">{error}</p>}
-    {!catalog.change_orders.length && <section className="eif-panel" aria-label="Mapping profile"><h3>Map this vocabulary</h3><MappingProfilePanel onApproved={() => window.location.reload()} /></section>}
+    {catalog.problems?.map(problem => <p key={problem} role="status">{problem}</p>)}
+    {decided && <section className="eif-panel change-impact__result" aria-label="Change result">
+      <h3>Change {decided.number}: {decided.title}</h3>
+      <p className="eif-panel__meta">State {decided.windchill_state || 'not recorded'} · parts {decided.affected_parts.join(', ') || 'none'} · EIF change request {decided.eif_change_request || 'not recorded'} · change order {decided.eif_change_order || 'not recorded'} · <a href={`#/changes?change=${encodeURIComponent(decided.number)}`}>Open in Changes</a></p>
+      <Outcome change={decided} />
+    </section>}
+    {quality && <>
+      <RcaResult result={quality.rca} onConfirmed={rca => setQuality({ ...quality, rca })} />
+      {quality.solution ? <>
+        <p className="eif-panel__meta">Cost, lead time and requirement test results are not recorded for these options, so EIF does not rank them against requirements.</p>
+        <SolutionResult result={quality.solution} onSelected={solution => setQuality({ ...quality, solution })} />
+      </> : <p role="status">No corrective options are recorded for this record yet.{record?.kind === 'CAPA' ? ' Use Root cause analysis, Recommend solutions, when Windchill is available.' : ''}</p>}
+    </>}
+    {!catalog.change_orders.length && !records.length && <section className="eif-panel" aria-label="Mapping profile"><h3>Map this vocabulary</h3><MappingProfilePanel onApproved={() => window.location.reload()} /></section>}
     {result && <section className="eif-panel change-impact__result" aria-live="polite">
       <InvestigationSummary result={result} recommendation={recommendation} />
       <ImpactKpis result={result} />

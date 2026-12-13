@@ -14,7 +14,9 @@ knowledge graph and loadable into PLM through OSLC), and every role is found thr
 A requirement is checked against the validation property that carries the same unit (``<property>_unit``),
 or an explicit mapping in CI_INVESTIGATION_CHECKS (JSON: {"REQ-ID": "property"}). Predicates can be renamed
 for another vocabulary with CI_INVESTIGATION_PREDICATES (JSON: {"impacts": "affects", ...}).
-It computes and never writes. Scenario values are synthetic demo data unless a customer source is configured.
+It computes and never writes. Investigations are read from the published knowledge graph (investigation_graph.py), one data
+set per published ontology. CI_INVESTIGATION_SCENARIO replaces the graph with one offline JSON file (tests, or a site
+without a graph); nothing is read from files otherwise.
 """
 from __future__ import annotations
 
@@ -25,7 +27,6 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-REPO = Path(__file__).resolve().parents[2]
 CATEGORY = {'scope': 'Scope and data quality', 'evidence': 'Investigation evidence', 'options': 'Corrective options',
             'history': 'Organizational memory', 'approval': 'Approval and execution'}
 PREDICATES = ('impacts', 'traceTo', 'basedOn', 'recommendsAlternative', 'considersAlternative', 'verifiedBy', 'proposedPart',
@@ -33,8 +34,14 @@ PREDICATES = ('impacts', 'traceTo', 'basedOn', 'recommendsAlternative', 'conside
               'hasEvidence', 'hasEscapePointEvidence', 'comparedWith', 'appliesRule', 'recallsInvestigation', 'hasPMI')
 
 
-def _source() -> Path:
-    return Path(os.getenv('CI_INVESTIGATION_SCENARIO', REPO / 'deploy' / 'standalone' / 'engineering_ods' / 'scenario.json'))
+class SourceUnavailable(RuntimeError):
+    """The investigations could not be read. This is not the same as 'there is no such investigation'."""
+
+
+def _source() -> Path | None:
+    """The offline file, only when one is configured."""
+    configured = os.getenv('CI_INVESTIGATION_SCENARIO', '').strip()
+    return Path(configured) if configured else None
 
 
 def _env_json(name: str) -> dict[str, str]:
@@ -62,18 +69,14 @@ def _load(path: str, mtime: float) -> dict[str, Any]:
 
 
 def _extra_sources() -> list[Path]:
-    """Further scenarios (one case each) loaded with the main one: CI_INVESTIGATION_SCENARIO_DIR, or the demo scenarios/
-    folder when the default scenario is used. A configured CI_INVESTIGATION_SCENARIO (customer data) stands alone."""
+    """Further offline files (one case each) loaded with CI_INVESTIGATION_SCENARIO, from CI_INVESTIGATION_SCENARIO_DIR."""
     configured = os.getenv('CI_INVESTIGATION_SCENARIO_DIR', '').strip()
-    if not configured and os.getenv('CI_INVESTIGATION_SCENARIO', '').strip():
-        return []
-    folder = Path(configured or REPO / 'deploy' / 'standalone' / 'engineering_ods' / 'scenarios')
-    return sorted(folder.glob('*.json')) if folder.is_dir() else []
+    folder = Path(configured) if configured else None
+    return sorted(folder.glob('*.json')) if folder and folder.is_dir() else []
 
 
-def scenario() -> dict[str, Any]:
-    """The main scenario plus every further scenario file; record ids are unique across scenarios."""
-    source = _source()
+def _file_scenario(source: Path) -> dict[str, Any]:
+    """The configured file plus every further file; record ids are unique across files."""
     if not source.is_file():
         raise LookupError('The investigation scenario data is not installed in this environment.')
     data = _load(str(source), source.stat().st_mtime)
@@ -129,10 +132,62 @@ def _is_false(value):
     return value is False or str(value).lower() == 'false'
 
 
+def _roles() -> dict[str, str]:
+    """Role name -> predicate name of the customer's vocabulary: the approved mapping profile, then the settings."""
+    from . import change_profile  # noqa: PLC0415
+    rename = {**_env_json('CI_INVESTIGATION_PREDICATES'), **((change_profile.active() or {}).get('predicates') or {})}
+    return {name: rename.get(name, name) for name in PREDICATES}
+
+
+def datasets() -> list[dict[str, Any]]:
+    """Each investigation source on its own, latest publication first: records never mix between published ontologies."""
+    source = _source()
+    if source:
+        return [_file_scenario(source)]
+    from . import investigation_graph  # noqa: PLC0415
+    try:
+        return investigation_graph.datasets(_roles())
+    except Exception as exc:
+        raise SourceUnavailable('The engineering investigations could not be read from the knowledge graph; try again later.') from exc
+
+
+def _impacting(data: dict[str, Any], impacts: str) -> set[str]:
+    return {frm for frm, pred, _ in data['links'] if pred == impacts}
+
+
+def dataset_for(change_id: str) -> dict[str, Any]:
+    """The data set that holds this change; the latest publication when a change was published more than once."""
+    impacts = _roles()['impacts']
+    found = next((data for data in datasets() if change_id in _impacting(data, impacts)), None)
+    if not found:
+        raise LookupError(f'Unknown change: {change_id}')
+    return found
+
+
+def scenario() -> dict[str, Any]:
+    """All sources together, for vocabulary coverage (mapping profiles) only. Analyses use one data set: dataset_for()."""
+    records, links, sources = {}, [], datasets()
+    if not sources:
+        raise LookupError('No published ontology holds an engineering investigation yet.')
+    for data in reversed(sources):  # the latest publication wins
+        records.update(data['records'])
+        links += data['links']
+    return {'records': records, 'links': links, 'as_of': sources[0]['as_of']}
+
+
+def _evidence_mode(change: dict[str, Any]) -> str:
+    """'synthetic' when the record itself says its data comes from a scenario or demo, else 'recorded'."""
+    return 'synthetic' if re.search(r'(?i)scenario|synthetic|demo', str(change.get('dataOrigin') or '')) else 'recorded'
+
+
 def catalog(data: dict[str, Any] | None = None) -> dict[str, Any]:
-    g = Graph(data or scenario())
-    changes = [g.rec(c) for c in {frm for frm, pred, _ in g.links if pred == g.p['impacts']}]
-    return {'change_orders': [{'id': c['id'], 'title': c['label'], 'state': c.get('status', 'Open')} for c in sorted(changes, key=lambda c: c['id'])], 'sites': []}
+    """Every change with an impact link, once, from the latest publication that holds it."""
+    impacts, found = _roles()['impacts'], {}
+    for source in [data] if data else datasets():
+        for change_id in _impacting(source, impacts):
+            found.setdefault(change_id, source['records'].get(change_id) or {'id': change_id, 'label': change_id})
+    return {'change_orders': [{'id': key, 'title': row['label'], 'state': row.get('status', 'Open'), 'evidence_mode': _evidence_mode(row)}
+                              for key, row in sorted(found.items())], 'sites': []}
 
 
 def _paths(g, item_id):
@@ -262,9 +317,9 @@ def _rules(g, change, investigation, decision, impacted, opts, engine, configura
             'note': 'B02 records the defect the change corrects and does not block the corrective decision. B07 applies once the decision is approved.'}
 
 
-def resolve(change_id: str, data: dict[str, Any] | None = None, evidence_mode: str = 'synthetic') -> dict[str, Any]:
-    """Resolve one change. data: records and links in the loaded shape (see build_data); default: the configured scenario file."""
-    g = Graph(data or scenario())
+def resolve(change_id: str, data: dict[str, Any] | None = None, evidence_mode: str | None = None) -> dict[str, Any]:
+    """Resolve one change. data: records and links in the loaded shape (see build_data); default: the published graph."""
+    g = Graph(data or dataset_for(change_id))
     change = g.rec(change_id)
     impacted = g.out(change_id, 'impacts')
     if not change or not impacted:
@@ -305,7 +360,7 @@ def resolve(change_id: str, data: dict[str, Any] | None = None, evidence_mode: s
                              'organization': g.rec(next(iter(tops), '')).get('label', ''), 'created': g.as_of, 'reason': investigation.get('finding', '')},
             'triggered_by': [{'id': investigation['id'], 'kind': investigation.get('documentType', 'Investigation')}] if investigation else [],
             'complete': bool(investigation), 'missing': [] if investigation else ['No investigation is linked to the change.'], 'as_of': g.as_of,
-            'evidence_mode': evidence_mode, 'affected_items': items, 'options': opts, 'engine_choice': engine,
+            'evidence_mode': evidence_mode or _evidence_mode(change), 'affected_items': items, 'options': opts, 'engine_choice': engine,
             'recorded_decision': decision and {'id': decision['id'], 'option': recorded.get('id'), 'recommendation': decision.get('recommendation'),
                                                'rationale': decision.get('rationale'), 'containment': decision.get('containment'), 'status': decision.get('status')},
             'evidence': [{'id': r['id'], 'title': r['label'], 'class': r['class'], 'lot': g.one(g.out(r['id'], 'belongsToLot')),

@@ -68,6 +68,7 @@ def _record(number: str, item: dict[str, Any], entry: dict[str, Any]) -> dict[st
         'attachments': list(item.get('attached') or []),
         'decision': outcome.get('decision') or None,
         'approvals': outcome.get('approvals') or [],
+        'decided_at': eif.get('completed_at') or '',
         'detail': item.get('detail') or '',
     }
 
@@ -114,10 +115,12 @@ def investigation_for(number: str, data: dict[str, Any] | None = None) -> dict[s
     options checked against the requirements, the evaluated and recorded decision, rule checks and evidence."""
     from . import change_investigation  # noqa: PLC0415
     try:
-        data = data or change_investigation.scenario()
-    except (LookupError, OSError, ValueError):
+        sources = [data] if data else change_investigation.datasets()
+    except (LookupError, OSError, ValueError, change_investigation.SourceUnavailable) as exc:
+        logging.getLogger(__name__).warning('The investigation of change %s could not be read (%s).', number, type(exc).__name__)
         return None
-    change_id = next((rid for rid, rec in data['records'].items() if rec.get('class') == 'Change' and rec.get('windchillChange') == number), None)
+    change_id, data = next(((rid, source) for source in sources for rid, rec in source['records'].items()
+                            if rec.get('class') == 'Change' and rec.get('windchillChange') == number), (None, None))
     if not change_id:
         return None
     result = change_investigation.resolve(change_id, data)

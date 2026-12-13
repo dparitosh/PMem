@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { vi, beforeEach } from 'vitest';
 
-const api = vi.hoisted(() => ({ changeOrders: vi.fn(), riskEvents: vi.fn(), riskEvent: vi.fn(), recordRiskEvent: vi.fn(), startRun: vi.fn(), runImpact: vi.fn(), runs: vi.fn(), startWorkflow: vi.fn(), recommend: vi.fn(), workflow: vi.fn(), scenario: vi.fn(), investigations: vi.fn(), investigation: vi.fn(), recommendInvestigation: vi.fn(), confirmEscapePoint: vi.fn() }));
+const api = vi.hoisted(() => ({ changeOrders: vi.fn(), rcaAnalysis: vi.fn(), capaSolution: vi.fn(), windchillChange: vi.fn(), riskEvents: vi.fn(), riskEvent: vi.fn(), recordRiskEvent: vi.fn(), startRun: vi.fn(), runImpact: vi.fn(), runs: vi.fn(), startWorkflow: vi.fn(), recommend: vi.fn(), workflow: vi.fn(), scenario: vi.fn(), investigations: vi.fn(), investigation: vi.fn(), recommendInvestigation: vi.fn(), confirmEscapePoint: vi.fn() }));
 beforeEach(() => { api.startWorkflow.mockResolvedValue({ data: null }); });
 vi.mock('../services/agenticApi', () => ({ agenticAPI: { changeIntelligence: api } }));
 vi.mock('../features/recommendations/RecommendationsWorkspace.js', () => ({ default: ({ lockedService }) => <div data-testid="search-workspace">{lockedService}</div> }));
@@ -181,4 +181,39 @@ test('escape point is confirmed only after the reviewer ticks the review box', a
   await screen.findByRole('button', { name: 'Confirm escape point' });
   await vi.waitFor(() => expect(onConfirmed).toHaveBeenCalledWith(confirmed));
   expect(api.confirmEscapePoint).toHaveBeenCalledWith('CHG-INV-031', { text: 'QIF-117-001 was not stopped before release', proposal_digest: 'd1', review_note: '', reviewed: true }, 'eif_approval_x');
+});
+
+test('a Windchill record opens its stored causes and options without calling the AI agent', async () => {
+  const evidence = [{ id: 'E1', kind: 'problem', source: '17', text: 'Fit loss' }];
+  const cause = { id: 'C1', statement: 'Oversize seat', category: 'material', status: 'supported', why_chain: [], evidence_for: ['E1'], evidence_against: [], check: '' };
+  const record = { kind: 'CAPA', number: '17', title: 'Fit loss', state: 'Plan', parts: ['SHAFT'], lots: [] };
+  api.recommendInvestigation.mockClear();
+  api.investigations.mockResolvedValue({ data: { change_orders: [{ id: 'CHG-3', title: 'Demo case', state: 'Open' }], sites: [], quality_records: [{ ...record, causes: 1, options: 1 }, { ...record, kind: 'NC', number: '18', causes: 1, options: 0 }] } });
+  api.rcaAnalysis.mockResolvedValue({ data: { record, accepted: true, problems: [], gaps: [], evidence, model: { provider: 'test', name: 'test' }, analysis: { problem_statement: { text: 'Fit loss', evidence: ['E1'] }, causes: [cause], occurrence_cause: 'C1', escape_point: null, gaps: [] } } });
+  api.capaSolution.mockResolvedValue({ data: { record, accepted: true, problems: [], rca: { confirmed: false, causes: [cause] }, bom: {}, evidence, solution: { gaps: [], options: [{ id: 'O1', title: 'Rework shafts', description: '', action_type: 'containment', addresses: ['C1'], parts: ['SHAFT'], effort: 'low', risk: 'low', verification: '', evidence: ['E1'] }], recommendation: { options: ['O1'], rationale: 'Stops the defect.', evidence: ['E1'] } } } });
+  render(<InvestigationsView />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Open investigation' }));
+  expect(await screen.findByText('Candidate causes')).toBeInTheDocument();
+  expect(screen.getByText(/EIF does not rank them/)).toBeInTheDocument();
+  expect(api.recommendInvestigation).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText('Engineering investigation'), { target: { value: 'NC:18' } });
+  expect(screen.queryByText('Candidate causes')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Open investigation' }));
+  expect(await screen.findByText(/No corrective options are recorded/)).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Engineering investigation'), { target: { value: 'CHG-3' } });
+  expect(screen.getByRole('button', { name: 'Analyze investigation' })).toBeInTheDocument();
+});
+
+test('a Windchill change opens the decision and files EIF sent, and an unreadable source is named', async () => {
+  api.investigations.mockResolvedValue({ data: { change_orders: [], sites: [], quality_records: [], problems: ['The investigations in the knowledge graph could not be read; try again later.'],
+    windchill_changes: [{ number: '10019', title: 'Recalibrate', state: 'Open', parts: ['SHAFT'], disposition: 'needs evidence', decided_at: '2026-12-12', files: [] }] } });
+  api.windchillChange.mockResolvedValue({ data: { number: '10019', title: 'Recalibrate', windchill_state: 'Open', affected_parts: ['SHAFT'], eif_change_request: 'CR-1', eif_change_order: 'CO-1', eif_status: '', approvals: [],
+    attachments: ['10019-v1.json', '10019-v1.pdf'], decision: { disposition: 'needs_evidence', summary: 'Hold permanent correction.' }, disposition_analysis: null, linked_quality: null } });
+  render(<InvestigationsView />);
+  expect(await screen.findByText(/knowledge graph could not be read/)).toBeInTheDocument();
+  expect(screen.getByRole('option', { name: 'Change 10019 · Recalibrate (needs evidence)' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Open investigation' }));
+  expect(await screen.findByText('Hold permanent correction.')).toBeInTheDocument();
+  expect(screen.getByText('10019-v1.pdf')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Open in Changes' })).toHaveAttribute('href', '#/changes?change=10019');
 });

@@ -175,7 +175,7 @@ Historical recording limitation: earlier graph-chat turns retained the business 
 
 ## Second demo scenario: HeartSense enclosure (Windchill change 00009)
 
-`scenarios/heartsense-enclosure.json` (built by `scenarios/build_heartsense.py`) is a second authored case using the Windchill HS-* part numbers. The agentic service loads every file in `scenarios/` alongside the default scenario (`CI_INVESTIGATION_SCENARIO_DIR`), and the change workspace links a scenario change to its Windchill change through `windchillChange`. Publish it to the graph with its own configuration and output folder:
+`scenarios/heartsense-enclosure.json` (built by `scenarios/build_heartsense.py`) is a second authored case using the Windchill HS-* part numbers. EIF lists a case only after its ontology is published: the agentic service reads investigations from the knowledge graph, not from these files. The change workspace links a scenario change to its Windchill change through `windchillChange`. Publish it with its own configuration and output folder:
 
 ```powershell
 $cfg = 'config.heartsense.json'

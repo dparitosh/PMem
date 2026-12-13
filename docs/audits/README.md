@@ -129,3 +129,4 @@ Use [INSTALLATION.md](../../INSTALLATION.md) for installation and [CUSTOMER_RELE
 - [Agent reliability audit 2026-12-12](agent-reliability-2026-12-12.md): silent failures, lifecycle logs, configurable Windchill states, acceptance check.
 - [Release readiness 2026-12-13](release-readiness-2026-12-13.md): SysML import, KPI assistant, Memory insights; ZIP 3a492af; backend 4,272 and frontend 1,345 passed; not installed on a clean machine.
 - [Unused code removal 2026-12-13](unused-code-removal-2026-12-13.md): old single-process host and unreached backend files removed; browser contract 274/274.
+- [Engineering investigation sources 2026-12-13](engineering-investigation-sources-2026-12-13.md): the list reads Windchill results, quality records and the published graph; no built-in cases.

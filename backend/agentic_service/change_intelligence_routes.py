@@ -497,12 +497,37 @@ def _investigations():
     return change_investigation
 
 
+def _decided_changes() -> list[dict]:
+    """Windchill changes EIF has assessed and decided (the result it attached as JSON and PDF), latest decision first."""
+    from . import change_workspace  # noqa: PLC0415
+    rows = [{'number': row['number'], 'title': row['title'], 'state': row['windchill_state'], 'parts': row['affected_parts'],
+             'disposition': str(row['decision'].get('disposition') or '').replace('_', ' '), 'decided_at': row['decided_at'],
+             'files': row['attachments']} for row in change_workspace.changes() if row['decision']]
+    return sorted(rows, key=lambda row: (row['decided_at'], row['number']), reverse=True)
+
+
+def _quality_records() -> list[dict]:
+    """Windchill quality records EIF has analysed, newest first. Read from retained results, so Windchill may be offline."""
+    from . import memory_insights  # noqa: PLC0415
+    return [{'kind': row['kind'], 'number': row['number'], 'title': row['title'], 'state': row['state'], 'parts': row['parts'],
+             'causes': len(row['causes']), 'options': len(row['actions']), 'analysed_at': row['updated_at']}
+            for row in memory_insights.read()['records'] if row['causes']]
+
+
 @router.get('/investigations')
 def investigations(_identity=Depends(graph_read_identity)):
-    try:
-        return _investigations().catalog()
-    except LookupError as exc:
-        raise HTTPException(404, str(exc)) from exc
+    """Everything EIF has investigated: decided Windchill changes, analysed Windchill quality records, and the
+    investigations with tested options in the knowledge graph. One unreadable source is named; the others stay listed."""
+    result = {'change_orders': [], 'sites': [], 'windchill_changes': [], 'quality_records': [], 'problems': []}
+    for label, read in (('investigations in the knowledge graph', lambda: result.update(_investigations().catalog())),
+                        ('decided Windchill changes', lambda: result.update(windchill_changes=_decided_changes())),
+                        ('analysed Windchill quality records', lambda: result.update(quality_records=_quality_records()))):
+        try:
+            read()
+        except Exception as exc:
+            logger.warning('Investigation list: the %s could not be read (%s).', label, type(exc).__name__)
+            result['problems'].append(f'The {label} could not be read; try again later.')
+    return result
 
 
 def _escape_confirmation(change_id: str):
@@ -519,6 +544,8 @@ def investigation(change_id: str, _identity=Depends(graph_read_identity)):
     from . import escape_point  # noqa: PLC0415
     try:
         result = _investigations().resolve(change_id)
+    except _investigations().SourceUnavailable as exc:
+        raise HTTPException(503, str(exc)) from exc
     except LookupError as exc:
         raise HTTPException(404, str(exc)) from exc
     return escape_point.apply(result, _escape_confirmation(change_id))
@@ -541,6 +568,8 @@ def confirm_escape_point(change_id: str, payload: EscapePointConfirmation, reque
         raise HTTPException(422, 'Confirm that you reviewed the escape point and its evidence.')
     try:
         result = _investigations().resolve(change_id)
+    except _investigations().SourceUnavailable as exc:
+        raise HTTPException(503, str(exc)) from exc
     except LookupError as exc:
         raise HTTPException(404, str(exc)) from exc
     proposal = escape_point.propose(result)
@@ -563,6 +592,8 @@ async def investigation_recommendation(change_id: str, _identity=Depends(graph_r
     module = _investigations()
     try:
         context = module.recommendation_context(escape_point.apply(module.resolve(change_id), _escape_confirmation(change_id)))
+    except module.SourceUnavailable as exc:
+        raise HTTPException(503, str(exc)) from exc
     except LookupError as exc:
         raise HTTPException(404, str(exc)) from exc
     system = ('You are the recommendation agent for an engineering corrective-action decision. Choose ONE option from options, '
@@ -618,7 +649,10 @@ class ProfileDecision(BaseModel):
 def _scenario_graph():
     from . import change_investigation  # noqa: PLC0415
     try:
-        return change_investigation.scenario(), str(change_investigation._source().name)
+        source = change_investigation._source()
+        return change_investigation.scenario(), source.name if source else 'knowledge-graph'
+    except change_investigation.SourceUnavailable as exc:
+        raise HTTPException(503, str(exc)) from exc
     except LookupError as exc:
         raise HTTPException(404, str(exc)) from exc
 
