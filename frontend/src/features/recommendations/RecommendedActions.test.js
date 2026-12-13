@@ -21,6 +21,11 @@ test('an explicit conflicting verdict holds substitution even without a property
  expect(screen.getByText('Do not propose substitution; resolve the recorded conflicts.')).toBeVisible();
 });
 
+test('a part without a matching characteristic is never proposed',()=>{
+ render(<RecommendedActions service="similar-parts" data={{similar_parts:[{name:'Bearing housing',similarity_score:29,conflicts:[],compatibility:'insufficient_evidence'}]}}/>);
+ expect(screen.getByText('Do not propose substitution; no matching engineering characteristic is recorded.')).toBeVisible();
+});
+
 test('no candidates produces no contradictory recommendation task panel',()=>{
  render(<RecommendedActions service="similar-parts" data={{similar_parts:[]}}/>);
  expect(screen.queryByRole('heading',{name:'Recommended CO review tasks'})).not.toBeInTheDocument();

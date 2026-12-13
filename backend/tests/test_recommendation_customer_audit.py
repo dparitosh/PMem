@@ -97,6 +97,35 @@ def test_engineering_conflict_holds_reuse_even_with_identical_names(field,left,r
     assert result['similarity_score'] <= 35
 
 
+def test_shared_revision_letter_does_not_make_a_housing_a_bearing_replacement():
+    bearing = dict(material='Bearing steel', diameter='30 mm', outerDiameter='62 mm', clearanceClass='C3', revision='B')
+    graph = Graph([record('root','6206 bearing C3',**bearing), record('housing','Bearing housing revision B',revision='B'),
+                   record('cn','6206 bearing CN',**{**bearing,'clearanceClass':'CN'}), record('same','Alternative maker part',**bearing)])
+    rows = RecommendationEngine(graph).similar('root')['similar_parts']
+    assert [row['node_id'] for row in rows] == ['same','cn','housing']
+    assert [row['compatibility'] for row in rows] == ['requires_engineering_review','conflicting_evidence','insufficient_evidence']
+    assert rows[1]['conflicts'] == ['clearance']
+    assert rows[2]['score_evidence']['matched_characteristics'] == []
+
+
+def test_unit_published_as_a_separate_value_is_used():
+    import json
+    def part(node_id, *units):
+        key = 'https://customer.example/v1/diameter'
+        return record(node_id,'Part',rdf_properties=json.dumps({key:[{'value':'30.0'}], key+'_unit':[{'value':u} for u in units]}))
+    def status(*units):
+        row = RecommendationEngine(Graph([part('root','mm'), part('other',*units)])).similar('root')['similar_parts'][0]
+        return next(item['status'] for item in row['engineering_comparisons'] if item['property']=='diameter')
+    assert status('mm') == 'match'
+    assert status('in') == 'conflict'
+    assert status('mm','in') == 'unassessed'
+
+
+def test_shared_material_alone_is_not_enough_evidence():
+    rows = [record('root','Shaft',material='Steel'), record('other','Cover',material='Steel')]
+    assert RecommendationEngine(Graph(rows)).similar('root')['similar_parts'][0]['compatibility'] == 'insufficient_evidence'
+
+
 def test_missing_units_multiple_values_and_embedded_markup_are_unassessed():
     result = compare({'diameter':'10', 'material':['Steel','Iron'], 'specification':'<xml>secret</xml>'}, {'diameter':'10 mm','material':'Steel'})
     assert all(row['status'] == 'unassessed' for row in result)

@@ -8,7 +8,11 @@ from backend.eif_platform.graph_evidence_contract import kind, local
 
 ALIASES = {
     'material': {'material', 'materialname', 'materialgrade'},
-    'diameter': {'diameter', 'nominaldiameter', 'outerdiameter'},
+    # Separate characteristics: a bearing or tube records a bore and an outside
+    # diameter, and treating them as one value makes both incomparable.
+    'diameter': {'diameter', 'nominaldiameter', 'borediameter', 'innerdiameter'},
+    'outer_diameter': {'outerdiameter', 'outsidediameter'},
+    'clearance': {'clearanceclass', 'internalclearance', 'clearance'},
     'length': {'length', 'nominallength'},
     'width': {'width'}, 'height': {'height'},
     'mass': {'mass', 'weight'},
@@ -18,11 +22,22 @@ ALIASES = {
     'configuration': {'configuration', 'configurationid', 'variant'},
     'effectivity': {'effectivity', 'effectivitydate'},
 }
-NUMERIC = {'diameter', 'length', 'width', 'height', 'mass', 'tolerance'}
+NUMERIC = {'diameter', 'outer_diameter', 'length', 'width', 'height', 'mass', 'tolerance'}
+# These identify an issue of one part. Two unrelated parts can both be revision B,
+# so agreement is never evidence that they are alike; a difference still holds reuse.
+ISSUE_FIELDS = {'revision', 'configuration', 'effectivity'}
+CHARACTERISTICS = tuple(field for field in ALIASES if field not in ISSUE_FIELDS)
 UNITS = {'mm': ('length', .001), 'cm': ('length', .01), 'm': ('length', 1),
          'in': ('length', .0254), 'inch': ('length', .0254), 'inches': ('length', .0254),
          'um': ('length', .000001), '\u00b5m': ('length', .000001), '\u03bcm': ('length', .000001),
          'kg': ('mass', 1), 'g': ('mass', .001), 'lb': ('mass', .45359237), 'lbs': ('mass', .45359237)}
+
+
+def _recorded_unit(recorded):
+    """Published records keep the unit as its own typed value; more than one is ambiguous."""
+    units = {item.get('value', item.get('@value')) if isinstance(item, dict) else item
+             for item in (recorded if isinstance(recorded, list) else [recorded])}
+    return units.pop() if len(units) == 1 else None
 
 
 def values(properties):
@@ -52,7 +67,7 @@ def values(properties):
                 if text and len(text) <= 500 and '<' not in text and '{' not in text:
                     unit = item.get('unit') if isinstance(item, dict) else None
                     if not unit:
-                        unit = source.get(str(key) + '_unit') or source.get(field + '_unit')
+                        unit = _recorded_unit(source.get(str(key) + '_unit') or source.get(field + '_unit'))
                     text += ' ' + unit if isinstance(unit, str) and unit.strip() else ''
                     if text not in found:
                         found.append(text)
@@ -113,6 +128,16 @@ def compare(source, candidate):
                 reason = 'Exact declared value comparison; equivalence is not inferred'
         comparisons.append({'property': field, 'source': left, 'candidate': right, 'status': state, 'reason': reason})
     return comparisons
+
+
+def matched_characteristics(comparisons):
+    return [row['property'] for row in comparisons
+            if row['status'] == 'match' and row['property'] in CHARACTERISTICS]
+
+
+def supports_reuse(comparisons):
+    """A shared material alone does not show that two parts do the same job."""
+    return any(field != 'material' for field in matched_characteristics(comparisons))
 
 
 def name_score(a, b):

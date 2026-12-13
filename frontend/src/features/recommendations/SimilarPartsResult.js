@@ -5,6 +5,7 @@ import '../../pages/GoldenConfigPage.css';
 import '../../pages/ChangeImpactPage.css';
 
 const blocked = part => (Array.isArray(part.conflicts) && part.conflicts.length > 0) || part.compatibility === 'conflicting_evidence';
+const unproven = part => !blocked(part) && part.compatibility === 'insufficient_evidence';
 const score = value => (typeof value === 'number' ? Math.round(value) : '—');
 
 const SimilarPartsResult = ({ data }) => {
@@ -12,7 +13,7 @@ const SimilarPartsResult = ({ data }) => {
   if (data.message && !data.source_part) return <p className="eif-panel__meta">{data.message}</p>;
   const sp = data.source_part || {};
   const parts = data.similar_parts || [];
-  const open = parts.filter(part => !blocked(part));
+  const open = parts.filter(part => !blocked(part) && !unproven(part));
   const best = [...open].sort((a, b) => (b.similarity_score || 0) - (a.similarity_score || 0))[0];
   const typeMatches = parts.filter(p => p.type_match ?? p.score_evidence?.graph_type_match).length;
   const shared = parts.some(p => typeof p.shared_assembly === 'boolean') ? parts.filter(p => p.shared_assembly).length : '—';
@@ -24,7 +25,7 @@ const SimilarPartsResult = ({ data }) => {
     xAxis: { type: 'value', max: 100 },
     yAxis: { type: 'category', inverse: true, data: parts.map(p => p.name), axisLabel: { width: 260, overflow: 'truncate' } },
     series: [{ type: 'bar', barMaxWidth: 22, label: { show: true, position: 'right', formatter: ({ value }) => Math.round(value) },
-      data: parts.map(p => ({ value: p.similarity_score || 0, nodeId: p.node_id, itemStyle: { color: blocked(p) ? '#b42318' : p === best ? '#176b45' : '#005a9c' } })) }],
+      data: parts.map(p => ({ value: p.similarity_score || 0, nodeId: p.node_id, itemStyle: { color: blocked(p) ? '#b42318' : p === best ? '#176b45' : unproven(p) ? '#6b7785' : '#005a9c' } })) }],
   } : null, [parts, best]);
   const openInGraph = params => { const part = parts[params.dataIndex]; if (part?.node_id) window.location.hash = '#/graph?' + new URLSearchParams({ node_id: part.node_id, ...(part.ontology_id ? { ontology_id: part.ontology_id } : {}) }).toString(); };
   const comparisons = parts.flatMap(p => (p.engineering_comparisons || []).map(item => ({ part: p, item })));
@@ -38,25 +39,25 @@ const SimilarPartsResult = ({ data }) => {
       </header>
       <div className="ci-decision__grid">
         <div className="ci-decision__card"><h4>Best candidate</h4>
-          {best ? <><p className="ci-big">{best.name}</p><p className="eif-panel__meta">Match score {score(best.similarity_score)} · {best.score_evidence?.engineering_assessed ?? 0} of {best.engineering_comparisons?.length ?? 0} properties compared</p></> : <p className="eif-panel__meta">Every candidate has conflicting evidence.</p>}</div>
+          {best ? <><p className="ci-big">{best.name}</p><p className="eif-panel__meta">Match score {score(best.similarity_score)} · {best.score_evidence?.engineering_assessed ?? 0} of {best.engineering_comparisons?.length ?? 0} properties compared</p></> : <p className="eif-panel__meta">{parts.length ? 'No part matches on a recorded engineering characteristic without a conflict.' : 'No comparable part was found.'}</p>}</div>
         <div className="ci-decision__card"><h4>Held by conflicts</h4>
           <ul className="ci-attention">{parts.filter(blocked).slice(0, 4).map(part => <li key={part.node_id || part.name}><span className="ci-chip ci-chip--fail">{(part.conflicts || []).join(', ') || 'Conflict'}</span> {part.name}</li>)}
             {!parts.some(blocked) && <li>None</li>}</ul></div>
       </div>
-      <p className="ci-next"><strong>Next step:</strong> {best ? `Compare ${best.name} property by property, then raise a substitution request for engineering approval.` : 'Resolve the recorded conflicts or widen the search before proposing reuse.'}</p>
+      <p className="ci-next"><strong>Next step:</strong> {best ? `Compare ${best.name} property by property, then raise a substitution request for engineering approval.` : 'Resolve the recorded conflicts, record the missing properties or widen the search before proposing reuse.'}</p>
     </section>
     <div className="ci-kpis" role="list" aria-label="Reuse at a glance">
-      {[['Candidates found', parts.length], ['Without conflicts', open.length], ['Type match', typeMatches], ['Shared assembly', shared]].map(([label, v]) =>
+      {[['Parts compared', parts.length], ['Candidates to review', open.length], ['Type match', typeMatches], ['Shared assembly', shared]].map(([label, v]) =>
         <div key={label} role="listitem" className="ci-kpi"><strong>{v}</strong><span>{label}</span></div>)}
     </div>
-    <EChartPanel title="Match score by candidate" description="Green: best reusable candidate. Red: held by conflicting evidence. Select a bar to open the part in the knowledge graph." option={chart} onSelect={openInGraph} height={Math.max(180, parts.length * 44)} />
+    <EChartPanel title="Match score by candidate" description="Green: best reusable candidate. Red: held by conflicting evidence. Grey: not enough evidence. Select a bar to open the part in the knowledge graph." option={chart} onSelect={openInGraph} height={Math.max(180, parts.length * 44)} />
     {data.coverage?.limit_reached && <p role="status">The candidate limit was reached. Ranking covers only the inspected candidate slice; narrow the ontology scope before deciding on reuse.</p>}
     <ResultTabBar tabs={tabs} active={tab} onChange={setTab}>
       {tab === 'overview' && <div className="golden-config__table-wrap"><table className="golden-config__table ci-table">
         <caption>How candidates are ranked</caption>
         <tbody>
           <tr><th scope="row" style={{ width: 180 }}>Scope</th><td>{data.ranking_scope || 'Typed engineering candidates in the selected ontology.'}</td></tr>
-          <tr><th scope="row">Decision rule</th><td>Missing evidence earns no points. Any property conflict holds reuse until engineering resolves it. A match score is not interchangeability approval.</td></tr>
+          <tr><th scope="row">Decision rule</th><td>Missing evidence and a matching revision letter earn no points. Any property conflict holds reuse until engineering resolves it. A match score is not interchangeability approval.</td></tr>
           {sp.source_tag && <tr><th scope="row">Source</th><td>{sp.source_tag}</td></tr>}
         </tbody></table></div>}
       {tab === 'results' && (parts.length ? <div className="golden-config__table-wrap"><table className="golden-config__table ci-table">
@@ -67,8 +68,8 @@ const SimilarPartsResult = ({ data }) => {
             <details><summary>Record identity and source</summary><dl><dt>Identity</dt><dd>{p.node_id || 'Not supplied'}</dd><dt>Source</dt><dd>{p.ontology_id || p.source_ontology || p.source_tag || 'Not supplied'}</dd></dl></details></th>
           <td>{score(p.similarity_score)}</td>
           <td>{p.score_evidence?.engineering_assessed ?? 0} of {p.engineering_comparisons?.length ?? 0}</td>
-          <td><span className={`golden-config__outcome golden-config__outcome--${blocked(p) ? 'fail' : 'pass'}`}>{blocked(p) ? `Conflicts: ${(p.conflicts || []).join(', ') || 'recorded'}` : 'No conflicts'}</span></td>
-          <td>{blocked(p) ? 'Do not substitute; resolve the conflicts.' : 'Review properties before considering reuse.'}</td>
+          <td><span className={`golden-config__outcome golden-config__outcome--${blocked(p) ? 'fail' : unproven(p) ? 'unknown' : 'pass'}`}>{blocked(p) ? `Conflicts: ${(p.conflicts || []).join(', ') || 'recorded'}` : unproven(p) ? 'Not enough evidence' : 'No conflicts'}</span></td>
+          <td>{blocked(p) ? 'Do not substitute; resolve the conflicts.' : unproven(p) ? 'Not a candidate until a matching characteristic is recorded.' : 'Review properties before considering reuse.'}</td>
         </tr>)}</tbody></table></div> : <p className="eif-panel__meta">No matches found.</p>)}
       {tab === 'properties' && (comparisons.length ? <div className="golden-config__table-wrap"><table className="golden-config__table ci-table">
         <caption>Engineering properties: reference part {sp.name} against each candidate</caption>

@@ -10,9 +10,10 @@ export default function RecommendedActions({service,data}) {
   if(service==='similar-parts') rows=(data.similar_parts||[]).map(item=>{
     const conflicts=Array.isArray(item.conflicts)?item.conflicts:[];
     const blocked=conflicts.length>0||item.compatibility==='conflicting_evidence';
+    const unproven=!blocked&&item.compatibility==='insufficient_evidence';
     return {name:item.name,
-      action:blocked?'Do not propose substitution; resolve the recorded conflicts.':'Compare the recorded dimensions, material, units and missing evidence before considering reuse.',
-      reason:blocked?`Conflicting evidence${conflicts.length?`: ${conflicts.join(', ')}`:''}.`:typeof item.similarity_score==='number'?`Similarity indicator: ${item.similarity_score}; this is not interchangeability approval.`:'Candidate returned by the bounded comparison.'};
+      action:unproven?'Do not propose substitution; no matching engineering characteristic is recorded.':blocked?'Do not propose substitution; resolve the recorded conflicts.':'Compare the recorded dimensions, material, units and missing evidence before considering reuse.',
+      reason:unproven?'Only the name, material or revision agrees.':blocked?`Conflicting evidence${conflicts.length?`: ${conflicts.join(', ')}`:''}.`:typeof item.similarity_score==='number'?`Similarity indicator: ${item.similarity_score}; this is not interchangeability approval.`:'Candidate returned by the bounded comparison.'};
   });
   if(service==='manufacturing') rows=(data.direct_processes||[]).map(item=>({name:item.name||item.process_name,
     action:'Review this recorded process link and verify the operation, sequence and applicable part revision.',reason:'Direct process association; manufacturing readiness still needs review.'}));

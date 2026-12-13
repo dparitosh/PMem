@@ -6,7 +6,8 @@ import re
 from urllib.parse import unquote
 from fastapi import HTTPException
 from neo4j.exceptions import DriverError, Neo4jError
-from .engineering_comparison import compare, declared_relation, kind, local, name_score, values
+from .engineering_comparison import (CHARACTERISTICS, compare, declared_relation, kind, local,
+                                     matched_characteristics, name_score, supports_reuse, values)
 from backend.eif_platform.graph_access import graph_projection_reader
 
 EXCLUDED = ['StagedOntologyResource', 'RetainedOntologyIdentity', 'OntologyPublication',
@@ -165,11 +166,13 @@ class RecommendationEngine:
             checked = [entry for entry in comparisons if entry['status'] != 'unassessed']
             matched = sum(entry['status'] == 'match' for entry in checked)
             conflicts = [entry['property'] for entry in checked if entry['status'] == 'conflict']
+            characteristics = matched_characteristics(comparisons)
+            supported = supports_reuse(comparisons)
             lexical = name_score(display(root), display(row))
             # Missing engineering evidence earns no points; lexical agreement
             # cannot mask a dimensional/material/configuration conflict.
             name_factor = .5 * lexical['token_jaccard'] + .5 * lexical['character_trigram_jaccard']
-            score = 15 + 20 * name_factor + 65 * matched / len(comparisons)
+            score = 15 + 20 * name_factor + 65 * len(characteristics) / len(CHARACTERISTICS)
             if conflicts:
                 score = min(score, 35)
             candidates.append({'node_id': row['id'], 'name': display(row),
@@ -177,16 +180,19 @@ class RecommendationEngine:
                 'source_tag': (row.get('properties') or {}).get('ontology_id'), 'type_match': True,
                 'source_tag_match': (row.get('properties') or {}).get('ontology_id') == (root.get('properties') or {}).get('ontology_id'),
                 'similarity_score': round(score, 2), 'score_evidence': {**lexical, 'graph_type_match': True,
-                    'engineering_matches': matched, 'engineering_assessed': len(checked),
+                    'engineering_matches': matched, 'matched_characteristics': characteristics, 'engineering_assessed': len(checked),
                     'weights': {'business_type': .15, 'name': .20, 'engineering_properties': .65}},
                 'engineering_comparisons': comparisons, 'conflicts': conflicts,
                 'evidence_coverage': round(len(checked) / len(comparisons), 3),
-                'compatibility': 'conflicting_evidence' if conflicts else 'requires_engineering_review',
+                'compatibility': 'conflicting_evidence' if conflicts else 'requires_engineering_review' if supported else 'insufficient_evidence',
                 'eligible_for_substitution': False,
                 'missing_evidence': [entry['property'] for entry in comparisons if entry['status'] == 'unassessed'],
                 'shared_assembly': None, 'traceability_link': None, 'rflp_layer_match': None,
                 'comparison_basis': 'Declared business type, name tokens/trigrams and engineering properties with explicit units. Engineering release approval is required for substitution.'})
-        candidates.sort(key=lambda row: (bool(row['conflicts']), -row['similarity_score'], row['node_id']))
+        # Reviewable parts first, then related parts held by a conflict, then parts
+        # that share no characteristic beyond a name, material or revision letter.
+        candidates.sort(key=lambda row: (not supports_reuse(row['engineering_comparisons']), bool(row['conflicts']),
+                                         -row['similarity_score'], row['node_id']))
         return {'source_part': {'node_id': root['id'], 'name': display(root), 'source_tag': (root.get('properties') or {}).get('ontology_id')},
             'source_evidence': provenance(root),
             'similar_parts': candidates[:max(1, min(top_n, 50))], 'advisory_only': True,
@@ -194,7 +200,7 @@ class RecommendationEngine:
                          'requested_scope': self.scope(scope),
                          'default_ontology_scope': (root.get('properties') or {}).get('ontology_id') or (root.get('properties') or {}).get('source_ontology') or None,
                          'limit_reached': limited, 'whole_graph_complete': False},
-            'ranking_scope': 'Up to 200 typed engineering candidates in the requested scope, defaulting to the selected record ontology when no scope is supplied. Legacy retrieval covers published resources and declared business labels. Scores combine type (15%), tokens/trigrams (20%) and declared engineering properties (65%). Missing evidence earns no engineering points; conflicts hold reuse. Scores are not calibrated confidence.'}
+            'ranking_scope': 'Up to 200 typed engineering candidates in the requested scope, defaulting to the selected record ontology when no scope is supplied. Legacy retrieval covers published resources and declared business labels. Scores combine type (15%), tokens/trigrams (20%) and matching engineering characteristics (65%). Matching revision, configuration or effectivity earns no points, and a part needs at least one matching characteristic besides material to be a candidate. Missing evidence earns no engineering points; conflicts hold reuse. Scores are not calibrated confidence.'}
 
     def edges(self, frontier, scope):
         # Select eligible dependency edges BEFORE the cap so unrelated metadata

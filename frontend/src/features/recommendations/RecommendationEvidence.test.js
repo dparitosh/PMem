@@ -69,3 +69,9 @@ test('upstream traversal keeps the original assembly-to-part arrow direction',()
  fireEvent.click(screen.getByRole('button',{name:'Inspect Drive assembly'}));
  expect(screen.getByRole('status')).toHaveTextContent('Bearing \u2192 Drive assembly');
 });
+
+test('a weak match is not named as the best candidate',()=>{
+ render(<SimilarPartsResult data={{source_part:{name:'6206 bearing'},similar_parts:[{node_id:'h',name:'Bearing housing',similarity_score:23,conflicts:[],compatibility:'insufficient_evidence'}]}}/>);
+ expect(screen.getByText('No reusable part yet')).toBeInTheDocument();
+ expect(screen.queryByText(/Compare Bearing housing/)).not.toBeInTheDocument();
+});

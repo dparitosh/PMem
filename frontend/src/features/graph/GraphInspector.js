@@ -43,7 +43,7 @@ function RecPanelResult({ service, data, setRecPanel, setActiveTab }) {
         {(data.similar_parts || []).slice(0, 10).map((p, i) => (
           <div key={i} style={_ROW}>
             <strong>{p.name}</strong> {'—'} <span style={{ color: UI_COLORS.primaryText, fontWeight: 600 }}>{p.similarity_score}</span>
-            <p>{p.conflicts?.length ? `Conflicts: ${p.conflicts.join(', ')}` : 'Engineering review required'} · {p.score_evidence?.engineering_assessed ?? 0} properties assessed</p>
+            <p>{p.conflicts?.length ? `Conflicts: ${p.conflicts.join(', ')}` : p.compatibility === 'insufficient_evidence' ? 'Not enough evidence' : 'Engineering review required'} · {p.score_evidence?.engineering_assessed ?? 0} properties assessed</p>
             {p.shared_assembly && <span style={_PILL('#27ae60')}>Assembly</span>}
             {p.traceability_link && <span style={_PILL('#e67e22')}>{p.traceability_link}</span>}
           </div>

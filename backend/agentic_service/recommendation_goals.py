@@ -69,7 +69,7 @@ def completion_evidence(context, observations, evidence_steps):
                 if not isinstance(rows, list):
                     return []
                 if eligible_only:
-                    rows = [row for row in rows if isinstance(row, dict) and not row.get('conflicts') and row.get('compatibility') != 'conflicting_evidence']
+                    rows = [row for row in rows if isinstance(row, dict) and not row.get('conflicts') and row.get('compatibility') not in {'conflicting_evidence', 'insufficient_evidence'}]
                 return list(dict.fromkeys(str(row.get('name') or row.get('process_name') or '').strip()
                     for row in rows if isinstance(row, dict) and (row.get('name') or row.get('process_name'))))[:5]
 
