@@ -114,7 +114,8 @@ def _health(state: dict) -> tuple[bool, str]:
     last = health.get('last_success_at')
     interval = poll_seconds()
     if health.get('error'):
-        return False, f"Polling is failing since {_when(health.get('failing_since'))}. The last successful poll was {_when(last) if last else 'never'}."
+        cause = ' The gateway answers, but the Windchill server behind it may be stopped or unreachable.' if 'stopped or unreachable' in health['error'] else ''
+        return False, f"Polling is failing since {_when(health.get('failing_since'))}. The last successful poll was {_when(last) if last else 'never'}.{cause}"
     if not last:
         return False, 'EIF has no completed Windchill poll on record.'
     age = (datetime.now(timezone.utc) - datetime.fromisoformat(last.replace('Z', '+00:00'))).total_seconds()

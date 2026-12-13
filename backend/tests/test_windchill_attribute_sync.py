@@ -309,3 +309,58 @@ def test_former_reviewer_wording_is_corrected_when_read_unless_someone_reviewed(
     assert read({**RCA, 'confirmation': {'confirmed_by': 'q'}}, {**SOL, 'selection': {'selected_by': 'q'}}) == row   # a real review
     assert read(None, None) == row                                                         # EIF does not hold the result
     assert read({**RCA, 'created_at': '2026-12-11'}, {**SOL, 'created_at': '2026-12-11'}) == row   # another result
+
+
+def _former_capa(monkeypatch, filler=''):
+    """One completed CAPA in Windchill with the former sentences, and EIF holding the unreviewed results."""
+    rca = {**RCA, 'analysis': {**RCA['analysis'], 'causes': [{**RCA['analysis']['causes'][0], 'statement': 'Seat out of tolerance' + filler}]}}
+    row = {'ID': 'OR:capa:1', 'Number': '1', 'EIF_STATUS': {'Value': 'COMPLETED_IMPLEMENTATION'}, 'Description': 'typed by a person',
+           'EIF_RCA': 'Occurrence cause: C1: Seat' + filler + '\nConfirmed by Site, Administrator on 2026-12-10.',
+           'EIF_RECOMM_OPTION': a.solution_attributes('1', SOL, False, 'X', 'Site, Administrator', former=True)['EIF_RECOMM_OPTION']}
+    writes, down = [], []
+
+    async def read_all(url, tool, args, headers, transport=None):
+        if down:
+            raise a.client.WindchillMCPError('Windchill MCP returned HTTP 500 when connecting')
+        return [dict(row)]
+
+    async def write(settings, entry, values, headers, transport):
+        writes.append(values)
+        row.update({k: v for k, v in values.items() if k != 'EIF_STATUS'})
+        return {}
+
+    async def stored(settings, path, transport): return rca if path.startswith('rca/') else SOL
+
+    async def modified(*_): return 'T2'
+    from backend.windchill_mcp import event_sync
+    monkeypatch.setattr(event_sync, 'read_all', read_all)
+    for name, fake in (('_write', write), ('_stored', stored), ('_modified_after', modified)):
+        monkeypatch.setattr(a, name, fake)
+    entry = {'kind': 'CAPA', 'number': '1', 'oid': 'OR:capa:1', 'eif_attributes': {'digest': 'd', 'status': 'COMPLETED_IMPLEMENTATION'}}
+    state = {'process': {'CAPA:1': entry}}
+    return state, entry, writes, down, lambda: asyncio.run(a.correct_former_reviews(SimpleNamespace(mcp_url='http://mcp.example'), state, {}))
+
+
+def test_the_poller_corrects_only_the_review_sentence_and_only_once(monkeypatch):
+    state, entry, writes, _, run = _former_capa(monkeypatch)
+    assert run() == {'corrected': 1} and run() == {} and len(writes) == 1
+    assert set(writes[0]) == {'EIF_STATUS', 'EIF_RCA', 'EIF_RECOMM_OPTION'} and writes[0]['EIF_STATUS'] == 'COMPLETED_IMPLEMENTATION'
+    assert writes[0]['EIF_RCA'].startswith('Occurrence cause: C1: Seat') and 'Administrator' not in str(writes[0])
+    assert 'Confirmed by Site, Administrator' in entry['review_text']['former']['EIF_RCA']
+    assert entry['eif_attributes']['digest'] == 'd' and state['eif_writes'] == {'CAPA:1': 'T2'}   # nothing is sent or run again
+
+
+def test_the_corrected_sentence_survives_the_length_limit(monkeypatch):
+    _, _, writes, _, run = _former_capa(monkeypatch, filler=' x' * 220)
+    run()
+    assert 'Not yet confirmed by a reviewer.' in writes[0]['EIF_RCA'] and len(writes[0]['EIF_RCA'].encode()) <= 500
+
+
+def test_an_outage_does_not_use_up_the_tries(monkeypatch):
+    _, entry, writes, down, run = _former_capa(monkeypatch)
+    down.append(1)
+    assert [run() for _ in range(5)] == [{'failed': 1}] * 5 and not writes
+    down.clear()
+    assert run() == {'corrected': 1}
+    entry.pop('review_text')
+    assert run() == {'already_right': 1} and len(writes) == 1

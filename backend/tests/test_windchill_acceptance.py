@@ -72,3 +72,11 @@ def test_native_warning_does_not_gate_the_lessons_and_agent_steps(monkeypatch):
     # The steps after the model check belong to run() itself, never to a condition on the proposal mode.
     tree = ast.parse(inspect.getsource(acceptance.run))
     assert not [n for n in ast.walk(tree) if isinstance(n, ast.If) and 'OLLAMA_PROPOSAL_MODE' in ast.dump(n.test)]
+
+
+def test_a_gateway_without_windchill_behind_it_is_named():
+    import asyncio
+    import httpx
+    down = httpx.MockTransport(lambda request: httpx.Response(500, json={'statusCode': 500, 'message': 'Internal server error'}))
+    with pytest.raises(client.WindchillMCPError, match='HTTP 500 when connecting.*stopped or unreachable.*Internal server error'):
+        asyncio.run(client.call_tool('http://mcp.example', 'wc_query', {}, {}, transport=down))

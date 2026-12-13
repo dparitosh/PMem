@@ -74,6 +74,11 @@ async def call_tool(url: str, name: str, arguments: dict[str, Any], headers: dic
             init = await _post(client, url, base, {'jsonrpc': '2.0', 'id': 1, 'method': 'initialize',
                                                    'params': {'protocolVersion': PROTOCOL_VERSION, 'capabilities': {}, 'clientInfo': CLIENT_INFO}},
                                max_response_bytes)
+            if init.status_code >= 500:
+                # No tool has run yet, so this is the connection and not a request Windchill refused.
+                raise WindchillMCPError(f'Windchill MCP returned HTTP {init.status_code} when connecting: the gateway answered, but the '
+                                        'Windchill server behind it may be stopped or unreachable. Gateway reply: '
+                                        + (' '.join((init.text or '').split())[:120] or 'empty'))
             message = _parse(init, 1)
             if message is None or 'error' in message:
                 raise WindchillMCPError('Windchill MCP initialize failed.')

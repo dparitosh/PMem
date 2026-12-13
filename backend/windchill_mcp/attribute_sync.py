@@ -255,6 +255,59 @@ async def writeback(settings: Any, state: dict, headers: dict[str, str], transpo
     return counts
 
 
+def _review_kept(text: str) -> str:
+    """The corrected text within the length limit; when it must be cut, the review sentence goes first so it stays."""
+    if len(text.encode('utf-8')) <= MAX_TEXT:
+        return text
+    lines = text.splitlines()
+    return clip(chr(10).join(sorted(lines, key=lambda line: 'by the EIF agent on' not in line)))
+
+
+async def correct_former_reviews(settings: Any, state: dict, headers: dict[str, str], transport: httpx.AsyncBaseTransport | None = None,
+                                 agent_transport: httpx.AsyncBaseTransport | None = None) -> dict[str, int]:
+    """Replaces, once per CAPA, the sentence that named the record's owner as the reviewer of an unreviewed draft. Only that
+    sentence in EIF_RCA and EIF_RECOMM_OPTION changes: status, source id, reports and agent runs stay. The earlier text is
+    kept in the entry. A CAPA whose result EIF does not hold, or that a person reviewed, is left as it is."""
+    from . import event_sync
+    counts: dict[str, int] = {}
+    for key, entry in (state.get('process') or {}).items():
+        if entry.get('kind') != 'CAPA' or not entry.get('oid') or not entry.get('eif_attributes') or entry.get('review_text') \
+                or entry.get('eif_progress') or entry.get('review_text_failures', 0) >= MAX_ATTEMPTS:
+            continue
+        number, problem = entry['number'], ''
+        try:
+            rows = await event_sync.read_all(settings.mcp_url, contract.TOOL_QUERY, {
+                'domain': 'CAPA', 'entity_set': 'CAPAs', 'filter': f"Number eq '{number}'"}, headers, transport)
+            row = rows[0] if rows else {}
+            if row.get('ID') != entry['oid']:
+                continue   # deleted or replaced in Windchill: the orchestrator handles that
+            new = await with_current_review(row, number, lambda path: _stored(settings, path, agent_transport))
+            changed = {f: _review_kept(new[f]) for f in FORMER_REVIEW if new.get(f) != row.get(f)}
+            if changed:
+                status = row.get('EIF_STATUS')
+                status = status.get('Value') if isinstance(status, dict) else status
+                result = await _write(settings, entry, {'EIF_STATUS': status, **changed}, headers, transport)
+                problem = _error(result) or 'refused without a reason' if result.get('isError') else ''
+        except (contract.ContractError, client.WindchillMCPError, event_sync.MappingError, httpx.HTTPError, ValueError) as exc:
+            problem = f'{type(exc).__name__}: {str(exc)[:250]}'
+        if problem:
+            log.warning('Review sentence of %s not corrected: %s', key, problem)
+            if 'not reachable' not in problem and 'HTTP 5' not in problem:   # an outage does not use up the tries
+                entry['review_text_failures'] = entry.get('review_text_failures', 0) + 1
+            counts['failed'] = counts.get('failed', 0) + 1
+            continue
+        entry.pop('review_text_failures', None)
+        entry['review_text'] = {'checked_at': _now(), 'former': {f: row[f] for f in changed}}
+        if changed:
+            modified = await _modified_after(settings, entry, headers, transport)
+            if modified:
+                state.setdefault('eif_writes', {})[key] = modified
+            log.info('Review sentence of %s corrected in %s.', key, ', '.join(changed))
+        outcome = 'corrected' if changed else 'already_right'
+        counts[outcome] = counts.get(outcome, 0) + 1
+    return counts
+
+
 def _already_sent(entry: dict, values: dict, attach: bool) -> bool:
     """Whether these values are in Windchill, complete for the current settings (the report too when attachments are on)."""
     if values['EIF_STATUS'].startswith('COMPLETED'):
@@ -282,8 +335,8 @@ async def _one(settings: Any, state: dict, key: str, entry: dict, headers: dict,
         values = {**values, **{name: None for name in TEXT[entry['agent']]}}
     digest = _digest([entry['agent'], values])
     if former and former != values and _already_sent(entry, former, attach):
-        # The same result is already in Windchill in the former wording. A wording change alone never rewrites a
-        # quality record: it stays until the result itself changes or a reviewer confirms it.
+        # The same result is already in Windchill in the former wording. It is not sent again for its wording;
+        # correct_former_reviews replaces only the review sentence.
         counts['unchanged'] = counts.get('unchanged', 0) + 1
         return
     reported = entry.get('eif_attached') or entry['kind'] == 'CR' or not values['EIF_STATUS'].startswith('COMPLETED')

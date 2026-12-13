@@ -15,4 +15,11 @@ Checks: 247 Windchill tests passed, 1 skipped. Not checked against live Windchil
 **Follow-up, same day (live Windchill):** nine CAPAs still carry the former sentence: 0000000004, 0000000005, 0000000008, 0000010010,
 0000010011, 0000010012, 0000010013, 0000010014 and 0000010017. EIF holds no review for any of them. EIF now corrects the sentence when
 it reads a CAPA (Companion answers, decision history) and recognises the current wording in the decision history, which it had missed.
-The text and the attached reports in Windchill are unchanged; correcting them needs an approved write.
+The attached reports in Windchill are unchanged.
+
+**Correction in Windchill (approved by the user, same day):** with `WINDCHILL_ATTRIBUTE_WRITE_ENABLED=true` the poller now replaces that
+sentence once per CAPA, only when EIF holds the result and nobody reviewed it. Status, source id, reports and agent runs stay. The earlier
+text is kept in the poller state (`review_text`). An outage does not use up the three tries. Windchill was unreachable when this was
+added, so the correction had not yet been seen on live records.
+
+**Outage message:** a gateway error while connecting now says that the Windchill server behind it may be stopped or unreachable.

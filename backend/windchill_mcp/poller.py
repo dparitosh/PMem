@@ -831,6 +831,12 @@ async def run(settings: Settings, *, token_provider: TokenProvider, cycles: int 
                     log.info('EIF attributes: %s', await attribute_sync.writeback(settings, state, settings.mcp_headers(await token_provider()), attach=settings.attach_enabled))
                 except Exception:  # noqa: BLE001
                     log.exception('EIF attribute write-back failed this cycle.')
+                try:
+                    corrected = await attribute_sync.correct_former_reviews(settings, state, settings.mcp_headers(await token_provider()))
+                    if corrected:
+                        log.info('EIF review sentences: %s', corrected)
+                except Exception:  # noqa: BLE001
+                    log.exception('The review sentences could not be corrected this cycle.')
             if (state.get('health') or {}).get('error'):
                 log.info('Windchill polls recovered after %s failed cycle(s) since %s.',
                          state['health'].get('failed_cycles'), state['health'].get('failing_since'))
