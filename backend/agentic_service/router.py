@@ -102,6 +102,12 @@ def _memory_report(owner, ontology_id='', job_id='', limit=25, summary=False):
             'notice': 'Saved answers are historical evidence, not refreshed facts or approved lessons.'}
 
 
+@router.get('/memory/insights', dependencies=[Depends(graph_read_identity)], summary='Read causes, actions and approved lessons retained from quality records')
+async def memory_insights_report():
+    from . import memory_insights  # noqa: PLC0415
+    return await _agent_io(memory_insights.read)
+
+
 @router.get('/memory/records', dependencies=[Depends(graph_read_identity)])
 async def memory_records(request: Request, ontology_id: str = Query('', max_length=300),
                          job_id: str = Query('', max_length=300), limit: int = Query(25, ge=1, le=25),

@@ -1,6 +1,7 @@
 """Bounded graph computations; no model-generated queries or business writes."""
 import hashlib
 import json
+import re
 from datetime import datetime, timezone
 from typing import Annotated, Literal
 import networkx as nx
@@ -43,7 +44,8 @@ def snapshot(publisher, request):
             receipts = tx.run("MATCH (p:OntologyPublication {ontology_id:$scope}) WHERE p.current=true AND p.status='published' RETURN p.publication_id AS publication_id, properties(p)['artifact_sha256'] AS artifact_sha256", scope=request.ontology_id).data()
             if len(receipts) != 1 or receipts[0]['publication_id'] != request.publication_id:
                 raise ValueError('Selected graph publication changed or is unavailable; select its current receipt')
-            nodes = tx.run("MATCH (n) WHERE n.ontology_id=$scope AND " + business_instance_filter('n') + " RETURN elementId(n) AS id, coalesce(n.iri,n.uri,elementId(n)) AS iri, coalesce(n.name,n.label,'Unnamed record') AS name, labels(n) AS labels, n.rdf_types AS rdf_types ORDER BY id LIMIT 1001", scope=request.ontology_id).data()
+            nodes = tx.run("MATCH (n) WHERE n.ontology_id=$scope AND " + business_instance_filter('n') + " RETURN elementId(n) AS id, coalesce(n.iri,n.uri,elementId(n)) AS iri, coalesce(n.name,n.label,'Unnamed record') AS name, labels(n) AS labels, n.rdf_types AS rdf_types, " + SOURCE_TYPE + " ORDER BY id LIMIT 1001", scope=request.ontology_id).data()
+            _readable_names(nodes)
             if not nodes: raise ValueError('No published business records in this scope')
             if len(nodes) > NODE_LIMIT: raise ValueError('Scope exceeds 1000 business records; choose a smaller published scope')
             ids = [row['id'] for row in nodes]
@@ -55,6 +57,25 @@ def snapshot(publisher, request):
         except BaseException:
             tx.rollback()
             raise
+
+
+# Model elements without a name carry their tool identifier as the label; only those need their recorded type.
+SOURCE_TYPE = "CASE WHEN coalesce(n.name,n.label) STARTS WITH '_' THEN n.rdf_properties END AS source_properties"
+_TOOL_IDENTIFIER = re.compile(r'_(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{15,}')
+
+
+def _readable_names(nodes):
+    """Show an unnamed model element as 'Unnamed <recorded type>' instead of its tool identifier."""
+    for row in nodes:
+        properties = row.pop('source_properties', None)
+        if not _TOOL_IDENTIFIER.fullmatch(str(row.get('name') or '')):
+            continue
+        try:
+            values = next((v for k, v in json.loads(properties or '{}').items() if k.endswith('/modelType')), [])
+            kind = str(values[0]['value']).rsplit(':', 1)[-1]
+        except (ValueError, TypeError, KeyError, IndexError, AttributeError):
+            kind = ''
+        row['name'] = 'Unnamed ' + (re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', kind).lower() or 'record')
 
 
 def calculate(request, nodes, edges, receipt, ranked=None):
@@ -170,7 +191,8 @@ def options(publisher, ontology_id=''):
                     tx.commit()
                     return {'sources':sources}
                 if len(sources)!=1: raise ValueError('Select one current published ontology scope')
-                nodes = tx.run("MATCH (n) WHERE n.ontology_id=$scope AND " + business_instance_filter('n') + " RETURN elementId(n) AS node_id, coalesce(n.name,n.label,'Unnamed record') AS name, n.revision AS revision, n.rdf_types AS record_types ORDER BY name,node_id LIMIT 1001",scope=ontology_id).data()
+                nodes = tx.run("MATCH (n) WHERE n.ontology_id=$scope AND " + business_instance_filter('n') + " RETURN elementId(n) AS node_id, coalesce(n.name,n.label,'Unnamed record') AS name, n.revision AS revision, n.rdf_types AS record_types, " + SOURCE_TYPE + " ORDER BY name,node_id LIMIT 1001",scope=ontology_id).data()
+                _readable_names(nodes)
                 if len(nodes)>NODE_LIMIT: raise ValueError('Scope exceeds 1000 business records; select a smaller published scope')
                 predicates = tx.run("MATCH (a)-[r]->(b) WHERE a.ontology_id=$scope AND b.ontology_id=$scope AND r.predicate IS NOT NULL AND " + business_instance_filter('a') + " AND " + business_instance_filter('b') + " RETURN DISTINCT r.predicate AS predicate ORDER BY predicate LIMIT 101",scope=ontology_id).data()
                 tx.commit()

@@ -1,17 +1,26 @@
 import React from 'react';
 import useRouteView from '../app/useRouteView';
-const REPORT_VIEWS=['memory','graph-analytics','engineering','reporting'];
+import DataWorkspace from '../Components/DataWorkspace';
+import MemoryInsights from '../Components/MemoryInsights';
 import ReportingReplica from '../Components/ReportingReplica';
 import ReportsTab from '../Components/ReportsTab';
 import MemoryRecords from '../Components/MemoryRecords';
 import GraphAnalyticsPage from './GraphAnalyticsPage';
 
+const TABS = [{ id: 'insights', label: 'What EIF has learned' }, { id: 'memory', label: 'Past questions' }, { id: 'graph-analytics', label: 'Record connections' },
+  { id: 'engineering', label: 'Loaded engineering data' }, { id: 'reporting', label: 'Reporting datasets' }];
+const REPORT_VIEWS = TABS.map(tab => tab.id);
+
 export default function ReportsPage({ searchResults, chatResults, graphData }) {
-  const [view,setView]=useRouteView(REPORT_VIEWS,'memory',undefined,'#/reports');
+  const [view, setView] = useRouteView(REPORT_VIEWS, 'insights', undefined, '#/reports');
   return (
     <div className="eif-page">
-      <nav aria-label="Report types"><button onClick={()=>setView('memory')} aria-pressed={view==='memory'}>Memory records</button><button onClick={()=>setView('graph-analytics')} aria-pressed={view==='graph-analytics'}>Graph Analytics</button><button onClick={()=>setView('engineering')} aria-pressed={view==='engineering'}>Engineering reports</button><button onClick={()=>setView('reporting')} aria-pressed={view==='reporting'}>Reporting data</button></nav>
-      {view==='graph-analytics'?<GraphAnalyticsPage embedded/>:view==='reporting'?<ReportingReplica/>:view==='memory'?<MemoryRecords/>:<ReportsTab searchResults={searchResults} chatResults={chatResults} graphData={graphData} />}
+      <DataWorkspace label="Memory insights" tabs={TABS} active={view} onChange={setView}>{{
+        insights: <MemoryInsights />, memory: <MemoryRecords />,
+        'graph-analytics': view === 'graph-analytics' ? <GraphAnalyticsPage embedded /> : null,
+        engineering: view === 'engineering' ? <ReportsTab searchResults={searchResults} chatResults={chatResults} graphData={graphData} /> : null,
+        reporting: view === 'reporting' ? <ReportingReplica /> : null,
+      }}</DataWorkspace>
     </div>
   );
 }

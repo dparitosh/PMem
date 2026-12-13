@@ -11,20 +11,22 @@ test('opens the exact retained answer using authorized server-side identity and 
  render(<MemoryRecords/>);
  await screen.findByRole('heading',{name:'Bearing tolerance?',exact:true});
  expect(agenticClient.get).toHaveBeenCalledWith(expect.any(String),expect.objectContaining({params:{job_id:'old-turn',ontology_id:'parts'}}));
- expect(screen.getByText('Read retained answer and context').closest('details')).toHaveAttribute('open');
- expect(screen.getByText('This is the retained answer, not a new analysis.')).toBeVisible();
+ expect(screen.getByText('See the answer').closest('details')).toHaveAttribute('open');
+ expect(screen.getByText('parts')).toBeVisible();
 });
 test('missing selected identity is explained without substituting another conversation',async()=>{
  agenticClient.get.mockResolvedValue({data:{limit:25,records:[]}});render(<MemoryRecords/>);
- expect(await screen.findByText(/selected retained conversation is unavailable/)).toBeVisible();
+ expect(await screen.findByText(/saved question is not available to you/)).toBeVisible();
 });
 
 
-test('shows evidence identity separately from an unselected search scope',async()=>{
- agenticClient.get.mockResolvedValue({data:{limit:25,records:[{job_id:'old-turn',user_request:'PMI for it?',response:'25 mm',graph_context:{},retrieval:{grounding:{resolved_identity:{resource_id:'bearing-A',label:'BRG-2001-IR/A Inner race',ontology_id:'engineering-ods'}}}}]}});
+test('repeated questions are one entry with the latest answer first',async()=>{
+ window.history.replaceState(null,'','#/reports?view=memory');
+ agenticClient.get.mockResolvedValue({data:{limit:25,records:[{job_id:'b',user_request:'Status of change 1?',response:'Closed',graph_context:{}},{job_id:'a',user_request:'status of change 1',response:'Open',graph_context:{},retrieval:{grounding:{resolved_identity:{label:'Change 1'}}}},{job_id:'c',user_request:'What is X?',response:'Nothing',answerable:false,graph_context:{}}]}});
  render(<MemoryRecords/>);
- expect(await screen.findByText('BRG-2001-IR/A Inner race')).toBeVisible();
- expect(screen.getByText('All available sources (no single ontology selected)')).toBeVisible();
- expect(screen.getByText('bearing-A')).toBeInTheDocument();
- expect(screen.queryByText('No selected business record')).not.toBeInTheDocument();
+ expect(await screen.findByText(/asked 2 times/)).toBeVisible();
+ expect(screen.getAllByRole('heading',{level:3}).map(item=>item.textContent)).toEqual(['Status of change 1?','What is X?']);
+ expect(screen.getByText('Earlier answers (1)')).toBeVisible();
+ expect(screen.getByText(/No answer found/)).toBeVisible();
+ expect(screen.getByText('Change 1')).toBeInTheDocument();
 });
