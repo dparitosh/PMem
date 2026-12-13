@@ -89,7 +89,31 @@ def ollama_wants_json(system: str) -> bool:
     return 'JSON' in (system or '')
 
 
+CONNECT_RETRY_DELAYS = (1.0, 3.0)  # seconds
+
+
+def model_unavailable(exc: Exception) -> str:
+    """Why the model gave no answer, in words a user can act on; the exception name stays for support."""
+    import httpx  # noqa: PLC0415
+    name = f'The language model ({llm_provider()})'
+    if isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout)):
+        return f'{name} could not be reached ({type(exc).__name__}). Try again in a minute; if it continues, check the network or VPN.'
+    return f'{name} is unavailable ({type(exc).__name__}).'
+
+
 async def llm_chat(system: str, prompt: str, max_tokens: int = 1200) -> tuple[str, dict]:
+    """One bounded model call. Only a failed connection is retried: the model never received that request."""
+    import asyncio  # noqa: PLC0415
+    import httpx  # noqa: PLC0415
+    for delay in CONNECT_RETRY_DELAYS:
+        try:
+            return await _llm_chat_once(system, prompt, max_tokens)
+        except (httpx.ConnectError, httpx.ConnectTimeout):
+            await asyncio.sleep(delay)
+    return await _llm_chat_once(system, prompt, max_tokens)
+
+
+async def _llm_chat_once(system: str, prompt: str, max_tokens: int) -> tuple[str, dict]:
     """One bounded, tool-free model call through the platform's provider clients (Ollama or a cloud provider)."""
     import httpx  # noqa: PLC0415
     from backend.core.llm_providers import CLOUD_PROVIDERS, cloud_settings, post_cloud_chat  # noqa: PLC0415

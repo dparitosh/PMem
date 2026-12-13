@@ -76,11 +76,11 @@ def _result(record: dict[str, Any]) -> dict[str, Any]:
 
 async def _extract(text: str) -> tuple[dict | None, dict, str | None]:
     """One bounded model call. Returns (draft or None, model, error message)."""
-    from backend.agentic_service.bounded_llm import _json_object, llm_chat, llm_provider  # noqa: PLC0415
+    from backend.agentic_service.bounded_llm import _json_object, llm_chat, llm_provider, model_unavailable  # noqa: PLC0415
     try:
         output, model = await llm_chat(schema.PROMPT, json.dumps({'analysis_text': text}), int(os.getenv('CI_LLM_MAX_OUTPUT_TOKENS', '3000')))
     except Exception as exc:  # an unavailable model is a supported mode: the user can fill the draft by hand
-        return None, {'provider': llm_provider()}, f'The language model ({llm_provider()}) is unavailable ({type(exc).__name__}). Fill in the fields by hand.'
+        return None, {'provider': llm_provider()}, f'{model_unavailable(exc)} Fill in the fields by hand.'
     parsed = _json_object(output)
     if parsed is None:
         return None, model, 'The model did not return a JSON draft. Fill in the fields by hand.'
@@ -183,7 +183,7 @@ def result(analysis_id: str, _identity=Depends(graph_read_identity)):
 async def recommendation(analysis_id: str, _identity=Depends(graph_read_identity)):
     """The AI agent weighs the options; its pick is gated: a listed option, one meeting every requirement when any does, every reason cited."""
     from backend.agentic_service import change_investigation as engine  # noqa: PLC0415
-    from backend.agentic_service.bounded_llm import _json_object, llm_chat, llm_provider  # noqa: PLC0415
+    from backend.agentic_service.bounded_llm import _json_object, llm_chat, llm_provider, model_unavailable  # noqa: PLC0415
     record = _find(analysis_id)
     if record['status'] != 'confirmed':
         raise HTTPException(409, 'Confirm the draft before asking for a recommendation.')
@@ -201,5 +201,5 @@ async def recommendation(analysis_id: str, _identity=Depends(graph_read_identity
         if proposal is None:
             error = 'The model did not return a JSON proposal.'
     except Exception as exc:  # an unavailable model leaves the engine's choice in place
-        error = f'The language model ({llm_provider()}) is unavailable ({type(exc).__name__}).'
+        error = model_unavailable(exc)
     return engine.apply_recommendation(context, proposal, model, error)

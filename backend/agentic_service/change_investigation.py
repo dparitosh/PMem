@@ -369,6 +369,11 @@ def normalize_proposal(proposal, options, known):
     return proposal
 
 
+def assessment_form(options) -> str:
+    """The assessments list with one entry per option to fill in; a small model otherwise assesses only its own pick."""
+    return json.dumps([{'option': o, 'assessment': '...', 'evidence': ['E1']} for o in options])
+
+
 def apply_recommendation(context, proposal, model, error) -> dict[str, Any]:
     """Gate the agent's proposal: a listed option, one meeting every requirement when any does, every reason cited."""
     problems, known = [], {e['id'] for e in context['evidence']}
@@ -386,7 +391,8 @@ def apply_recommendation(context, proposal, model, error) -> dict[str, Any]:
     assessments = [a for a in (proposal or {}).get('assessments', []) if isinstance(a, dict) and a.get('assessment')]
     covered = {a.get('option') for a in assessments}
     if not error and (covered != set(context['options']) or any(not a.get('evidence') or not set(a['evidence']) <= known for a in assessments)):
-        problems.append('Every option needs an assessment that cites existing evidence ids.')
+        missing = [o for o in context['options'] if o not in covered]
+        problems.append('Every option needs an assessment that cites existing evidence ids.' + (f" Missing: {', '.join(missing)}." if missing else ''))
     accepted = not problems
     return {'accepted': accepted, 'problems': problems, 'proposed': pick, 'engine_choice': context['engine_choice'],
             'final': pick if accepted else context['engine_choice'], 'agrees_with_engine': accepted and pick == context['engine_choice'],

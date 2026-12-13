@@ -114,7 +114,7 @@ def test_rejected_recommendation_logs_the_reply_and_failed_check(monkeypatch, ca
     with caplog.at_level('WARNING', logger=routes.logger.name):
         response = TestClient(app).post('/api/v1/change-intelligence/investigations/CHG-INV-031/recommendation').json()
     assert response['accepted'] is False
-    assert 'Every option needs an assessment' in caplog.text
+    assert 'Every option needs an assessment' in caplog.text and 'Missing: OPT-A' in caplog.text
     assert reply in caplog.text
 
 
@@ -126,4 +126,6 @@ def test_recommendation_prompt_asks_for_an_assessment_per_option(monkeypatch):
     monkeypatch.setattr(routes, 'llm_chat', answer)
     app = FastAPI(); app.include_router(routes.router); app.dependency_overrides[graph_read_identity] = lambda: 'tester'
     TestClient(app).post('/api/v1/change-intelligence/investigations/CHG-INV-031/recommendation')
-    assert '"assessments"' in seen['system'] and 'one assessment for every option' in seen['system']
+    # Each option is spelled out: a small model otherwise assesses only the option it picks.
+    options = ci.recommendation_context(ci.resolve('CHG-INV-031'))['options']
+    assert len(options) > 1 and all(f'{{"option": "{option}", "assessment"' in seen['system'] for option in options)
