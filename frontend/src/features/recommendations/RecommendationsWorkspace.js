@@ -11,7 +11,7 @@ import { normalizeRecommendationService, extractRecommendationInput, normalizeRe
 import DecisionPolicyAssessment from "../../Components/DecisionPolicyAssessment";
 import React, { useState, useCallback, useEffect, useRef, useId } from 'react';
 
-import { Search, Factory } from "lucide-react";
+import { ClipboardList, Factory, GitBranch, Layers, Search } from "lucide-react";
 import { API_METHODS } from "../../services/apiClient";
 import { apiErrorMessage } from "../../utils/apiErrorMessage";
 import "./RecommendationsWorkspace.css";
@@ -266,10 +266,10 @@ const RecommendationsWorkspace = ({ initialService = 'decision-alternatives', lo
   };
 
   const services = [
-    { id: 'decision-alternatives', Icon: Search, label: 'Engineering investigation', color: C.primaryText },
-    { id: 'root-cause', Icon: Search, label: 'Root cause analysis', color: C.primaryText },
-    { id: 'similar-parts',  Icon: Search,  label: 'Similar Parts',        color: C.primaryText },
-    { id: 'manufacturing',  Icon: Factory, label: 'Process Context', color: C.green   },
+    { id: 'decision-alternatives', Icon: ClipboardList, label: 'Engineering investigation', hint: 'Open a change or quality record and its options', color: C.primaryText },
+    { id: 'root-cause', Icon: GitBranch, label: 'Root cause analysis', hint: 'Find and confirm why a problem happened', color: C.primaryText },
+    { id: 'similar-parts', Icon: Layers, label: 'Similar Parts', hint: 'Compare parts before you decide on reuse', color: C.primaryText },
+    { id: 'manufacturing', Icon: Factory, label: 'Process Context', hint: 'See the processes around a part or assembly', color: C.green },
   ];
   // Change impact is not a tab here (it has its own page) but remains a selectable analysis.
   const knownServices=[...services,{ id: 'change-impact', Icon: Search, label: 'Change Impact', color: C.orange }];
@@ -287,19 +287,21 @@ const RecommendationsWorkspace = ({ initialService = 'decision-alternatives', lo
         <button type="button" onClick={()=>setHealthRevision(value=>value+1)}>Retry recommendation readiness</button>
       </div>
     )}
-    {!lockedService&&<div className="recommendation-services" role="tablist" aria-label="Recommendation analyses">{services.map((service,index)=><button key={service.id} type="button" role="tab" id={`${tabId}-${service.id}`} aria-controls={`${tabId}-analysis`} aria-selected={activeService===service.id} tabIndex={activeService===service.id?0:-1} ref={node=>{serviceTabs.current[index]=node;}} onClick={()=>handleSelect(service.id)} onKeyDown={event=>navigate(event,index)}><service.Icon size={17} aria-hidden="true"/>{service.label}</button>)}</div>}
+    {!lockedService&&<div className="recommendation-services" role="tablist" aria-label="Recommendation analyses">{services.map((service,index)=><button key={service.id} type="button" role="tab" id={`${tabId}-${service.id}`} aria-label={service.label} aria-describedby={`${tabId}-${service.id}-hint`} aria-controls={`${tabId}-analysis`} aria-selected={activeService===service.id} tabIndex={activeService===service.id?0:-1} ref={node=>{serviceTabs.current[index]=node;}} onClick={()=>handleSelect(service.id)} onKeyDown={event=>navigate(event,index)}><service.Icon size={20} aria-hidden="true"/><span><strong>{service.label}</strong><small id={`${tabId}-${service.id}-hint`}>{service.hint}</small></span></button>)}</div>}
     <section role={lockedService?'region':'tabpanel'} id={`${tabId}-analysis`} aria-labelledby={lockedService?undefined:`${tabId}-${activeService}`} aria-label={lockedService?selectedService?.label:undefined} tabIndex={0}>
       {activeService==='decision-alternatives'?<InvestigationsView/>:activeService==='root-cause'?<RootCauseAnalysis/>:<>
-      <p className="recommendation-purpose">{activeService==='change-impact'?'Review dependency paths across parts, assemblies, requirements and processes, including configuration and effectivity questions.':activeService==='similar-parts'?'Compare typed parts using engineering properties, units and name similarity. Inspect conflicts and missing evidence before deciding on reuse.':'Inspect process links and operational context around a part or assembly.'}</p>
       {recommendationReady&&(activeServiceReadiness===false||activeServiceReadiness?.ready===false)&&<p role="status" className="recommendation-notice">{activeServiceReadiness?.message||'This analysis is not ready. Review source graph data and retry readiness.'}</p>}
-      <div className="recommendation-mode"><label>Analysis method<select value={executionMode} onChange={event=>{analysisController.current?.abort();analysisGeneration.current+=1;setLoading(false);setResult(null);setExecutionMode(event.target.value);}}><option value="agent">Agent investigation + policy review</option><option value="graph">Direct graph analysis</option></select></label><p>{executionMode==='agent'?'Graph Analyst plans reads and explains the evidence with the shared policy assessment.':'Run the bounded graph query directly, with the same shared decision-policy assessment.'}</p></div>
+      <div className="recommendation-setup">
+      <p className="recommendation-purpose">{activeService==='change-impact'?'Review dependency paths across parts, assemblies, requirements and processes, including configuration and effectivity questions.':activeService==='similar-parts'?'Compare typed parts using engineering properties, units and name similarity. Inspect conflicts and missing evidence before deciding on reuse.':'Inspect process links and operational context around a part or assembly.'}</p>
       <form className="recommendation-query" onSubmit={event=>{event.preventDefault();if(executionMode==='graph')handleAnalyse();else findObjects();}}>
         <label>{activeService==='change-impact'?'Changed item':activeService==='similar-parts'?'Reference part':'Part or assembly'}<input value={inputValue} maxLength={500} onChange={event=>{setObjectContext({});setSelectedRecord(null);setInputValue(event.target.value);}} placeholder="Enter a name or part number" autoComplete="off"/></label>
         {activeService==='similar-parts'&&<label className="recommendation-query__limit">Results<input type="number" min="1" max="50" step="1" value={topN} onChange={event=>setTopN(event.target.value===''?'':Number(event.target.value))}/></label>}
         {executionMode==='graph'&&<button type="submit" disabled={loading||!inputValid||!limitValid||!canAnalyse}>{loading?'Analysing…':'Analyse'}</button>}
-        <button type="button" disabled={loading||!inputValid||!canAnalyse} onClick={findObjects}>Find business objects</button>
+        <button type="button" className={executionMode==='agent'&&!objectContext.node_id?'is-primary':undefined} disabled={loading||!inputValid||!canAnalyse} onClick={findObjects}><Search size={15} aria-hidden="true"/>Find business objects</button>
       </form>
-      {objectContext.node_id&&<p role="status"><strong>{inputValue}</strong>{selectedRecord && <> · {recordContext(selectedRecord)}{selectedRecord.source && <> · {selectedRecord.source}</>}</>} <button type="button" onClick={()=>{setObjectContext({});setSelectedRecord(null);setObjectMatches(null);}}>Change selected object</button></p>}
+      <div className="recommendation-mode"><label>Analysis method<select value={executionMode} onChange={event=>{analysisController.current?.abort();analysisGeneration.current+=1;setLoading(false);setResult(null);setExecutionMode(event.target.value);}}><option value="agent">Agent investigation + policy review</option><option value="graph">Direct graph analysis</option></select></label><p>{executionMode==='agent'?'Graph Analyst plans reads and explains the evidence with the shared policy assessment.':'Run the bounded graph query directly, with the same shared decision-policy assessment.'}</p></div>
+      </div>
+      {objectContext.node_id&&<p role="status" className="recommendation-selected"><strong>{inputValue}</strong>{selectedRecord && <> · {recordContext(selectedRecord)}{selectedRecord.source && <> · {selectedRecord.source}</>}</>} <button type="button" onClick={()=>{setObjectContext({});setSelectedRecord(null);setObjectMatches(null);}}>Change selected object</button></p>}
       {searchScope.ontology_id || searchScope.ontology_prefix ? <button type="button" onClick={() => {setSearchScope({});setObjectMatches(null);}} disabled={loading}>Search all sources</button> : null}
       {objectMatches&&<section className="recommendation-object-matches" aria-label="Matching business objects">
         <h3>Select the business object to analyse</h3>

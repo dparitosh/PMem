@@ -49,7 +49,7 @@ export function RcaResult({ result, onConfirmed }) {
   const { analysis, evidence } = result;
   return <section className="eif-panel change-impact__result" aria-live="polite">
     <h3>{KIND_LABEL[result.record.kind]} {result.record.number}: {result.record.title}</h3>
-    <p className="eif-panel__meta">State {result.record.state || 'unknown'} · parts {result.record.parts.join(', ') || 'none'}{result.record.lots.length ? ` · lot ${result.record.lots.join(', ')}` : ''} · {evidence.length} evidence items · analysed {result.created_at}</p>
+    <p className="eif-panel__meta">State {result.record.state || 'unknown'} · parts {result.record.parts.join(', ') || 'none'}{result.record.lots.length ? ` · lot ${result.record.lots.join(', ')}` : ''} · {evidence.length} evidence items · analysed {localTime(result.created_at)}</p>
     {!result.accepted && <p role="status">{result.error || `The agent's draft was not used: ${result.problems.join(' ')}`} The evidence below is complete; review it directly.</p>}
     {analysis && <>
       <h4>Problem statement</h4><p>{analysis.problem_statement.text}</p><Cite ids={analysis.problem_statement.evidence} evidence={evidence} />
@@ -82,6 +82,9 @@ export function RcaResult({ result, onConfirmed }) {
   </section>;
 }
 
+const STATUS_TONE = { done: 'pass', waiting: 'unknown', failed: 'fail' };
+// Local date and time; a value that is not a date stays as recorded.
+const localTime = value => { const date = new Date(value); return value && !Number.isNaN(date.getTime()) ? date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : value; };
 const STATUS_TEXT = { done: 'Done', waiting: 'Waiting', failed: 'Failed', not_available: 'Agent not built yet', no_agent_for_state: 'No agent for this state' };
 
 export function ProcessStatus({ onRecords }) {
@@ -99,17 +102,19 @@ export function ProcessStatus({ onRecords }) {
     <h3>Quality process</h3>
     <p className="eif-panel__meta">{data.enabled ? 'Agents start automatically from the Windchill state of each CAPA and change.' : 'Automatic start is off (WINDCHILL_ORCHESTRATOR_ENABLED). Agents run only when started here.'}</p>
     <div className="golden-config__table-wrap"><table className="golden-config__table ci-table">
-      <caption>Process stages</caption>
-      <thead><tr><th scope="col">Object</th><th scope="col">Windchill state</th><th scope="col">Agent</th><th scope="col">Output</th><th scope="col">Available</th></tr></thead>
-      <tbody>{data.rules.map(r => <tr key={r.agent}><th scope="row">{r.kind === 'CR' ? 'Change' : r.kind}</th><td>{r.states.join(', ')}</td><td>{r.label}</td><td>{r.output}</td><td>{r.available ? 'Yes' : 'Not yet'}</td></tr>)}</tbody>
-    </table></div>
-    <div className="golden-config__table-wrap"><table className="golden-config__table ci-table">
       <caption>Records with an agent for their current state</caption>
       <thead><tr><th scope="col">Record</th><th scope="col">State</th><th scope="col">Agent</th><th scope="col">Status</th><th scope="col">Detail</th><th scope="col">Checked</th></tr></thead>
       <tbody>{active.length ? active.map(r => <tr key={`${r.kind}:${r.number}`}><th scope="row">{r.kind === 'CR' ? 'Change' : r.kind} {r.number}<br /><span className="eif-panel__meta">{r.title}</span></th>
-        <td>{r.state}</td><td>{r.agent_label}</td><td>{STATUS_TEXT[r.status] || r.status}</td><td>{r.detail}</td><td>{r.checked_at || '—'}</td></tr>)
+        <td>{r.state}</td><td>{r.agent_label}</td><td><span className={`golden-config__outcome golden-config__outcome--${STATUS_TONE[r.status] || 'not_applicable'}`}>{STATUS_TEXT[r.status] || r.status}</span></td><td>{r.detail}</td><td className="is-date">{localTime(r.checked_at) || '—'}</td></tr>)
         : <tr><td colSpan={6}>No CAPA or change is in a state with an agent yet.</td></tr>}</tbody>
     </table></div>
+    <details><summary>Which agent runs in which Windchill state</summary>
+    <div className="golden-config__table-wrap"><table className="golden-config__table ci-table">
+      <caption className="eif-visually-hidden">Process stages</caption>
+      <thead><tr><th scope="col">Object</th><th scope="col">Windchill state</th><th scope="col">Agent</th><th scope="col">Output</th><th scope="col">Available</th></tr></thead>
+      <tbody>{data.rules.map(r => <tr key={r.agent}><th scope="row">{r.kind === 'CR' ? 'Change' : r.kind}</th><td>{r.states.join(', ')}</td><td>{r.label}</td><td>{r.output}</td><td>{r.available ? 'Yes' : 'Not yet'}</td></tr>)}</tbody>
+    </table></div>
+    </details>
   </section>;
 }
 
@@ -268,7 +273,6 @@ export default function RootCauseAnalysis() {
   const isCapa = selected.startsWith('CAPA:');
   if (!records) return error ? <p role="alert">{error}</p> : <p role="status">Loading quality records from Windchill…</p>;
   return <>
-    <ProcessStatus onRecords={setProcessRecords} />
     <section className="eif-panel ci-command">
       <label className="eif-field ci-field"><span>Quality record</span>
         <select value={selected} onChange={e => { setSelected(e.target.value); setResult(null); setSolution(null); setError(''); }}>
@@ -287,5 +291,6 @@ export default function RootCauseAnalysis() {
     {result && <RcaResult result={result} onConfirmed={setResult} />}
     {solution && <SolutionResult result={solution} onSelected={setSolution} />}
     <SummaryReports records={processRecords} />
+    <ProcessStatus onRecords={setProcessRecords} />
   </>;
 }
