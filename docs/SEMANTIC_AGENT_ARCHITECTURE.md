@@ -61,7 +61,7 @@ Removed after checking repository references:
 - Redundant Companion header initialization and the obsolete 900-node setting where the actual service bound is 200.
 - Duplicated context-read HTTP/authentication logic.
 
-Retained deliberately: `backend/agent/chat.py`, `backend/chains/vector.py`, `backend/chains/cypher.py` and the legacy `backend/main.py` compatibility routes. `backend/main.py` still imports/calls those modules. Removing them without migrating that entry point would break a supported path. No existing database, schema files, credentials or retained memory are deleted by this source cleanup.
+The legacy chat modules were removed on 2026-11-12 and the old single-process host `backend/main.py` on 2026-12-13. No existing database, schema files, credentials or retained memory are deleted by this source cleanup.
 
 ## Verification and deployment
 

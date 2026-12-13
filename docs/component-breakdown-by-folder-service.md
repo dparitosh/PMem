@@ -180,7 +180,6 @@ Current ownership map:
   - OSLC integration
 - `sysml_v2_routes.py`
   - SysML v2 integration
-- `threedxml_routes.py`
   - 3DXML integration
 - `admin_routes.py`
   - admin operations
@@ -216,11 +215,9 @@ Current ownership map:
   - ontology reasoning and fallback dictionary generation
 - `ontology_mapper_service.py`
   - legacy seed mapper and ontology mapping support
-- `ontology_mapping_service.py`
   - ontology mapping operations
 - `ontology_upload_manager.py`
   - upload and projection orchestration
-- `ontology_quality_guard.py`
   - ontology file quality checks
 - `graph_view_service.py`
   - graph traversal and graph views

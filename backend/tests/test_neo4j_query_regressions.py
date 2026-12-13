@@ -98,13 +98,6 @@ def test_empty_schema_cache_uses_short_recovery_ttl(monkeypatch):
     assert schema["displayKeys"] == {"OntologyClass": "name"}
 
 
-def test_read_only_guard_rejects_write_hidden_after_read_clause():
-    from backend.core.cypher_safety import UnsafeCypherError, assert_read_only_cypher
-
-    with pytest.raises(UnsafeCypherError):
-        assert_read_only_cypher("MATCH (n) WITH n DELETE n")
-
-
 def test_sandbox_mode_disables_tls_by_default_but_remains_overridable(monkeypatch):
     monkeypatch.setattr(db_config, "_load_environment", lambda: None)
     for key in ("NEO4J_ENCRYPTED", "NEO4J_TLS_VERIFY"):

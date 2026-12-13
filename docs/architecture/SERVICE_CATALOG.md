@@ -41,8 +41,7 @@ With `WINDCHILL_AUTO_APPROVE=true` (off by default) it also accepts, authorizes 
 The `/api/v1/ontology` namespace is split during migration: upload, registered
 artifacts, taxonomy, reasoning, inference preview and export belong to ingestion;
 semantic rules, mappings and domain workbench operations belong to ontology.
-Do not route this whole namespace to one service. `backend/main.py` remains a
-legacy compatibility host and is not part of the production service manifest.
+Do not route this whole namespace to one service.
 
 ## Catalogs and truth sources
 

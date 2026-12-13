@@ -267,14 +267,6 @@ def test_xml_analytics_scalar_with_comment_is_not_truncated():
     assert rows[0][1] == ["Part  A"]
 
 
-# 10. 3DXML summarize -------------------------------------------------------
-
-def test_threedxml_summarize_without_entities_raises_value_error():
-    from backend.Services.threedxml_import_service import ThreeDXMLImportService
-    with pytest.raises(ValueError, match="No 3DXML entities"):
-        ThreeDXMLImportService.summarize("broken.3dxml", b"this is not xml at all")
-
-
 # 11. Recommendation object resolution with unhashable analysis -------------
 
 @pytest.fixture

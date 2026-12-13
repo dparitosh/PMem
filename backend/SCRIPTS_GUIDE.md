@@ -78,10 +78,6 @@ Typical form:
 python backend/Services/owl_xmi_engine.py <xmi_file> <output_file> [--base-uri <uri>] [--title <text>]
 ```
 
-### `backend/Services/step_0_generate_ontology.py`
-
-Retired compatibility entry point. It exits without connecting to Neo4j or writing data. Use `POST /api/v1/engineering-workflows` for conversion and registration, then review and publish the retained ontology through the Ontology Service. See [installation](../INSTALLATION.md).
-
 ### `backend/Services/graph_embeddings.py`
 
 Graph embedding and similarity support.
@@ -139,6 +135,3 @@ In other words: **some scripts are ready to use; the whole Python surface is not
 - Prefer running commands from the repository root.
 - Keep Neo4j, backend, and frontend versions aligned before testing workflows.
 - For destructive cleanup or schema reset, take a backup first.
-
-
-The separate `python -m backend.qif.worker` entry point is also retired. Schema-set recovery runs inside `backend.qif.app`, started by the deployment manifest.

@@ -8,9 +8,7 @@ data products and a Neo4j-backed knowledge graph through controlled publication.
 
 The supported runtime is a React/Vite frontend, ten independently deployable
 FastAPI services, three durable workers (data-product outbox, data-pipeline and agentic workflow), PostgreSQL control
-plane, artifact storage and a customer-managed graph database. The legacy
-`backend/main.py` host remains only for controlled frontend migration and is
-not the production deployment target.
+plane, artifact storage and a customer-managed graph database.
 
 The authoritative service inventory is
 [deploy/infra/deployment/services.json](deploy/infra/deployment/services.json).

@@ -5,14 +5,6 @@ from fastapi import HTTPException
 from starlette.requests import Request
 
 
-class _ChunkedUpload:
-    def __init__(self, chunks: list[bytes]):
-        self._chunks = iter(chunks)
-
-    async def read(self, _size: int = -1) -> bytes:
-        return next(self._chunks, b"")
-
-
 def _request(headers: list[tuple[bytes, bytes]] | None = None) -> Request:
     return Request(
         {
@@ -25,15 +17,6 @@ def _request(headers: list[tuple[bytes, bytes]] | None = None) -> Request:
             "server": ("testserver", 80),
         }
     )
-
-
-@pytest.mark.asyncio
-async def test_main_upload_reader_rejects_before_unbounded_buffering():
-    from backend.main import _read_upload_with_limit
-
-    with pytest.raises(HTTPException) as exc_info:
-        await _read_upload_with_limit(_ChunkedUpload([b"1234", b"5678"]), 7)
-    assert exc_info.value.status_code == 413
 
 
 @pytest.mark.asyncio

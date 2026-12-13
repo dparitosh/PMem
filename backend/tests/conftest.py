@@ -19,8 +19,6 @@ import pytest
 
 _MANUAL_LIVE_TESTS = [
     "test_api_smoke.py",
-    "test_e2e_ontology.py",
-    "test_ontology_upload.py",
 ]
 
 

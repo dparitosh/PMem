@@ -1,31 +1,15 @@
 from __future__ import annotations
 
-from collections import Counter
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from backend.ingestion_service.tabular import node_query, relationship_query
-from backend.main import ONTOLOGY_DIR, app
 from data_product_package.builder import DataProductBuilder
 from data_product_package.models import ArtifactSpec, DataProductSpec
 from backend.ontology_service.app import app as standalone_app
 from backend.oslc_service.client import OSLCClient
-
-
-def test_backend_package_import_exposes_unique_openapi_operations() -> None:
-    schema = app.openapi()
-    operation_ids = [
-        operation["operationId"]
-        for path_item in schema["paths"].values()
-        for operation in path_item.values()
-        if isinstance(operation, dict) and "operationId" in operation
-    ]
-
-    assert schema["paths"]["/api/v1/metadata-registry/assets"]
-    assert not [value for value, count in Counter(operation_ids).items() if count > 1]
-    assert ONTOLOGY_DIR == Path(__file__).resolve().parents[2] / "frontend" / "public" / "Ontology"
 
 
 def test_standalone_ontology_service_contract(monkeypatch) -> None:

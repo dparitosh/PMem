@@ -3003,6 +3003,267 @@
         "acfddd5738436148f2f7db71a9a5b071b78707c3db49935fb053369b4d01d8c4",
         "0e91a81072141e50b9f854ff2da5f8244a1744adfe1d09231d0047d9d37ad505"
       ]
+    },
+    {
+      "path": "main.py",
+      "sha256": [
+        "1c8b99ad2585edaeaa45957ac485d4ec92d8c2a8cf876b6b828cfd3a8cd07e7f",
+        "77b97f7ed4907739b8f8db71f882b373fd5842271fee6d0c71599f7629c35376",
+        "8fe01d5868d6bbd66533113c2b8d4d3c95846b9a28fee3f1a70200d7817d8546",
+        "c89b21ca7785db4d6bda60e684359085bb9cc213143c25b0e71019c4437aa761",
+        "cdaa478eb1e086b2c792fa30b7f0a35892b8cff320e068bac0dbe4f42a0873db",
+        "f5b06ce158e84b3a9cdf3a3d725ebcf65edff63ba5f58f6008a0f31b1619a180"
+      ]
+    },
+    {
+      "path": "backend/main.py",
+      "sha256": [
+        "0070ec5b77dbb3c508674b0de1c59b9162d68ef29462057a3a933deb04c45009",
+        "165c8269cc9ec8073811192e017221e510792163563cfc633c9f292faf5fadf7",
+        "29c953c5114f1c3d1c7c188a6aa76836d9e23471696d58acf6b15ed0b85b94e4",
+        "46129a284941f367bc2c20c89d58ea5f33610ae90ab2c5957f3bcbae8538aacc",
+        "50533728dd0514994c157c109d6e6ae5fcfe5a4ffc29b66c1cee2bdce9a18a80",
+        "6593968c3dd639e8aaecff9e96ecb26f69c6bc438e84c1d4d601890fcd75ff24",
+        "839f91d3978cc47791106dfce16326477343358d23b07bd83e146d1e46dbbb78",
+        "a42d09ab2c10fec6e6d9864eaefa49dc16615e584c51b667e92ef9fabc371c29",
+        "bc5b40bac87bf6a58afa1ec24b3fea1fbdab0ca3f712e3e9bf41002c33d0b761",
+        "c37215eb3e9c4ae2f562636c0689a46679ca3f5312d42e8fd1496d559a713f61",
+        "c373e20135df4ea4f2a06c318e27453174d5ed82d90d20f5e0598188bc10104b",
+        "cd5359a4a79234384aacb73e9f5179078b89fccd25377a23dff7c6a5bafc2876",
+        "dad8d623555a990dc1a7b72962fe5f586d9da6cedcf35736f0ac806f69b28356",
+        "dd3e525e7141499865546228bee824d255abc71ff98334a72b86e71beed2788f"
+      ]
+    },
+    {
+      "path": "backend/legacy/companion_routes.py",
+      "sha256": [
+        "9b51d415341a99dda8c90b6125f466971ce0514e7515d393c88b61cdeaf57f43",
+        "cd1594f880e5c09ab0acd5324653cf214bcd24336836599af8e67393f919b32e"
+      ]
+    },
+    {
+      "path": "backend/legacy/README.md",
+      "sha256": [
+        "0085b8fda5a7be61046d3fa78615de43f80b42a0a452f752d81c27198c095f95",
+        "1d0af1577cfa7877ef1cb768ba988aa510234a0dae628cfe167857fb8dc67a4d",
+        "500409713c745891feece3d26d50aa84e4723d4fb96eeb146e41ec89e938a687",
+        "5f1070359135fb3e31e275774165f1a4dba09b17a4b7476cfbd47453862696b5",
+        "73af7cfb1c173b24fa853d09bfa51f7446bc6ad055b7d584d713efbdf0b91c29",
+        "79beef0980d2e625ae53dec90151f938d3f1b170de49fd52ccb6a1aeb24dbe86"
+      ]
+    },
+    {
+      "path": "backend/routes/threedxml_routes.py",
+      "sha256": [
+        "bcd94fdb6ace0be185cd964a0e16fe2e363002d978df38f67970098344c7dcca",
+        "d34a798ed440e433d228d652f29996e10568244e80c425c6f5d4c7c3dcfaac37"
+      ]
+    },
+    {
+      "path": "backend/models/schema.py",
+      "sha256": [
+        "b96ff6c6db98ab6a5b46f24c144e6981018ea90ea5b2b03dcd8d2335a1cf63e5",
+        "e6f198b9e068f78e889c753b03644909ea2609f27fb13b09cd8ce8af9b54ce4e"
+      ]
+    },
+    {
+      "path": "backend/core/cypher_safety.py",
+      "sha256": [
+        "2e95138c875596596bcf8de51d367906e95d7932b9f60045a816369565658fc1",
+        "4ca47e93d4c5a5439526fdc0a8970bbaf4cfbf48bdc7a00e7d55f1fe4ccec811",
+        "86f4309933abcad88affe5d9956860c7bd12b5adbfb3df519b38300edcd1777b",
+        "d4d6e6ff3547035cafbfd4b0a3184f04eea2c61b6b263480cd3f84b6bd27fac6"
+      ]
+    },
+    {
+      "path": "backend/eif_platform/legacy_write_guard.py",
+      "sha256": [
+        "1d927e42edc3eb6fb84ac567fd62ef111d722ad71ae85fc386d0761e08c3d596",
+        "a7d39f2b2ec411632d559749f40b74f86a04ef6c9271e03c7673a6f4222a8b84"
+      ]
+    },
+    {
+      "path": "backend/qif/worker.py",
+      "sha256": [
+        "0e1193434c7d48cc8bea759c5c05e1bb2e8fa5fe481c5c5689174f13c74fd4f3",
+        "1e87b9467408d4978a5d224603290a77904b58512c44434147f462233846c4cb",
+        "7e96f1f5ab123c9d24bd4a03a9f9c5fbebff0dde6c29d1137474734ae18bd5ac",
+        "c47163b9a885630593df1d79a021f4cd598fc49cf8d496840f9eeb21942a8700"
+      ]
+    },
+    {
+      "path": "backend/Services/ontology_mapping_service.py",
+      "sha256": [
+        "6d07d937946152686ac8fb3352d36b3685db80b6907632ef231fbc80cdad6ad0",
+        "9e54312dfcdb9b4df9c9bd805ecfc223fc25d6ac79f4208d6a976c66dcdcc94f"
+      ]
+    },
+    {
+      "path": "backend/Services/manufacturing_process_recommender.py",
+      "sha256": [
+        "63976ca081b6e5a3e887d5a5dad7469fad3a04a5c57de2632fff2781e8650c50",
+        "f341fd8f08503735512258c727b9599a2cfec55325eb4007729e58ea55c108f8"
+      ]
+    },
+    {
+      "path": "backend/Services/webhook_validator.py",
+      "sha256": [
+        "84b7e0390499e724aafcb8860cd7d0470655e37008f2b0194dc2bc7a9bebb4d7",
+        "88d1ee2100d54b5ff8b512344dd02c7da30b024929751723ad8238373cf3dd5b",
+        "c71eb474209537ab980d65b54416afe6f63c5df90875d350db530a9df9b465d4",
+        "ea4952cd7bb67bf2621eed3f6426ae294a7952aab292a0b24d0482cb339c0abb"
+      ]
+    },
+    {
+      "path": "backend/Services/threedxml_import_service.py",
+      "sha256": [
+        "52b484e4cec4af3ca11128bceac682180d3c7832ecd65a5520fc9b7c8bea64be",
+        "96d09f193e86548da42cb754131beef37500e9766e216b8681f14546e2ef1492",
+        "a5a5824eb9ba0339ef2e881500573bef97f796eafa74c0c28049ab384499051b",
+        "e7f60e77de02bc10e275ebda934804ecab67781d9db42dce7b95e246344a663a"
+      ]
+    },
+    {
+      "path": "backend/Services/runtime_state_store.py",
+      "sha256": [
+        "28512de2b8ebfdce8ff74971db140e1aa9484eee9a9c7190ec0ee082d748da1a",
+        "30d808c7222e4cc292309b8b0cc5ec2dede7e4dd748b97d5c9f3e6b1e09f874f",
+        "423db6d19698d6e0eaeba748f35e9dab1c9e0969947a976e3b430f5ed4ac238d",
+        "a119ec9ea8d688bebc9ec5aa9ef9f1d072269dbd550d4dc420f5c13ad6a1b265",
+        "a288f65de77db1cf37ac58fa79d8264d80cf541a7c67db7c69fe1e98c000d11b",
+        "d8007272fd9aea8b47e499913d123bf1c65b06a07af87a9838fc77bfd7fe9a0e",
+        "e86f0b2644f7b7886f3bbde58d870fc9b5ed66db8f2c22cf92252401954639a9",
+        "f1e85bb2c933f2fec65d2385f0a1d3755018e016ec4963f0083b5b48fd3fcafc"
+      ]
+    },
+    {
+      "path": "backend/Services/ontology_quality_guard.py",
+      "sha256": [
+        "3c759b8dd7eec0e87d95503600168f7592d1a269afb1b715ef1b24a04e48f49f",
+        "c828ef9be5c7506b070170bd94fa81c17a882abb7a8ee1b5d95fe939ac0019e2"
+      ]
+    },
+    {
+      "path": "backend/Services/recommendation_semantics.py",
+      "sha256": [
+        "ce796473cbb8e0fa72fefe06f38de7fcca5f2590c42e205b38d5afd296efa60a",
+        "e097f4baec34fbc301e768f053d06c491ec772c0e5151e753a7163bb59e6d260"
+      ]
+    },
+    {
+      "path": "backend/Services/recommendation_scope.py",
+      "sha256": [
+        "5dde5b8b698a6095658d009da886c3e5794c429fdb64723c8d097cfcd18e1215",
+        "5ffd3d3c1d29e3ab4a66ddf31931c42d2fffe31464ea212a96ac298b73679fcd"
+      ]
+    },
+    {
+      "path": "backend/Services/ontology_validation_service.py",
+      "sha256": [
+        "bd4668bda5e8910e3fd1a18aef7fb4d1b3737442ed33f622f0f9bfbac47cb466",
+        "d590f6badb09d0960c87a867a04c0a44c6d8322cd25af75eb9c5499490cdf37e"
+      ]
+    },
+    {
+      "path": "backend/Services/pipeline_stages_4_7.py",
+      "sha256": [
+        "8a3f5e92fa1111d1b56d7cc25aae6ea032a97dbc6b040369936f79624eb4f78b",
+        "bd9800fe0f73ef043f771c3b84bf096a2e63e53081e220efb8618aca4bf1eb61"
+      ]
+    },
+    {
+      "path": "backend/Services/step_0_generate_ontology.py",
+      "sha256": [
+        "7b488752ad74b5008963ec682b2cd37c6c36c95cb09ef50f74f22ff6ac8b9f52",
+        "f9011f342d74bf40d6438da53a7b2cb0842a893018a61c927d0842beb1e9e8a0"
+      ]
+    },
+    {
+      "path": "backend/Services/similar_parts_recommender.py",
+      "sha256": [
+        "18eff9b901099e2a5f99f45aa004577548a12268939f3852164afc38aaaf6987",
+        "5da377804a4eaa8c92dd931c6fbd23163455f0285c4ed9d7c7b0213c0b284aa3",
+        "6e15d06762acfa388f0dee268245633c1dbfb7197f36947d889b118c234f4383",
+        "f7d893bc96f2170be396ae18903e234b20866e833b2bfa3bee324dc56280e6be"
+      ]
+    },
+    {
+      "path": "backend/Services/change_impact_recommender.py",
+      "sha256": [
+        "8e608228aa1c196373f7d167786f0123fcf141301b072064bdb4327c82f2a020",
+        "cfa913c71d7eab351d1cdcba22fa8bdd40a34967d5fc6e396891897c945765ba",
+        "d113990882bb5d97d67f066490860b1e4d08edf557aba88a7b65188460138912",
+        "db38a631ac3c6756d91db2d64e4d19cd1b83d65c662c7b9428fe50186d7fcab7"
+      ]
+    },
+    {
+      "path": "backend/tests/test_companion_retirement.py",
+      "sha256": [
+        "5fd4108005147d77e2c2cc6f7d0e2fba8e4f83113306d3e504dfdce30497cf57",
+        "aa5d26509316517cf91e8a8a40d14b05df0b1294fa8350c6eff745b068dbdb60",
+        "e3950048a00d1e7c26fc57281643906d851346daf6027423945e2fa2e39a0899",
+        "f4a681cc222e91d03e602f77d56cf2314ce11c89f12b3989ea40c50ecf0b11f5"
+      ]
+    },
+    {
+      "path": "backend/tests/test_e2e_ontology.py",
+      "sha256": [
+        "582b9490b9840c093dbadc7c2a26dab0207ecda1ba4a62743a888692f57b1b9e",
+        "83730fa9a62ec66619d91f16a666e4165d38b6c44bf80603aeec6aa6cb8b834e"
+      ]
+    },
+    {
+      "path": "backend/tests/test_ontology_upload.py",
+      "sha256": [
+        "3639e0ec91aac57e62e16d23957af4e2cc13db3660fbedb6c524a87771edb490",
+        "7c09d949dfb7bcdf2f80146672fcbe5eb1b21530b2322554fa421d2ea295753b"
+      ]
+    },
+    {
+      "path": "backend/tests/test_graph_search_query_safety.py",
+      "sha256": [
+        "5b52b57cafb673a797530297558851a52cdc2a7a18ba0c87d67b6bfed0f78886",
+        "9596d33301cdd4b38f1ad8382b3ec9cf27f81d69b560d3d7e71edc01c4b195a7"
+      ]
+    },
+    {
+      "path": "backend/tests/test_stages_4_7.py",
+      "sha256": [
+        "6e3cf98809bbf416dae26dfc9f1d2155b3a27214bd68ab3e2443ed194c868eb9",
+        "98bbdab6d97db18eba50c54a5d277ef7684a3bcc2005ca64a63ca1556127afd2"
+      ]
+    },
+    {
+      "path": "backend/tests/test_recommendation_scope.py",
+      "sha256": [
+        "493b4c2cc4ae70b6976e4764e07b081267564ba8081ef9d8f9a46cb480774e9f",
+        "908f02666ffa6ace480c1add5195ff7b6e758295f88f0264bdc2bc856ac90e93"
+      ]
+    },
+    {
+      "path": "backend/tests/test_cypher_safety.py",
+      "sha256": [
+        "474ff220bdd0a53aafc6cf5c54acf83871258c6536d8c3eb4381a694c4c29223",
+        "4781ce4836eed080a7e6a7f2b124f6cc86889458626db7d7437efb67d897cb45",
+        "8e8ba8a2b261eaa8ba7c1b381e5c146b70c1934872c595345bea101496c29dd0",
+        "a4e240b7cbe9cb63ba1add77c1eb14904ba283556d920b95b8058389b3a2f996"
+      ]
+    },
+    {
+      "path": "backend/tests/test_parser_mapping_integrity.py",
+      "sha256": [
+        "3f7afe9ab2f16b2e3c02ffd57705e3546f349154964374ad533d6defc3a1b4e5",
+        "4ef2424d6989aaa7e8e99dbeb16d1f8478a0a7e46d19ca8fd53ee79763697aa5",
+        "847c01f04665f096129108d81a758144014249d785f2d2cf4a7b06973ad2d679",
+        "b649acb2eb876fc3014dbedf71250c84b14c248b10c8e2c1681c2cab1a25cb98"
+      ]
+    },
+    {
+      "path": "backend/tests/test_stage3_ontology_mapping.py",
+      "sha256": [
+        "a1df69f1679261ff617dbef69ec652c11c70658e6cd89bfac253ebc82c2ad3af",
+        "cd4f2050ce2e5d64c92354372e829035beb9b8d11c519f7e24c8956cb7fcc0e1"
+      ]
     }
   ]
 }

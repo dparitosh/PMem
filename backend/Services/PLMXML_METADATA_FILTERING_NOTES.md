@@ -52,7 +52,7 @@ Behavior impact:
 - Existing domain rows for `Product`, `ProductRevision`, `Part`, `Occurrence` / `ProductInstance`, BOM structure, `InstanceGraph`-style references, and normal reference resolution remain in the same import flow.
 - Relationship emission now suppresses edges that would otherwise point to filtered metadata-only nodes.
 
-### `backend/main.py`
+### `backend/main.py` (removed 2026-12-13; uploads go through the ingestion service)
 
 #### `upload_file(...)`
 Why it changed:

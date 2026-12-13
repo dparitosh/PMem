@@ -2860,7 +2860,7 @@ The access check explicitly sends the entered read key and does not depend on th
 
 ### Prevent stale frontend and legacy deployment confusion
 
-The supported customer entry point is `deploy/Setup-EIF.cmd` (which runs `deploy/infra/windows/setup-eif.ps1`); it calls the root orchestrator `deploy/install-eif.ps1`. It orchestrates scripts under `deploy/infra/windows` and `deploy/infra/deployment`; `deploy/infra/windows/install-eif.ps1` installs dependencies only. The service inventory in `deploy/infra/deployment/services.json` defines ten APIs and three workers (catalog outbox, data pipeline and agentic workflows). Root `main.py` and `backend/main.py` are retained compatibility/test hosts, not customer startup targets.
+The supported customer entry point is `deploy/Setup-EIF.cmd` (which runs `deploy/infra/windows/setup-eif.ps1`); it calls the root orchestrator `deploy/install-eif.ps1`. It orchestrates scripts under `deploy/infra/windows` and `deploy/infra/deployment`; `deploy/infra/windows/install-eif.ps1` installs dependencies only. The service inventory in `deploy/infra/deployment/services.json` defines ten APIs and three workers (catalog outbox, data pipeline and agentic workflows).
 
 The frontend launcher checks source files, public assets, frontend environment files, Vite configuration and dependency manifests against the built index timestamp. Rebuild after changing any of those inputs. This timestamp check detects common stale builds; it is not a content-hash release attestation and preserved file timestamps can defeat it.
 
@@ -5575,7 +5575,7 @@ Admin → Data sources includes retained OSLC snapshot selection and an approved
 
 Reporting replication: migration 018 is applied by the normal PostgreSQL upgrade. See [OSLC reporting replication](../../docs/architecture/OSLC_LIFECYCLE_RELEASE.md#reporting-replication) for approved feed selection, worker execution, scheduler opt-in, freshness limits and snapshot product review. Existing data does not require a reset.
 
-Compatibility chat consolidation (2026-11-12): the aggregate host's root chat entry points share the canonical /api/v1/chat handlers. Clients must use current authenticated Companion sessions and honor the returned polling URL. Old completed chat-job records remain readable through the legacy lookup; interrupted legacy work is never replayed automatically. No database reset or new package is required. See backend/legacy/README.md for the contract boundary.
+Compatibility chat consolidation (2026-11-12): the aggregate host's root chat entry points share the canonical /api/v1/chat handlers. Clients must use current authenticated Companion sessions and honor the returned polling URL. Old completed chat-job records remain readable through the legacy lookup; interrupted legacy work is never replayed automatically. No database reset or new package is required. The aggregate host itself was removed on 2026-12-13.
 
 
 ## OSLC Automation adapter and workflow definition review

@@ -74,10 +74,9 @@ frontend build were not run in this checkout because application dependencies
 were absent. Install development dependencies and run the local commands above
 to repeat validation. No live database or customer deployment was changed.
 
-Active compatibility code remains: `main.py`, `backend/main.py`,
 `backend/Services`, `backend/core` and `backend/routes` still have consumers.
-Follow the [retirement boundary](../backend/legacy/README.md) before removing
-them. `test_upload.xsd` remains an input to a manual API smoke test.
+The old single-process host was removed on 2026-12-13, see
+[unused code removal](audits/unused-code-removal-2026-12-13.md). `test_upload.xsd` remains an input to a manual API smoke test.
 
 ## Reviewed cleanup — 2026-10-10
 

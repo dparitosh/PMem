@@ -206,17 +206,6 @@ def test_process_neighbor_database_failure_is_actionable_503():
     assert failure.value.status_code == 503
 
 
-def test_compatibility_callers_use_same_engine_and_preserve_scope():
-    from backend.Services.similar_parts_recommender import SimilarPartsRecommender
-    from backend.Services.change_impact_recommender import ChangeImpactRecommender
-    from types import SimpleNamespace
-    graph = Graph([record('root','Motor',ontology_id='one'),record('other','Motor',ontology_id='one')])
-    adapter = SimpleNamespace(query=lambda query, params, timeout: graph._session_rows(query, **params))
-    old = SimilarPartsRecommender(adapter).recommend('Motor', scope={'ontology_id':'one'}, node_id='root')
-    assert old == RecommendationEngine(graph).similar('root', {'ontology_id':'one'})
-    assert ChangeImpactRecommender(adapter).analyse(part_name='Motor',scope={'node_id':'root','ontology_id':'one'}) == RecommendationEngine(graph).impact('root',{'ontology_id':'one'})
-
-
 def test_each_candidate_has_separate_policy_subject_without_score_as_confidence():
     from backend.eif_platform.decision_policy import assess_recommendation
     result = {'similar_parts':[{'node_id':'a','name':'Bearing','conflicts':['diameter'],'evidence_coverage':.5},

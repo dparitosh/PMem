@@ -13,7 +13,6 @@ Start with [current audit status](audits/README.md), [installation](../INSTALLAT
 | [backend/NEO4J_CENTRALIZED_CONFIG.md](../backend/NEO4J_CENTRALIZED_CONFIG.md) | Neo4j configuration behavior | Component / operator / developer reference |
 | [backend/SCRIPTS_GUIDE.md](../backend/SCRIPTS_GUIDE.md) | Backend Scripts Guide | Component / operator / developer reference |
 | [backend/Services/PLMXML_METADATA_FILTERING_NOTES.md](../backend/Services/PLMXML_METADATA_FILTERING_NOTES.md) | PLMXML Metadata Filtering Notes | Component / operator / developer reference |
-| [backend/legacy/README.md](../backend/legacy/README.md) | Legacy monolith retirement boundary | Component / operator / developer reference |
 | [config/README.md](../config/README.md) | Environment configuration | Component / operator / developer reference |
 | [deliverables/EIF_Environment_Configuration_Reference.md](../deliverables/EIF_Environment_Configuration_Reference.md) | EIF Environment Configuration Reference | Human-readable deliverable |
 | [docs/ACCELERATED_DELIVERY_TRACKER.md](ACCELERATED_DELIVERY_TRACKER.md) | EIF Focused Delivery Tracker | Component / operator / developer reference |

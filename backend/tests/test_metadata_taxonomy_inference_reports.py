@@ -5,7 +5,6 @@ from rdflib import Graph, Namespace, RDF
 from rdflib.namespace import OWL, RDFS, XSD
 
 from backend.routes import metadata_registry_routes
-from backend.Services.ontology_quality_guard import assess_ontology_quality
 from backend.ontology_service.domain.reasoning import OntologyReasoningService
 from backend.ontology_service.domain.taxonomy import OntologyTaxonomyService
 from backend.Services.ontology_upload_manager import OntologyUploadManager
@@ -250,20 +249,6 @@ def test_xsd_report_honors_optional_attributes_and_nested_type_ownership(tmp_pat
     assert any(column['name'] == 'inner' for table in report['tables'] if table is not outer for column in table['columns'])
 
 
-def test_quality_report_detects_standard_xsd_range_and_turtle_owl(tmp_path):
-    path = tmp_path / "quality.owl"
-    path.write_text(
-        '''@prefix ex: <http://example/> . @prefix owl: <http://www.w3.org/2002/07/owl#> .
-        @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-        @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
-        ex:p a owl:ObjectProperty ; rdfs:range xsd:string .''',
-        encoding="utf-8",
-    )
-    report = assess_ontology_quality(str(path))
-    assert report.object_property_xsd_like_range == 1
-
-
-@pytest.mark.skipif(pyshacl_validate is None, reason="pyshacl is not installed")
 def test_shacl_validation_uses_default_shapes_when_none_are_supplied():
     ex = Namespace("http://example/")
     graph = Graph()
