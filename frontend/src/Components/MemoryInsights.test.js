@@ -16,11 +16,15 @@ beforeEach(() => vi.clearAllMocks());
 test('shows findings in plain words and filters by a repeated part', async () => {
   agenticClient.get.mockResolvedValue({ data: report }); render(<MemoryInsights />);
   expect(await screen.findByText('1 of 2')).toBeVisible();
-  expect(screen.getByText('Most likely cause: Cause supported')).toBeVisible();
+  expect(screen.getByRole('cell', { name: 'Cause supported' })).toBeVisible();
   expect(screen.getByText(/No lesson is approved yet.*1 closing report is awaiting approval/)).toBeVisible();
+  expect(screen.getAllByRole('row')).toHaveLength(4);
+  fireEvent.click(screen.getByRole('button', { name: /CAPA 1/ }));
+  expect(screen.getByText('To check: Measure it')).toBeVisible();
+  expect(screen.getByRole('button', { name: /CAPA 1/ })).toHaveAttribute('aria-expanded', 'true');
   fireEvent.click(screen.getByRole('button', { name: /SHAFT/ }));
   expect(screen.getByText(/2 of 3 records/)).toBeVisible();
-  expect(screen.queryByText(/CAPA 3/)).toBeNull();
+  expect(screen.queryByRole('button', { name: /CAPA 3/ })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
   fireEvent.change(screen.getByRole('searchbox', { name: 'Find a record' }), { target: { value: 'housing' } });
   expect(screen.getByText(/1 of 3 records/)).toBeVisible();

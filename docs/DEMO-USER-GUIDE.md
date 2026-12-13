@@ -128,7 +128,7 @@ Migration creates supporting structures; an authorized worker populates the chos
 
 1. Open **Decision intelligence → Memory insights**. The first tab shows the results agents kept from CAPAs, nonconformances and problem reports.
 2. Under **What usually causes problems?**, select a bar; under **Which parts keep having problems?**, select a part. The record list below shows the matching records. **Show all** clears the selection.
-3. Open a record to see the causes considered, the proposed actions and the evidence still missing. These are agent proposals until a person confirms them.
+3. Select a record number in the table to see the causes considered, the proposed actions and the evidence still missing. These are agent proposals until a person confirms them.
 4. **What can be reused?** lists only lessons a reviewer approved. It is empty until the first closing report with lessons is approved.
 5. **Past questions** shows your own assistant questions, with repeated questions grouped. The other tabs are **Record connections**, **Loaded engineering data** and **Reporting datasets**.
 

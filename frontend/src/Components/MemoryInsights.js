@@ -14,7 +14,7 @@ const capital = text => text ? text.charAt(0).toUpperCase() + text.slice(1) : te
 // Agents often repeat the action type at the start of the title.
 const withoutPrefix = title => title.replace(/^(containment|correction|corrective( action)?|prevention|preventive( action)?)\s*:\s*/i, '');
 const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
-const label = row => row.number.startsWith(`${row.kind}-`) && row.kind === 'CAPA' ? row.number : `${KINDS[row.kind] || row.kind} ${row.number}`;
+const label = row => row.number.startsWith(`${row.kind}-`) ? row.number : `${KINDS[row.kind] || row.kind} ${row.number}`;
 
 export function causeOption(categories) {
   if (!categories?.length) return null;
@@ -34,19 +34,30 @@ export function headline(row) {
   return 'No accepted cause analysis.';
 }
 
-function RecordCard({ row }) {
-  return <article className="memory-insights__record">
-    <header><div><h4>{label(row)}{row.title && <span> · {row.title}</span>}</h4>
-      <p>{headline(row)}</p></div>
-      <span className="memory-insights__date">{row.updated_at && new Date(row.updated_at).toLocaleDateString([], { dateStyle: 'medium' })}</span></header>
-    <p className="memory-insights__facts">{[row.state && `State when analysed: ${row.state}`, row.parts.length ? `Parts: ${row.parts.join(', ')}` : 'No parts linked', row.actions.length ? plural(row.actions.length, 'proposed action') : 'No accepted actions', REPORT[row.report]].filter(Boolean).join(' · ')}</p>
-    <details><summary>See causes, actions and missing evidence</summary>
-      {row.causes.length > 0 && <><h5>Causes considered</h5><ul>{row.causes.map((cause, index) => <li key={cause.id || index}><strong>{STATUS[cause.status] || capital(cause.status)}</strong> ({cause.category}): {cause.statement}{cause.status !== 'ruled out' && cause.check && <div className="memory-insights__muted">To check: {cause.check}</div>}</li>)}</ul></>}
-      {row.actions.length > 0 ? <><h5>Proposed actions</h5><ul>{row.actions.map((action, index) => <li key={index}><strong>{capital(action.type)}</strong>: {withoutPrefix(action.title)}{action.recommended && ' (recommended)'}{action.parts.length > 0 && <div className="memory-insights__muted">Parts: {action.parts.join(', ')}</div>}</li>)}</ul></>
-        : row.solution_rejected && <p>The proposed solution failed its checks, so it is not shown.</p>}
-      {row.missing_evidence.length > 0 && <><h5>Evidence still missing</h5><ul>{row.missing_evidence.map(text => <li key={text}>{text}</li>)}</ul></>}
-    </details>
-  </article>;
+function RecordDetails({ row }) {
+  return <div className="memory-insights__details">
+    <p><strong>{headline(row)}</strong></p>
+    {row.causes.length > 0 && <section><h5>Causes considered</h5><ul>{row.causes.map((cause, index) => <li key={cause.id || index}><strong>{STATUS[cause.status] || capital(cause.status)}</strong> ({cause.category}): {cause.statement}{cause.status !== 'ruled out' && cause.check && <div className="memory-insights__muted">To check: {cause.check}</div>}</li>)}</ul></section>}
+    <section><h5>Proposed actions</h5>{row.actions.length > 0 ? <ul>{row.actions.map((action, index) => <li key={index}><strong>{capital(action.type)}</strong>: {withoutPrefix(action.title)}{action.recommended && ' (recommended)'}{action.parts.length > 0 && <div className="memory-insights__muted">Parts: {action.parts.join(', ')}</div>}</li>)}</ul>
+      : <p>{row.solution_rejected ? 'The proposed solution failed its checks, so it is not shown.' : 'None.'}</p>}</section>
+    {row.missing_evidence.length > 0 && <section><h5>Evidence still missing</h5><ul>{row.missing_evidence.map(text => <li key={text}>{text}</li>)}</ul></section>}
+    <p className="memory-insights__muted">{[row.state && `State when analysed: ${row.state}`, REPORT[row.report]].filter(Boolean).join(' · ')}</p>
+  </div>;
+}
+
+function RecordTable({ rows }) {
+  const [open, setOpen] = useState('');
+  return <div className="memory-insights__table-wrap"><table className="memory-insights__table">
+    <colgroup><col style={{ width: '15%' }} /><col style={{ width: '20%' }} /><col /><col style={{ width: '15%' }} /><col style={{ width: '7%' }} /><col style={{ width: '11%' }} /></colgroup>
+    <thead><tr><th scope="col">Record</th><th scope="col">Title</th><th scope="col">Most likely cause</th><th scope="col">Parts</th><th scope="col">Actions</th><th scope="col">Analysed</th></tr></thead>
+    <tbody>{rows.map(row => {
+      const key = `${row.kind}:${row.number}`, shown = open === key;
+      return <React.Fragment key={key}><tr className={shown ? 'is-open' : undefined}>
+        <th scope="row"><button type="button" aria-expanded={shown} onClick={() => setOpen(shown ? '' : key)}><span aria-hidden="true">{shown ? '▾' : '▸'}</span> {label(row)}</button></th>
+        <td title={row.title}>{row.title || '—'}</td><td title={headline(row)}>{headline(row).replace(/^Most likely cause: /, '')}</td><td title={row.parts.join(', ')}>{row.parts.join(', ') || '—'}</td><td>{row.actions.length}</td>
+        <td className="memory-insights__date">{row.updated_at ? new Date(row.updated_at).toLocaleDateString([], { dateStyle: 'medium' }) : '—'}</td></tr>
+        {shown && <tr><td colSpan={6}><RecordDetails row={row} /></td></tr>}</React.Fragment>;
+    })}</tbody></table></div>;
 }
 
 export default function MemoryInsights() {
@@ -96,7 +107,6 @@ export default function MemoryInsights() {
     <div className="memory-insights__list" ref={list}><h3>What was found in each record?</h3>
       <label>Find a record<input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Number, part or cause" /></label></div>
     <p role="status" className="memory-insights__muted">{filtered ? `${rows.length} of ${totals.records} records` : `${totals.records} records, newest first`}{category && ` · cause type: ${category}`}{part && ` · part: ${part}`} {filtered && <button type="button" className="memory-insights__clear" onClick={() => { setSearch(''); setCategory(''); setPart(''); }}>Show all</button>}</p>
-    {rows.map(row => <RecordCard key={`${row.kind}:${row.number}`} row={row} />)}
-    {!rows.length && <p>No record matches.</p>}
+    {rows.length > 0 ? <RecordTable rows={rows} /> : <p>No record matches.</p>}
   </section>;
 }

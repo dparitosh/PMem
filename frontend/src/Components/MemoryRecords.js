@@ -3,6 +3,7 @@ import {agenticClient} from '../services/agenticApi';
 import {buildSemanticServiceUrl} from '../config';
 import {apiErrorMessage} from '../utils/apiErrorMessage';
 import {formatChatMarkdown} from '../utils/chatMarkdown';
+import './MemoryInsights.css';
 import './MemoryRecords.css';
 
 const asked=record=>record.finished_at?new Date(record.finished_at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):'Time not recorded';
@@ -12,13 +13,12 @@ export function groupQuestions(records){
   records.forEach(record=>{const key=`${(record.resolved_query||record.user_request||'').trim().toLowerCase().replace(/[?.!\s]+$/,'')}|${record.graph_context?.ontology||''}`;groups.set(key,[...(groups.get(key)||[]),record]);});
   return [...groups.values()];
 }
-function Answer({record,open,label}){
+function Answer({record}){
   const identity=record.retrieval?.grounding?.resolved_identity?.label;
-  return <details open={open||undefined}><summary>{label}</summary>
-    {record.resolved_query&&record.resolved_query!==record.user_request&&<p><strong>Understood as:</strong> {record.resolved_query}</p>}
+  return <div>{record.resolved_query&&record.resolved_query!==record.user_request&&<p><strong>Understood as:</strong> {record.resolved_query}</p>}
     {identity&&<p><strong>About:</strong> {identity}</p>}
     {record.graph_context?.ontology&&<p><strong>Searched only in:</strong> {record.graph_context.ontology}</p>}
-    <div className="memory-records__answer" dangerouslySetInnerHTML={{__html:formatChatMarkdown(record.response,record.evidence||[])}}/></details>;
+    <div className="memory-records__answer" dangerouslySetInnerHTML={{__html:formatChatMarkdown(record.response,record.evidence||[])}}/></div>;
 }
 
 export default function MemoryRecords() {
@@ -36,6 +36,8 @@ export default function MemoryRecords() {
       .then(({data})=>{if(active)setReport(data);}).catch(e=>{if(active)setError(apiErrorMessage(e));});
     return()=>{active=false;controller.abort();events.forEach(name=>window.removeEventListener(name,reset));};
   },[revision,selection.job_id,selection.ontology_id]);
+  const [opened,setOpened]=useState(selection.job_id);
+  useEffect(()=>setOpened(selection.job_id),[selection.job_id]);
   const groups=groupQuestions((report?.records||[]).filter(r=>`${r.user_request} ${r.resolved_query||''} ${r.response||''}`.toLowerCase().includes(query.trim().toLowerCase())));
   return <section className="memory-records" aria-label="Past questions">
     <header><p>Questions you asked the assistant and the answers it gave. An answer shows what was true when you asked; ask again for the current facts.</p><button type="button" className="eif-button" onClick={()=>setRevision(v=>v+1)}>Refresh</button></header>
@@ -43,10 +45,14 @@ export default function MemoryRecords() {
       {selection.job_id?<p>Showing one saved question. <a href="#/reports?view=memory">Show all questions</a></p>:<label>Find a question<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Words in the question or answer"/></label>}
       {!selection.job_id&&groups.length>0&&<p className="memory-records__note">{groups.length} different {groups.length===1?'question':'questions'}, newest first{report.records.length>=report.limit?`, from your latest ${report.limit} answers`:''}.</p>}
       {!groups.length&&<p>{selection.job_id?'This saved question is not available to you.':query?'No question matches.':'You have not asked the assistant anything yet. Open Chat to ask a question.'}</p>}
-      {groups.map(([record,...earlier])=><article key={record.job_id}><h3>{record.user_request}</h3><p className="memory-records__note"><time>{asked(record)}</time>{earlier.length>0&&` · asked ${earlier.length+1} times`}{record.answerable===false&&<strong> · No answer found</strong>}</p>
-        <Answer record={record} open={selection.job_id===record.job_id} label={record.answerable===false?'See what the assistant replied':'See the answer'}/>
-        {earlier.length>0&&<details><summary>Earlier answers ({earlier.length})</summary>{earlier.map(item=><div key={item.job_id} className="memory-records__earlier"><Answer record={item} label={asked(item)}/></div>)}</details>}
-      </article>)}
+      {groups.length>0&&<div className="memory-insights__table-wrap"><table className="memory-insights__table">
+        <colgroup><col/><col style={{width:'16%'}}/><col style={{width:'18%'}}/><col style={{width:'12%'}}/></colgroup>
+        <thead><tr><th scope="col">Question</th><th scope="col">Result</th><th scope="col">Last asked</th><th scope="col">Times asked</th></tr></thead>
+        <tbody>{groups.map(([record,...earlier])=>{const shown=opened===record.job_id;return <React.Fragment key={record.job_id}><tr className={shown?'is-open':undefined}>
+          <th scope="row" title={record.user_request}><button type="button" aria-expanded={shown} onClick={()=>setOpened(shown?'':record.job_id)}><span aria-hidden="true">{shown?'▾':'▸'}</span> {record.user_request}</button></th>
+          <td>{record.answerable===false?'No answer found':'Answered'}</td><td><time>{asked(record)}</time></td><td>{earlier.length+1}</td></tr>
+          {shown&&<tr><td colSpan={4}><Answer record={record}/>{earlier.length>0&&<details><summary>Earlier answers ({earlier.length})</summary>{earlier.map(item=><section key={item.job_id} className="memory-records__earlier"><h4>{asked(item)}</h4><Answer record={item}/></section>)}</details>}</td></tr>}</React.Fragment>;})}</tbody>
+      </table></div>}
     </>}
   </section>;
 }
