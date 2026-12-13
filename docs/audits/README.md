@@ -127,3 +127,4 @@ Use [INSTALLATION.md](../../INSTALLATION.md) for installation and [CUSTOMER_RELE
 - [Decision ontology audit (2026-12-12)](decision-ontology-2026-12-12.md): valid and consistent, but no Windchill change can pass its gate, the 00009 recommendation did not use it, and the projection states links nobody recorded. 12 findings; the misleading "verified" label (D2) is fixed.
 - [Customer release 3ba4fc7](customer-release-3ba4fc7-2026-12-11.md): ZIP SHA-256 991d808d…; full backend 4,101 passed (1 local-data failure), frontend 1,315 passed; live Windchill CR 10015–10017 checks; not installed on a clean machine.
 - [Agent reliability audit 2026-12-12](agent-reliability-2026-12-12.md): silent failures, lifecycle logs, configurable Windchill states, acceptance check.
+- [Release readiness 2026-12-13](release-readiness-2026-12-13.md): SysML import, KPI assistant, Memory insights; ZIP 3a492af; backend 4,272 and frontend 1,345 passed; not installed on a clean machine.
