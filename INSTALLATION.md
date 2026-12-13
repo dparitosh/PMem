@@ -316,6 +316,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\s
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\setup-eif.ps1 -Action Restart
 ```
 
+**Start by itself after a restart:** run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\windows\eif-autostart.ps1 -Action Enable` once as the Windows user who runs EIF (`Disable` removes it, `Status` shows it). EIF then starts when that user signs in and waits until Neo4j answers; a database in Neo4j Desktop must still be started there. Progress is in `logs/windows-services/autostart.log`.
+
 ### 4.1 Windchill change auto-pull
 
 When `WINDCHILL_MCP_ENABLED=true`, **Start** and **Restart** also start the Windchill change auto-pull, and **Stop** ends it. This is how Windchill changes reach EIF; nobody types change numbers.

@@ -130,5 +130,5 @@ Use [INSTALLATION.md](../../INSTALLATION.md) for installation and [CUSTOMER_RELE
 - [Release readiness 2026-12-13](release-readiness-2026-12-13.md): SysML import, KPI assistant, Memory insights; ZIP 3a492af; backend 4,272 and frontend 1,345 passed; not installed on a clean machine.
 - [Unused code removal 2026-12-13](unused-code-removal-2026-12-13.md): old single-process host and unreached backend files removed; browser contract 274/274.
 - [Engineering investigation sources 2026-12-13](engineering-investigation-sources-2026-12-13.md): the list reads Windchill results, quality records and the published graph; no built-in cases.
-- [Windchill review wording 2026-12-13](windchill-review-wording-2026-12-13.md): a reviewer is named only after a real review; earlier records are not rewritten.
+- [Windchill review wording 2026-12-13](windchill-review-wording-2026-12-13.md): a reviewer is named only after a real review; the poller corrects the sentence in earlier records once.
 - [Installation and settings audit 2026-12-13](installation-settings-audit-2026-12-13.md): every setting explained from one source, values collected and checked as installation steps, first-install database fault corrected.
