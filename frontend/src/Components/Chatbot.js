@@ -654,7 +654,7 @@ const Chatbot = ({ setChatResults, graphData, ontologyId = '', ontologyPrefix = 
                         />
                         <button type="submit" aria-label={presentation === 'landing' ? 'Ask a question' : 'Send chat question'} disabled={requestActive || !question.trim()}>{presentation === 'landing' ? 'Ask' : 'Send'}</button>
                     </form>
-                    {presentation === 'landing' && chatMessages.length === 0 && <div className="landing-question-samples" aria-label="Suggested questions"><span>Try:</span>{sampleQueries.slice(0,3).map(query=><button key={query} type="button" onClick={()=>handleSampleQueryClick(query)}>{query}</button>)}</div>}
+                    {presentation === 'landing' && chatMessages.length === 0 && <div className="landing-question-samples" aria-label="Suggested questions"><span>Try:</span>{sampleQueries.slice(0,3).map(query=><button key={query} type="button" title={query} onClick={()=>handleSampleQueryClick(query)}>{query}</button>)}</div>}
                     <details className="chat-answer-help"><summary>About these answers</summary>Answers use matching graph resources and saved mapping reviews. Historical reviews do not verify current knowledge graph publication. Model summaries require an enabled provider; missing evidence is never invented. Use Shift+Enter for a new line.</details>
                     {requestActive && <button type="button" onClick={() => {
                         abortRef.current?.abort(); setStatusLabel('Stopped. Partial text is not a completed answer.');

@@ -2,6 +2,7 @@ import React, { lazy, Suspense, useState, useEffect, useCallback, useRef } from 
 import { ontologyDisplayName } from '../utils/ontologyName';
 import { graphApi } from '../services/graphApi';
 import ErrorBoundary from './ErrorBoundary';
+import { ArrowRight, ClipboardCheck, Network, RefreshCw, Upload } from 'lucide-react';
 import './LandingPage.css';
 import { useOntologies } from '../contexts/OntologyContext';
 import { BRAND } from '../brand';
@@ -225,29 +226,44 @@ export default function LandingPage({ setChatResults, onNavigate }) {
     };
   }, [loadMetrics]);
 
+  const graphHref = selectedOntology ? `#/graph?ontology_id=${encodeURIComponent(selectedOntology)}` : '#/graph';
+  const metricValue = key => metricsError ? 'Unavailable' : metricsLoading && !metrics ? '…' : fmt(metrics?.[key]);
+  const decisionHref = selectedNode ? `#/recommendations?service=similar-parts&node_id=${encodeURIComponent(selectedNode.elementId)}&name=${encodeURIComponent(selectedNode.name||selectedNode.properties?.name||selectedNode.label||'')}&ontology_id=${encodeURIComponent(selectedNode.properties?.ontology_id||selectedOntology)}&ontology_prefix=${encodeURIComponent(selectedNode.properties?.ontology_prefix||selectedPrefix)}` : '#/recommendations';
+  const figures = [
+    { label: 'Registered ontologies', note: 'Vocabularies and versions', href: '#/ontology', value: ontologiesError ? 'Unavailable' : ontologiesLoading && !ontologies.length ? '…' : fmt(ontologies.length) },
+    { label: 'Business records', note: 'Published records, not distinct physical parts', href: graphHref, value: metricValue('business_instances') },
+    { label: 'Graph resources', note: 'Records, classes and properties', href: graphHref, value: metricValue('resources') },
+    { label: 'Relationships', note: 'Recorded links between resources', href: graphHref, value: metricValue('relationships') },
+  ];
+  const tasks = [
+    { href: '#/import', Icon: Upload, title: 'Bring in engineering records', text: 'PLM, CAD, requirements and manufacturing', action: 'Import and link data' },
+    { href: '#/ontology', Icon: Network, title: 'Manage ontologies', text: 'Vocabulary, versions and validation', action: 'Open Ontology & Vocabularies' },
+    { href: decisionHref, Icon: ClipboardCheck, title: 'Review a decision', text: 'Investigations, similar parts and process context', action: 'Open Recommendations' },
+  ];
+
   return <div className="ix-landing-page home-workspace">
     <section className="home-welcome" aria-label="Platform overview">
-      <div className="home-welcome-heading"><div><h1>Explore engineering knowledge and make informed decisions.</h1></div><button type="button" className="home-refresh" onClick={()=>{loadMetrics();loadOntologies();setRefreshRevision(value=>value+1);}}>Refresh data</button></div>
+      <div className="home-welcome-heading">
+        <div><h1>Explore engineering knowledge and make informed decisions.</h1><p>Ask a question in plain language. Answers cite the records they use.</p></div>
+        <button type="button" className="home-refresh" onClick={()=>{loadMetrics();loadOntologies();setRefreshRevision(value=>value+1);}}><RefreshCw size={16} aria-hidden="true"/>Refresh data</button>
+      </div>
       <section className="home-question" aria-label="Knowledge companion"><ErrorBoundary><Suspense fallback={<p role="status">Loading Knowledge Companion…</p>}><Chatbot presentation="landing" pageId="home" setChatResults={setChatResults} ontologyId={selectedNode?.properties?.ontology_id||selectedNode?.properties?.source_ontology||selectedOntology} ontologyPrefix={selectedNode?.properties?.ontology_prefix||selectedNode?.properties?.prefix||selectedPrefix} nodeId={selectedNode?.elementId||''} contextLabel={selectedNode?.name||selectedNode?.properties?.name||selectedNode?.label||''}/></Suspense></ErrorBoundary></section>
     </section>
+    <section className="home-glance" aria-labelledby="home-glance-title">
+      <div className="home-section-heading">
+        <div><h2 id="home-glance-title">Your knowledge at a glance</h2>{lastRefreshed&&<small>Updated {lastRefreshed.toLocaleTimeString()}</small>}</div>
+        <label className="home-scope">Ontology scope<select value={selectedOntology} onChange={event=>selectScope(event.target.value)}><option value="">All ontologies</option>{ontologies.map(o=>{const id=o.ontology_id||o.id;return id?<option key={id} value={id} title={id}>{ontologyDisplayName(o)||id}</option>:null;})}</select></label>
+      </div>
+      <div className="home-figures">{figures.map(item=><a key={item.label} href={item.href}><span>{item.label}</span><strong data-unavailable={item.value==='Unavailable'||undefined}>{item.value}</strong><small>{item.note}</small></a>)}</div>
+      {metricsError?<p role="alert" className="home-metrics-error">{metricsError}<button type="button" onClick={loadMetrics}>Retry graph metrics</button></p>:metricsLoading&&!metrics&&<p role="status" className="home-panel-note">Loading graph metrics…</p>}
+    </section>
     <nav aria-label="Start a task" className="home-task-cards">
-      <a href="#/ontology"><span className="home-task-icon" aria-hidden="true">◇</span><h2>Manage ontologies</h2><p>Vocabulary and validation</p><strong>Open Ontology &amp; Vocabularies →</strong></a>
-      <a href="#/import"><span className="home-task-icon" aria-hidden="true">↥</span><h2>Bring in engineering records</h2><p>PLM, CAD, requirements and manufacturing</p><strong>Import and link data →</strong></a>
-      <a href={selectedNode?`#/recommendations?service=similar-parts&node_id=${encodeURIComponent(selectedNode.elementId)}&name=${encodeURIComponent(selectedNode.name||selectedNode.properties?.name||selectedNode.label||'')}&ontology_id=${encodeURIComponent(selectedNode.properties?.ontology_id||selectedOntology)}&ontology_prefix=${encodeURIComponent(selectedNode.properties?.ontology_prefix||selectedPrefix)}`:'#/recommendations'}><span className="home-task-icon" aria-hidden="true">✓</span><h2>Review a decision</h2><p>Investigations, similar parts and process context</p><strong>Open Recommendations →</strong></a>
+      {tasks.map(({href,Icon,title,text,action})=><a key={title} href={href}><span className="home-task-icon" aria-hidden="true"><Icon size={20}/></span><div><h2>{title}</h2><p>{text}</p><strong>{action}<ArrowRight size={15} aria-hidden="true"/></strong></div></a>)}
     </nav>
     <HomeKnowledgeOverview ontologyId={selectedOntology} revision={refreshRevision} onSelectNode={setSelectedNode}/>
-    <section aria-labelledby="home-attention-title"><h2 id="home-attention-title">Your knowledge at a glance</h2><div className="home-attention-cards">
-      <a href="#/ontology"><strong>{ontologiesError?'Unavailable':ontologiesLoading&&!ontologies.length?'…':ontologies.length}</strong><span>Registered ontologies</span><small>Review vocabulary and publication</small></a>
-      <a href={selectedOntology?`#/graph?ontology_id=${encodeURIComponent(selectedOntology)}`:'#/graph'}><strong>{metricsError?'Unavailable':metricsLoading&&!metrics?'…':fmt(metrics?.business_instances)}</strong><span>Business instance records</span><small>Published scope · not a count of distinct physical parts</small></a>
-      <a href="#/change-control"><strong>Review</strong><span>Changes and approvals</span><small>Inspect retained proposals and delivery</small></a>
-      <a href="#/reports?view=memory"><strong>Recall</strong><span>Conversation and context</span><small>Find your retained questions and evidence</small></a>
-    </div></section>
-    <div className="home-reference-grid">
-      <section className="home-panel home-profile" aria-label="Graph profile"><div className="home-panel-heading"><h2>Graph profile</h2>{lastRefreshed&&<small>Updated {lastRefreshed.toLocaleTimeString()}</small>}</div><div role="region" aria-label="Graph profile metrics" tabIndex={0}>
-        <label className="ix-landing-page__scope">Ontology scope<select value={selectedOntology} onChange={event=>selectScope(event.target.value)}><option value="">All ontologies</option>{ontologies.map(o=>{const id=o.ontology_id||o.id;return id?<option key={id} value={id} title={id}>{ontologyDisplayName(o)||id}</option>:null;})}</select></label>
-        {metricsError?<p role="alert">{metricsError}<button type="button" onClick={loadMetrics}>Retry graph metrics</button></p>:metricsLoading&&!metrics?<p role="status">Loading graph metrics…</p>:<GraphProfileMetrics metrics={metrics}/>}
-      </div></section>
-    </div>
+    {!metricsError&&metrics&&<details className="home-panel home-profile"><summary><h2>Detailed graph counts</h2><small>Classes, properties and resources by ontology</small></summary>
+      <div role="region" aria-label="Graph profile metrics" tabIndex={0}><GraphProfileMetrics metrics={metrics}/></div>
+    </details>}
     <p className="home-foundation-note">{BRAND.name} · PCA IDO / ISO 23726-1 · DIN EN 61360</p>
   </div>;
 }

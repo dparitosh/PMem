@@ -245,13 +245,13 @@ export default function AppShell({
             {/* The visible IX header renders its title outside the document outline;
                 this h1 carries the page heading for assistive technology. */}
             {(!PAGES_WITH_OWN_H1.has(activePage) || unrecognized) && <h1 className="eif-visually-hidden">{currentTitle}</h1>}
-            <IxContentHeader
+            {/* Home opens with its own heading; a second title would only push the content down. */}
+            {(activePage !== 'home' || unrecognized) && <IxContentHeader
               aria-hidden="true"
               headerTitle={currentTitle}
-              headerSubtitle={activePage === 'home' && !unrecognized ? 'Digital thread workspace' : undefined}
               hasBackButton={false}
               variant="primary"
-            />
+            />}
             <div className="eif-ix-page__body" tabIndex={0} role="region" aria-label="Page content">{unrecognized
               ? <div role="alert">This workspace link is not recognized: <code>{requestedPage}</code>. <a href="#/home">Go to Home</a> or choose a workspace from navigation.</div>
               : <><RunRecoveryNotice />{children}</>}</div>
