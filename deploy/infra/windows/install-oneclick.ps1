@@ -200,7 +200,7 @@ function Invoke-Diagnostics {
 }
 
 function Invoke-Fixes {
-  foreach ($fix in @($fixes)) {
+  foreach ($fix in $fixes.ToArray()) {   # not @($fixes): Windows PowerShell 5.1 cannot unpack this list
     if ((Read-Value "Fix now: $($fix.Name)? (y/n)" 'y') -notmatch '^[yY]') { continue }
     switch ($fix.Kind) {
       'jar' {
