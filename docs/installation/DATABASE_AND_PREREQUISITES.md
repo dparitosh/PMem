@@ -59,7 +59,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy\infra\reasoner\
 Test-Path .\backend\ontology_service\resources\reasoner\depo-owl-dl.jar   # must print True
 ```
 
-`deploy\Setup-EIF.cmd` offers this build automatically when the JAR is missing and both `mvn.cmd` and `javac` are on `PATH`.
+`Install-EIF.cmd` offers this build when the JAR is missing and both `mvn.cmd` and `javac` are on `PATH`.
 
 **Database servers.** PostgreSQL 16 and Neo4j normally run on separate servers managed by the customer; this guide does not install them. Collect their host, port, user and password before Setup.
 
