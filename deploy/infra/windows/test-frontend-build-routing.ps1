@@ -25,12 +25,18 @@ function Get-EifNodeRuntime {
     if ($null -eq $routing.VITE_API_GATEWAY_URL -or $routing.VITE_API_GATEWAY_URL -ne '' -or $routing.VITE_BACKEND_URL -ne '') { throw 'Empty root routing was lost.' }
     if ($routing.VITE_GRAPH_SERVICE_URL -ne 'http://127.0.0.1:8013') { throw 'Resolved service routing was lost.' }
     if (Test-Path -LiteralPath '../fail-build') { throw 'simulated build failure' }
+    # Like the real build: write the site into the requested staging folder.
+    $out = [string]$args[[Array]::IndexOf([object[]]$args, '--outDir') + 1]
+    New-Item -ItemType Directory -Path (Join-Path $out 'assets') -Force | Out-Null
+    Set-Content -LiteralPath (Join-Path $out 'index.html') -Value '<html></html>'
+    Set-Content -LiteralPath (Join-Path $out 'assets/app.js') -Value 'stub'
     $global:LASTEXITCODE = 0
   }
   $env:REACT_APP_API_GATEWAY_URL = 'http://old.example'
   $env:EIF_BROWSER_ROUTING_OVERRIDE_JSON = '{"existing":"value"}'
   $builder = Join-Path $workspace 'deploy/infra/windows/build-eif-frontend.ps1'
   & $builder
+  & $builder   # the second build reads the first one's asset list
   if ($env:REACT_APP_API_GATEWAY_URL -ne 'http://old.example' -or $env:EIF_BROWSER_ROUTING_OVERRIDE_JSON -ne '{"existing":"value"}') { throw 'Build did not restore the caller environment.' }
   $runtimeFile = Join-Path $workspace 'frontend/dist/eif-runtime-config.js'
   if (-not (Test-Path -LiteralPath $runtimeFile)) { throw 'Public runtime routing was not written.' }

@@ -175,8 +175,21 @@ function Invoke-Diagnostics {
   $llmUrl = if ($llm -eq 'ollama' -or -not $llm) { if ($cfg['OLLAMA_BASE_URL']) { $cfg['OLLAMA_BASE_URL'] } else { $cfg['OLLAMA_API_URL'] } }
   if ($llmUrl -and $cfg['OLLAMA_DISCOVERY_ENABLED'] -eq 'false') { Add-Result 'LLM' 'Ollama behind a gateway' 'SKIP' 'OLLAMA_DISCOVERY_ENABLED=false: test it after installation with deploy/infra/windows/test-eif-ollama.ps1 -ProbeChat.' }
   elseif ($llmUrl) {
-    try { [void](Invoke-WebRequest -UseBasicParsing ($llmUrl.TrimEnd('/') + '/api/tags') -TimeoutSec 8); Add-Result 'LLM' "Ollama at $llmUrl" 'PASS' '' }
-    catch { Add-Result 'LLM' "Ollama at $llmUrl" 'WARN' 'Not reachable. Installation can continue; AI features stay unavailable until it responds.' }
+    $llmHeaders = @{}
+    if ($cfg['OLLAMA_API_KEY']) {
+      $keyHeader = if ($cfg['OLLAMA_API_KEY_HEADER']) { $cfg['OLLAMA_API_KEY_HEADER'] } else { 'api-key' }
+      $llmHeaders[$keyHeader] = if ($keyHeader -eq 'Authorization') { "Bearer $($cfg['OLLAMA_API_KEY'])" } else { $cfg['OLLAMA_API_KEY'] }
+    }
+    try { [void](Invoke-WebRequest -UseBasicParsing ($llmUrl.TrimEnd('/') + '/api/tags') -Headers $llmHeaders -TimeoutSec 8); Add-Result 'LLM' "Ollama at $llmUrl" 'PASS' '' }
+    catch {
+      # A server that answers with an error is reachable: say which answer, so the network is not searched for nothing.
+      $code = if ($_.Exception.Response) { [int]$_.Exception.Response.StatusCode } else { 0 }
+      $why = if ($code -in @(401,403)) { "It answered HTTP ${code}: it needs a key or refuses this one. Check OLLAMA_API_KEY." }
+             elseif ($code -eq 404) { 'It answered HTTP 404: no Ollama at this address. Check the path in OLLAMA_BASE_URL; for a gateway without a model list set OLLAMA_DISCOVERY_ENABLED=false.' }
+             elseif ($code) { "It answered HTTP ${code}: the server behind this address has a fault." }
+             else { "No answer from this server. Check that Ollama runs there, listens on the network address (OLLAMA_HOST=0.0.0.0) and that the firewall allows the port." }
+      Add-Result 'LLM' "Ollama at $llmUrl" 'WARN' "$why Installation can continue; AI features stay unavailable until it responds."
+    }
   } else { Add-Result 'LLM' "Provider $(if ($llm) { $llm } else { 'not set' })" 'SKIP' 'Hosted provider endpoints are checked after installation.' }
   # Ports
   $base = if ($cfg['EIF_LOCAL_SERVICE_BASE_PORT']) { [int]$cfg['EIF_LOCAL_SERVICE_BASE_PORT'] } else { 8010 }

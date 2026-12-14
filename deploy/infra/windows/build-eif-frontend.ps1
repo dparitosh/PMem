@@ -70,17 +70,17 @@ try {
       # build still load their lazy chunks); remove anything older.
       $manifest = Join-Path $dist '.eif-assets.json'
       $current = @(Get-ChildItem -LiteralPath (Join-Path $stage 'assets') -File -ErrorAction SilentlyContinue | ForEach-Object Name)
-      $previous = @()
+      $earlier = @()   # not $previous: that holds the caller's environment, restored below
       if (Test-Path -LiteralPath $manifest -PathType Leaf) {
-        try { $previous = @((Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json).current) } catch { $previous = @() }
+        try { $earlier = @((Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json).current) } catch { $earlier = @() }
       }
       $keep = @{}
-      foreach ($name in ($current + $previous)) { if ($name) { $keep[[string]$name] = $true } }
+      foreach ($name in ($current + $earlier)) { if ($name) { $keep[[string]$name] = $true } }
       $assets = Join-Path $dist 'assets'
-      if ($current.Count -gt 0 -and $previous.Count -gt 0 -and (Test-Path -LiteralPath $assets -PathType Container)) {
+      if ($current.Count -gt 0 -and $earlier.Count -gt 0 -and (Test-Path -LiteralPath $assets -PathType Container)) {
         Get-ChildItem -LiteralPath $assets -File | Where-Object { -not $keep.ContainsKey($_.Name) } | Remove-Item -Force
       }
-      @{ current = $current; previous = $previous } | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath $manifest -Encoding utf8
+      @{ current = $current; previous = $earlier } | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath $manifest -Encoding utf8
     } finally {
       if (Test-Path -LiteralPath $stage) {
         $resolvedStage = (Resolve-Path -LiteralPath $stage).Path
