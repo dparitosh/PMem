@@ -50,8 +50,13 @@ foreach ($name in $catalog.Keys) {
   } elseif ($item.Action -eq 'auto' -and $authMode -eq 'token' -and (Test-Unset ([string]$values[$name]))) {
     # Added by a later release: services that need it use another key until it exists.
     if ($name -eq 'CHANGE_CONTROL_READ_TOKEN') { $notes.Add("$name is absent: created by a new installation; optional for an existing one.") }
+    elseif ($name -eq 'ADMIN_API_KEY') { Add-Problem $name 'is missing. Restore it from your backup of .env.local. Without a backup, Install-EIF.cmd offers to create a new one, or run deploy\infra\deployment\set-eif-admin-key.ps1' }
     else { Add-Problem $name 'is missing. Setup creates it; restore it from your backup of .env.local' }
   }
+}
+$budget = 0
+if ((-not $values['USE_LLM'] -or $values['USE_LLM'] -eq 'ollama') -and [int]::TryParse([string]$values['AGENTIC_MODEL_CONTEXT_TOKENS'], [ref]$budget) -and $budget -lt 32768) {
+  $notes.Add("AGENTIC_MODEL_CONTEXT_TOKENS is below 32768: EIF then refuses ordinary questions. Set it to 32768; OLLAMA_NUM_CTX sets the window of the model.")
 }
 # 2. A feature that is on needs its other settings.
 foreach ($feature in $features | Where-Object { $_.On }) {

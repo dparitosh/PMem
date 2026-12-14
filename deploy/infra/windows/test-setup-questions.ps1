@@ -44,7 +44,7 @@ try {
   # 2. Another schema and Ollama behind a gateway.
   $ollama = Invoke-Questions ($passwords + @{'Schema inside'='eif_prod'; 'Language model'='1'; 'Ollama address'='https://gateway.example/ollama/'; 'Gateway key'='fixture-key'})
   $v = $ollama.Values
-  if ($v.EIF_DATABASE_SCHEMA -ne 'eif_prod' -or $v.OLLAMA_BASE_URL -ne 'https://gateway.example/ollama' -or $v.OLLAMA_API_KEY -ne 'fixture-key' -or $v.OLLAMA_DISCOVERY_ENABLED -ne 'false' -or $v.AGENTIC_MODEL_CONTEXT_TOKENS -ne '8192' -or $v.COMPANION_LLM_ENABLED -ne 'true') { throw 'Ollama answers produced wrong settings.' }
+  if ($v.EIF_DATABASE_SCHEMA -ne 'eif_prod' -or $v.OLLAMA_BASE_URL -ne 'https://gateway.example/ollama' -or $v.OLLAMA_API_KEY -ne 'fixture-key' -or $v.OLLAMA_DISCOVERY_ENABLED -ne 'false' -or $v.OLLAMA_NUM_CTX -ne '8192' -or $v.AGENTIC_MODEL_CONTEXT_TOKENS -ne '32768' -or $v.COMPANION_LLM_ENABLED -ne 'true') { throw 'Ollama answers produced wrong settings.' }
   # 3. A cloud provider switches its commented lines on in place, below their explanation.
   $cloud = Invoke-Questions ($passwords + @{'Language model'='2'; 'Model id'='fixture-model'; 'API key'='fixture-key'})
   if ($cloud.Values.USE_LLM -ne 'openai' -or $cloud.Values.OPENAI_MODEL -ne 'fixture-model' -or $cloud.Values.EMBEDDING_VECTOR_DIMENSIONS -ne '1536' -or $cloud.Text -notmatch '(?m)^# Enter: From your OpenAI account[^\n]*\n(# [^\n]*\n)*OPENAI_API_KEY=') { throw 'Cloud answers produced wrong settings.' }

@@ -18,7 +18,8 @@ $pattern = '(?m)^\s*ADMIN_API_KEY\s*=.*$'
 $matchesFound = [regex]::Matches($content, $pattern)
 if ($matchesFound.Count -gt 1) { throw 'Duplicate ADMIN_API_KEY entries: resolve them before generating a key.' }
 if ($matchesFound.Count -eq 1 -and -not $Rotate) {
-  if (($matchesFound[0].Value -split '=', 2)[1].Trim()) {
+  # A '<...>' text is the template's hint, not a key.
+  if (($matchesFound[0].Value -split '=', 2)[1].Trim() -notmatch '^(<[^>]*>)?$') {
     Write-Host 'Existing admin key preserved. Use -Rotate for deliberate rotation.'
     return
   }

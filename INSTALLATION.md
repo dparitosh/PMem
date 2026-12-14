@@ -238,7 +238,7 @@ Do this only after step 2.5 succeeds, one feature at a time. Edit `.env.local`, 
 - Open **Data Products → KPIs and trends**. It is empty until reporting data has been prepared once (section 3.2).
 - Send a small request to the configured LLM. HTTP 429 or unavailable local models means AI verification is incomplete even if installation succeeded.
 
-For AI-assisted investigations, set `AGENTIC_MODEL_CONTEXT_TOKENS` in the root `.env.local` to the context window of your model (llama3: `8192`), then restart. A value above the real window makes the model lose part of the evidence; a request that is too long is stopped before it is sent. A `needs input` result names the missing fields and changes nothing. Model summaries are advice, not verification. Shared service credentials count as one person; use individual identities for personal history.
+For AI-assisted investigations, keep `AGENTIC_MODEL_CONTEXT_TOKENS=32768` in the root `.env.local` with Ollama and set `OLLAMA_NUM_CTX` to the context window of your model (llama3: `8192`), then restart. EIF shortens the evidence to fit the window. A lower `AGENTIC_MODEL_CONTEXT_TOKENS` refuses ordinary questions. A `needs input` result names the missing fields and changes nothing. Model summaries are advice, not verification. Shared service credentials count as one person; use individual identities for personal history.
 
 ### 3.1 Decision intelligence: change impact and engineering investigations
 

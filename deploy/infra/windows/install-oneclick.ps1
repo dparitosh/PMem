@@ -129,6 +129,7 @@ function Invoke-Diagnostics {
   if ($check.Exit -eq 0) { Add-Result 'Config' 'Settings complete' 'PASS' '' }
   elseif ($check.Exit -eq 2) { Add-Result 'Config' 'Settings complete' 'WARN' 'EIF can run, but an optional feature that is on is incomplete. Double-click Check-EIF-Settings.cmd.' }
   else {
+    if ([string]$cfg['ADMIN_API_KEY'] -match '^\s*(<[^>]*>)?\s*$') { $fixes.Add(@{Name='Create a new ADMIN_API_KEY in .env.local (answer n if you have the old one in a backup)'; Kind='admin-key'}) }
     Add-Result 'Config' 'Settings complete' 'FAIL' 'Each setting to correct is explained below (or double-click Check-EIF-Settings.cmd).'
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'check-eif-settings.ps1') -EnvFile $envFile | Out-Host
   }
@@ -206,6 +207,7 @@ function Invoke-Fixes {
         if (-not $env:JAVA_HOME) { $env:JAVA_HOME = Split-Path (Split-Path (Get-Command javac).Source) }
         & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'deploy/infra/reasoner/build.ps1')
       }
+      'admin-key' { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'deploy/infra/deployment/set-eif-admin-key.ps1') -EnvFile $envFile | Out-Host }
       'db-existing' { [void](New-EifDatabase $fix.Host $fix.Port $fix.Role $fix.Db $fix.Ssl $fix.Schema) }
       'db-new' {
         if ((Read-Value 'Has the EIF database, role and schema already been created on the PostgreSQL server? (y/n)' 'y') -match '^[nN]') {

@@ -28,7 +28,8 @@ try {
   Invoke-Check ($good + "`nUSE_LLM=openai`n") 1 'cannot be read'
   Invoke-Check (Set-Value $good 'WINDCHILL_MCP_ENABLED' 'true') 2 'WINDCHILL_MCP_URL is needed because WINDCHILL_MCP_ENABLED=true'
   Invoke-Check (Set-Value $good 'USE_LLM' 'anthropic') 2 'ANTHROPIC_API_KEY is needed because USE_LLM=anthropic'
-  Invoke-Check ([regex]::Replace((Set-Value $good 'ADMIN_API_KEY' ''), '(?m)^AUTH_MODE=.*$', '')) 1 'MUST FIX  ADMIN_API_KEY is missing'
+  Invoke-Check ([regex]::Replace((Set-Value $good 'ADMIN_API_KEY' ''), '(?m)^AUTH_MODE=.*$', '')) 1 'Without a backup, Install-EIF.cmd offers to create a new one'
+  Invoke-Check (Set-Value $good 'AGENTIC_MODEL_CONTEXT_TOKENS' '8192') 0 'AGENTIC_MODEL_CONTEXT_TOKENS is below 32768'
   # A server used from other computers: the services listen on its private address only.
   $server = $good
   foreach ($pair in @(@('EIF_SERVICE_HOST','10.0.0.5'), @('EIF_LOCAL_SERVICE_HOST','10.0.0.5'), @('EIF_FRONTEND_HOST','10.0.0.5'), @('ALLOWED_ORIGINS','http://10.0.0.5:3000'), @('EIF_BROWSER_AUTH_MODE','manual'), @('OSLC_BASE_URL','http://10.0.0.5:8015/oslc'))) { $server = Set-Value $server $pair[0] $pair[1] }

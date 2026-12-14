@@ -114,8 +114,9 @@ function Read-SetupModelSettings {
     $on.USE_LLM='ollama'; $on.OLLAMA_BASE_URL=$url
     $on.LLM_MODEL_NAME=Read-SetupValue 'Model for answers (exact name from "ollama list")' 'llama3:latest'
     $on.EMBED_MODEL_NAME=Read-SetupValue 'Model for document search' 'nomic-embed-text:latest'
-    $on.AGENTIC_MODEL_CONTEXT_TOKENS=Read-SetupValue 'Context window of the answer model in tokens (llama3: 8192)' '8192'
-    if ($on.AGENTIC_MODEL_CONTEXT_TOKENS -notmatch '^\d{4,7}$') { throw 'The context window must be a number such as 8192. No configuration was created.' }
+    # The model window is OLLAMA_NUM_CTX. AGENTIC_MODEL_CONTEXT_TOKENS keeps its default: a low value refuses ordinary questions.
+    $on.OLLAMA_NUM_CTX=Read-SetupValue 'Context window of the answer model in tokens (llama3: 8192)' '8192'
+    if ($on.OLLAMA_NUM_CTX -notmatch '^\d{4,7}$') { throw 'The context window must be a number such as 8192. No configuration was created.' }
     if ($key) {
       $on.OLLAMA_API_KEY=$key; $on.OLLAMA_DISCOVERY_ENABLED='false'
       $on.OLLAMA_API_KEY_HEADER=Read-SetupValue 'Header name for that key (ask the gateway team)' 'api-key'
