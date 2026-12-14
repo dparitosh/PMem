@@ -170,7 +170,7 @@ def impact_attributes(number: str, item: dict | None, outcome: dict | None, done
     lines = [f"Disposition: {decision.get('disposition')}", f"Rationale: {decision.get('rationale')}",
              f"Next action: {decision.get('next_action')}",
              f"EIF change request {eif.get('change_request_number')}, change order {eif.get('change_order_number')}.",
-             'Approved: ' + '; '.join(f"{a.get('action')} by {a.get('by')}" for a in outcome.get('approvals') or [])]
+             'Approved: ' + '; '.join(f"{a.get('action')} by {a.get('by')}{' (automatic)' if a.get('automatic') else ''}" for a in outcome.get('approvals') or [])]
     if (outcome.get('linked_quality') or {}).get('capas') and decision.get('checked_reason'):
         from . import linked_quality
         lines = linked_quality.summary_lines(outcome)

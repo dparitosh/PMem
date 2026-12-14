@@ -78,9 +78,9 @@ def test_the_report_shows_capa_options_and_past_decisions():
     pytest.importorskip('matplotlib')
     document = lq.apply(outcome(), collect())
     text = json.dumps(outcome_pdf.blocks(document, 'a'))
-    for expected in ('Oversize seat', 'not yet confirmed by a reviewer', 'Rework shafts', 'Change 10018', 'have the same title'):
+    for expected in ('Oversize seat', 'The cause is an EIF proposal', 'Rework shafts', 'Change 10018', 'has the same title'):
         assert expected in text
-    assert 'No past case was linked' not in text and outcome_pdf.render(document, 'a' * 64).startswith(b'%PDF')
+    assert 'No earlier record was linked' not in text and outcome_pdf.render(document, 'a' * 64).startswith(b'%PDF')
 
 
 def test_unreadable_links_are_tried_again_then_reported(monkeypatch):
@@ -104,7 +104,7 @@ def test_the_disposition_analysis_explains_the_decision_without_changing_it():
     text = attribute_sync.impact_attributes('10019', {'stage': 'attached'}, document)['EIF_IMPACT_SUMMARY']
     assert text.startswith('Disposition: needs evidence (0 of 6 checks met, see report)') and len(text.encode()) <= 500
     shown = json.dumps(outcome_pdf.blocks(document, 'a'))
-    assert 'Disposition analysis: 0 of 6 checks met' in shown and 'Disposition considered' in shown
+    assert 'Is the cause proven?' in shown and 'checks met' not in shown and 'Not on hold: the CAPA team decides' in shown
 
 
 def test_the_analysis_of_a_checked_case_names_the_preferred_and_failing_options():
@@ -120,7 +120,7 @@ def test_the_analysis_of_a_checked_case_names_the_preferred_and_failing_options(
 
 def test_results_written_before_the_analysis_keep_their_report_and_summary():
     old = outcome()
-    assert 'Disposition analysis' not in json.dumps(outcome_pdf.blocks(old, 'a'))
+    assert 'were not kept with this result' in json.dumps(outcome_pdf.blocks(old, 'a'))
     assert attribute_sync.impact_attributes('1', {'stage': 'attached'}, old)['EIF_IMPACT_SUMMARY'].startswith('Disposition: needs_evidence\n')
 
 

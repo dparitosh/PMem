@@ -611,7 +611,8 @@ def outcome_document(number: str, decision: dict, approvals: list[dict], lessons
 
 def _approvals(change: dict) -> list[dict]:
     request = change.get('change_request') or change
-    return [{'action': row.get('action'), 'by': row.get('actor') or row.get('by'), 'at': row.get('at') or row.get('timestamp')}
+    return [{'action': row.get('action'), 'by': row.get('actor') or row.get('by'), 'at': row.get('at') or row.get('timestamp'),
+             'automatic': row.get('reason') == AUTO_REASON}
             for row in request.get('history') or [] if isinstance(row, dict) and row.get('action') in {'accept', 'authorize', 'execute'}]
 
 

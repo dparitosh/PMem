@@ -1,9 +1,9 @@
 """Structured PDF of the EIF outcome, attached to the change in Windchill.
 
-Quality-record layout: every page has a header (record title, record number, Windchill change, revision) and a footer
-(classification, generation time, JSON fingerprint, page x of y). Page 1 opens with a document-control block; the body
-is numbered sections with label/value tables and an approvals table. The JSON stays the record of truth; the PDF
-prints its SHA-256 so the two can be matched.
+Written for the engineer or quality reviewer who opens it in Windchill: the conclusion first, then the facts it rests on,
+then the audit trail; system identifiers are only in the last section. The wording comes from report_words.py. Every page
+has a header (record title, Windchill change, revision) and a footer (generation time, JSON fingerprint, page x of y).
+The JSON stays the record of truth; the PDF prints its SHA-256 so the two can be matched.
 """
 from __future__ import annotations
 
@@ -11,6 +11,8 @@ import io
 import textwrap
 from datetime import datetime, timezone
 from typing import Any
+
+from . import report_words as words
 
 PAGE_W, PAGE_H = 8.27, 11.69            # A4, inches
 LEFT, RIGHT = 0.08, 0.92                # figure fractions
@@ -21,6 +23,7 @@ LINE = 0.0145                           # height of one 8.5 pt line
 INK, MUTED, RULE, BAND, ACCENT = '#1a1a1a', '#5f6368', '#b0b7c3', '#eef1f5', '#0b3d91'
 LABEL_COL = 0.30                        # label column width (fraction of body width)
 VALUE_CHARS, FULL_CHARS = 72, 104       # wrap widths at 8.5 pt
+LEAD_CHARS = 78                         # wrap width of the conclusion (10 pt bold)
 TITLE = 'Change Impact Assessment Record'
 
 
@@ -63,67 +66,127 @@ def _when(value: Any) -> str:
     return text[:16].replace('T', ' ') + ' UTC' if len(text) >= 16 else _text(value)
 
 
-def _disposition(document: dict[str, Any]) -> list[tuple]:
-    """Section 3: the checks behind the disposition, what it means for each option, and the dispositions not given."""
-    a = document.get('disposition_analysis')
-    if not a:
-        return []
-    out: list[tuple] = [
-        ('para', f"Disposition analysis: {a['met']} of {a['total']} checks met. {a['rule']}"),
-        ('table', ('Check', 'Result', 'Basis'), [(c['check'] + (' (deciding)' if c['decides'] else ''), c['result'].capitalize(), c['basis']) for c in a['checks']],
-         (0.32, 0.14, 0.54))]
-    if a['options']:
-        out.append(('table', ('Option', 'Disposition', 'Why'), [(o['option'], o['result'], o['why']) for o in a['options']], (0.36, 0.20, 0.44)))
-    out.append(('table', ('Disposition considered', 'Given', 'Why'),
-                [(x['disposition'].capitalize(), 'Yes' if x['given'] else 'No', x['why']) for x in a['alternatives']], (0.26, 0.10, 0.64)))
-    return out
+HEADLINE = {
+    'needs_evidence': 'Do not release the permanent correction yet. The evidence needed to release it is not complete.',
+    'review_required': 'Ready for engineering review. A reviewer decides in Windchill; EIF does not release the change.',
+}
+
+
+def _main_capa(document: dict[str, Any]) -> dict[str, Any]:
+    capas = (document.get('linked_quality') or {}).get('capas') or []
+    return next((c for c in capas if c.get('cause') and c.get('options')), capas[0] if capas else {})
+
+
+def _conclusion(document: dict[str, Any]) -> list[tuple]:
+    """Section 1: the decision first, then what is known, what is missing and what to do."""
+    d, capa = document.get('decision') or {}, _main_capa(document)
+    key = str(d.get('disposition') or '')
+    assessed = ('Assessed on', _when((document.get('eif') or {}).get('completed_at')))
+    out: list[tuple] = [('lead', HEADLINE.get(key) or (f"Decision: {key.replace('_', ' ')}." if key else 'No decision is recorded.'))]
+    if capa and d.get('checked_reason'):   # the decision found nothing to check; the facts are in the linked CAPA
+        name = f"CAPA {capa['number']}"
+        known = f'{name} has no accepted root cause.'
+        if capa.get('cause'):
+            confirmed = capa.get('cause_status') == 'confirmed'
+            known = f"{name} gives a {'confirmed' if confirmed else 'probable'} cause: {words.plain(capa['cause'])}"
+            if capa.get('support') and not confirmed:
+                known += f" It rests on {capa['support']}, not on a test."
+        return out + [('rows', [('What is known', known), ('Why it is on hold', words.answer({'basis': d['checked_reason']})[2]),
+                                ('What is missing', words.missing(capa)),
+                                ('What to do next', f'Record the missing items in {name}, then have this change assessed again.'), assessed])]
+    reason = d.get('rationale')
+    return out + [('rows', [('Reason', words.STATUS_CLAUSE.sub('', reason) if isinstance(reason, str) else reason),
+                            ('Recommended option', d.get('recommendation')), ('What to do next', d.get('next_action')), assessed])]
+
+
+def _change(document: dict[str, Any]) -> list[tuple]:
+    """Section 2: what is changed, on which parts, and which products contain them."""
+    w, found = document.get('windchill') or {}, document.get('linked_quality') or {}
+    change = found.get('change') or {}
+    affected = {p['number'] for p in change.get('parts') or []}
+    chains = {part: paths for c in found.get('capas') or [] for part, paths in (c.get('where_used') or {}).items() if part in affected}
+    rows = [('Windchill change', f"{w.get('change_number')}" + (f" - {change['title']}" if change.get('title') else ''))]
+    if change:
+        rows += [('Status in Windchill', change.get('state')), ('Purpose', change.get('description')),
+                 ('Parts changed', '; '.join(f"{p['number']} {p['name']}".strip() for p in change.get('parts') or []) or 'No part is named on the change.'),
+                 ('Where these parts are used', ' '.join(words.where_used(chains)) or 'Not read for this report.')]
+        tops = words.top_assemblies(chains)
+        if tops:
+            rows.append(('Products affected', f"{words.joined(tops)} contain{'s' if len(tops) == 1 else ''} the changed parts. Check {'it' if len(tops) == 1 else 'them'} again after the change."))
+    return [('rows', rows)]
 
 
 def _linked_capas(document: dict[str, Any]) -> list[tuple]:
-    """Section 4: each linked CAPA's root cause and selected options, and whether a person reviewed them."""
-    from .linked_quality import CAUSE_WORDS
+    """Section 3: the quality problem behind the change, its cause, and whether a person reviewed it."""
     found = document.get('linked_quality') or {}
     out: list[tuple] = []
     for c in found.get('capas') or []:
-        out += [('rows', [('Linked CAPA', f"{c['number']} {c['title']}"),
-                          ('Occurrence cause', f"{c['cause']} ({CAUSE_WORDS.get(c['cause_status'], 'status not recorded')})" if c['cause'] else 'No accepted root cause'),
-                          ('Escape point', c['escape_point'] or 'Not shown by the evidence'),
-                          ('Root cause review', f"Confirmed by {c['reviewed_by']}" if c['reviewed_by'] else 'Agent result, not yet confirmed by a reviewer'),
-                          ('Option selection', f"Selected by {c['selected_by']}" if c['selected_by'] else 'Recommended by the agent, not yet selected by a reviewer'),
-                          ('Why these options', c['rationale'])])]
-        if c['options']:
-            out += [('table', ('Option', 'Action', 'Parts', 'How its effect is verified'),
-                     [(o['id'], f"{str(o['type'] or '').capitalize()}: {o['title']}", ', '.join(o['parts']) or '-', o['verification'] or 'Not recorded') for o in c['options']],
-                     (0.08, 0.40, 0.18, 0.34))]
+        out.append(('rows', [
+            ('Linked CAPA', f"{c['number']} - {c['title']}"),
+            *([('Problem', words.sentence(c['problem']))] if c.get('problem') else []),
+            *([('Lot', words.joined(c['lots']))] if c.get('lots') else []),
+            ('Cause', words.plain(c['cause']) if c['cause'] else 'No accepted root cause.'),
+            *([('Standing of the cause', words.standing(c['cause_status']) + '.')] if c['cause'] else []),
+            ('Why it was not caught', words.sentence(c['escape_point']) if c['escape_point'] else words.NOT_CAUGHT_UNKNOWN),
+            ('Cause confirmed by', c['reviewed_by'] or 'No one yet. The cause is an EIF proposal.'),
+            ('Options selected by', c['selected_by'] or 'No one yet. The options are EIF proposals.')]))
     if found.get('unread'):
         out.append(('para', 'The records linked to this change could not be read from Windchill when this was written.'))
     return out
 
 
+def _disposition(document: dict[str, Any]) -> list[tuple]:
+    """Section 4: the questions behind the decision, and what the decision means for each option."""
+    a, capa = document.get('disposition_analysis'), _main_capa(document)
+    out: list[tuple] = []
+    if a:
+        out = [('para', 'EIF passes a change to engineering review when one option is shown to meet every requirement, or when an authorized '
+                        'reviewer has verified the cause and why the defect was not caught. Questions marked * decide this.'),
+               ('table', ('Question', 'Answer', 'What the records show'),
+                [(q + (' *' if c['decides'] else ''), r, b) for c in a['checks'] for q, r, b in [words.answer(c)]], (0.34, 0.14, 0.52))]
+    if capa.get('options') and not document.get('options'):
+        hold = (document.get('decision') or {}).get('disposition') == 'needs_evidence'
+        out.append(('table', ('Option', 'Parts', 'Position now', 'Proof needed'), [(
+            f"{o['id']} {words.plain(o['title'])}", ', '.join(o['parts']) or 'None named',
+            'For engineering review' if not hold else 'Not on hold: the CAPA team decides' if o.get('type') == 'containment' else 'On hold until its effect is shown',
+            words.proof(o.get('verification')) or 'The option does not say how its effect is shown.') for o in capa['options']], (0.36, 0.17, 0.21, 0.26)))
+    elif a and a['options']:
+        out.append(('table', ('Option', 'Position now', 'Reason'), [(o['option'], o['result'], o['why']) for o in a['options']], (0.36, 0.22, 0.42)))
+    return out or [('para', 'The questions behind the decision were not kept with this result.')]
+
+
 def _past_records(document: dict[str, Any]) -> list[tuple]:
-    """Section 5: earlier changes and CAPAs on the same parts with the decision EIF wrote on each."""
+    """Section 5: earlier changes and CAPAs on the same parts; records with the same title, status and result share a row."""
     found = document.get('linked_quality') or {}
     history = found.get('history') or []
     if not history:
         return []
+    total = found.get('history_total', len(history))
+    grouped: dict[tuple, list[str]] = {}
+    for h in history:
+        grouped.setdefault((h['kind'], h['title'], h['state'], tuple(h['parts']), words.earlier_result(h['decision'])), []).append(h['number'])
+    text = 'One other Windchill record names the same parts.' if total == 1 else f'{total} other Windchill changes and CAPAs name the same parts' + \
+        (f'; the {len(history)} most relevant are listed.' if total > len(history) else '.')
     repeats = [h['number'] for h in history if h['same_title']]
-    out = [('para', f"Other Windchill changes and CAPAs on the same parts: {found.get('history_total', len(history))}"
-                    + (f', the {len(history)} most relevant are listed' if found.get('history_total', 0) > len(history) else '') + '.'
-                    + (f" Changes {', '.join(repeats)} have the same title as this one: check whether this repeats them." if repeats else '')),
-           ('table', ('Record', 'Title and state', 'Same parts', 'Decision recorded then'),
-            [(h['number'] if h['number'].startswith('CAPA') else f"{'Change' if h['kind'] == 'CR' else 'CAPA'} {h['number']}", f"{h['title']} ({h['state']})", ', '.join(h['parts']), h['decision']) for h in history],
-            (0.18, 0.30, 0.18, 0.34))]
-    return out
+    if repeats:
+        text += f" Change{'s' if len(repeats) > 1 else ''} {words.joined(repeats)} {'have' if len(repeats) > 1 else 'has'} the same title as this one. Check that the work is not done twice."
+
+    def label(kind: str, numbers: list[str]) -> str:
+        names = ', '.join(numbers)
+        return names if names.startswith('CAPA') else f"{'Change' if kind == 'CR' else 'CAPA'}{'s' if len(numbers) > 1 else ''} {names}"
+    return [('para', text), ('table', ('Record', 'Title and status', 'Same parts', 'What EIF recorded'),
+            [(label(kind, numbers), f'{title} ({state})', ', '.join(parts), result)
+             for (kind, title, state, parts, result), numbers in grouped.items()], (0.18, 0.32, 0.17, 0.33))]
 
 
 def blocks(document: dict[str, Any], json_sha256: str) -> list[tuple]:
-    """Layout-independent content: ('section', title) | ('rows', [(label, value)]) | ('table', head, rows) | ('para', text)."""
-    w, e, d = document.get('windchill') or {}, document.get('eif') or {}, document.get('decision') or {}
+    """Layout-independent content: ('section', title) | ('lead', text) | ('para', text) | ('rows', [(label, value)]) | ('table', head, rows)."""
+    w, e = document.get('windchill') or {}, document.get('eif') or {}
     evidence = document.get('evidence') or {}
     if isinstance(evidence, dict):
-        evidence = [(k.replace('_', ' ').capitalize(), v) for k, v in evidence.items()]
+        evidence = [(k.replace('_', ' ').capitalize(), v) for k, v in evidence.items() if k != 'decision_run_id']
     else:
-        evidence = [(f'Reference {i + 1}', v if isinstance(v, str) else ', '.join(f'{k} {x}' for k, x in v.items()))
+        evidence = [(f'Evidence reference {i + 1}', v if isinstance(v, str) else ', '.join(f'{k} {x}' for k, x in v.items()))
                     for i, v in enumerate(evidence)]
     findings = [(str(i + 1), _text(f.get('type')).replace('_', ' ').capitalize(), _short(f.get('record')))
                 for i, f in enumerate(document.get('findings') or []) if isinstance(f, dict)]
@@ -134,51 +197,54 @@ def blocks(document: dict[str, Any], json_sha256: str) -> list[tuple]:
                   for c in precedent.get('cases') or [] if isinstance(c, dict)]
     lessons = [(_text(x.get('part')), _text(x.get('lesson')), f"{_text(x.get('source'))} ({_text(x.get('approved_by'))})")
                for x in document.get('lessons') or [] if isinstance(x, dict)]
-    approvals = [(str(i + 1), _text(a.get('action')).capitalize(), _text(a.get('by')), _when(a.get('at')))
-                 for i, a in enumerate(document.get('approvals') or [])]
+    approvals = document.get('approvals') or []
+    quality = [*_linked_capas(document),
+               *([('table', ('#', 'Finding', 'Source record'), findings, (0.06, 0.34, 0.60))] if findings else []),
+               *([('table', ('Option', 'What was checked'), options, (0.30, 0.70))] if options else [])]
+    history = _past_records(document)
     return [
-        ('section', '1  Purpose and scope'),
-        ('para', f"This record gives the EIF impact assessment for Windchill change {w.get('change_number')} "
-                 f"(iteration {w.get('iteration')}). It is advisory: it changes nothing in Windchill, where approval "
-                 'and release stay.'),
-        ('section', '2  Change identification'),
-        ('rows', [('Windchill change', w.get('change_number')), ('Iteration', w.get('iteration')),
-                  ('Windchill object', w.get('object_id')), ('EIF change request', e.get('change_request_number')),
-                  ('EIF change order', e.get('change_order_number')), ('EIF case', e.get('case_id'))]),
-        ('section', '3  Assessment outcome'),
-        ('rows', [('Disposition', _text(d.get('disposition')).replace('_', ' ').capitalize()), ('Summary', d.get('summary')),
-                  ('Recommended option', d.get('recommendation')), ('Rationale', d.get('rationale')),
-                  ('Next action', d.get('next_action')), ('Assessment completed', _when(e.get('completed_at')))]),
+        ('section', '1  Conclusion'),
+        *_conclusion(document),
+        ('section', '2  The change and the parts it affects'),
+        *_change(document),
+        ('section', '3  The quality problem behind the change'),
+        *(quality or [('para', 'This result names no linked CAPA or engineering investigation.')]),
+        ('section', '4  How the decision was reached'),
         *_disposition(document),
-        ('section', '4  Evidence'),
-        *_linked_capas(document),
-        *([('table', ('#', 'Finding', 'Source record'), findings, (0.06, 0.34, 0.60))] if findings else []),
-        *([('table', ('Option', 'What was checked'), options, (0.30, 0.70))] if options else []),
-        ('rows', evidence or [('Evidence', None)]),
-        ('section', '5  Historical precedents and lessons learned'),
-        *([('para', f"{_text(precedent.get('summary'))} Past dispositions are weighed as evidence; each option was "
+        ('section', '5  Earlier records and lessons learned'),
+        *([('para', f"{_text(precedent.get('summary'))} Past decisions are weighed as evidence; each option was "
                     'checked again against current requirements.'),
-           ('table', ('Past record', 'Disposition then', 'Current option and check'), precedents, (0.24, 0.38, 0.38))]
-          if precedents else [] if (document.get('linked_quality') or {}).get('history') else [('para', 'No past case was linked to this assessment.')]),
-        *_past_records(document),
-        ('para', 'Lessons learned on the affected parts (approved by quality at earlier change or CAPA closure):'),
-        ('table', ('Part', 'Lesson', 'From (approved by)'), lessons or [('-', 'No approved lesson on these parts yet.', '')],
-         (0.18, 0.54, 0.28)),
-        ('section', '6  Approvals (EIF Change Control)'),
-        ('table', ('#', 'Step', 'By', 'Date / time'), approvals or [('-', 'None recorded', '', '')], (0.06, 0.25, 0.35, 0.34)),
-        ('section', '7  Record integrity'),
-        ('rows', [('Record format', document.get('contract')), ('JSON SHA-256', json_sha256),
-                  ('Decision run', e.get('decision_run_id'))]),
+           ('table', ('Past record', 'Decision then', 'Current option and check'), precedents, (0.24, 0.38, 0.38))]
+          if precedents else [] if history else [('para', 'No earlier record was linked to this assessment.')]),
+        *history,
+        *([('table', ('Part', 'Approved lesson', 'From (approved by)'), lessons, (0.18, 0.54, 0.28))] if lessons else
+          [('para', 'No approved lesson exists for these parts yet. Quality approves lessons when a change or CAPA is closed.')]),
+        ('section', '6  Approvals in EIF Change Control'),
+        ('para', words.approval_statement(approvals)),
+        *([('table', ('Step', 'Name', 'Date and time', 'How'),
+            [(words.STEP.get(str(a.get('action')), _text(a.get('action')).capitalize()), _text(a.get('by')), _when(a.get('at')), words.approval_way(a))
+             for a in approvals], (0.28, 0.22, 0.24, 0.26))] if approvals else []),
+        ('para', 'This record is advice. Approval and release of the change stay in Windchill.'),
+        ('section', '7  References for traceability'),
+        ('rows', [('EIF change request', e.get('change_request_number')), ('EIF change order', e.get('change_order_number')), ('EIF case', e.get('case_id')),
+                  ('Windchill iteration', w.get('iteration')), ('Windchill object', w.get('object_id')), ('Decision run', e.get('decision_run_id')),
+                  *evidence, ('Data file format', document.get('contract')), ('Data file SHA-256', json_sha256)]),
     ]
+
+
+def _approved_in(approvals: list[dict]) -> str:
+    if not approvals:
+        return 'No approval recorded'
+    return 'EIF (automatic)' if all(a.get('automatic') for a in approvals) else 'EIF Change Control'
 
 
 def outcome_meta(document: dict[str, Any], json_sha256: str) -> dict[str, str]:
     w, e = document.get('windchill') or {}, document.get('eif') or {}
     return {'title': TITLE, 'record_number': f"EIF-IA-{w.get('change_number')}-{w.get('iteration')}",
-            'prepared_by': 'EIF impact analysis agent', 'approved_in': 'EIF Change Control',
+            'prepared_by': 'EIF impact analysis agent', 'approved_in': _approved_in(document.get('approvals') or []),
             'reference': f"Windchill change {w.get('change_number')}", 'eif_reference': f"EIF {e.get('change_request_number') or ''}",
             'fingerprint': json_sha256,
-            'note': 'Advisory record - uncontrolled when printed. The JSON outcome is the record of truth.'}
+            'note': 'Advisory record, uncontrolled when printed. The attached JSON file holds the same result as data.'}
 
 
 class _Pages:
@@ -241,6 +307,16 @@ class _Pages:
         self.rule(self.y + 0.004, ACCENT, 0.8)
         self.y -= 0.006
 
+    def lead(self, text: str):
+        """The conclusion of the record, in one emphasised statement."""
+        lines = textwrap.wrap(text, LEAD_CHARS) or ['']
+        height = len(lines) * LINE * 1.25 + 0.014
+        self.need(height)
+        self.band(self.y + 0.004, height - 0.004, '#d9e1ee')
+        for i, line in enumerate(lines):
+            self.put(LEFT + 0.008, self.y - 0.003 - i * LINE * 1.25, line, 10, True)
+        self.y -= height + 0.004
+
     def para(self, text: str):
         lines = textwrap.wrap(text, FULL_CHARS) or ['']
         self.need(len(lines) * LINE)
@@ -269,7 +345,8 @@ class _Pages:
         body = RIGHT - LEFT
         xs = [LEFT + 0.008 + body * sum(widths[:i]) for i in range(len(widths))]
         chars = [max(4, int(w * FULL_CHARS) - 2) for w in widths]
-        self.need(LINE * 3)
+        first = max([len(textwrap.wrap(_text(c), n) or ['']) for c, n in zip(rows[0], chars)] if rows else [1])
+        self.need(LINE + 0.006 + first * LINE + 0.006)   # the heading never stands alone at the foot of a page
         self.band(self.y + 0.004, LINE + 0.006, '#d9e1ee')
         for x, h in zip(xs, head):
             self.put(x, self.y, h, 8.5, True)

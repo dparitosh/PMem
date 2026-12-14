@@ -132,3 +132,4 @@ Use [INSTALLATION.md](../../INSTALLATION.md) for installation and [CUSTOMER_RELE
 - [Engineering investigation sources 2026-12-13](engineering-investigation-sources-2026-12-13.md): the list reads Windchill results, quality records and the published graph; no built-in cases.
 - [Windchill review wording 2026-12-13](windchill-review-wording-2026-12-13.md): a reviewer is named only after a real review; the poller corrects the sentence in earlier records once.
 - [Installation and settings audit 2026-12-13](installation-settings-audit-2026-12-13.md): every setting explained from one source, values collected and checked as installation steps, first-install database fault corrected.
+- [Windchill report wording 2026-12-14](windchill-report-wording-2026-12-14.md): PDF reports open with the conclusion, name parts and products, and say when an approval was automatic.

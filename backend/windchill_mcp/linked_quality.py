@@ -7,7 +7,7 @@ from __future__ import annotations
 import re
 from typing import Any, Awaitable, Callable
 
-from . import contract
+from . import contract, report_words
 from .rca_evidence import RowReader, _v, affected, list_query
 
 Stored = Callable[[str], Awaitable[dict[str, Any] | None]]   # 'rca/CAPA/<n>' or 'solution/CAPA/<n>' from EIF
@@ -29,11 +29,17 @@ def _short(text: Any, limit: int = 300) -> str:
 async def _capa(number: str, title: str, stored: Stored) -> dict[str, Any]:
     rca, solution = await stored(f'rca/CAPA/{number}'), await stored(f'solution/CAPA/{number}')
     out: dict[str, Any] = {'number': number, 'title': title, 'cause': None, 'cause_status': None, 'escape_point': None, 'options': [],
-                           'rationale': None, 'reviewed_by': None, 'selected_by': None}
+                           'rationale': None, 'reviewed_by': None, 'selected_by': None,
+                           'problem': None, 'lots': [], 'support': None, 'where_used': {}}
     if rca and rca.get('accepted'):
         analysis, confirmation = rca.get('analysis') or {}, rca.get('confirmation') or {}
         causes = {c.get('id'): c for c in analysis.get('causes') or [] if isinstance(c, dict)}
         cause = causes.get(analysis.get('occurrence_cause')) or {}
+        facts = rca.get('evidence') or []
+        described = next((str(f.get('text')) for f in facts if str(f.get('text')).startswith('Description: ')), '')
+        cited = [report_words.record_name(f) for f in facts if f.get('id') in (cause.get('evidence_for') or [])]
+        out.update(problem=_short(described.removeprefix('Description: ')) or None, lots=(rca.get('record') or {}).get('lots') or [],
+                   support=report_words.joined(cited) or None)
         escape = causes.get(analysis.get('escape_point')) or {}
         out.update(cause=_short(confirmation.get('occurrence_cause') or cause.get('statement')) or None,
                    cause_status='confirmed' if confirmation else cause.get('status'), reviewed_by=confirmation.get('confirmed_by'),
@@ -41,6 +47,7 @@ async def _capa(number: str, title: str, stored: Stored) -> dict[str, Any]:
     if solution and solution.get('accepted'):
         plan, selection = solution.get('solution') or {}, solution.get('selection') or {}
         recommendation = plan.get('recommendation') or {}
+        out['where_used'] = (solution.get('bom') or {}).get('where_used') or {}
         chosen = selection.get('options') or recommendation.get('options') or []
         out['options'] = [{'id': o.get('id'), 'type': o.get('action_type'), 'title': TYPE_PREFIX.sub('', _short(o.get('title'), 200)), 'parts': o.get('parts') or [],
                            'verification': re.sub(r'(?i)^required:\s*', '', _short(o.get('verification')))} for o in plan.get('options') or [] if o.get('id') in chosen]
@@ -66,6 +73,8 @@ async def collect(number: str, read_rows: RowReader, stored: Stored) -> dict[str
         return {'capas': [], 'history': []}
     row = rows[0]
     parts, title = {i['number'] for i in affected(row)}, _v(row.get('Name')).casefold()
+    change = {'title': _v(row.get('Name')), 'state': _v(row.get('State')), 'description': _short(row.get('Description')) or None,
+              'parts': [{'number': i['number'], 'name': i['name']} for i in affected(row)]}
     linked = {_v(o.get('Number')): _v(o.get('Name')) for o in row.get('ReferenceObjects') or []
               if isinstance(o, dict) and CAPA_ID in str(o.get('ID')) and contract.NUMBER.match(_v(o.get('Number')))}
     capas = [await _capa(n, name, stored) for n, name in sorted(linked.items())[:MAX_CAPAS]]
@@ -85,7 +94,7 @@ async def collect(number: str, read_rows: RowReader, stored: Stored) -> dict[str
                             'decision': _decision(other, kind), 'same_title': kind == 'CR' and _v(other.get('Name')).casefold() == title,
                             'created': _v(other.get('CreatedOn'))[:10]})
     history.sort(key=lambda h: (h['decision'] == NO_DECISION, not h['same_title'], -len(h['parts']), h['number']))
-    return {'capas': capas, 'history': history[:MAX_HISTORY], 'history_total': len(history)}
+    return {'change': change, 'capas': capas, 'history': history[:MAX_HISTORY], 'history_total': len(history)}
 
 
 def _missing(capa: dict[str, Any]) -> list[str]:

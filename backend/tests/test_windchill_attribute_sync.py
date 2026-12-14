@@ -72,7 +72,7 @@ def test_reports_name_a_reviewer_only_when_there_is_one(monkeypatch):
     capa_reports.rca_report('1', RCA, a.rca_confirmation(RCA, 'Approver'))
     capa_reports.solution_report('1', SOL, a.solution_selection(SOL, 'Approver'))
     assert all('Approver' not in text and 'Approved by' not in text for text in seen)
-    assert 'Not yet confirmed by a reviewer' in seen[0] and 'Not yet selected by a reviewer' in seen[1]
+    assert 'No person has confirmed this yet' in seen[0] and 'No person has selected this yet' in seen[1]
 
 
 def test_impact_needs_outcome():
