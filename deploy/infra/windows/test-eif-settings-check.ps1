@@ -28,5 +28,25 @@ try {
   Invoke-Check ($good + "`nUSE_LLM=openai`n") 1 'cannot be read'
   Invoke-Check (Set-Value $good 'WINDCHILL_MCP_ENABLED' 'true') 2 'WINDCHILL_MCP_URL is needed because WINDCHILL_MCP_ENABLED=true'
   Invoke-Check (Set-Value $good 'USE_LLM' 'anthropic') 2 'ANTHROPIC_API_KEY is needed because USE_LLM=anthropic'
+  Invoke-Check ([regex]::Replace((Set-Value $good 'ADMIN_API_KEY' ''), '(?m)^AUTH_MODE=.*$', '')) 1 'MUST FIX  ADMIN_API_KEY is missing'
+  # A server used from other computers: the services listen on its private address only.
+  $server = $good
+  foreach ($pair in @(@('EIF_SERVICE_HOST','10.0.0.5'), @('EIF_LOCAL_SERVICE_HOST','10.0.0.5'), @('EIF_FRONTEND_HOST','10.0.0.5'), @('ALLOWED_ORIGINS','http://10.0.0.5:3000'), @('EIF_BROWSER_AUTH_MODE','manual'), @('OSLC_BASE_URL','http://10.0.0.5:8015/oslc'))) { $server = Set-Value $server $pair[0] $pair[1] }
+  Invoke-Check $server 0 'the settings are complete'
+  Invoke-Check (Set-Value $server 'EIF_BROWSER_AUTH_MODE' 'local') 1 'EIF_BROWSER_AUTH_MODE is local, but the web page listens on a network address'
+  Invoke-Check (Set-Value $server 'ALLOWED_ORIGINS' 'http://10.0.0.5:3000,http://eif.example.com:2200') 0 'ALLOWED_ORIGINS has 1 address(es) on another host'
+  Invoke-Check (Set-Value $server 'OSLC_BASE_URL' 'http://127.0.0.1:8015/oslc') 0 'Other tools cannot open EIF links'
+  foreach ($pair in @(@('WINDCHILL_MCP_ENABLED','true'), @('WINDCHILL_MCP_URL','https://mcp.example/mcp'), @('WINDCHILL_MCP_AUTH','mcp-managed'), @('WINDCHILL_MCP_AUTH_ACKNOWLEDGED','true'), @('EIF_PLM_SOURCE_ID','windchill-test'))) { $server = Set-Value $server $pair[0] $pair[1] }
+  Invoke-Check $server 2 'EIF_AGENTIC_BASE points to this computer itself'
+  foreach ($pair in @(@('EIF_PLM_DATA_BASE','http://10.0.0.5:8019'), @('EIF_AGENTIC_BASE','http://10.0.0.5:8012'))) { $server = Set-Value $server $pair[0] $pair[1] }
+  Invoke-Check $server 2 'EIF_PLM_DATA_BASE uses http on a network address'
+  $server = Set-Value $server 'ALLOW_INSECURE_INTERNAL_HTTP' 'true'
+  Invoke-Check $server 2 'EIF_OSLC_BASE points to this computer itself'
+  $server = Set-Value $server 'EIF_OSLC_BASE' 'http://10.0.0.5:8015'
+  Invoke-Check $server 0 'the settings are complete'
+  Invoke-Check (Set-Value $server 'WINDCHILL_AUTO_APPROVE' 'true') 0 'WINDCHILL_AUTO_APPROVE=true: Approves incoming Windchill changes'
+  $model = Set-Value (Set-Value $good 'USE_LLM' 'ollama') 'OLLAMA_BASE_URL' 'http://models.example/ollama'
+  Invoke-Check (Set-Value $model 'OLLAMA_API_URL' 'http://other.example/ollama') 2 'OLLAMA_API_URL and OLLAMA_BASE_URL name different servers'
+  Invoke-Check (Set-Value $model 'OLLAMA_API_KEY' $secret) 0 'OLLAMA_API_KEY travels without encryption'
   Write-Host 'PASS: missing, misspelled, badly formed and contradictory settings are explained without printing a value.'
 } finally { Remove-Item -LiteralPath $fixture -Recurse -Force }

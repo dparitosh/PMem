@@ -46,3 +46,9 @@ Three scripts that could only edit the missing reference were removed and listed
 ## To add or change a setting
 
 Edit `config/settings-catalog.txt`, run `python deploy/tools/documentation/build_settings_guide.py`, and commit the three files together.
+
+**Follow-up 2026-12-14:** a customer server that listens on its private address passed the settings check although the Windchill reader
+could not start. The check now also reports: reader addresses that are refused (http without `ALLOW_INSECURE_INTERNAL_HTTP`) or still point
+to 127.0.0.1, automatic browser sign-in on a network address, two different Ollama servers, keys when `AUTH_MODE` is absent, browser
+addresses on another host, model keys sent over http, and Windchill settings that act without a person. `EIF_AGENTIC_BASE` is now in the
+template, the refusal message says when to keep http, and the advice for `AGENTIC_MODEL_CONTEXT_TOKENS` is corrected.

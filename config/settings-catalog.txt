@@ -50,7 +50,7 @@ OLLAMA_DISCOVERY_ENABLED | true | choose | Lets EIF ask Ollama which models are 
 OLLAMA_REQUIRE_HTTPS | false | choose | Refuses an Ollama address without encryption. | false for Ollama on this computer; true for a remote server with https.
 COMPANION_LLM_ENABLED | false | choose | Lets the Knowledge Companion write its answers with the model. | true once the model works. Setup sets it when you choose a provider.
 ONTOLOGY_AGENT_LLM_ENABLED | false | choose | Lets the ontology agents ask the model for review suggestions. They never approve anything. | true once the model works. Setup sets it when you choose a provider.
-AGENTIC_MODEL_CONTEXT_TOKENS | 32768 | choose | Largest request EIF sends for an investigation. | The context window of your model, for example 8192 for llama3. Too high a value makes requests fail; it does not enlarge the model.
+AGENTIC_MODEL_CONTEXT_TOKENS | 32768 | choose | Largest request EIF sends to the model. | Keep 32768 with Ollama: OLLAMA_NUM_CTX sets the model window and EIF shortens evidence to fit it. The limit counts bytes, so a low value such as 8192 refuses ordinary questions. For other providers: at most the context window of the model.
 #OLLAMA_NUM_CTX | 8192 | choose | Context window requested from Ollama. Longer evidence is shortened to fit. | Keep 8192 for llama3. Higher only for a model and server that support it.
 #OLLAMA_NUM_CTX_MAX | 8192 | keep | Upper limit for OLLAMA_NUM_CTX. | Raise it together with OLLAMA_NUM_CTX.
 #OLLAMA_KEEP_ALIVE | 30m | choose | Keeps the model loaded, so that the first answer after a pause is not slow. | 30m, 2h, or -1 for always. It uses memory on the Ollama server.
@@ -92,7 +92,8 @@ WINDCHILL_MCP_AUTH_ACKNOWLEDGED | false | choose | Your confirmation that the co
 #WINDCHILL_MCP_SERVICE_TOKEN | configure-locally-never-commit-a-real-token | choose | Windchill service login, for service-token. | From the Windchill team. Set it as a Windows environment variable, not in this file.
 EIF_PLM_SOURCE_ID | - | choose | Name under which EIF records Windchill changes. | The name printed by setup_source (CONFIGURATION.md), for example windchill-prod.
 EIF_PLM_SOURCE_OWNER | - | choose | Person or account responsible for that source. | The identity that belongs to SPEED_EVENT_TOKEN.
-EIF_PLM_DATA_BASE | http://127.0.0.1:8019 | keep | Address of the EIF service that records the changes. | Keep.
+EIF_PLM_DATA_BASE | http://127.0.0.1:8019 | choose | Address of the EIF service that records the changes. | Keep when EIF_SERVICE_HOST is 127.0.0.1. Otherwise the same address as EIF_SERVICE_HOST with port 8019, and ALLOW_INSECURE_INTERNAL_HTTP=true.
+EIF_AGENTIC_BASE | http://127.0.0.1:8012 | choose | Address of the EIF agent service that the Windchill reader calls. | Keep when EIF_SERVICE_HOST is 127.0.0.1. Otherwise the same address as EIF_SERVICE_HOST with port 8012.
 WINDCHILL_ORCHESTRATOR_ENABLED | false | choose | Starts the agents when a CAPA or change reaches the right state. | true to let agents work by themselves. This alone writes nothing to Windchill.
 WINDCHILL_BOM_ENABLED | false | choose | Adds the affected parts and their product structure to each change. | true for a full impact analysis. It only reads Windchill.
 WINDCHILL_ATTRIBUTE_WRITE_ENABLED | false | choose | WRITES to Windchill: the EIF result fields on CAPAs and changes. | true only after the Windchill owner agrees.
@@ -114,8 +115,8 @@ WINDCHILL_LOOKUP_TIMEOUT | 60 | keep | Longest wait for one Windchill question, 
 #WINDCHILL_EIF_SOLUTION_STATUS | COMPLETED_IMPLEMENTATION | keep | Value written to EIF_STATUS after a solution. | It must exist in the Windchill value list.
 #WINDCHILL_EIF_IMPACT_STATUS | COMPLETED_IMPACT | keep | Value written to EIF_STATUS after an impact assessment. | It must exist in the Windchill value list.
 #WINDCHILL_AGENT_MAX_ATTEMPTS | 3 | keep | How often a failed agent run is repeated per record edit. | Keep.
-#ALLOW_INSECURE_INTERNAL_HTTP | false | choose | Allows a Windchill address without encryption. | true only for a private address on a trusted network.
-#EIF_OSLC_BASE | http://127.0.0.1:8015 | keep | Address of the EIF link service used by the Windchill reader. | Keep.
+#ALLOW_INSECURE_INTERNAL_HTTP | false | choose | Allows the Windchill reader to send its keys over http to a private address. | true when EIF_SERVICE_HOST is a private network address; only on a trusted network. Not needed for 127.0.0.1 or https.
+#EIF_OSLC_BASE | http://127.0.0.1:8015 | choose | Address of the EIF link service used by the Windchill reader. | Leave it out when EIF_SERVICE_HOST is 127.0.0.1. Otherwise the same address as EIF_SERVICE_HOST with port 8015.
 
 [gateway] 5. Optional: access through a gateway or company sign-in
 intro: Skip this block when people open EIF on this computer or the same private network. See docs/installation/API_GATEWAY_SETUP.md.

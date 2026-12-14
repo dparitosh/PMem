@@ -40,13 +40,14 @@ $get = { param([string]$Name) $v = [string]$values[$Name]; if (-not $v) { $v = [
 
 # 1. Values that have no usable default, and the keys Setup creates.
 $memory = (& $get 'AGENT_MEMORY_ENABLED') -eq 'true'
+$authMode = if ($values['AUTH_MODE']) { [string]$values['AUTH_MODE'] } else { 'token' }   # the services use token when it is absent
 foreach ($name in $catalog.Keys) {
   $item = $catalog[$name]
   if ($item.Action -eq 'enter') {
     if ($name -in @('NEO4J_USER','NEO4J_PASS') -and $values['NEO4J_AUTH_MODE'] -eq 'none') { continue }
     if ($name -eq 'AGENT_MEMORY_SCOPE' -and -not $memory) { continue }
     if (Test-Unset ([string]$values[$name])) { Add-Problem $name 'has no value yet' }
-  } elseif ($item.Action -eq 'auto' -and $values['AUTH_MODE'] -eq 'token' -and (Test-Unset ([string]$values[$name]))) {
+  } elseif ($item.Action -eq 'auto' -and $authMode -eq 'token' -and (Test-Unset ([string]$values[$name]))) {
     # Added by a later release: services that need it use another key until it exists.
     if ($name -eq 'CHANGE_CONTROL_READ_TOKEN') { $notes.Add("$name is absent: created by a new installation; optional for an existing one.") }
     else { Add-Problem $name 'is missing. Setup creates it; restore it from your backup of .env.local' }
@@ -97,6 +98,44 @@ if ($values['NEO4J_URI'] -and $values['NEO4J_TLS_MODE'] -and $secureGraph -ne ($
 if ([string]$values['EIF_DATABASE_URL'] -match '^postgres(?:ql)?://postgres(?::|@)') { Add-Problem 'EIF_DATABASE_URL' 'uses the postgres administrator; use the application role' }
 if ($values['ARTIFACT_STORAGE'] -and -not [IO.Path]::IsPathRooted([string]$values['ARTIFACT_STORAGE'])) { Add-Problem 'ARTIFACT_STORAGE' 'must be a full path' }
 if ($values['AUTH_MODE'] -eq 'entra' -and (Test-Unset ([string]$values['EIF_TRUSTED_GATEWAY_IPS']))) { Add-Problem 'EIF_TRUSTED_GATEWAY_IPS' 'is needed because AUTH_MODE=entra' }
+
+# 5. Addresses that cannot work together. The messages name settings, never their values.
+$loopback = @('127.0.0.1','localhost','::1','[::1]')
+$hostOf = { param([string]$Url) $uri = $null; if ([Uri]::TryCreate($Url, [UriKind]::Absolute, [ref]$uri)) { $uri.Host } else { '' } }
+$serviceHost = [string](& $get 'EIF_SERVICE_HOST')
+$networkOnly = $serviceHost -and $serviceHost -notin ($loopback + @('0.0.0.0','::'))   # then 127.0.0.1 does not answer
+if ((& $get 'WINDCHILL_MCP_ENABLED') -eq 'true') {
+  $plainAllowed = (& $get 'ALLOW_INSECURE_INTERNAL_HTTP') -eq 'true'
+  foreach ($name in @('EIF_PLM_DATA_BASE','EIF_AGENTIC_BASE','EIF_OSLC_BASE','WINDCHILL_MCP_URL')) {
+    $address = [string](& $get $name)
+    if (-not $address -and $name -ne 'WINDCHILL_MCP_URL') { $address = $catalog[$name].Default }
+    if (-not $address) { continue }
+    $isLocal = (& $hostOf $address) -in $loopback
+    if ($isLocal -and $networkOnly -and $name -ne 'WINDCHILL_MCP_URL') {
+      Add-Problem $name 'points to this computer itself (127.0.0.1), but the services listen only on the address in EIF_SERVICE_HOST' -Feature
+    } elseif ($address -like 'http://*' -and -not $isLocal -and -not $plainAllowed -and $name -ne 'EIF_OSLC_BASE') {
+      Add-Problem $name 'uses http on a network address, and the Windchill reader refuses to start. For an EIF service on a private address keep http and set ALLOW_INSECURE_INTERNAL_HTTP=true; for any other address use https' -Feature
+    }
+  }
+  foreach ($name in @('WINDCHILL_AUTO_APPROVE','WINDCHILL_ESCAPE_WRITE_ENABLED')) {
+    if ((& $get $name) -eq 'true') { $notes.Add("$name=true: $($catalog[$name].What) Keep it only if the Windchill owner agreed.") }
+  }
+}
+$frontendHost = if ($values['EIF_FRONTEND_HOST']) { [string]$values['EIF_FRONTEND_HOST'] } elseif ($serviceHost) { $serviceHost } else { '127.0.0.1' }
+if ($values['EIF_BROWSER_AUTH_MODE'] -eq 'local' -and $frontendHost -notin @('127.0.0.1','::1')) { Add-Problem 'EIF_BROWSER_AUTH_MODE' 'is local, but the web page listens on a network address. Use manual' }
+if ($networkOnly -and (& $hostOf ([string]$values['OSLC_BASE_URL'])) -in $loopback) { $notes.Add('OSLC_BASE_URL points to 127.0.0.1, but the services listen only on EIF_SERVICE_HOST. Other tools cannot open EIF links. Links already published keep the old address.') }
+if ($values['EIF_ROUTING_MODE'] -ne 'gateway') {
+  $browserHost = if ($values['EIF_LOCAL_SERVICE_HOST']) { [string]$values['EIF_LOCAL_SERVICE_HOST'] } elseif ($networkOnly) { $serviceHost } else { '127.0.0.1' }
+  $known = $loopback + @($browserHost, $frontendHost)
+  $outside = @(([string]$values['ALLOWED_ORIGINS']).Split(',') | ForEach-Object { & $hostOf $_.Trim() } | Where-Object { $_ -and $_ -notin $known })
+  if ($outside.Count) { $notes.Add("ALLOWED_ORIGINS has $($outside.Count) address(es) on another host than EIF_LOCAL_SERVICE_HOST. People there see data only if their computer also reaches that host on ports 8010 to 8019; otherwise use a gateway (EIF_ROUTING_MODE=gateway).") }
+}
+if (([string]$values['USE_LLM']).ToLowerInvariant() -eq 'ollama') {
+  $roots = @('OLLAMA_API_URL','OLLAMA_BASE_URL') | ForEach-Object { ([string]$values[$_]).Trim().TrimEnd('/') -replace '/api(/(chat|generate|embed|embeddings|tags))?$','' } | Where-Object { $_ } | Select-Object -Unique
+  if (@($roots).Count -gt 1) { Add-Problem 'OLLAMA_API_URL' 'and OLLAMA_BASE_URL name different servers. Keep one of them' -Feature }
+  $plain = @('OLLAMA_API_URL','OLLAMA_BASE_URL','OLLAMA_CHAT_API_URL' | Where-Object { [string]$values[$_] -like 'http://*' -and (& $hostOf ([string]$values[$_])) -notin $loopback })
+  if ($plain.Count -and -not (Test-Unset (& $get 'OLLAMA_API_KEY'))) { $notes.Add("OLLAMA_API_KEY travels without encryption because these addresses start with http://: $($plain -join ', '). Use https if the gateway offers it.") }
+}
 
 foreach ($problem in $problems | Sort-Object Feature, Name) {
   $item = $catalog[$problem.Name]

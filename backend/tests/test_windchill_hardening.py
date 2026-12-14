@@ -68,7 +68,7 @@ def _env(**overrides):
     ('WINDCHILL_MCP_URL', 'https:///mcp'),
 ])
 def test_credentialed_urls_must_be_https_unless_loopback(name, value):
-    with pytest.raises(poller.SettingsError, match='must use https'):
+    with pytest.raises(poller.SettingsError, match='is refused because keys are sent'):
         poller.Settings.from_env(_env(**{name: value}))
 
 

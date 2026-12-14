@@ -31,7 +31,7 @@ def test_private_ip_http_is_allowed_only_with_the_flag(url):
 
 @pytest.mark.parametrize('url', ['http://10.0.2.16/mcp', 'http://192.168.1.20:8080/mcp'])
 def test_private_ip_http_is_refused_without_the_flag(url):
-    with pytest.raises(poller.SettingsError, match='must use https'):
+    with pytest.raises(poller.SettingsError, match='is refused because keys are sent'):
         poller.Settings.from_env(_env(WINDCHILL_MCP_URL=url))
 
 
@@ -41,7 +41,7 @@ def test_private_ip_http_is_refused_without_the_flag(url):
     'http://[2001:4860:4860::8888]/mcp',   # public IPv6
 ])
 def test_public_or_named_http_is_refused_even_with_the_flag(url):
-    with pytest.raises(poller.SettingsError, match='must use https'):
+    with pytest.raises(poller.SettingsError, match='is refused because keys are sent'):
         poller.Settings.from_env(_env(WINDCHILL_MCP_URL=url, ALLOW_INSECURE_INTERNAL_HTTP='true'))
 
 
@@ -126,23 +126,23 @@ def test_host_name_resolving_only_to_private_addresses_is_allowed_with_the_flag(
 
 def test_host_name_with_one_public_address_is_refused(monkeypatch):
     _resolver(monkeypatch, {'windchill.corp.internal': ['10.0.2.20', '20.40.60.80']})
-    with pytest.raises(poller.SettingsError, match='must use https'):
+    with pytest.raises(poller.SettingsError, match='is refused because keys are sent'):
         poller.Settings.from_env(_env(WINDCHILL_MCP_URL='http://windchill.corp.internal/mcp', ALLOW_INSECURE_INTERNAL_HTTP='true'))
 
 
 def test_host_name_that_does_not_resolve_is_refused(monkeypatch):
     _resolver(monkeypatch, {})
-    with pytest.raises(poller.SettingsError, match='must use https'):
+    with pytest.raises(poller.SettingsError, match='is refused because keys are sent'):
         poller.Settings.from_env(_env(WINDCHILL_MCP_URL='http://windchill.missing.internal/mcp', ALLOW_INSECURE_INTERNAL_HTTP='true'))
 
 
 def test_host_name_is_refused_without_the_flag_even_if_private(monkeypatch):
     _resolver(monkeypatch, {'windchill.corp.internal': ['10.0.2.20']})
-    with pytest.raises(poller.SettingsError, match='must use https'):
+    with pytest.raises(poller.SettingsError, match='is refused because keys are sent'):
         poller.Settings.from_env(_env(WINDCHILL_MCP_URL='http://windchill.corp.internal/mcp'))
 
 
 def test_the_public_azure_name_from_the_sample_is_refused_with_the_flag(monkeypatch):
     _resolver(monkeypatch, {'azdtlabs.southindia.cloudapp.azure.com': ['104.211.10.5']})
-    with pytest.raises(poller.SettingsError, match='must use https'):
+    with pytest.raises(poller.SettingsError, match='is refused because keys are sent'):
         poller.Settings.from_env(_env(WINDCHILL_MCP_URL='http://azdtlabs.southindia.cloudapp.azure.com:5600/Windchill/servlet/odata/v8/mcp', ALLOW_INSECURE_INTERNAL_HTTP='true'))

@@ -237,7 +237,8 @@ def _require_secure_url(name: str, value: str, allow_internal_http: bool = False
         return
     if parsed.scheme == 'http' and allow_internal_http and _is_private_address(parsed.hostname):
         return
-    raise SettingsError(f'{name} must use https. Plain http is allowed only for loopback, or for a private IP when ALLOW_INSECURE_INTERNAL_HTTP=true.')
+    raise SettingsError(f'{name} is refused because keys are sent to it. For an EIF service on a private IP keep http and set ALLOW_INSECURE_INTERNAL_HTTP=true '
+                        '(the services have no certificate, so https fails there). For any other address use https.')
 
 
 def read_change_numbers(path: Path) -> list[str]:

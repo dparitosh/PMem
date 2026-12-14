@@ -1,6 +1,6 @@
 # EIF settings: what to enter and why
 
-This page explains all 246 settings of the root `.env.local`. It is part of installation step 2.3 in [INSTALLATION.md](../../INSTALLATION.md#step-23-check-your-settings). It is generated from `config/settings-catalog.txt`, the same source as the comments inside `.env.local`.
+This page explains all 247 settings of the root `.env.local`. It is part of installation step 2.3 in [INSTALLATION.md](../../INSTALLATION.md#step-23-check-your-settings). It is generated from `config/settings-catalog.txt`, the same source as the comments inside `.env.local`.
 
 **You do not have to read all of it.** Setup asks for sections 1 and 3 and fills in the rest. Look up a setting here when `Check-EIF-Settings.cmd` names it, or when you turn on an optional feature.
 
@@ -67,7 +67,7 @@ Needed for AI answers and recommendations; everything else works without it. Set
 | `OLLAMA_REQUIRE_HTTPS` | Check the default | Refuses an Ollama address without encryption. | false for Ollama on this computer; true for a remote server with https. | `false` |
 | `COMPANION_LLM_ENABLED` | Check the default | Lets the Knowledge Companion write its answers with the model. | true once the model works. Setup sets it when you choose a provider. | `false` |
 | `ONTOLOGY_AGENT_LLM_ENABLED` | Check the default | Lets the ontology agents ask the model for review suggestions. They never approve anything. | true once the model works. Setup sets it when you choose a provider. | `false` |
-| `AGENTIC_MODEL_CONTEXT_TOKENS` | Check the default | Largest request EIF sends for an investigation. | The context window of your model, for example 8192 for llama3. Too high a value makes requests fail; it does not enlarge the model. | `32768` |
+| `AGENTIC_MODEL_CONTEXT_TOKENS` | Check the default | Largest request EIF sends to the model. | Keep 32768 with Ollama: OLLAMA_NUM_CTX sets the model window and EIF shortens evidence to fit it. The limit counts bytes, so a low value such as 8192 refuses ordinary questions. For other providers: at most the context window of the model. | `32768` |
 | `OLLAMA_NUM_CTX` | Check the default | Context window requested from Ollama. Longer evidence is shortened to fit. | Keep 8192 for llama3. Higher only for a model and server that support it. | (`8192`) |
 | `OLLAMA_NUM_CTX_MAX` | Leave it | Upper limit for OLLAMA_NUM_CTX. | Raise it together with OLLAMA_NUM_CTX. | (`8192`) |
 | `OLLAMA_KEEP_ALIVE` | Check the default | Keeps the model loaded, so that the first answer after a pause is not slow. | 30m, 2h, or -1 for always. It uses memory on the Ollama server. | (`30m`) |
@@ -111,7 +111,8 @@ Skip this block when you do not connect Windchill. The order of work is in docs/
 | `WINDCHILL_MCP_SERVICE_TOKEN` | Check the default | Windchill service login, for service-token. | From the Windchill team. Set it as a Windows environment variable, not in this file. | (`configure-locally-never-commit-a-real-token`) |
 | `EIF_PLM_SOURCE_ID` | Check the default | Name under which EIF records Windchill changes. | The name printed by setup_source (CONFIGURATION.md), for example windchill-prod. | empty |
 | `EIF_PLM_SOURCE_OWNER` | Check the default | Person or account responsible for that source. | The identity that belongs to SPEED_EVENT_TOKEN. | empty |
-| `EIF_PLM_DATA_BASE` | Leave it | Address of the EIF service that records the changes. | Keep. | `http://127.0.0.1:8019` |
+| `EIF_PLM_DATA_BASE` | Check the default | Address of the EIF service that records the changes. | Keep when EIF_SERVICE_HOST is 127.0.0.1. Otherwise the same address as EIF_SERVICE_HOST with port 8019, and ALLOW_INSECURE_INTERNAL_HTTP=true. | `http://127.0.0.1:8019` |
+| `EIF_AGENTIC_BASE` | Check the default | Address of the EIF agent service that the Windchill reader calls. | Keep when EIF_SERVICE_HOST is 127.0.0.1. Otherwise the same address as EIF_SERVICE_HOST with port 8012. | `http://127.0.0.1:8012` |
 | `WINDCHILL_ORCHESTRATOR_ENABLED` | Check the default | Starts the agents when a CAPA or change reaches the right state. | true to let agents work by themselves. This alone writes nothing to Windchill. | `false` |
 | `WINDCHILL_BOM_ENABLED` | Check the default | Adds the affected parts and their product structure to each change. | true for a full impact analysis. It only reads Windchill. | `false` |
 | `WINDCHILL_ATTRIBUTE_WRITE_ENABLED` | Check the default | WRITES to Windchill: the EIF result fields on CAPAs and changes. | true only after the Windchill owner agrees. | `false` |
@@ -133,8 +134,8 @@ Skip this block when you do not connect Windchill. The order of work is in docs/
 | `WINDCHILL_EIF_SOLUTION_STATUS` | Leave it | Value written to EIF_STATUS after a solution. | It must exist in the Windchill value list. | (`COMPLETED_IMPLEMENTATION`) |
 | `WINDCHILL_EIF_IMPACT_STATUS` | Leave it | Value written to EIF_STATUS after an impact assessment. | It must exist in the Windchill value list. | (`COMPLETED_IMPACT`) |
 | `WINDCHILL_AGENT_MAX_ATTEMPTS` | Leave it | How often a failed agent run is repeated per record edit. | Keep. | (`3`) |
-| `ALLOW_INSECURE_INTERNAL_HTTP` | Check the default | Allows a Windchill address without encryption. | true only for a private address on a trusted network. | (`false`) |
-| `EIF_OSLC_BASE` | Leave it | Address of the EIF link service used by the Windchill reader. | Keep. | (`http://127.0.0.1:8015`) |
+| `ALLOW_INSECURE_INTERNAL_HTTP` | Check the default | Allows the Windchill reader to send its keys over http to a private address. | true when EIF_SERVICE_HOST is a private network address; only on a trusted network. Not needed for 127.0.0.1 or https. | (`false`) |
+| `EIF_OSLC_BASE` | Check the default | Address of the EIF link service used by the Windchill reader. | Leave it out when EIF_SERVICE_HOST is 127.0.0.1. Otherwise the same address as EIF_SERVICE_HOST with port 8015. | (`http://127.0.0.1:8015`) |
 
 ## 5. Optional: access through a gateway or company sign-in
 
