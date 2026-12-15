@@ -1,5 +1,6 @@
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dc: <http://purl.org/dc/elements/1.1/> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 @prefix plmxml: <http://IAE-depo.com/plmxml-ontology#> .
@@ -7,6 +8,7 @@
 
 <http://IAE-depo.com/plmxml-ap242-product-alignment>
     a owl:Ontology ;
+    dc:creator "EIF ontology team" ;
     rdfs:label "PLMXML to AP242 Product Alignment"@en ;
     rdfs:comment "Alignment ontology linking PLMXML product model concepts to AP242 BO concepts."@en .
 
@@ -33,3 +35,41 @@ plmxml:location skos:closeMatch ap242:location .
 plmxml:hasProductView skos:closeMatch ap242:hasView .
 plmxml:containsOccurrence skos:closeMatch ap242:hasOccurrence .
 plmxml:referencesPart skos:closeMatch ap242:relatedView .
+
+# Declarations (needed for OWL 2 DL and SHACL validation)
+skos:exactMatch a owl:AnnotationProperty ;
+    rdfs:label "exact match"@en ;
+    rdfs:comment "SKOS: the two concepts can be used interchangeably."@en .
+skos:closeMatch a owl:AnnotationProperty ;
+    rdfs:label "close match"@en ;
+    rdfs:comment "SKOS: the two concepts are similar enough for some uses."@en .
+plmxml:Part a owl:Class ;
+    rdfs:label "PLMXML Part"@en ;
+    rdfs:comment "A managed part in PLMXML."@en ;
+    dc:source "PLMXML" .
+ap242:Part a owl:Class ;
+    rdfs:label "AP242 Part"@en ;
+    rdfs:comment "A managed part in the AP242 business object model."@en ;
+    dc:source "ISO 10303-242" .
+plmxml:Revision a owl:Class ;
+    rdfs:label "PLMXML Revision"@en ;
+    rdfs:comment "A version of a part in PLMXML."@en ;
+    dc:source "PLMXML" .
+ap242:PartVersion a owl:Class ;
+    rdfs:label "AP242 PartVersion"@en ;
+    rdfs:comment "A version of a part in the AP242 business object model."@en ;
+    dc:source "ISO 10303-242" .
+plmxml:ProductInstance a owl:Class ;
+    rdfs:label "PLMXML ProductInstance"@en ;
+    rdfs:comment "A use of a part in an assembly in PLMXML."@en ;
+    dc:source "PLMXML" .
+ap242:Occurrence a owl:Class ;
+    rdfs:label "AP242 Occurrence"@en ;
+    rdfs:comment "A use of a part in an assembly in the AP242 business object model."@en ;
+    dc:source "ISO 10303-242" .
+dc:creator a owl:AnnotationProperty ;
+    rdfs:label "creator"@en ;
+    rdfs:comment "Dublin Core: who made the resource."@en .
+dc:source a owl:AnnotationProperty ;
+    rdfs:label "source"@en ;
+    rdfs:comment "Dublin Core: where the definition comes from."@en .

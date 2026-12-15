@@ -1,5 +1,6 @@
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dc: <http://purl.org/dc/elements/1.1/> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
@@ -13,6 +14,7 @@
 
 <http://IAE-depo.com/windchill-ap242-product-alignment>
     a owl:Ontology ;
+    dc:creator "EIF ontology team" ;
     rdfs:label "Windchill OData to AP242 Product Alignment"@en ;
     rdfs:comment "Alignment ontology linking Windchill ProdMgmt OData API concepts to AP242 BO concepts."@en .
 
@@ -42,12 +44,41 @@ wc:hasPartView skos:closeMatch ap242:hasView .
 wc:hasOccurrence skos:closeMatch ap242:hasOccurrence .
 wc:isVersionOf skos:closeMatch ap242:isVersionOf .
 wc:hasContent skos:closeMatch ap242:hasDigitalFile .
-# Declarations (needed for OWL 2 DL validation)
-skos:exactMatch a owl:AnnotationProperty .
-skos:closeMatch a owl:AnnotationProperty .
-wc:Part a owl:Class .
-wc:PartVersion a owl:Class .
-wc:Occurrence a owl:Class .
-ap242:Part a owl:Class .
-ap242:PartVersion a owl:Class .
-ap242:Occurrence a owl:Class .
+
+# Declarations (needed for OWL 2 DL and SHACL validation)
+skos:exactMatch a owl:AnnotationProperty ;
+    rdfs:label "exact match"@en ;
+    rdfs:comment "SKOS: the two concepts can be used interchangeably."@en .
+skos:closeMatch a owl:AnnotationProperty ;
+    rdfs:label "close match"@en ;
+    rdfs:comment "SKOS: the two concepts are similar enough for some uses."@en .
+wc:Part a owl:Class ;
+    rdfs:label "Windchill Part"@en ;
+    rdfs:comment "A managed part in Windchill."@en ;
+    dc:source "Windchill" .
+ap242:Part a owl:Class ;
+    rdfs:label "AP242 Part"@en ;
+    rdfs:comment "A managed part in the AP242 business object model."@en ;
+    dc:source "ISO 10303-242" .
+wc:PartVersion a owl:Class ;
+    rdfs:label "Windchill PartVersion"@en ;
+    rdfs:comment "A version of a part in Windchill."@en ;
+    dc:source "Windchill" .
+ap242:PartVersion a owl:Class ;
+    rdfs:label "AP242 PartVersion"@en ;
+    rdfs:comment "A version of a part in the AP242 business object model."@en ;
+    dc:source "ISO 10303-242" .
+wc:Occurrence a owl:Class ;
+    rdfs:label "Windchill Occurrence"@en ;
+    rdfs:comment "A use of a part in an assembly in Windchill."@en ;
+    dc:source "Windchill" .
+ap242:Occurrence a owl:Class ;
+    rdfs:label "AP242 Occurrence"@en ;
+    rdfs:comment "A use of a part in an assembly in the AP242 business object model."@en ;
+    dc:source "ISO 10303-242" .
+dc:creator a owl:AnnotationProperty ;
+    rdfs:label "creator"@en ;
+    rdfs:comment "Dublin Core: who made the resource."@en .
+dc:source a owl:AnnotationProperty ;
+    rdfs:label "source"@en ;
+    rdfs:comment "Dublin Core: where the definition comes from."@en .
