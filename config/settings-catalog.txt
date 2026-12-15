@@ -207,6 +207,7 @@ intro: Leave these alone. Change one only when an error message or support names
 #CI_WORKFLOW_MAX_REVISIONS | 2 | keep | Revisions of a conflicting plan before a person decides. | Keep.
 #CI_MAX_OPTIMALITY_GAP | 0.02 | keep | Largest accepted distance from the best plan (0.02 is 2 percent). | Keep.
 #CI_PROFILE_STORE | data/change-impact/profiles.json | keep | File with approved field mappings for investigations. | Keep, and include it in your backup.
+#WINDCHILL_ATTRIBUTE_PROFILE_STORE | data/windchill/attribute-profiles.json | keep | File with approved Windchill part attribute profiles for root cause analysis. | Keep, and include it in your backup.
 #RCA_LLM_MAX_OUTPUT_TOKENS | 8000 | keep | Longest root cause draft, in tokens. | Keep.
 #COMPANION_MAX_OUTPUT_TOKENS | 768 | keep | Longest Companion answer, in tokens (128 to 4096). | Raise it when answers are cut off.
 #COEM_PLM_SANDBOX | data/computer-oem-npi/plm-sandbox.json | keep | Practice PLM file for write-back. Never a real PLM. | Keep.

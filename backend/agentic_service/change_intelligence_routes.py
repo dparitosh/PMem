@@ -723,6 +723,63 @@ def decide_mapping_profile(profile_id: str, body: ProfileDecision, x_approval_ke
         raise HTTPException(409, str(exc)) from exc
 
 
+
+# Windchill attribute profiles: which customer part attributes carry which meaning (material, hardness, ...).
+# The agent suggests from a read-only sample of parts, a person proposes, a data steward approves with a personal key.
+# The RCA evidence reads the newest approved profile. Nothing is written to Windchill.
+class AttributeProfileProposal(BaseModel):
+    attributes: dict[str, str] = Field(default_factory=dict)
+    basis: dict = Field(default_factory=dict)
+    suggested_by: str = Field(default='quality engineer', max_length=80)
+    note: str = Field(default='', max_length=400)
+
+
+@router.get('/windchill/attribute-profiles')
+def windchill_attribute_profiles(_identity=Depends(graph_read_identity)):
+    from backend.windchill_mcp import attribute_profile  # noqa: PLC0415
+    return {'meanings': attribute_profile.MEANINGS, 'active': attribute_profile.active(), 'profiles': attribute_profile.profiles()}
+
+
+@router.post('/windchill/attribute-profiles/suggestions')
+async def windchill_attribute_suggestion(ai: bool = False, sample: int = Query(default=100, ge=1, le=200),
+                                         _identity=Depends(graph_read_identity)):
+    """The attribute agent: rules on a read-only sample of Design parts; ai=true asks the model about the attributes left over."""
+    from backend.windchill_mcp import attribute_profile  # noqa: PLC0415
+    _, read = await _windchill_reader()
+    try:
+        rows = await read('wc_query', attribute_profile.sample_query(sample))
+    except Exception as exc:
+        raise HTTPException(503, 'Windchill parts could not be read; try again later.') from exc
+    result = attribute_profile.suggest(rows)
+    if ai:
+        async def chat(system, prompt):
+            return await llm_chat(system, prompt, 800)
+        result = await attribute_profile.refine(result, chat, model_unavailable)
+    return result
+
+
+@router.post('/windchill/attribute-profiles', status_code=201)
+def propose_windchill_attribute_profile(body: AttributeProfileProposal, identity=Depends(graph_read_identity)):
+    from backend.windchill_mcp import attribute_profile  # noqa: PLC0415
+    try:
+        return attribute_profile.propose(body.attributes, _actor(identity), body.basis, body.suggested_by, body.note)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post('/windchill/attribute-profiles/{profile_id}/decision')
+def decide_windchill_attribute_profile(profile_id: str, body: ProfileDecision, x_approval_key: str | None = Header(default=None),
+                                       _identity=Depends(graph_read_identity)):
+    """Data steward decision with a personal approval key (role evidence_reviewer)."""
+    from backend.windchill_mcp import attribute_profile  # noqa: PLC0415
+    steward = _viewer().verified_member(x_approval_key, 'evidence_reviewer')
+    try:
+        return attribute_profile.decide(profile_id, body.decision == 'approve', steward, body.reason)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
 # Root cause analysis for Windchill quality records (nonconformance, problem report, CAPA). Reads Windchill through
 # the MCP server (read only); the agent drafts, a quality reviewer confirms. Nothing is written to Windchill.
 RCA_KIND = Literal['NC', 'PR', 'CAPA']

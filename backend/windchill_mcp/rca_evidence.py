@@ -104,8 +104,15 @@ def affected(row: dict) -> list[dict[str, str]]:
 
 
 async def collect(kind: str, number: str, read_rows: RowReader,
-                  investigation_lookup: InvestigationLookup | None = None) -> dict[str, Any]:
-    """{record, facts, gaps} for one NC, PR or CAPA. Raises LookupError when the record is not in Windchill."""
+                  investigation_lookup: InvestigationLookup | None = None,
+                  part_attributes: dict[str, str] | None = None) -> dict[str, Any]:
+    """{record, facts, gaps} for one NC, PR or CAPA. Raises LookupError when the record is not in Windchill.
+
+    part_attributes ({attribute: meaning}) adds customer part attributes to each part fact; by default the
+    approved Windchill attribute profile is used, and without one only the standard and EIF_ attributes are read.
+    """
+    from . import attribute_profile
+    profiled = attribute_profile.active_attributes() if part_attributes is None else part_attributes
     try:  # the record itself must be read: a failed read is not 'not found'
         rows = await read_rows(contract.TOOL_QUERY, record_query(kind, number))
     except Exception as exc:  # noqa: BLE001 - any transport or MCP failure
@@ -180,6 +187,7 @@ async def collect(kind: str, number: str, read_rows: RowReader,
         p = found[0]
         details = [f'{f} {_v(p.get(f))}' for f in PART_FIELDS if _v(p.get(f))]
         details += [f'{k} {_v(v)}' for k, v in p.items() if k.startswith('EIF_') and k != 'EIF_DATA_ORIGIN' and _v(v)]
+        details += attribute_profile.part_details(p, profiled)
         facts.add(part, 'part', f"Part {part} {_v(p.get('Name'))}: " + '; '.join(details))
         uses = [bom_sync._text(link.get('Uses') or {}, 'Number') for link in p.get('Uses') or [] if isinstance(link, dict)]
         used_by = [bom_sync._text(parent, 'Number') for parent in p.get('UsedBy') or [] if isinstance(parent, dict)]

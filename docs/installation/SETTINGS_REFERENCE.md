@@ -1,6 +1,6 @@
 # EIF settings: what to enter and why
 
-This page explains all 247 settings of the root `.env.local`. It is part of installation step 2.3 in [INSTALLATION.md](../../INSTALLATION.md#step-23-check-your-settings). It is generated from `config/settings-catalog.txt`, the same source as the comments inside `.env.local`.
+This page explains all 248 settings of the root `.env.local`. It is part of installation step 2.3 in [INSTALLATION.md](../../INSTALLATION.md#step-23-check-your-settings). It is generated from `config/settings-catalog.txt`, the same source as the comments inside `.env.local`.
 
 **You do not have to read all of it.** Setup asks for sections 1 and 3 and fills in the rest. Look up a setting here when `Check-EIF-Settings.cmd` names it, or when you turn on an optional feature.
 
@@ -240,6 +240,7 @@ Leave these alone. Change one only when an error message or support names it, th
 | `CI_WORKFLOW_MAX_REVISIONS` | Leave it | Revisions of a conflicting plan before a person decides. | Keep. | (`2`) |
 | `CI_MAX_OPTIMALITY_GAP` | Leave it | Largest accepted distance from the best plan (0.02 is 2 percent). | Keep. | (`0.02`) |
 | `CI_PROFILE_STORE` | Leave it | File with approved field mappings for investigations. | Keep, and include it in your backup. | (`data/change-impact/profiles.json`) |
+| `WINDCHILL_ATTRIBUTE_PROFILE_STORE` | Leave it | File with approved Windchill part attribute profiles for root cause analysis. | Keep, and include it in your backup. | (`data/windchill/attribute-profiles.json`) |
 | `RCA_LLM_MAX_OUTPUT_TOKENS` | Leave it | Longest root cause draft, in tokens. | Keep. | (`8000`) |
 | `COMPANION_MAX_OUTPUT_TOKENS` | Leave it | Longest Companion answer, in tokens (128 to 4096). | Raise it when answers are cut off. | (`768`) |
 | `COEM_PLM_SANDBOX` | Leave it | Practice PLM file for write-back. Never a real PLM. | Keep. | (`data/computer-oem-npi/plm-sandbox.json`) |
