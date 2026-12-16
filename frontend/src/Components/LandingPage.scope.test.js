@@ -17,7 +17,7 @@ test('scope selection refreshes metrics using identity and namespace prefix', as
   mocks.getMetrics.mockImplementation(async (id) => ({ data: { resources: 20, classes: id ? 7 : 12, scope: { sampled: false, type: 'published_rdf_projection', ontology_id: id } } }));
   render(<LandingPage />);
   await screen.findByText('12');
-  fireEvent.change(screen.getByRole('combobox', { name: 'Ontology scope' }), { target: { value: 'qif-id' } });
+  window.location.hash='#/home?ontology_id=qif-id';fireEvent(window,new HashChangeEvent('hashchange'));
   await screen.findByText('7');
   await waitFor(() => expect(mocks.getMetrics).toHaveBeenLastCalledWith('qif-id', expect.any(AbortSignal), 'qif'));
   expect(screen.getByRole('region', { name: 'Graph profile metrics' })).toHaveAttribute('tabindex', '0');
@@ -33,8 +33,8 @@ test('slow scope responses do not show counts from another scope',async()=>{
  let finish;
  mocks.getMetrics.mockResolvedValueOnce({data:{resources:20,classes:12,scope:{sampled:false,type:'published_rdf_projection',ontology_id:''}}}).mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;}));
  render(<LandingPage/>);await screen.findByText('12');
- fireEvent.change(screen.getByRole('combobox',{name:'Ontology scope'}),{target:{value:'qif-id'}});
- expect(screen.queryByText('12')).toBeNull();expect(screen.getByText('Loading graph metrics…')).toBeVisible();
+ window.location.hash='#/home?ontology_id=qif-id';fireEvent(window,new HashChangeEvent('hashchange'));
+ expect(screen.queryByText('12')).toBeNull();
  finish({data:{resources:10,classes:7,scope:{sampled:false,type:'published_rdf_projection',ontology_id:'qif-id'}}});await screen.findByText('7');
  expect(window.location.hash).toContain('ontology_id=qif-id');
 });
@@ -56,5 +56,6 @@ test('Home restores the selected scope from its URL on remount',async()=>{
  mocks.getMetrics.mockImplementation(async id=>({data:{resources:20,classes:7,scope:{sampled:false,type:'published_rdf_projection',ontology_id:id}}}));
  const first=render(<LandingPage/>);await screen.findByText('7');first.unmount();
  render(<LandingPage/>);await screen.findByText('7');
- expect(screen.getByRole('combobox',{name:'Ontology scope'})).toHaveValue('qif-id');
+ expect(mocks.getMetrics).toHaveBeenLastCalledWith('qif-id',expect.any(AbortSignal),'qif');
+ expect(screen.queryByText('Your knowledge at a glance')).toBeNull();
 });

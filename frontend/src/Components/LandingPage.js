@@ -168,10 +168,8 @@ export default function LandingPage({ setChatResults, onNavigate }) {
   const selectScope=useCallback(value=>{const params=new URLSearchParams(window.location.hash.split('?')[1]||'');if(value)params.set('ontology_id',value);else params.delete('ontology_id');const query=params.toString();window.history.pushState(null,'',`#/home${query?'?'+query:''}`);setSelectedOntology(value);setSelectedNode(null);},[]);
   useEffect(()=>{const restore=()=>{setSelectedOntology(readScope());setSelectedNode(null);};window.addEventListener('hashchange',restore);window.addEventListener('popstate',restore);return()=>{window.removeEventListener('hashchange',restore);window.removeEventListener('popstate',restore);};},[]);
   const [metrics, setMetrics] = useState(null);
-  const [metricsLoading, setMetricsLoading] = useState(true);
   const { ontologies, loading: ontologiesLoading, error: ontologiesError, fetchOntologies: loadOntologies } = useOntologies();
   const [metricsError, setMetricsError] = useState('');
-  const [lastRefreshed, setLastRefreshed] = useState(null);
   const metricsRequest = useRef(null);
   const selectedRow = ontologies.find(o => (o.ontology_id || o.id) === selectedOntology);
   const selectedPrefix = selectedRow?.prefix || selectedRow?.ontology_prefix || '';
@@ -186,7 +184,6 @@ export default function LandingPage({ setChatResults, onNavigate }) {
     metricsRequest.current?.abort();
     const controller = new AbortController(); metricsRequest.current = controller;
     setMetrics(null);
-    setMetricsLoading(true);
     setMetricsError('');
     try {
       const response = await graphApi.getMetrics(selectedOntology, controller.signal, selectedPrefix);
@@ -195,7 +192,6 @@ export default function LandingPage({ setChatResults, onNavigate }) {
       if (graph.scope?.sampled !== false || graph.scope?.type !== 'published_rdf_projection' ||
           (graph.scope?.ontology_id || '') !== selectedOntology) throw new Error('Graph service returned an incompatible metrics scope. Deploy matching frontend and graph service files.');
       setMetrics(graph);
-      setLastRefreshed(new Date());
     } catch (error) {
       if (controller.signal.aborted) return;
       const detail = error?.response?.data?.detail;
@@ -204,15 +200,13 @@ export default function LandingPage({ setChatResults, onNavigate }) {
         : error?.response?.status === 404 ? 'Graph metrics route is missing. Update the graph service and import its updated OpenAPI contract into the gateway, if used.'
         : (typeof detail === 'string' ? detail : error.message || 'Graph metrics are currently unavailable.'));
       setMetrics(null);
-    } finally {
-      if (!controller.signal.aborted) setMetricsLoading(false);
     }
   }, [selectedOntology, selectedPrefix]);
 
   useEffect(() => {
     loadMetrics();
     const refresh = () => {loadMetrics();setRefreshRevision(value=>value+1);};
-    const reset=()=>{setMetrics(null);setSelectedNode(null);setLastRefreshed(null);loadMetrics();};
+    const reset=()=>{setMetrics(null);setSelectedNode(null);loadMetrics();};
     const sessionEvents=['eif:credentials-changed','eif:credentials-cleared','eif:session-replaced','eif:session-expired'];
     sessionEvents.forEach(name=>window.addEventListener(name,reset));
 
@@ -226,15 +220,7 @@ export default function LandingPage({ setChatResults, onNavigate }) {
     };
   }, [loadMetrics]);
 
-  const graphHref = selectedOntology ? `#/graph?ontology_id=${encodeURIComponent(selectedOntology)}` : '#/graph';
-  const metricValue = key => metricsError ? 'Unavailable' : metricsLoading && !metrics ? '…' : fmt(metrics?.[key]);
   const decisionHref = selectedNode ? `#/recommendations?service=similar-parts&node_id=${encodeURIComponent(selectedNode.elementId)}&name=${encodeURIComponent(selectedNode.name||selectedNode.properties?.name||selectedNode.label||'')}&ontology_id=${encodeURIComponent(selectedNode.properties?.ontology_id||selectedOntology)}&ontology_prefix=${encodeURIComponent(selectedNode.properties?.ontology_prefix||selectedPrefix)}` : '#/recommendations';
-  const figures = [
-    { label: 'Registered ontologies', note: 'Vocabularies and versions', href: '#/ontology', value: ontologiesError ? 'Unavailable' : ontologiesLoading && !ontologies.length ? '…' : fmt(ontologies.length) },
-    { label: 'Business records', note: 'Published records, not distinct physical parts', href: graphHref, value: metricValue('business_instances') },
-    { label: 'Graph resources', note: 'Records, classes and properties', href: graphHref, value: metricValue('resources') },
-    { label: 'Relationships', note: 'Recorded links between resources', href: graphHref, value: metricValue('relationships') },
-  ];
   const tasks = [
     { href: '#/import', Icon: Upload, title: 'Bring in engineering records', text: 'PLM, CAD, requirements and manufacturing', action: 'Import and link data' },
     { href: '#/ontology', Icon: Network, title: 'Manage ontologies', text: 'Vocabulary, versions and validation', action: 'Open Ontology & Vocabularies' },
@@ -249,14 +235,7 @@ export default function LandingPage({ setChatResults, onNavigate }) {
       </div>
       <section className="home-question" aria-label="Knowledge companion"><ErrorBoundary><Suspense fallback={<p role="status">Loading Knowledge Companion…</p>}><Chatbot presentation="landing" pageId="home" setChatResults={setChatResults} ontologyId={selectedNode?.properties?.ontology_id||selectedNode?.properties?.source_ontology||selectedOntology} ontologyPrefix={selectedNode?.properties?.ontology_prefix||selectedNode?.properties?.prefix||selectedPrefix} nodeId={selectedNode?.elementId||''} contextLabel={selectedNode?.name||selectedNode?.properties?.name||selectedNode?.label||''}/></Suspense></ErrorBoundary></section>
     </section>
-    <section className="home-glance" aria-labelledby="home-glance-title">
-      <div className="home-section-heading">
-        <div><h2 id="home-glance-title">Your knowledge at a glance</h2>{lastRefreshed&&<small>Updated {lastRefreshed.toLocaleTimeString()}</small>}</div>
-        <label className="home-scope">Ontology scope<select value={selectedOntology} onChange={event=>selectScope(event.target.value)}><option value="">All ontologies</option>{ontologies.map(o=>{const id=o.ontology_id||o.id;return id?<option key={id} value={id} title={id}>{ontologyDisplayName(o)||id}</option>:null;})}</select></label>
-      </div>
-      <div className="home-figures">{figures.map(item=><a key={item.label} href={item.href}><span>{item.label}</span><strong data-unavailable={item.value==='Unavailable'||undefined}>{item.value}</strong><small>{item.note}</small></a>)}</div>
-      {metricsError?<p role="alert" className="home-metrics-error">{metricsError}<button type="button" onClick={loadMetrics}>Retry graph metrics</button></p>:metricsLoading&&!metrics&&<p role="status" className="home-panel-note">Loading graph metrics…</p>}
-    </section>
+    {metricsError&&<p role="alert" className="home-metrics-error">{metricsError}<button type="button" onClick={loadMetrics}>Retry graph metrics</button></p>}
     <nav aria-label="Start a task" className="home-task-cards">
       {tasks.map(({href,Icon,title,text,action})=><a key={title} href={href}><span className="home-task-icon" aria-hidden="true"><Icon size={20}/></span><div><h2>{title}</h2><p>{text}</p><strong>{action}<ArrowRight size={15} aria-hidden="true"/></strong></div></a>)}
     </nav>
