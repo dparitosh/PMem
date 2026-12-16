@@ -84,6 +84,8 @@ foreach ($origin in $allowedOrigins) {
     throw "Invalid ALLOWED_ORIGINS entry '$origin'. Use an exact origin such as http://127.0.0.1:3000 with no path or trailing slash."
   }
 }
+$own = Resolve-EifOwnAddresses $values
+foreach ($key in $own.Keys) { $values[$key] = $own[$key] }
 Assert-EifOslcConfiguration -Values $values -Required:($Profile -eq 'Production')
 if ($Profile -eq "Production") {
   if ($values.EIF_DATABASE_URL -match '^postgres(?:ql)?://postgres(?::|@)') {

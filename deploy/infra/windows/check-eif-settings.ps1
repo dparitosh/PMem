@@ -113,12 +113,12 @@ if ((& $get 'WINDCHILL_MCP_ENABLED') -eq 'true') {
   $plainAllowed = (& $get 'ALLOW_INSECURE_INTERNAL_HTTP') -eq 'true'
   foreach ($name in @('EIF_PLM_DATA_BASE','EIF_AGENTIC_BASE','EIF_OSLC_BASE','WINDCHILL_MCP_URL')) {
     $address = [string](& $get $name)
-    if (-not $address -and $name -ne 'WINDCHILL_MCP_URL') { $address = $catalog[$name].Default }
     if (-not $address) { continue }
     $isLocal = (& $hostOf $address) -in $loopback
+    $isOwn = $serviceHost -and (& $hostOf $address) -eq $serviceHost.Trim('[]') -and $name -ne 'WINDCHILL_MCP_URL'
     if ($isLocal -and $networkOnly -and $name -ne 'WINDCHILL_MCP_URL') {
       Add-Problem $name 'points to this computer itself (127.0.0.1), but the services listen only on the address in EIF_SERVICE_HOST' -Feature
-    } elseif ($address -like 'http://*' -and -not $isLocal -and -not $plainAllowed -and $name -ne 'EIF_OSLC_BASE') {
+    } elseif ($address -like 'http://*' -and -not $isLocal -and -not $isOwn -and -not $plainAllowed -and $name -ne 'EIF_OSLC_BASE') {
       Add-Problem $name 'uses http on a network address, and the Windchill reader refuses to start. For an EIF service on a private address keep http and set ALLOW_INSECURE_INTERNAL_HTTP=true; for any other address use https' -Feature
     }
   }

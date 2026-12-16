@@ -270,13 +270,20 @@ Write-Host "`n=== Verification ===" -ForegroundColor Cyan
 . (Join-Path $root 'deploy/infra/windows/runtime-config.ps1')
 $cfg = if (Test-Path -LiteralPath $envFile) { Read-EifEnvironment -Root $root -EnvFile $envFile } else { @{} }
 $services = (Get-Content -LiteralPath (Join-Path $root 'deploy/infra/deployment/services.json') -Raw | ConvertFrom-Json).services
+# Probe where the services listen: EIF_SERVICE_HOST (127.0.0.1 when empty or 0.0.0.0), ports from the base port.
+$probeHost = ([string]$cfg['EIF_SERVICE_HOST']).Trim()
+if (-not $probeHost -or $probeHost -in @('0.0.0.0','::','*')) { $probeHost = '127.0.0.1' }
+if ($probeHost.Contains(':') -and -not $probeHost.StartsWith('[')) { $probeHost = '[' + $probeHost + ']' }
+$frontendProbe = ([string]$cfg['EIF_FRONTEND_HOST']).Trim()
+if (-not $frontendProbe) { $frontendProbe = $probeHost } elseif ($frontendProbe -in @('0.0.0.0','::','*')) { $frontendProbe = '127.0.0.1' }
+$services = @(Set-EifLocalServicePorts ([pscustomobject]@{ services = $services }) @{ EIF_ROUTING_MODE = 'local'; EIF_LOCAL_SERVICE_BASE_PORT = $cfg['EIF_LOCAL_SERVICE_BASE_PORT'] }).services
 foreach ($s in $services) {
-  try { $r = Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:$($s.port)/readyz" -TimeoutSec 20 -MaximumRedirection 0
+  try { $r = Invoke-WebRequest -UseBasicParsing "http://${probeHost}:$($s.port)/readyz" -TimeoutSec 20 -MaximumRedirection 0
         if ($r.StatusCode -eq 200) { Add-Result 'Verify' "$($s.display_name) ($($s.port))" 'PASS' '' } else { Add-Result 'Verify' "$($s.display_name) ($($s.port))" 'FAIL' "HTTP $($r.StatusCode)" } }
   catch { Add-Result 'Verify' "$($s.display_name) ($($s.port))" 'FAIL' "Not ready: $($_.Exception.Message). See logs/windows-services/$($s.id).err.log" }
 }
 $frontendPort = if ($cfg['EIF_FRONTEND_PORT']) { $cfg['EIF_FRONTEND_PORT'] } else { '3000' }
-try { [void](Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:$frontendPort/" -TimeoutSec 20); Add-Result 'Verify' "Frontend ($frontendPort)" 'PASS' "http://127.0.0.1:$frontendPort" }
+try { [void](Invoke-WebRequest -UseBasicParsing "http://${frontendProbe}:$frontendPort/" -TimeoutSec 20); Add-Result 'Verify' "Frontend ($frontendPort)" 'PASS' "http://${frontendProbe}:$frontendPort" }
 catch { Add-Result 'Verify' "Frontend ($frontendPort)" 'FAIL' $_.Exception.Message }
 $viewer = if ($cfg['COEM_VIEWER_URL']) { $cfg['COEM_VIEWER_URL'] } else { 'http://127.0.0.1:8190' }
 try { [void](Invoke-WebRequest -UseBasicParsing $viewer -TimeoutSec 15); Add-Result 'Verify' 'Rule viewer' 'PASS' $viewer }

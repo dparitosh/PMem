@@ -30,6 +30,7 @@ from urllib.parse import urlparse
 import httpx
 
 from . import bom_sync, client, contract, event_sync
+from backend.eif_platform.service_urls import is_own_service, own_service_url
 
 log = logging.getLogger('eif.windchill_poller')
 
@@ -142,10 +143,10 @@ class Settings:
         if interval < MIN_INTERVAL_SECONDS:
             raise SettingsError(f'WINDCHILL_MCP_POLL_SECONDS must be at least {MIN_INTERVAL_SECONDS:g}.')
         mcp_url = env['WINDCHILL_MCP_URL'].strip()
-        data_base = env.get('EIF_PLM_DATA_BASE', 'http://127.0.0.1:8019').strip()
+        data_base = (env.get('EIF_PLM_DATA_BASE', '').strip() or own_service_url('data-pipeline', env))
         allow_internal_http = env.get('ALLOW_INSECURE_INTERNAL_HTTP', '').strip().lower() == 'true'
         _require_secure_url('WINDCHILL_MCP_URL', mcp_url, allow_internal_http)
-        _require_secure_url('EIF_PLM_DATA_BASE', data_base, allow_internal_http)
+        _require_secure_url('EIF_PLM_DATA_BASE', data_base, allow_internal_http, env)
         if allow_internal_http and (mcp_url.startswith('http://') or data_base.startswith('http://')):
             log.warning('Plain HTTP is enabled for a private address. Credentials are not encrypted in transit; use only on a trusted internal network.')
         job = env.get('EIF_PLM_PROCESSING_JOB', 'semantic-source-validation:1.1.0').strip()
@@ -155,8 +156,8 @@ class Settings:
         since = env.get('WINDCHILL_MCP_DISCOVER_SINCE', '').strip()
         if since and not contract.SINCE.match(since):
             raise SettingsError('WINDCHILL_MCP_DISCOVER_SINCE must be a UTC time like 2026-12-01T00:00:00Z.')
-        agentic_base = env.get('EIF_AGENTIC_BASE', 'http://127.0.0.1:8012').strip()
-        _require_secure_url('EIF_AGENTIC_BASE', agentic_base, allow_internal_http)
+        agentic_base = (env.get('EIF_AGENTIC_BASE', '').strip() or own_service_url('agentic', env))
+        _require_secure_url('EIF_AGENTIC_BASE', agentic_base, allow_internal_http, env)
         numbers_file = env.get('WINDCHILL_MCP_CHANGE_NUMBERS_FILE', '').strip()
         outbox = env.get('WINDCHILL_OUTBOX_DIR', '').strip()
         return cls(
@@ -168,7 +169,7 @@ class Settings:
             outbox_dir=Path(outbox) if outbox else None,
             auto_approve=_flag(env, 'WINDCHILL_AUTO_APPROVE'),
             approval_token=env.get('DATA_JOB_EXECUTION_TOKEN', '').strip(),
-            oslc_base=env.get('EIF_OSLC_BASE', 'http://127.0.0.1:8015').strip(),
+            oslc_base=(env.get('EIF_OSLC_BASE', '').strip() or own_service_url('oslc', env)),
             mcp_url=mcp_url,
             apim_key=env.get('WINDCHILL_MCP_APIM_KEY', '').strip(),
             apim_header=_apim_header(env.get('WINDCHILL_MCP_APIM_HEADER', '')),
@@ -228,9 +229,12 @@ def _is_private_address(host: str | None) -> bool:
         return False
 
 
-def _require_secure_url(name: str, value: str, allow_internal_http: bool = False) -> None:
-    """Credentials travel in these requests. Plain http is allowed for loopback, or for a private IP when explicitly enabled."""
+def _require_secure_url(name: str, value: str, allow_internal_http: bool = False, env=None) -> None:
+    """Credentials travel in these requests. Plain http is allowed for loopback, for EIF's own services on the private
+    address they listen on (EIF_SERVICE_HOST), or for another private IP when explicitly enabled."""
     parsed = urlparse(value)
+    if env is not None and parsed.scheme == 'http' and is_own_service(value, env) and _is_private_address(parsed.hostname):
+        return
     if parsed.scheme == 'https' and parsed.hostname:
         return
     if parsed.scheme == 'http' and parsed.hostname in LOOPBACK_HOSTS:

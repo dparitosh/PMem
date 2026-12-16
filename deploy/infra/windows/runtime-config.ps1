@@ -178,6 +178,25 @@ function Resolve-EifNeo4jConfiguration([hashtable]$Values) {
   return $resolved
 }
 
+# EIF's own addresses follow EIF_SERVICE_HOST (the address the services listen on) and EIF_LOCAL_SERVICE_BASE_PORT.
+# A setting that is missing or empty gets the derived value; a filled-in setting always wins. Same rules as
+# backend/eif_platform/service_urls.py.
+function Resolve-EifOwnAddresses([hashtable]$Values) {
+  $result = @{}
+  $basePort = 8010
+  if ($Values['EIF_LOCAL_SERVICE_BASE_PORT']) { [void][int]::TryParse([string]$Values['EIF_LOCAL_SERVICE_BASE_PORT'], [ref]$basePort) }
+  $wrap = { param([string]$HostName) if ($HostName.Contains(':') -and -not $HostName.StartsWith('[')) { '[' + $HostName + ']' } else { $HostName } }
+  $peer = ([string]$Values['EIF_SERVICE_HOST']).Trim()
+  if (-not $peer -or $peer -in @('0.0.0.0','::','*')) { $peer = '127.0.0.1' }
+  $public = ([string]$Values['EIF_LOCAL_SERVICE_HOST']).Trim()
+  if (-not $public) { $public = $peer }
+  foreach ($entry in @(@('EIF_PLM_DATA_BASE', $peer, 9), @('EIF_AGENTIC_BASE', $peer, 2), @('EIF_OSLC_BASE', $peer, 5), @('OSLC_BASE_URL', $public, 5))) {
+    if ($entry[0] -eq 'OSLC_BASE_URL' -and ([string]$Values['EIF_ROUTING_MODE']).Trim().ToLowerInvariant() -eq 'gateway') { continue }
+    if (-not ([string]$Values[$entry[0]]).Trim()) { $result[$entry[0]] = 'http://' + (& $wrap $entry[1]) + ':' + ($basePort + $entry[2]) }
+  }
+  return $result
+}
+
 function Import-EifEnvironment([string]$Root, [string]$EnvFile) {
   $values = Read-EifEnvironment -Root $Root -EnvFile $EnvFile
   # Resolve everything before changing the process environment. Invalid aliases
@@ -213,6 +232,8 @@ function Import-EifEnvironment([string]$Root, [string]$EnvFile) {
   }
   foreach ($key in $neo4j.Keys) { $values[$key] = $neo4j[$key] }
   foreach ($key in $routing.Keys) { $values[$key] = $routing[$key] }
+  $own = Resolve-EifOwnAddresses $values
+  foreach ($key in $own.Keys) { $values[$key] = $own[$key] }
   # Track names, never values, across dot-sourced helpers and child scripts.
   # An omitted setting in the next selected file must return to its default.
   foreach ($name in $previousNames) {

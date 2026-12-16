@@ -38,13 +38,14 @@ try {
   Invoke-Check (Set-Value $server 'ALLOWED_ORIGINS' 'http://10.0.0.5:3000,http://eif.example.com:2200') 0 'ALLOWED_ORIGINS has 1 address(es) on another host'
   Invoke-Check (Set-Value $server 'OSLC_BASE_URL' 'http://127.0.0.1:8015/oslc') 0 'Other tools cannot open EIF links'
   foreach ($pair in @(@('WINDCHILL_MCP_ENABLED','true'), @('WINDCHILL_MCP_URL','https://mcp.example/mcp'), @('WINDCHILL_MCP_AUTH','mcp-managed'), @('WINDCHILL_MCP_AUTH_ACKNOWLEDGED','true'), @('EIF_PLM_SOURCE_ID','windchill-test'))) { $server = Set-Value $server $pair[0] $pair[1] }
-  Invoke-Check $server 2 'EIF_AGENTIC_BASE points to this computer itself'
-  foreach ($pair in @(@('EIF_PLM_DATA_BASE','http://10.0.0.5:8019'), @('EIF_AGENTIC_BASE','http://10.0.0.5:8012'))) { $server = Set-Value $server $pair[0] $pair[1] }
-  Invoke-Check $server 2 'EIF_PLM_DATA_BASE uses http on a network address'
-  $server = Set-Value $server 'ALLOW_INSECURE_INTERNAL_HTTP' 'true'
-  Invoke-Check $server 2 'EIF_OSLC_BASE points to this computer itself'
-  $server = Set-Value $server 'EIF_OSLC_BASE' 'http://10.0.0.5:8015'
+  # Empty EIF addresses follow EIF_SERVICE_HOST; nothing to enter.
   Invoke-Check $server 0 'the settings are complete'
+  Invoke-Check (Set-Value $server 'EIF_AGENTIC_BASE' 'http://127.0.0.1:8012') 2 'EIF_AGENTIC_BASE points to this computer itself'
+  # EIF's own private address over http needs no switch; another private server does.
+  Invoke-Check (Set-Value $server 'EIF_PLM_DATA_BASE' 'http://10.0.0.5:8019') 0 'the settings are complete'
+  Invoke-Check (Set-Value $server 'EIF_PLM_DATA_BASE' 'http://10.0.0.9:8019') 2 'EIF_PLM_DATA_BASE uses http on a network address'
+  $server = Set-Value $server 'ALLOW_INSECURE_INTERNAL_HTTP' 'true'
+  Invoke-Check (Set-Value $server 'EIF_PLM_DATA_BASE' 'http://10.0.0.9:8019') 0 'the settings are complete'
   Invoke-Check (Set-Value $server 'WINDCHILL_AUTO_APPROVE' 'true') 0 'WINDCHILL_AUTO_APPROVE=true: Approves incoming Windchill changes'
   $model = Set-Value (Set-Value $good 'USE_LLM' 'ollama') 'OLLAMA_BASE_URL' 'http://models.example/ollama'
   Invoke-Check (Set-Value $model 'OLLAMA_API_URL' 'http://other.example/ollama') 2 'OLLAMA_API_URL and OLLAMA_BASE_URL name different servers'

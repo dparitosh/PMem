@@ -192,7 +192,7 @@ if (-not (Test-Path -LiteralPath $envPath)) {
   if ($tls -eq 'required' -and $noTlsNetwork) { throw 'A bolt+s/neo4j+s URI needs TLS on the Neo4j server. For a network without TLS use bolt:// or neo4j://.' }
   $updates=@{
     EIF_DATABASE_URL=('postgresql://'+[Uri]::EscapeDataString($dbUser)+':'+[Uri]::EscapeDataString($dbPassword)+'@'+$dbHost+':'+$dbPort+'/'+[Uri]::EscapeDataString($dbName)+'?sslmode='+$sslMode)
-    ARTIFACT_STORAGE=(Join-Path $root 'data/artifacts'); ALLOWED_ORIGINS='http://127.0.0.1:3000,http://localhost:3000'; OSLC_BASE_URL='http://127.0.0.1:8015'
+    ARTIFACT_STORAGE=(Join-Path $root 'data/artifacts'); ALLOWED_ORIGINS='http://127.0.0.1:3000,http://localhost:3000'
     EIF_DATABASE_SCHEMA=$dbSchema
     NEO4J_URI=$graphUri; NEO4J_USER=$graphUser; NEO4J_PASS=$graphPassword; NEO4J_DATABASE=$graphDatabase
     NEO4J_TLS_MODE=$tls; NEO4J_ENCRYPTED=([string]($tls -eq 'required')).ToLower(); NEO4J_TLS_VERIFY='true'

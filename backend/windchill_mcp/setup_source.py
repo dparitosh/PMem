@@ -15,7 +15,7 @@ It calls the data pipeline (port 8019, or EIF_PLM_DATA_BASE):
 Credentials come from the environment and are never printed:
   SPEED_PATH_APPROVAL_TOKEN  approval token for creating and approving sources
   GRAPH_READ_TOKEN           read token for the final listing check
-  EIF_PLM_DATA_BASE          data pipeline address (default http://127.0.0.1:8019)
+  EIF_PLM_DATA_BASE          data pipeline address (default: EIF_SERVICE_HOST, port 8019)
 
 The owner must be the identity the event token resolves to. Otherwise recording an event returns 404.
 """
@@ -29,9 +29,10 @@ from typing import Sequence
 
 import httpx
 
+from backend.eif_platform.service_urls import own_service_url
+
 SOURCE_ID = re.compile(r'[a-z][a-z0-9-]{2,62}')
 SOURCES_PATH = '/api/v1/pipeline/speed/sources'
-DEFAULT_BASE = 'http://127.0.0.1:8019'
 DEFAULT_SOURCE_ID = 'windchill-changes'
 DEFAULT_STANDARD = 'Windchill'
 
@@ -93,7 +94,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument('--owner', default=os.getenv('EIF_PLM_SOURCE_OWNER', ''),
                         help='identity behind SPEED_EVENT_TOKEN (or set EIF_PLM_SOURCE_OWNER)')
     parser.add_argument('--source-id', default=DEFAULT_SOURCE_ID)
-    parser.add_argument('--base', default=os.getenv('EIF_PLM_DATA_BASE', DEFAULT_BASE))
+    parser.add_argument('--base', default=os.getenv('EIF_PLM_DATA_BASE', '').strip() or own_service_url('data-pipeline'))
     args = parser.parse_args(argv)
     try:
         source = register_source(base=args.base, token=os.getenv('SPEED_PATH_APPROVAL_TOKEN', '').strip(),

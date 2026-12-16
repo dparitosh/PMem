@@ -30,10 +30,10 @@ intro: The defaults work when the browser runs on the same computer as EIF. Chan
 ALLOWED_ORIGINS | http://127.0.0.1:3000,http://localhost:3000 | choose | Browser addresses that may use the EIF services. From an address that is missing here the page opens without data. | The exact addresses people type, separated by commas: scheme, host and port, no path and no slash at the end. Example: https://eif.example.com
 EIF_FRONTEND_PORT | 3000 | choose | Port of the EIF web page. | Keep 3000 unless another program uses it. If you change it, change ALLOWED_ORIGINS too.
 EIF_FRONTEND_HOST | - | keep | Network address the web page listens on. | Empty follows EIF_SERVICE_HOST.
-EIF_SERVICE_HOST | 127.0.0.1 | choose | Network address the EIF services listen on. | Keep 127.0.0.1 for use on this computer only. For other computers: the private IP address of this server.
+EIF_SERVICE_HOST | 127.0.0.1 | choose | Network address the EIF services listen on. EIF's own addresses (Windchill reader, OSLC links, checks, demo) follow it. | Keep 127.0.0.1 for use on this computer only. For other computers: the private IP address of this server, entered only here.
 EIF_LOCAL_SERVICE_HOST | 127.0.0.1 | choose | Address the browser uses to reach the services without a gateway. | Keep 127.0.0.1, or the name or IP address of this server when other computers connect directly.
 #EIF_LOCAL_SERVICE_BASE_PORT | 8010 | keep | First of the ten service ports (8010 to 8019). | Set it only when another program uses these ports.
-OSLC_BASE_URL | http://127.0.0.1:8015 | choose | Address other engineering tools use to read EIF links (OSLC). It is stored inside every published link. | Keep the default when no other tool connects. Behind a gateway: the gateway address of the OSLC API, for example https://gateway.example.com/oslc
+OSLC_BASE_URL | - | choose | Address other engineering tools use to read EIF links (OSLC). It is stored inside every published link. | Leave it empty: EIF uses EIF_LOCAL_SERVICE_HOST (or EIF_SERVICE_HOST) with port 8015. Behind a gateway: the gateway address of the OSLC API, for example https://gateway.example.com/oslc
 EIF_BROWSER_AUTH_MODE | manual | choose | How the browser on this computer signs in. | Setup sets local: the page connects by itself on this computer. manual asks for a key in Admin; use it for access from other computers.
 EIF_LOCAL_BROWSER_WRITES | false | choose | Whether that automatic local sign-in may also change data. | Setup sets true so that one person can use all functions. false is read-only.
 EIF_LOCAL_SESSION_AUTHORITY_URL | http://127.0.0.1:8011 | keep | Service that confirms the local sign-in. | Keep.
@@ -92,8 +92,8 @@ WINDCHILL_MCP_AUTH_ACKNOWLEDGED | false | choose | Your confirmation that the co
 #WINDCHILL_MCP_SERVICE_TOKEN | configure-locally-never-commit-a-real-token | choose | Windchill service login, for service-token. | From the Windchill team. Set it as a Windows environment variable, not in this file.
 EIF_PLM_SOURCE_ID | - | choose | Name under which EIF records Windchill changes. | The name printed by setup_source (CONFIGURATION.md), for example windchill-prod.
 EIF_PLM_SOURCE_OWNER | - | choose | Person or account responsible for that source. | The identity that belongs to SPEED_EVENT_TOKEN.
-EIF_PLM_DATA_BASE | http://127.0.0.1:8019 | choose | Address of the EIF service that records the changes. | Keep when EIF_SERVICE_HOST is 127.0.0.1. Otherwise the same address as EIF_SERVICE_HOST with port 8019, and ALLOW_INSECURE_INTERNAL_HTTP=true.
-EIF_AGENTIC_BASE | http://127.0.0.1:8012 | choose | Address of the EIF agent service that the Windchill reader calls. | Keep when EIF_SERVICE_HOST is 127.0.0.1. Otherwise the same address as EIF_SERVICE_HOST with port 8012.
+EIF_PLM_DATA_BASE | - | choose | Address of the EIF service that records the changes. | Leave it empty: EIF uses EIF_SERVICE_HOST with port 8019. Enter an address only when that service runs on another server.
+EIF_AGENTIC_BASE | - | choose | Address of the EIF agent service that the Windchill reader calls. | Leave it empty: EIF uses EIF_SERVICE_HOST with port 8012. Enter an address only when that service runs on another server.
 WINDCHILL_ORCHESTRATOR_ENABLED | false | choose | Starts the agents when a CAPA or change reaches the right state. | true to let agents work by themselves. This alone writes nothing to Windchill.
 WINDCHILL_BOM_ENABLED | false | choose | Adds the affected parts and their product structure to each change. | true for a full impact analysis. It only reads Windchill.
 WINDCHILL_ATTRIBUTE_WRITE_ENABLED | false | choose | WRITES to Windchill: the EIF result fields on CAPAs and changes. | true only after the Windchill owner agrees.
@@ -115,8 +115,8 @@ WINDCHILL_LOOKUP_TIMEOUT | 60 | keep | Longest wait for one Windchill question, 
 #WINDCHILL_EIF_SOLUTION_STATUS | COMPLETED_IMPLEMENTATION | keep | Value written to EIF_STATUS after a solution. | It must exist in the Windchill value list.
 #WINDCHILL_EIF_IMPACT_STATUS | COMPLETED_IMPACT | keep | Value written to EIF_STATUS after an impact assessment. | It must exist in the Windchill value list.
 #WINDCHILL_AGENT_MAX_ATTEMPTS | 3 | keep | How often a failed agent run is repeated per record edit. | Keep.
-#ALLOW_INSECURE_INTERNAL_HTTP | false | choose | Allows the Windchill reader to send its keys over http to a private address. | true when EIF_SERVICE_HOST is a private network address; only on a trusted network. Not needed for 127.0.0.1 or https.
-#EIF_OSLC_BASE | http://127.0.0.1:8015 | choose | Address of the EIF link service used by the Windchill reader. | Leave it out when EIF_SERVICE_HOST is 127.0.0.1. Otherwise the same address as EIF_SERVICE_HOST with port 8015.
+#ALLOW_INSECURE_INTERNAL_HTTP | false | choose | Allows the Windchill reader to send its keys over http to a private address other than EIF itself. | Not needed for EIF's own services, 127.0.0.1 or https. true only when WINDCHILL_MCP_URL is plain http on a private address of a trusted network.
+#EIF_OSLC_BASE | http://127.0.0.1:8015 | choose | Address of the EIF link service used by the Windchill reader. | Leave it out: EIF uses EIF_SERVICE_HOST with port 8015. Enter an address only when that service runs on another server.
 
 [gateway] 5. Optional: access through a gateway or company sign-in
 intro: Skip this block when people open EIF on this computer or the same private network. See docs/installation/API_GATEWAY_SETUP.md.

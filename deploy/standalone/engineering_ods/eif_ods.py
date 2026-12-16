@@ -1,6 +1,7 @@
 """Standalone Engineering ODS generator and governed API loader. No DB access."""
 import argparse
 import hashlib
+import ipaddress
 import json
 import os
 import re
@@ -37,12 +38,20 @@ def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def _private(host):
+    try:
+        return ipaddress.ip_address(host).is_private
+    except ValueError:
+        return False
+
+
 def endpoint(value):
     parts = urlsplit(value)
     if parts.scheme not in ('http', 'https') or not parts.hostname or parts.username or parts.password or parts.query or parts.fragment:
         raise ValueError('Service URL must be an HTTP(S) base URL without credentials, query or fragment')
-    if parts.scheme == 'http' and parts.hostname not in ('localhost', '127.0.0.1', '::1'):
-        raise ValueError('Use HTTPS for non-loopback services')
+    own = os.environ.get('EIF_SERVICE_HOST', '').strip().strip('[]')
+    if parts.scheme == 'http' and parts.hostname not in ('localhost', '127.0.0.1', '::1') and not (own and parts.hostname == own and _private(own)):
+        raise ValueError('Use HTTPS for services other than EIF on this server')
     return value.rstrip('/')
 
 

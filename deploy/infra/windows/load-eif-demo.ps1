@@ -17,6 +17,12 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 . (Join-Path $PSScriptRoot 'runtime-config.ps1')
 Import-EifEnvironment -Root $root -EnvFile $EnvFile
 $python = Join-Path $root 'backend\.dt_venv\Scripts\python.exe'
+# The services listen on EIF_SERVICE_HOST (127.0.0.1 when empty) from EIF_LOCAL_SERVICE_BASE_PORT (8010 when empty).
+$serviceHost = ([string]$env:EIF_SERVICE_HOST).Trim()
+if (-not $serviceHost -or $serviceHost -in @('0.0.0.0','::','*')) { $serviceHost = '127.0.0.1' }
+$urlHost = if ($serviceHost.Contains(':') -and -not $serviceHost.StartsWith('[')) { '[' + $serviceHost + ']' } else { $serviceHost }
+$basePort = 8010
+if ($env:EIF_LOCAL_SERVICE_BASE_PORT) { $basePort = [int]$env:EIF_LOCAL_SERVICE_BASE_PORT }
 if (-not (Test-Path -LiteralPath $python)) { throw "EIF is not installed here: $python is missing. Run Install-EIF.cmd first." }
 $toolkit = Join-Path $root 'deploy\standalone\engineering_ods'
 $todo = New-Object System.Collections.Generic.List[string]
@@ -25,7 +31,7 @@ function Write-Step([string]$Text) { Write-Host ''; Write-Host "== $Text" -Foreg
 
 function Test-EifPort([int]$Port) {
   $client = New-Object System.Net.Sockets.TcpClient
-  try { return $client.ConnectAsync('127.0.0.1', $Port).Wait(2000) -and $client.Connected } catch { return $false } finally { $client.Dispose() }
+  try { return $client.ConnectAsync($serviceHost.Trim('[]'), $Port).Wait(2000) -and $client.Connected } catch { return $false } finally { $client.Dispose() }
 }
 
 function Invoke-Ods([string]$Config, [string[]]$Arguments) {
@@ -39,7 +45,11 @@ function Invoke-Ods([string]$Config, [string[]]$Arguments) {
 
 # 1. EIF running
 Write-Step 'Checking EIF is running'
-$ports = [ordered]@{ 'ontology / session (8011)' = 8011; 'agentic (8012)' = 8012; 'OSLC change control (8015)' = 8015; 'data pipeline (8019)' = 8019 }
+$ports = [ordered]@{}
+foreach ($entry in @(@('ontology / session', 1), @('agentic', 2), @('OSLC change control', 5), @('data pipeline', 9))) {
+  $ports["$($entry[0]) ($serviceHost`:$($basePort + $entry[1]))"] = $basePort + $entry[1]
+}
+$ontologyPort = $basePort + 1; $oslcPort = $basePort + 5; $pipelinePort = $basePort + 9
 $down = @($ports.Keys | Where-Object { -not (Test-EifPort $ports[$_]) })
 if ($down.Count) { throw ('EIF services not reachable: ' + ($down -join ', ') + '. Start EIF (Start-EIF / manage-eif.ps1 -Action Start), then run this again.') }
 Write-Host 'EIF services are up.'
@@ -62,6 +72,9 @@ foreach ($dataset in $datasets) {
   $source = Get-Content -LiteralPath (Join-Path $toolkit $dataset.Config) -Raw | ConvertFrom-Json
   $source.output = $dataset.Name
   $source.scenario = (Join-Path $toolkit $source.scenario)
+  # The shipped config names 127.0.0.1; point it at the address the services listen on.
+  $source.ontology_api = "http://${urlHost}:$ontologyPort/api/v1/ontologies"
+  $source.oslc_api = "http://${urlHost}:$oslcPort/api/v1/change-control"
   $config = Join-Path $demoRoot ($dataset.Name + '.json')
   $source | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $config -Encoding UTF8
   $output = Join-Path $demoRoot $dataset.Name
@@ -121,7 +134,7 @@ if ($SkipWindchill) {
 # 4. SysML import and KPI reporting (read only)
 Write-Step 'SysML import and KPI reporting'
 $pipelineUrl = ([string]$env:DATA_PIPELINE_SERVICE_URL).TrimEnd('/')
-if (-not $pipelineUrl) { $pipelineUrl = "http://127.0.0.1:$($ports['data pipeline (8019)'])/api/v1" }
+if (-not $pipelineUrl) { $pipelineUrl = "http://${urlHost}:$pipelinePort/api/v1" }
 $readHeaders = @{ Authorization = "Bearer $($env:GRAPH_READ_TOKEN)" }
 if ($env:EIF_APIM_SUBSCRIPTION_KEY) { $readHeaders['Ocp-Apim-Subscription-Key'] = $env:EIF_APIM_SUBSCRIPTION_KEY }
 try {

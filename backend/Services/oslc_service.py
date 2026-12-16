@@ -40,10 +40,9 @@ def _safe_path_token(value: str, default: str) -> str:
 
 
 def _default_base_url() -> str:
-    host = str(os.getenv("APP_HOST", "")).strip() or "localhost"
-    port = str(os.getenv("APP_PORT", os.getenv("BACKEND_PORT", "8000"))).strip() or "8000"
-    scheme = str(os.getenv("APP_SCHEME", "http")).strip() or "http"
-    return f"{scheme}://{host}:{port}"
+    """OSLC_BASE_URL when empty: the OSLC service on the address other computers use (EIF_LOCAL_SERVICE_HOST)."""
+    from backend.eif_platform.service_urls import public_service_url
+    return public_service_url("oslc")
 
 
 class OSLCService:
