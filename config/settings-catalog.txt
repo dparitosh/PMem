@@ -210,6 +210,7 @@ intro: Leave these alone. Change one only when an error message or support names
 #WINDCHILL_ATTRIBUTE_PROFILE_STORE | data/windchill/attribute-profiles.json | keep | File with approved Windchill part attribute profiles for root cause analysis. | Keep, and include it in your backup.
 #RCA_LLM_MAX_OUTPUT_TOKENS | 8000 | keep | Longest root cause draft, in tokens. | Keep.
 #COMPANION_MAX_OUTPUT_TOKENS | 768 | keep | Longest Companion answer, in tokens (128 to 4096). | Raise it when answers are cut off.
+#COMPANION_CITATION_MODE | strict | choose | How strictly the Companion checks the model's citations. strict: every paragraph must cite evidence. lenient: citations are optional, but any citation must point to supplied evidence. | Keep strict. Use lenient when a small model such as llama3 keeps failing and the chat says the model is unavailable.
 #COEM_PLM_SANDBOX | data/computer-oem-npi/plm-sandbox.json | keep | Practice PLM file for write-back. Never a real PLM. | Keep.
 DATA_PRODUCT_STORAGE | - | keep | Separate folder for data packages. | Empty uses products in ARTIFACT_STORAGE. Keep an existing value in an upgrade.
 EIF_MAX_INGEST_BYTES | 524288000 | keep | Largest import file (500 MB). | Raise it for larger files.

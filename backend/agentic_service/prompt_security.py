@@ -89,6 +89,14 @@ def evidence_ids(evidence):
     return list(dict.fromkeys(primary + aliases))[:200]
 
 
+def citation_mode():
+    """COMPANION_CITATION_MODE: strict (every paragraph cites evidence) or lenient."""
+    mode = os.getenv('COMPANION_CITATION_MODE', 'strict').strip().lower() or 'strict'
+    if mode not in {'strict', 'lenient'}:
+        raise ValueError('COMPANION_CITATION_MODE must be strict or lenient')
+    return mode
+
+
 def validate_summary(text, identifiers):
     allowed = set(identifiers)
     def canonical_citation(match):
@@ -103,7 +111,13 @@ def validate_summary(text, identifiers):
     if re.search(r'<\/?[A-Za-z_][\w:.-]*(?:\s[^<>]*|\s*)/?>|```\s*(?:xml|json)\b|\b(?:minOccurs|maxOccurs)\s*=', text, re.I) or text.lstrip().startswith(('{','[')) and not text.lstrip().startswith('[evidence:'):
         raise ValueError('Companion business answers must not contain XML, JSON or schema serialization')
     citations = re.findall(r'\[evidence:([^\]\n]+)\]', text)
-    if not identifiers or not citations or any(value not in identifiers for value in citations):
+    if any(value not in identifiers for value in citations):
+        raise ValueError('Companion summary cites an identifier that was not supplied as evidence')
+    if citation_mode() == 'lenient':
+        # Lenient: the answer may cite fewer records; it is still shown as an
+        # unverified model interpretation beside the cited evidence table.
+        return text
+    if not identifiers or not citations:
         raise ValueError('Companion summary requires citations to supplied evidence identifiers')
     for line in text.splitlines():
         if line.strip().startswith('|') and not re.fullmatch(r'[| :\-]+',line.strip()) and not re.search(r'\[evidence:([^\]\n]+)\]',line):

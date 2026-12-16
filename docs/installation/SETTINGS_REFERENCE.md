@@ -1,6 +1,6 @@
 # EIF settings: what to enter and why
 
-This page explains all 248 settings of the root `.env.local`. It is part of installation step 2.3 in [INSTALLATION.md](../../INSTALLATION.md#step-23-check-your-settings). It is generated from `config/settings-catalog.txt`, the same source as the comments inside `.env.local`.
+This page explains all 249 settings of the root `.env.local`. It is part of installation step 2.3 in [INSTALLATION.md](../../INSTALLATION.md#step-23-check-your-settings). It is generated from `config/settings-catalog.txt`, the same source as the comments inside `.env.local`.
 
 **You do not have to read all of it.** Setup asks for sections 1 and 3 and fills in the rest. Look up a setting here when `Check-EIF-Settings.cmd` names it, or when you turn on an optional feature.
 
@@ -243,6 +243,7 @@ Leave these alone. Change one only when an error message or support names it, th
 | `WINDCHILL_ATTRIBUTE_PROFILE_STORE` | Leave it | File with approved Windchill part attribute profiles for root cause analysis. | Keep, and include it in your backup. | (`data/windchill/attribute-profiles.json`) |
 | `RCA_LLM_MAX_OUTPUT_TOKENS` | Leave it | Longest root cause draft, in tokens. | Keep. | (`8000`) |
 | `COMPANION_MAX_OUTPUT_TOKENS` | Leave it | Longest Companion answer, in tokens (128 to 4096). | Raise it when answers are cut off. | (`768`) |
+| `COMPANION_CITATION_MODE` | Check the default | How strictly the Companion checks the model's citations. strict: every paragraph must cite evidence. lenient: citations are optional, but any citation must point to supplied evidence. | Keep strict. Use lenient when a small model such as llama3 keeps failing and the chat says the model is unavailable. | (`strict`) |
 | `COEM_PLM_SANDBOX` | Leave it | Practice PLM file for write-back. Never a real PLM. | Keep. | (`data/computer-oem-npi/plm-sandbox.json`) |
 | `DATA_PRODUCT_STORAGE` | Leave it | Separate folder for data packages. | Empty uses products in ARTIFACT_STORAGE. Keep an existing value in an upgrade. | empty |
 | `EIF_MAX_INGEST_BYTES` | Leave it | Largest import file (500 MB). | Raise it for larger files. | `524288000` |
