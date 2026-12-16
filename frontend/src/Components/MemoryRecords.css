@@ -7,3 +7,7 @@
 .memory-records header p{margin:0;max-width:820px}.memory-records label{display:block;margin:14px 0}
 .memory-records__note{margin:4px 0;color:var(--ui-muted,#526679);font-size:13px}
 .memory-records__earlier{padding-left:16px}
+.memory-records__filters {display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px;}
+.memory-records__filters button {padding:4px 12px;border:1px solid var(--ui-border,#c9d3de);border-radius:999px;background:var(--ui-surface,#fff);color:var(--ui-text,#1f2933);font-size:13px;cursor:pointer;}
+.memory-records__filters button[aria-pressed="true"] {background:var(--ui-primary,#005a9c);border-color:var(--ui-primary,#005a9c);color:#fff;}
+.long-term-memory {display:grid;gap:24px;}

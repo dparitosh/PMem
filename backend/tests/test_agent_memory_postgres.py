@@ -35,6 +35,11 @@ class FakeRegistry:
         rows = [(k, v) for k, v in sorted(self.items.items(), reverse=True) if k.startswith(prefix)]
         return rows[:limit]
 
+    def page(self, *, limit=100, offset=0, field=None, value=None, order_field=None, **_):
+        rows = [v for v in self.items.values() if field is None or v.get(field) == value]
+        rows.sort(key=lambda v: str(v.get(order_field or 'updated_at', '')), reverse=True)
+        return len(rows), rows[offset:offset + limit]
+
     def delete_prefix(self, prefix):
         assert prefix
         for key in [k for k in self.items if k.startswith(prefix)]:
@@ -47,7 +52,7 @@ class FakeRegistry:
 
 class Unavailable(FakeRegistry):
     def __getattribute__(self, name):
-        if name in {'get', 'put', 'put_many', 'prefix_items', 'prefix_latest', 'delete_prefix', 'keys_expired_before'}:
+        if name in {'get', 'put', 'put_many', 'page', 'prefix_items', 'prefix_latest', 'delete_prefix', 'keys_expired_before'}:
             def fail(*args, **kwargs):
                 raise ConnectionError('postgres down')
             return fail
@@ -188,3 +193,26 @@ def test_touched_nodes_are_read_from_the_frontend_graph_snapshot():
         {'element_id': 'visible', 'label': 'Visible'},
         {'element_id': 'search', 'label': 'Search'},
     ]
+
+
+def test_long_term_memory_lists_approved_facts_of_this_scope_across_ontologies(memory, monkeypatch):
+    memory.record_semantic_bridge_mappings(ontology_id='ap242', import_task_id='i', task_id='t',
+                                           mappings=[{'source_term': 'Hole', 'ontology_term': 'Feature', 'approvedByUser': True},
+                                                     {'source_term': 'Pending', 'ontology_term': 'Feature'}])
+    memory.record_semantic_bridge_mappings(ontology_id='qif', import_task_id='i', task_id='t',
+                                           mappings=[{'source_term': 'Datum', 'ontology_term': 'DatumFeature', 'approvedByUser': True}])
+    report = memory.approved_facts()
+    assert report['status'] == 'available' and report['total'] == 2
+    assert {(f['ontology_id'], f['source']) for f in report['facts']} == {('ap242', 'Hole'), ('qif', 'Datum')}
+    fact = next(v for v in FakeRegistry.namespaces['agent_memory_fact'].values() if v['source'] == 'Datum')
+    fact['superseded_by'] = 'newer'
+    assert [f['source'] for f in memory.approved_facts()['facts']] == ['Hole']
+    monkeypatch.setenv('AGENT_MEMORY_SCOPE', 'other:project')
+    assert memory.approved_facts()['facts'] == []
+
+
+def test_long_term_memory_reports_off_and_outage(memory, monkeypatch):
+    with patch('backend.mesh_store.PostgresRegistry', Unavailable):
+        assert memory.approved_facts()['status'] == 'unavailable'
+    monkeypatch.setenv('AGENT_MEMORY_ENABLED', 'false')
+    assert memory.approved_facts() == {'enabled': False, 'status': 'disabled', 'total': 0, 'facts': []}

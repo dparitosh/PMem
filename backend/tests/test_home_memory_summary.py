@@ -43,3 +43,32 @@ def test_memory_query_bounds_are_validated_and_owner_is_not_a_client_parameter(m
     assert client.get('/api/v1/memory/records?limit=0').status_code == 422
     assert client.get('/api/v1/memory/records?ontology_id=parts&job_id=old-turn&limit=3&summary=true&owner=other').status_code == 200
     assert calls[-1] == ('owner-a','parts','old-turn',3,True)
+
+
+def test_short_term_memory_reads_only_the_owners_turns_inside_the_session_window(monkeypatch):
+    app = FastAPI(); app.include_router(module.router)
+    app.dependency_overrides[module.graph_read_identity] = lambda: 'reader'
+    monkeypatch.setattr(module, 'graph_read_identity', lambda request: 'reader')
+    monkeypatch.setattr(module.sessions, 'owner', lambda request, actor: 'owner-a')
+    monkeypatch.setenv('AGENT_SESSION_MAX_SECONDS', '7200')
+    calls = []
+    monkeypatch.setattr(module, '_memory_report', lambda *args, **kwargs: calls.append((args, kwargs)) or {'records': [], 'limit': 25})
+    body = TestClient(app).get('/api/v1/memory/short-term?owner=other').json()
+    (args, kwargs), = calls
+    assert args == ('owner-a',) and kwargs['limit'] == 25
+    since = module.datetime.fromisoformat(kwargs['since'])
+    age = (module.datetime.now(module.timezone.utc) - since).total_seconds()
+    assert 7190 < age < 7260
+    assert body['window_seconds'] == 7200 and '2 hours' in body['notice']
+
+
+def test_short_term_window_is_a_query_condition(monkeypatch):
+    cursor = Cursor()
+    class Store:
+        namespace = 'agentic_companion_jobs'
+        def __init__(self, namespace): pass
+        def _connect(self): return Database(cursor)
+    monkeypatch.setattr(module, 'PostgresRegistry', Store)
+    module._memory_report('owner-a', limit=25, since='2026-12-16T00:00:00+00:00')
+    query, params = cursor.calls[-1]
+    assert "value->>'finished_at'>=%s" in query and params == ['agentic_companion_jobs', 'owner-a', '2026-12-16T00:00:00+00:00', 25]

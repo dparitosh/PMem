@@ -72,7 +72,7 @@ async def memory_maintenance_status():
     return record or {'status': 'not_run', 'steps': []}
 
 
-def _memory_report(owner, ontology_id='', job_id='', limit=25, summary=False):
+def _memory_report(owner, ontology_id='', job_id='', limit=25, summary=False, since=''):
     """Filter owner and business scope before bounding and projecting retained turns."""
     store = PostgresRegistry('agentic_companion_jobs')
     fields = ('job_id', 'user_request', 'graph_context', 'finished_at', 'answerable') if summary else (
@@ -87,6 +87,9 @@ def _memory_report(owner, ontology_id='', job_id='', limit=25, summary=False):
     if job_id:
         conditions.append("value->>'job_id'=%s")
         params.append(job_id)
+    if since:
+        conditions.append("value->>'finished_at'>=%s")
+        params.append(since)
     params.append(limit)
     with store._connect() as db, db.transaction(), db.cursor() as cursor:
         cursor.execute('SET TRANSACTION READ ONLY')
@@ -114,6 +117,27 @@ async def memory_records(request: Request, ontology_id: str = Query('', max_leng
                          summary: bool = False):
     actor = graph_read_identity(request)
     return await _agent_io(_memory_report, sessions.owner(request, actor), ontology_id, job_id, limit, summary)
+
+def _short_term_report(owner):
+    """Short-term memory: this user's conversation turns inside the Companion session window."""
+    seconds = max(1, int(os.getenv('AGENT_SESSION_MAX_SECONDS', '86400') or 86400))
+    since = (datetime.now(timezone.utc) - timedelta(seconds=seconds)).isoformat()
+    report = _memory_report(owner, limit=25, since=since)
+    return {**report, 'window_seconds': seconds,
+            'notice': 'Short-term memory: what you asked in the last %s. The assistant uses it as conversation context; it expires after that.' % (
+                f'{seconds // 3600} hours' if seconds >= 3600 else f'{seconds} seconds')}
+
+
+@router.get('/memory/short-term', dependencies=[Depends(graph_read_identity)], summary="Read the current user's conversation turns inside the session window")
+async def memory_short_term(request: Request):
+    actor = graph_read_identity(request)
+    return await _agent_io(_short_term_report, sessions.owner(request, actor))
+
+
+@router.get('/memory/long-term', dependencies=[Depends(graph_read_identity)], summary='Read approved long-term facts (Semantic Bridge mappings)')
+async def memory_long_term(limit: int = Query(200, ge=1, le=500)):
+    return await _agent_io(AgentMemoryService.approved_facts, limit)
+
 
 class Catalog:
     def __init__(self) -> None:

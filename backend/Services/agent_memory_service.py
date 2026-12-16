@@ -321,6 +321,34 @@ class AgentMemoryService:
         return rows[:max(1, min(int(limit or 1000), 5000))]
 
     @classmethod
+    def approved_facts(cls, limit: int = 200) -> Dict[str, Any]:
+        """Long-term memory: approved, current Semantic Bridge facts of this scope across ontologies, newest first."""
+        if not cls.enabled():
+            return {'enabled': False, 'status': 'disabled', 'total': 0, 'facts': []}
+        wanted = max(1, min(int(limit or 200), 500))
+        now = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.%fZ')
+        try:
+            _, items = _store(FACT_NS).page(limit=1000, field='lifecycle_status', value='approved', order_field='updated_at')
+        except Exception as exc:
+            cls._record_health('unavailable', type(exc).__name__)
+            return {'enabled': True, 'status': 'unavailable', 'total': 0, 'facts': []}
+        keys = ('source', 'source_type', 'target', 'target_type', 'ontology_id', 'confidence', 'mapping_type', 'updated_at')
+        seen, facts = set(), []
+        for fact in items:
+            if not isinstance(fact, dict) or fact.get('kind') != 'semantic_bridge_mapping' or fact.get('scope') != cls.scope():
+                continue
+            if fact.get('superseded_by') or (fact.get('valid_from') and fact['valid_from'] > now) or (
+                    fact.get('valid_until') and fact['valid_until'] <= now):
+                continue
+            identity = (fact.get('source'), fact.get('target'), fact.get('target_iri'), fact.get('ontology_id'))
+            if identity in seen:
+                continue
+            seen.add(identity)
+            facts.append({key: fact.get(key) for key in keys})
+        cls._record_health('available')
+        return {'enabled': True, 'status': 'available', 'total': len(facts), 'facts': facts[:wanted]}
+
+    @classmethod
     def delete_session(cls, session_id: str) -> bool:
         """Delete one conversation and its traces inside the active scope."""
         if not cls.enabled():

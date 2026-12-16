@@ -1,25 +1,24 @@
 import React from 'react';
 import useRouteView from '../app/useRouteView';
 import DataWorkspace from '../Components/DataWorkspace';
-import MemoryInsights from '../Components/MemoryInsights';
-import ReportingReplica from '../Components/ReportingReplica';
-import ReportsTab from '../Components/ReportsTab';
+import DecisionMemory from '../Components/DecisionMemory';
+import ShortTermMemory from '../Components/ShortTermMemory';
+import LongTermMemory from '../Components/LongTermMemory';
 import MemoryRecords from '../Components/MemoryRecords';
-import GraphAnalyticsPage from './GraphAnalyticsPage';
 
-const TABS = [{ id: 'insights', label: 'What EIF has learned' }, { id: 'memory', label: 'Past questions' }, { id: 'graph-analytics', label: 'Record connections' },
-  { id: 'engineering', label: 'Loaded engineering data' }, { id: 'reporting', label: 'Reporting datasets' }];
+const TABS = [{ id: 'decisions', label: 'Decision memory' }, { id: 'short-term', label: 'Short-term memory' },
+  { id: 'long-term', label: 'Long-term memory' }, { id: 'memory', label: 'Past questions' }];
 const REPORT_VIEWS = TABS.map(tab => tab.id);
 
-export default function ReportsPage({ searchResults, chatResults, graphData }) {
-  const [view, setView] = useRouteView(REPORT_VIEWS, 'insights', undefined, '#/reports');
+export default function ReportsPage() {
+  const [view, setView] = useRouteView(REPORT_VIEWS, 'decisions', undefined, '#/reports');
   return (
     <div className="eif-page">
       <DataWorkspace label="Memory insights" tabs={TABS} active={view} onChange={setView}>{{
-        insights: <MemoryInsights />, memory: <MemoryRecords />,
-        'graph-analytics': view === 'graph-analytics' ? <GraphAnalyticsPage embedded /> : null,
-        engineering: view === 'engineering' ? <ReportsTab searchResults={searchResults} chatResults={chatResults} graphData={graphData} /> : null,
-        reporting: view === 'reporting' ? <ReportingReplica /> : null,
+        decisions: <DecisionMemory />,
+        'short-term': view === 'short-term' ? <ShortTermMemory /> : null,
+        'long-term': view === 'long-term' ? <LongTermMemory /> : null,
+        memory: <MemoryRecords />,
       }}</DataWorkspace>
     </div>
   );
