@@ -56,6 +56,28 @@ Direct tests on 17 Dec, using the app's endpoint, model `llama3:latest` and its 
 - The gateway's `activityId` values (for example `ec55d948-527b-4089-8415-d2b65cc77789`) let the
   gateway owner find these calls in the Azure API Management traces.
 
+### Confirmed root cause of the 500 errors: cold model, gateway timeout
+
+Retest on 17 Dec around 00:25, with nothing changed on the gateway:
+
+| Request | Result |
+|---------|--------|
+| First call, `llama3:latest` | 200 "OK!" after 74.6 s |
+| Next calls | 200 in under 1 s |
+| Unknown model | 404 "model not found" at once (the backend is reachable) |
+
+- After a period without use, the Ollama server unloads the model from memory. The next request
+  has to load it again, which takes over a minute.
+- Azure API Management gives up on the backend after about 20 s and returns 500.
+- The calls that failed were therefore waiting for the model to load. They do not show a broken
+  gateway configuration. Once one call waited long enough, the model stayed loaded and every call
+  worked.
+- Prevention, for the gateway owner:
+  - Keep the model loaded on the Ollama server (`OLLAMA_KEEP_ALIVE=-1` or a long duration there).
+  - Or raise the APIM backend timeout above the model's load time.
+  - EIF can also ask for keep-alive on each request with `OLLAMA_KEEP_ALIVE` (default 30m; see
+    `config/settings-catalog.txt`). That covers only the gap between EIF's own requests.
+
 ## What did not change
 
 - Chat model code: no commits between 12 Dec and e75eeaa.
