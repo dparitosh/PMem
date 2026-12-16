@@ -423,10 +423,10 @@ class KnowledgeCompanion:
             except Exception as failure:
                 from .local_llm import failure_status, failure_action
                 status = failure_status(failure)
-                logging.getLogger(__name__).warning('Companion generation failed: stage=generation status=%s error_type=%s', status, type(failure).__name__)
+                logging.getLogger(__name__).warning('Companion generation failed: stage=generation status=%s error_type=%s rule=%s', status, type(failure).__name__, getattr(failure, 'rule', '-'))
                 generation = {'enabled': True, 'status': status, 'prompt_details': prompt_details, 'provider': os.getenv('USE_LLM', 'ollama').strip().lower(), 'action': failure_action(failure, os.getenv('USE_LLM', 'ollama').strip().lower())}
                 response_text += ('\n\nThe evidence exceeds the configured model context. Narrow the question or selected scope; retrieved business evidence remains available.'
-                                  if status == 'context_budget_exceeded' else '\n\nThe model reached its output limit; no partial summary was shown. Retrieved evidence remains available.' if status == 'output_incomplete' else '\n\nThe configured language model is unavailable; the retrieved evidence above remains available.')
+                                  if status == 'context_budget_exceeded' else '\n\nThe model reached its output limit; no partial summary was shown. Retrieved evidence remains available.' if status == 'output_incomplete' else '\n\nThe model replied, but its answer did not cite the supplied evidence as required, so it was not shown. The retrieved evidence above remains available.' if status == 'citation_check_failed' else '\n\nThe configured language model is unavailable; the retrieved evidence above remains available.')
         if model_support is not None:
             response_text += '\n\nModel evidence: ' + str(model_support.get('status', 'unknown')) + '. ' + model_support['business_summary'] + ' [evidence:semantic:' + str(model_support.get('evidence_id') or ontology_id) + ']'
         if on_token:

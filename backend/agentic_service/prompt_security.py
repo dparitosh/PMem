@@ -89,6 +89,13 @@ def evidence_ids(evidence):
     return list(dict.fromkeys(primary + aliases))[:200]
 
 
+class CitationCheckError(ValueError):
+    """A model reply failed the Companion citation check; `rule` names the failed rule."""
+    def __init__(self, message, rule):
+        super().__init__(message)
+        self.rule = rule
+
+
 def citation_mode():
     """COMPANION_CITATION_MODE: strict (every paragraph cites evidence) or lenient."""
     mode = os.getenv('COMPANION_CITATION_MODE', 'strict').strip().lower() or 'strict'
@@ -109,22 +116,22 @@ def validate_summary(text, identifiers):
         return match.group(0)
     text = re.sub(r'\[evidence:([^\]\n]+)\]', canonical_citation, text)
     if re.search(r'<\/?[A-Za-z_][\w:.-]*(?:\s[^<>]*|\s*)/?>|```\s*(?:xml|json)\b|\b(?:minOccurs|maxOccurs)\s*=', text, re.I) or text.lstrip().startswith(('{','[')) and not text.lstrip().startswith('[evidence:'):
-        raise ValueError('Companion business answers must not contain XML, JSON or schema serialization')
+        raise CitationCheckError('Companion business answers must not contain XML, JSON or schema serialization', 'no_serialization')
     citations = re.findall(r'\[evidence:([^\]\n]+)\]', text)
     if any(value not in identifiers for value in citations):
-        raise ValueError('Companion summary cites an identifier that was not supplied as evidence')
+        raise CitationCheckError('Companion summary citations must use supplied evidence identifiers', 'unknown_citation')
     if citation_mode() == 'lenient':
         # Lenient: the answer may cite fewer records; it is still shown as an
         # unverified model interpretation beside the cited evidence table.
         return text
     if not identifiers or not citations:
-        raise ValueError('Companion summary requires citations to supplied evidence identifiers')
+        raise CitationCheckError('Companion summary requires citations to supplied evidence identifiers', 'citations_required')
     for line in text.splitlines():
         if line.strip().startswith('|') and not re.fullmatch(r'[| :\-]+',line.strip()) and not re.search(r'\[evidence:([^\]\n]+)\]',line):
             # A header is non-factual; data rows must cite their supporting record.
             lines=text.splitlines();index=lines.index(line)
             if index+1>=len(lines) or not re.fullmatch(r'[| :\-]+',lines[index+1].strip()):
-                raise ValueError('Every summary table row requires evidence citations')
+                raise CitationCheckError('Every summary table row requires evidence citations', 'table_row_citation')
     # Match the supported UI grammar, including numbered/Unicode list items and
     # separately rendered name:value facts. Tables are checked row by row above.
     for paragraph in re.split(r'\n\s*\n|\n(?=\s*(?:[-*•◦▪]\s|\d+[.)]\s|[A-Za-z][A-Za-z0-9 _/-]{1,36}:\s|#{1,3}\s|\|))',text):
@@ -132,7 +139,7 @@ def validate_summary(text, identifiers):
         if all(line.strip().startswith('|') for line in paragraph.splitlines() if line.strip()):continue
         if re.fullmatch(r'\s*---+\s*', paragraph):continue
         if not re.search(r'\[evidence:([^\]\n]+)\]',paragraph):
-            raise ValueError('Every summary paragraph or list item requires evidence citations')
+            raise CitationCheckError('Every summary paragraph or list item requires evidence citations', 'paragraph_citation')
     return text
 
 

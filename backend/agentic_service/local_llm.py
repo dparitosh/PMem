@@ -459,6 +459,8 @@ def failure_status(exc):
     import json
     from backend.core.payload_limits import PromptBudgetExceeded
     if isinstance(exc, PromptBudgetExceeded): return 'context_budget_exceeded'
+    from backend.agentic_service.prompt_security import CitationCheckError
+    if isinstance(exc, CitationCheckError): return 'citation_check_failed'
     code = getattr(getattr(exc, 'response', None), 'status_code', None)
     if code == 501: return 'capability_unsupported'
     if code == 404: return 'route_missing'
@@ -488,6 +490,9 @@ def failure_action(exc, provider):
     from backend.core.payload_limits import PromptBudgetExceeded
     if isinstance(exc, PromptBudgetExceeded):
         return 'Narrow the question, evidence or tool selection to fit the configured model context. Retrieved evidence remains available.'
+    from backend.agentic_service.prompt_security import CitationCheckError
+    if isinstance(exc, CitationCheckError):
+        return 'The model replied, but its answer did not cite the supplied evidence as required (rule: ' + exc.rule + '). Use a model that follows citation instructions, or set COMPANION_CITATION_MODE=lenient.'
     from backend.core.llm_providers import IncompleteProviderResponse
     if isinstance(exc, IncompleteProviderResponse):
         return 'The model reached its output limit. Narrow the evidence or review COMPANION_MAX_OUTPUT_TOKENS and model reasoning effort. Partial text was withheld; retrieved evidence remains available.'

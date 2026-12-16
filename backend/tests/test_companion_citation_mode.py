@@ -28,3 +28,16 @@ def test_invalid_mode_is_refused(monkeypatch):
     monkeypatch.setenv('COMPANION_CITATION_MODE', 'off')
     with pytest.raises(ValueError):
         validate_summary('Reworked [evidence:rec-1].', IDS)
+
+
+def test_rejection_names_the_failed_rule(monkeypatch):
+    from backend.agentic_service.prompt_security import CitationCheckError
+    from backend.agentic_service.local_llm import failure_status, failure_action
+    monkeypatch.delenv('COMPANION_CITATION_MODE', raising=False)
+    with pytest.raises(CitationCheckError) as caught:
+        validate_summary('Intro line.\n\nReworked [evidence:rec-1].', IDS)
+    assert caught.value.rule == 'paragraph_citation'
+    assert failure_status(caught.value) == 'citation_check_failed'
+    advice = failure_action(caught.value, 'ollama')
+    assert 'paragraph_citation' in advice and 'COMPANION_CITATION_MODE=lenient' in advice
+    assert 'Intro line' not in advice
