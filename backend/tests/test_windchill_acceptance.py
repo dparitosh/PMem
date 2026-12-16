@@ -80,3 +80,20 @@ def test_a_gateway_without_windchill_behind_it_is_named():
     down = httpx.MockTransport(lambda request: httpx.Response(500, json={'statusCode': 500, 'message': 'Internal server error'}))
     with pytest.raises(client.WindchillMCPError, match='HTTP 500 when connecting.*stopped or unreachable.*Internal server error'):
         asyncio.run(client.call_tool('http://mcp.example', 'wc_query', {}, {}, transport=down))
+
+
+def test_settings_drift_names_what_the_running_eif_uses_differently():
+    file = {'USE_LLM': 'ollama', 'LLM_MODEL_NAME': 'llama3:latest', 'OLLAMA_DISCOVERY_ENABLED': 'false'}
+    stale = {'status': 'route_missing', 'provider': 'ollama', 'model': 'llama3:latest',
+             'endpoint': 'http://gateway.example/ollama/api/tags'}
+    assert acceptance.settings_drift(stale, file) == ['model discovery is on, .env.local says OLLAMA_DISCOVERY_ENABLED=false']
+    current = {'status': 'generation_unverified', 'provider': 'ollama', 'model': 'llama3:latest',
+               'endpoint': 'http://gateway.example/ollama/api/chat', 'discovery_enabled': False}
+    assert acceptance.settings_drift(current, file) == []
+    assert acceptance.settings_drift({**current, 'model': 'llama3:8b'}, file) == [
+        'model llama3:8b is running, .env.local says LLM_MODEL_NAME=llama3:latest']
+    assert acceptance.settings_drift({**current, 'provider': 'openai'}, file) == [
+        'provider openai is running, .env.local says USE_LLM=ollama']
+    assert acceptance.settings_drift({}, file) == [] and acceptance.settings_drift({'provider': 'ollama'}, {}) == []
+    # Without the setting the code default (discovery on) applies, so a running discovery is no difference.
+    assert acceptance.settings_drift(stale, {'USE_LLM': 'ollama'}) == []

@@ -125,6 +125,35 @@ async def check_capa_reports(report: Report, settings, state: dict, headers: dic
         report.add('capa_reports', WARN, f"No longer in Windchill: {', '.join(gone)}.")
 
 
+
+def settings_drift(health: dict, environ) -> list[str]:
+    """Differences between the model settings the running EIF reports and those in .env.local.
+
+    The services read .env.local only when they start; this check reads it now. A difference means EIF was not
+    restarted after a change, or the file names a setting twice. Only names and switches are compared, never keys.
+    """
+    if not isinstance(health, dict) or not health.get('provider'):
+        return []
+    drift = []
+    def wanted(name, default=''):
+        return str(environ.get(name, default) or default).strip()
+    provider = wanted('USE_LLM').lower()
+    if provider and str(health['provider']).lower() != provider:
+        drift.append(f"provider {health['provider']} is running, .env.local says USE_LLM={provider}")
+        return drift
+    if str(health['provider']).lower() != 'ollama':
+        return drift
+    model = wanted('LLM_MODEL_NAME')
+    if model and health.get('model') and health['model'] != model:
+        drift.append(f"model {health['model']} is running, .env.local says LLM_MODEL_NAME={model}")
+    discovery = wanted('OLLAMA_DISCOVERY_ENABLED', 'true').lower()
+    endpoint = str(health.get('endpoint') or '')
+    running = False if health.get('discovery_enabled') is False else True if endpoint.endswith('/api/tags') else None
+    if running is not None and discovery in ('true', 'false') and running != (discovery == 'true'):
+        drift.append(f"model discovery is {'on' if running else 'off'}, .env.local says OLLAMA_DISCOVERY_ENABLED={discovery}")
+    return drift
+
+
 async def run(args, env=os.environ) -> Report:
     from . import contract, event_sync, orchestrator, poller
     report = Report()
@@ -229,6 +258,10 @@ async def run(args, env=os.environ) -> Report:
             unverified = status == 'generation_unverified'
             endpoint = str(body.get('endpoint') or '')
             plain = endpoint.startswith('http://') and not endpoint.startswith(('http://127.', 'http://localhost'))
+            drift = settings_drift(body, env)
+            if drift:
+                report.add('llm', FAIL, 'The running EIF does not use the settings in .env.local: ' + '; '.join(drift)
+                           + '. Restart EIF so that the services read .env.local again.')
             report.add('llm', PASS if ready else WARN if unverified else FAIL,
                        f"{status or 'HTTP ' + str(response.status_code)}; provider {body.get('provider', '?')}, model {body.get('model', '?')}"
                        + ('. Generation is not probed by health; --run-agents shows whether the agents get answers.' if unverified else
