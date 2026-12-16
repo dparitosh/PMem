@@ -36,20 +36,20 @@ Guided Setup asks for these. Get them from the database administrators before yo
 
 ## 2. Where people open EIF
 
-The defaults work when the browser runs on the same computer as EIF. Change them only for access from other computers.
+Used on this computer only: change nothing here. Used from other computers: (1) find this server's address: run ipconfig and take the "IPv4 Address", for example 10.0.2.16; (2) enter it in EIF_SERVICE_HOST; (3) add http://<that address>:3000 to ALLOWED_ORIGINS, and any other name people type; (4) set EIF_BROWSER_AUTH_MODE=manual. Leave EIF's own addresses empty: EIF_FRONTEND_HOST, EIF_LOCAL_SERVICE_HOST and OSLC_BASE_URL here, and EIF_PLM_DATA_BASE and EIF_AGENTIC_BASE in section 4; EIF fills them in from EIF_SERVICE_HOST. The database, Neo4j, language model and Windchill addresses stay as they are. Then run Check-EIF-Settings.cmd and restart EIF.
 
 | Setting | Who | What it does | What to enter | Default |
 | --- | --- | --- | --- | --- |
-| `ALLOWED_ORIGINS` | Check the default | Browser addresses that may use the EIF services. From an address that is missing here the page opens without data. | The exact addresses people type, separated by commas: scheme, host and port, no path and no slash at the end. Example: https://eif.example.com | `http://127.0.0.1:3000,http://localhost:3000` |
-| `EIF_FRONTEND_PORT` | Check the default | Port of the EIF web page. | Keep 3000 unless another program uses it. If you change it, change ALLOWED_ORIGINS too. | `3000` |
-| `EIF_FRONTEND_HOST` | Leave it | Network address the web page listens on. | Empty follows EIF_SERVICE_HOST. | empty |
-| `EIF_SERVICE_HOST` | Check the default | Network address the EIF services listen on. EIF's own addresses (Windchill reader, OSLC links, checks, demo) follow it. | Keep 127.0.0.1 for use on this computer only. For other computers: the private IP address of this server, entered only here. | `127.0.0.1` |
-| `EIF_LOCAL_SERVICE_HOST` | Check the default | Address the browser uses to reach the services without a gateway. | Keep 127.0.0.1, or the name or IP address of this server when other computers connect directly. | `127.0.0.1` |
+| `ALLOWED_ORIGINS` | Check the default | Browser addresses that may use the EIF services. From an address that is missing here the page opens without data. | Every address people type in the browser, separated by commas: http:// or https://, the name or IP address, a colon and the port, with no path and no slash at the end. Keep the two 127.0.0.1 and localhost entries. Example for a server at 10.0.2.16: http://10.0.2.16:3000,http://127.0.0.1:3000,http://localhost:3000 | `http://127.0.0.1:3000,http://localhost:3000` |
+| `EIF_FRONTEND_PORT` | Check the default | Port of the EIF web page. | Keep 3000 unless another program uses it. If you change it, change the port in ALLOWED_ORIGINS too. | `3000` |
+| `EIF_FRONTEND_HOST` | Leave it | Network address the web page listens on. | Leave it empty: it follows EIF_SERVICE_HOST. | empty |
+| `EIF_SERVICE_HOST` | Check the default | Network address the EIF services listen on. EIF's own addresses (Windchill reader, OSLC links, checks, demo) follow it, so this is the only place to enter the server address. | 127.0.0.1: only this computer can open EIF. The server's IPv4 address from ipconfig, for example 10.0.2.16: other computers can open EIF. 0.0.0.0 listens on every network card of this server; use it only behind a firewall that admits your internal network, and then also enter the server address in EIF_LOCAL_SERVICE_HOST. | `127.0.0.1` |
+| `EIF_LOCAL_SERVICE_HOST` | Check the default | Address the browser uses to reach the services without a gateway. | Leave it empty: it follows EIF_SERVICE_HOST. Enter a value only when people use a name instead of the IP address (for example eif.company.local), or when EIF_SERVICE_HOST is 0.0.0.0. | empty |
 | `EIF_LOCAL_SERVICE_BASE_PORT` | Leave it | First of the ten service ports (8010 to 8019). | Set it only when another program uses these ports. | (`8010`) |
-| `OSLC_BASE_URL` | Check the default | Address other engineering tools use to read EIF links (OSLC). It is stored inside every published link. | Leave it empty: EIF uses EIF_LOCAL_SERVICE_HOST (or EIF_SERVICE_HOST) with port 8015. Behind a gateway: the gateway address of the OSLC API, for example https://gateway.example.com/oslc | empty |
-| `EIF_BROWSER_AUTH_MODE` | Check the default | How the browser on this computer signs in. | Setup sets local: the page connects by itself on this computer. manual asks for a key in Admin; use it for access from other computers. | `manual` |
-| `EIF_LOCAL_BROWSER_WRITES` | Check the default | Whether that automatic local sign-in may also change data. | Setup sets true so that one person can use all functions. false is read-only. | `false` |
-| `EIF_LOCAL_SESSION_AUTHORITY_URL` | Leave it | Service that confirms the local sign-in. | Keep. | `http://127.0.0.1:8011` |
+| `OSLC_BASE_URL` | Check the default | Address other engineering tools use to read EIF links (OSLC). It is stored inside every published link. | Leave it empty: EIF uses the server address with port 8015. Behind a gateway: the gateway address of the OSLC API, for example https://gateway.example.com/oslc | empty |
+| `EIF_BROWSER_AUTH_MODE` | Check the default | How a browser signs in to EIF. | local: the page signs in by itself, only in a browser on this server that opens 127.0.0.1. manual: each user pastes a key once in Admin; required when other computers open EIF. | `manual` |
+| `EIF_LOCAL_BROWSER_WRITES` | Check the default | Whether the automatic local sign-in may also change data. Used only with EIF_BROWSER_AUTH_MODE=local. | true: the person at this server can use all functions. false: read only. | `false` |
+| `EIF_LOCAL_SESSION_AUTHORITY_URL` | Leave it | Service that confirms the automatic local sign-in. Used only with EIF_BROWSER_AUTH_MODE=local. | Keep http://127.0.0.1:8011. Never a network address. | `http://127.0.0.1:8011` |
 
 ## 3. Language model
 
