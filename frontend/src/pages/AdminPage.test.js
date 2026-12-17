@@ -56,6 +56,8 @@ test('Agent Registry exposes responsibility and readiness without treating regis
   expect(panel.getByText('Agent Registry')).toBeVisible();
   expect(await panel.findByText(/Review mappings for ambiguity/)).toBeVisible();
   expect(panel.getByText('Responsibility')).toBeVisible();
+  expect(panel.getByText('Group')).toBeVisible();
+  expect(panel.getByText('Hands work to')).toBeVisible();
   expect(panel.getByText(/Readiness: not verified/)).toBeVisible();
   expect(screen.getByTestId('count-Agents')).toHaveTextContent('1');
 });

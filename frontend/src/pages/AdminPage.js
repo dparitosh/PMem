@@ -367,6 +367,9 @@ export default function AdminPage({ onSchemaCleaned }) {
               columns={[
                 { field: 'name', headerName: 'Agent', minWidth: 160, flex: 1 },
                 { field: 'description', headerName: 'Responsibility', minWidth: 260, flex: 2 },
+                { field: 'tag', headerName: 'Group', minWidth: 140, flex: 0.8, valueFormatter: p => p.value || 'Not grouped' },
+                { field: 'can_handoff_to', headerName: 'Hands work to', minWidth: 220, flex: 1.4, valueFormatter: p => Array.isArray(p.value) && p.value.length
+                  ? p.value.map(id => agenticCatalog.agents.find(agent => agent.id === id)?.name || id).join(', ') : 'No handoffs' },
                 { field: 'registration_status', headerName: 'Registration / readiness', minWidth: 200, flex: 1.2 },
                 { field: 'workflow_ids', headerName: 'Workflow use', minWidth: 170, flex: 1, valueFormatter: p => p.value?.length ? p.value.join(', ') : 'Standalone / caller-selected' },
                 { field: 'mutating_tools', headerName: 'Write boundary', minWidth: 180, flex: 1, valueFormatter: p => p.value?.length ? 'Authorized workflow required' : 'Read-only tools' },
