@@ -1,12 +1,13 @@
 import { approvalLabel } from '../../utils/ontologyRegistry';
 import { ontologyDisplayName } from '../../utils/ontologyName';
 import useRouteView from '../../app/useRouteView';
-const ONTOLOGY_VIEWS=['taxonomy','vocabulary','alignment','inference'];
+const ONTOLOGY_VIEWS=['stack','taxonomy','vocabulary','alignment','inference'];
 import SemanticSupport from "../../Components/SemanticSupport";
 import useOntologyImportTasks from "./hooks/useOntologyImportTasks";
 import { buildFallbackDictionaryFromTaxonomy, BRIDGE_SOURCE_KINDS, BRIDGE_TARGET_KINDS, inferBridgeSourceKind, collectBridgeSourceOptions, collectBridgeTargetOptions, normalizeBridgeMappingRow } from "./services/ontologyBridgePresentation.js";
 import { ProtegeOntologyBrowser } from "./OntologyBrowser.js";
 import { TaxonomyView } from "./OntologyTaxonomy.js";
+import OntologyStack from "./OntologyStack.js";
 import { VocabularyTable } from "./OntologyVocabularyPanel.js";
 import { REL_COLORS } from "./OntologyRelationBadge.js";
 
@@ -94,7 +95,7 @@ export default function OntologyWorkspace({onCompanionContextChange} = {}) {
   const [selectedMappingType, setSelectedMappingType] = useState('');
   const [selectedOntologyApi, setSelectedOntologyApi] = useState('');
   const [bridgeMode, setBridgeMode] = useState(() => new URLSearchParams(window.location.hash.split('?')[1] || '').get('mode') === 'merge' ? 'merge' : 'instance');
-  const [activeView, setActiveView] = useRouteView(ONTOLOGY_VIEWS,'taxonomy',undefined,'#/ontology');
+  const [activeView, setActiveView] = useRouteView(ONTOLOGY_VIEWS,new URLSearchParams(window.location.hash.split('?')[1]||'').get('target')?'taxonomy':'stack',undefined,'#/ontology');   // a link to one ontology opens its taxonomy
   const [filter, setFilter] = useState('');
   const [mappingOptions, setMappingOptions] = useState([]);
   const [mappingOptionsError, setMappingOptionsError] = useState(null);
@@ -1007,6 +1008,7 @@ export default function OntologyWorkspace({onCompanionContextChange} = {}) {
   };
 
   const VIEWS = [
+    { id: 'stack', label: 'Ontology stack' },
     { id: 'taxonomy', label: 'Taxonomy / OWL' },
     { id: 'vocabulary', label: 'Mapping Vocabulary' },
     { id: 'alignment', label: 'Semantic Bridge' },
@@ -1108,6 +1110,7 @@ export default function OntologyWorkspace({onCompanionContextChange} = {}) {
       </div>
 
       <IxTabsBar ariaLabel="Models and vocabularies views" tabs={VIEWS} active={activeView} onChange={setActiveView} />
+      {activeView === 'stack' ? <OntologyStack onOpen={id => { applyOntologySelection(id); setActiveView('taxonomy'); }} /> : <>
       {exportError && <p role="alert">{exportError}</p>}
       {vocabularyWarning && <p role="status">{vocabularyWarning}</p>}
       {!['alignment','taxonomy'].includes(activeView) && <p aria-live="polite">{activeView === 'taxonomy' ? 'Inspect declared classes, properties and hierarchy for the selected ontology version.' : activeView === 'vocabulary' ? 'Inspect recorded vocabulary relations. A mapping relation is not automatically OWL identity or equivalence.' : activeView === 'alignment' ? 'Prepare mappings and inspect evidence. Review and release changes in Change Control.' : 'Preview structural rules and their supporting declarations. This view does not execute arbitrary SWRL or publish conclusions.'}</p>}
@@ -1876,6 +1879,7 @@ export default function OntologyWorkspace({onCompanionContextChange} = {}) {
           )}
         </>
       )}
+      </>}
     </div>
   );
 }

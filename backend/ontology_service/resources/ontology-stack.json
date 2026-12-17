@@ -1,0 +1,109 @@
+{
+ "version": 1,
+ "description": "Places every registered ontology in one layer of the EIF ontology stack. Layers 1-2 come from the embedded foundation; layers 3-4 match registered ontologies by prefix (regular expression, first match wins). An ontology that matches no rule is listed under 'Not placed in the stack'.",
+ "layers": [
+  {
+   "id": "foundation",
+   "number": 1,
+   "title": "Industry foundation",
+   "purpose": "Common meaning for industrial objects, activities, information and property values.",
+   "source": "embedded"
+  },
+  {
+   "id": "application",
+   "number": 2,
+   "title": "Application ontology",
+   "purpose": "EIF business vocabulary: physical part, part design, document, requirement and manufacturing activity, kept as separate identities.",
+   "source": "embedded"
+  },
+  {
+   "id": "standards",
+   "number": 3,
+   "title": "Standards, domain and source-system models",
+   "purpose": "Industry standards and the PLM source models (Windchill, Teamcenter) aligned to them.",
+   "source": "registered"
+  },
+  {
+   "id": "business",
+   "number": 4,
+   "title": "Business and decision ontologies",
+   "purpose": "Decisions, investigations and engineering memory used by Changes, Decision memory and the chat.",
+   "source": "registered"
+  }
+ ],
+ "rules": [
+  {
+   "layer": "standards",
+   "family": "Windchill to AP242 product alignment",
+   "standard": "ISO 10303-242 (AP242)",
+   "match": "^(windchill_ap242_product_alignment|merged_)"
+  },
+  {
+   "layer": "standards",
+   "family": "Teamcenter PLMXML to AP242 product alignment",
+   "standard": "ISO 10303-242 (AP242)",
+   "match": "^plmxml_ap242_product_alignment"
+  },
+  {
+   "layer": "business",
+   "family": "Decision ontology",
+   "standard": "",
+   "match": "^ceim_decision"
+  },
+  {
+   "layer": "business",
+   "family": "Engineering ODS - follow-up investigation",
+   "standard": "",
+   "match": "^engineering_memory_ods_2026"
+  },
+  {
+   "layer": "business",
+   "family": "Engineering ODS - historical decisions",
+   "standard": "",
+   "match": "^engineering_memory_ods(_[0-9a-f]{8,})?$"
+  },
+  {
+   "layer": "business",
+   "family": "Engineering ODS - HeartSense enclosure",
+   "standard": "",
+   "match": "^engineering_ods_heartsense"
+  }
+ ],
+ "standards_not_registered": [
+  {
+   "name": "AP239 / PLCS",
+   "standard": "ISO 10303-239",
+   "describes": "Product lifecycle and configuration"
+  },
+  {
+   "name": "AP243 / MoSSEC",
+   "standard": "ISO 10303-243",
+   "describes": "Modelling and simulation study context"
+  },
+  {
+   "name": "QIF",
+   "standard": "ISO 23952",
+   "describes": "Quality characteristics and measurements"
+  },
+  {
+   "name": "SysML / XMI requirements",
+   "standard": "OMG SysML",
+   "describes": "System blocks, requirements and allocations"
+  },
+  {
+   "name": "B2MML",
+   "standard": "ISA-95",
+   "describes": "Production resources and operations"
+  },
+  {
+   "name": "BatchML",
+   "standard": "ISA-88",
+   "describes": "Recipes, equipment and batch procedures"
+  },
+  {
+   "name": "JEDEC JEP30",
+   "standard": "JEP30",
+   "describes": "Electronic component characteristics"
+  }
+ ]
+}

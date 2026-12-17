@@ -95,7 +95,7 @@ test('active draft is retained alongside a published version with the same prefi
   expect(screen.getAllByRole('option',{name:/Published/}).length).toBeGreaterThan(0);
 });
 test('initial taxonomy loads a visible default without visiting vocabulary and respects clearing',async()=>{
-  window.location.hash='#/ontology';state.rows=[{ontology_id:'published-id',prefix:'shared',label:'Published'}];
+  window.location.hash='#/ontology?view=taxonomy';state.rows=[{ontology_id:'published-id',prefix:'shared',label:'Published'}];
   state.taxonomy.mockResolvedValue({data:{nodes:[{term_id:'urn:Part',label:'Part',kind:'class',source:'rdf-class'}],edges:[]}});
   render(<OntologyMapper/>);
   await waitFor(()=>expect(screen.getByRole('combobox',{name:'Active ontology'})).toHaveValue('published-id'));
@@ -194,7 +194,7 @@ test('an empty registry gives an import path rather than a service outage warnin
 
 
 test('an empty registry does not display invented zero-valued OWL inventory',async()=>{
- state.rows=[];
+ window.location.hash='#/ontology?view=taxonomy'; state.rows=[];
  render(<OntologyMapper/>);
  await screen.findByText('Select an available ontology to inspect its classes, properties and hierarchy.');
  expect(screen.queryByText('OWL Browser')).toBeNull();

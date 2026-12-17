@@ -304,6 +304,17 @@ def embedded_foundation(query: str = '', limit: int = 12) -> dict:
     return {**foundation_summary(query, limit), 'owl_dl':reasoner_capabilities()}
 
 
+@router.get('/stack', summary='The four-layer ontology stack: foundation, application, standards and source models, business')
+def ontology_stack() -> dict:
+    from .foundation import foundation
+    from .stack import build
+    try:
+        meta, _graph = foundation()
+    except (OSError, ValueError):
+        meta = None   # the stack still lists registered ontologies; the foundation layer shows as unavailable
+    return build(catalog.list(), meta)
+
+
 @router.get('/{ontology_id}/semantic-evidence', summary='Current retained reasoning evidence for business review; no execution')
 @ontology_writer
 async def semantic_evidence(ontology_id: str) -> dict:
