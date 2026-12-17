@@ -100,3 +100,40 @@ This document reports evidence; it is not a release certificate.
 - Turn the two settings on in `.env.local`, which the operator edits.
 - A6, instance linking.
 - The OSLC representation of Windchill changes, parts, BOM, CAPAs and decisions.
+
+## OSLC representation of Windchill data (same day)
+
+**Correction to the earlier review.** EIF's event-processing changes (`event_changes`) already are `oslc_cm:ChangeRequest` in Change Control. The earlier statement read only the fallback line in `change_control.py`.
+
+What was missing is the Windchill change itself:
+- its number, title and state
+- its affected parts and BOM
+- its domain
+
+Only the EIF processing batch that carried it was visible.
+
+**Applied.** It follows the existing Change Control pattern: central, read-only, and reading each owner's retained records.
+- **New source:** Change Control has a new source, `plm_changes` (`backend/oslc_service/plm_changes.py`). It lists the Windchill events retained in `speed_path_events`.
+- **Resource type:** each event is an `oslc_cm:ChangeRequest`, also typed with its Windchill ontology class `wc:ChangeRequest` (from `config/windchill-ontology.json`).
+- **Properties and links:**
+  - `oslc_cm:status` is the Windchill state, and `dcterms:subject` lists the affected parts.
+  - The evidence includes the BOM line count and the reconciliation.
+  - `oslc_cm:relatedChangeRequest` links to the change's decision evidence.
+- **Read-only:** no actions are offered, and Windchill stays the system of record.
+- **Where it is served:**
+  - `/oslc/change-control/records?source=plm_changes`
+  - `/oslc/change-control/records/plm_changes/{event_id}`
+
+**Checks:**
+- 225 OSLC and Change Control tests passed, plus 3 new tests in `backend/tests/test_oslc_plm_changes.py`.
+- Against the live store, 49 Windchill events were listed, 0 unrecognised.
+
+**Still open**
+
+| # | Gap | Note |
+|---|---|---|
+| O1 | One resource per *received version* of a change, not per change | 49 events cover 19 changes. A per-change resource needs a "latest event per change" rule. |
+| O2 | Parts and BOM lines are literals and counts, not OSLC resources | They need an Asset Management (`oslc_am:Resource`) source for parts, linked by `oslc_cm:affects…`. |
+| O3 | CAPAs and nonconformances have no OSLC resource | Their EIF copies are poller state and outbox files, not a PostgreSQL registry. They need retaining first, through the owning service. |
+| O4 | Decision records and learning reports | Decision evidence is linked. The outcome documents (`eif-windchill-outcome-v1`) are outbox files; learning reports are in `windchill_summary_reports` but not yet a Change Control source. |
+| O5 | Change feed | New Windchill changes do not yet emit a change-feed entry of their own; they appear through the event-processing change. |

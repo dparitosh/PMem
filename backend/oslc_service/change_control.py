@@ -21,6 +21,7 @@ SOURCES = {
     'product_changes': ('data_product_approvals', 'Product release request', 'dataProducts', '/data-products?view=governance'),
     'products': ('data_products', 'Product release', 'dataProducts', '/data-products'),
     'learning': ('agentic_learning_reviews_v1', 'Learning review', 'agentic', '/ontology?view=alignment'),
+    'plm_changes': ('speed_path_events', 'Windchill change', 'windchill', '/changes'),
 }
 FAILED = {'failed', 'timed_out', 'reconciliation_required', 'retryable', 'interrupted'}
 router = APIRouter(tags=['Change control evidence'], dependencies=[Depends(graph_read_identity)])
@@ -87,6 +88,9 @@ def identifier(kind, record):
 
 
 def normalize(kind, record):
+    if kind == 'plm_changes':
+        from .plm_changes import normalize as plm
+        return plm(record)
     if kind=='releases':
         from .release_changes import summary
         return summary(record)
@@ -293,6 +297,9 @@ def collect(source='all', limit=25, offset=0, registry_factory=PostgresRegistry)
             options = {'projection':SUMMARY_PROJECTION} if isinstance(registry, PostgresRegistry) else {}
             if kind=='product_changes':options.update(field='kind',value='release_change')
             if kind=='releases':options={'field':'kind','value':'release-change'}
+            if kind=='plm_changes':
+                from .plm_changes import PROJECTION
+                options={'field':'standard','value':'windchill','order_field':'captured_at'} | ({'projection':PROJECTION} if isinstance(registry, PostgresRegistry) else {})
             total, rows = registry.page(limit=limit, offset=offset, exclude_latest=True, **options)
             rows = [restore_summary(row) if isinstance(row,dict) else row for row in rows]
             mapped = [normalize(kind, row) for row in rows if isinstance(row, dict)]
