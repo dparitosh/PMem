@@ -143,7 +143,8 @@ const listed = catalog => [...(catalog?.windchill_changes || []).map(item => ({ 
 
 const INVESTIGATION_TABS = [['impact', 'Impact'], ['options', 'Options and requirements'], ['evidence', 'Evidence'], ['risk', 'Rules'], ['governance', 'Agents and governance'], ['mapping', 'Mapping profile']];
 
-export function InvestigationsView() {
+export function InvestigationsView({ fixedRecord = '' }) {
+  const opened = React.useRef(false);
   const [catalog, setCatalog] = useState(null);
   const [changeId, setChangeId] = useState('');
   const [result, setResult] = useState(null);
@@ -155,7 +156,7 @@ export function InvestigationsView() {
   const [error, setError] = useState('');
   useEffect(() => {
     const controller = new AbortController();
-    api.investigations({ signal: controller.signal }).then(response => { setCatalog(response.data); const first = listed(response.data)[0]; setChangeId(first ? recordKey(first) : response.data.change_orders[0]?.id || ''); })
+    api.investigations({ signal: controller.signal }).then(response => { setCatalog(response.data); const first = listed(response.data)[0]; setChangeId(fixedRecord || (first ? recordKey(first) : response.data.change_orders[0]?.id || '')); })
       .catch(failure => { if (!controller.signal.aborted) setError(apiErrorMessage(failure)); });
     return () => controller.abort();
   }, []);
@@ -185,11 +186,13 @@ export function InvestigationsView() {
     try { setResult((await api.investigation(changeId)).data); } catch (failure) { setError(apiErrorMessage(failure)); setBusy(false); return; }
     await ask(changeId);
   };
+  if (catalog && fixedRecord && record && !opened.current) { opened.current = true; setTimeout(openRecord, 0); }   // inside a change: open it at once
   if (!catalog) return error ? <p role="alert">{error}</p> : <p role="status">Loading engineering investigations…</p>;
+  if (fixedRecord && !record) return <p role="status">EIF has no engineering investigation recorded for this change yet.</p>;
   const chosen = recommendation?.accepted ? recommendation.final : result?.engine_choice;
   return <>
-    <section className="eif-panel ci-command">
-      <div className="golden-config__row ci-command__fields">
+    {!fixedRecord && <section className="eif-panel ci-command">
+      {!fixedRecord && <div className="golden-config__row ci-command__fields">
         <label className="eif-field ci-field"><span>Engineering investigation</span>
           <select value={changeId} onChange={event => { setChangeId(event.target.value); clear(); }}>
             {!catalog.change_orders.length && !records.length && <option value="">No investigations available</option>}
@@ -203,14 +206,14 @@ export function InvestigationsView() {
               {catalog.change_orders.map(change => <option key={change.id} value={change.id}>{change.id} · {change.title}{change.evidence_mode === 'synthetic' ? ' (demo data)' : ''}</option>)}
             </optgroup>}
           </select></label>
-      </div>
+      </div>}
       <div className="golden-config__actions">
         {record ? <button type="button" className="eif-button" disabled={busy} onClick={openRecord}>{busy ? 'Opening…' : 'Open investigation'}</button>
           : <button type="button" className="eif-button" disabled={busy || !changeId} onClick={analyze}>{busy ? 'Analyzing…' : 'Analyze investigation'}</button>}
         <span className="eif-panel__meta">{record ? 'Shows the result EIF last recorded for this Windchill record. Works while Windchill is offline.'
           : 'Traverses the ontology from the change to impacted parts, the investigation, its options and requirements, then asks the AI agent.'}</span>
       </div>
-    </section>
+    </section>}
     {error && <p role="alert">{error}</p>}
     {catalog.problems?.map(problem => <p key={problem} role="status">{problem}</p>)}
     {decided && <section className="eif-panel change-impact__result" aria-label="Change result">

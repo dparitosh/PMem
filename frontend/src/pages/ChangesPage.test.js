@@ -20,6 +20,8 @@ vi.mock('../services/agenticApi', () => ({ agenticAPI: { changeIntelligence: {
   windchillChange: vi.fn(() => Promise.resolve({ data: { ...change, stages: ['New', 'In review', 'Approved', 'Decided', 'Closed'] } })),
 } } }));
 
+vi.mock('./ChangeImpactPage', () => ({ InvestigationsView: ({ fixedRecord }) => <p>Investigation view {fixedRecord || 'all'}</p> }));
+vi.mock('./RootCauseAnalysis', () => ({ default: () => <p>Root cause analysis view</p> }));
 vi.mock('./ChangeReviewForm', () => ({ default: ({ change }) => <p>Review form for {change.number}</p> }));
 
 import ChangesPage from './ChangesPage';
@@ -45,8 +47,19 @@ describe('ChangesPage', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Root cause' }));
     expect(screen.getByText('CAPA C1 · Shaft slip')).toBeTruthy();
     expect(screen.getByText('Fit loss')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Engineering investigation' }));
+    expect(screen.getByText('Investigation view CR:00009')).toBeTruthy();   // the investigation lives inside the change
     fireEvent.click(screen.getByRole('tab', { name: 'Review & approval' }));
     expect(screen.getByText('Review form for 00009')).toBeTruthy();
+  });
+
+  it('holds all engineering investigations and root cause analysis next to the change list', async () => {
+    render(<ChangesPage />);
+    expect(await screen.findByText('00009')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Engineering investigations' }));
+    expect(await screen.findByText('Investigation view all')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Root cause analysis' }));
+    expect(await screen.findByText('Root cause analysis view')).toBeTruthy();
   });
 
   it('shows the linked CAPA options and the past decisions on the Outcome tab', async () => {

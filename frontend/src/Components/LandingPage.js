@@ -224,7 +224,7 @@ export default function LandingPage({ setChatResults, onNavigate }) {
   const tasks = [
     { href: '#/import', Icon: Upload, title: 'Bring in engineering records', text: 'PLM, CAD, requirements and manufacturing', action: 'Import and link data' },
     { href: '#/ontology', Icon: Network, title: 'Manage ontologies', text: 'Vocabulary, versions and validation', action: 'Open Ontology & Vocabularies' },
-    { href: decisionHref, Icon: ClipboardCheck, title: 'Review a decision', text: 'Investigations, similar parts and process context', action: 'Open Recommendations' },
+    { href: decisionHref, Icon: ClipboardCheck, title: 'Engineering insights', text: 'Similar parts and process context before you decide', action: 'Open Engineering Insights' },
   ];
 
   return <div className="ix-landing-page home-workspace">

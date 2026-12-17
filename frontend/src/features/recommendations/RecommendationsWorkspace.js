@@ -1,5 +1,3 @@
-import { InvestigationsView } from '../../pages/ChangeImpactPage';
-import RootCauseAnalysis from '../../pages/RootCauseAnalysis';
 import SemanticSupport from '../../Components/SemanticSupport';
 import { ManufacturingResult } from "./ManufacturingResult.js";
 import { SimilarPartsResult } from "./SimilarPartsResult.js";
@@ -11,7 +9,7 @@ import { normalizeRecommendationService, extractRecommendationInput, normalizeRe
 import DecisionPolicyAssessment from "../../Components/DecisionPolicyAssessment";
 import React, { useState, useCallback, useEffect, useRef, useId } from 'react';
 
-import { ClipboardList, Factory, GitBranch, Layers, Search } from "lucide-react";
+import { Factory, Layers, Search } from "lucide-react";
 import { API_METHODS } from "../../services/apiClient";
 import { apiErrorMessage } from "../../utils/apiErrorMessage";
 import "./RecommendationsWorkspace.css";
@@ -32,7 +30,7 @@ const recordContext = row => [
   row.bom_type,
 ].filter(Boolean).join(' · ');
 
-const RecommendationsWorkspace = ({ initialService = 'decision-alternatives', lockedService = '' }) => {
+const RecommendationsWorkspace = ({ initialService = 'similar-parts', lockedService = '' }) => {
   // lockedService shows one analysis without the service tabs (e.g. the Change Impact page).
   const [activeService, setActiveService] = useState(lockedService || initialService);
   const serviceTabs=useRef([]);
@@ -169,7 +167,8 @@ const RecommendationsWorkspace = ({ initialService = 'decision-alternatives', lo
     };
 
     const params=new URLSearchParams(window.location.hash.split('?')[1]||'');
-    if (params.get('service') === 'decision-alternatives') setActiveService('decision-alternatives');
+    // Investigations and root cause analysis moved to Changes; an old link is sent there.
+    if (['decision-alternatives', 'root-cause'].includes(params.get('service'))) { window.location.hash = params.get('service') === 'root-cause' ? '#/changes?view=root-cause' : '#/changes?view=investigations'; return undefined; }
     else if(params.get('node_id'))applyPrefill({service:params.get('service')||'similar-parts',node_name:params.get('name')||'',node:params.get('name')||'',name:params.get('name')||'',node_id:params.get('node_id'),ontology_id:params.get('ontology_id')||'',ontology_prefix:params.get('ontology_prefix')||''});
     const handler = (e) => applyPrefill(e.detail || {});
     window.addEventListener('dt-rec-prefill', handler);
@@ -260,14 +259,12 @@ const RecommendationsWorkspace = ({ initialService = 'decision-alternatives', lo
   useEffect(() => () => { analysisGeneration.current += 1; }, []);
 
   const handleSelect = (id, prefill) => {
-    setActiveService(id==='decision-alternatives'||id==='root-cause'?id:normalizeRecommendationService(id));
+    setActiveService(normalizeRecommendationService(id));
     if (prefill) setInputValue(prefill);
     setResult(null); setError('');
   };
 
   const services = [
-    { id: 'decision-alternatives', Icon: ClipboardList, label: 'Engineering investigation', hint: 'Open a change or quality record and its options', color: C.primaryText },
-    { id: 'root-cause', Icon: GitBranch, label: 'Root cause analysis', hint: 'Find and confirm why a problem happened', color: C.primaryText },
     { id: 'similar-parts', Icon: Layers, label: 'Similar Parts', hint: 'Compare parts before you decide on reuse', color: C.primaryText },
     { id: 'manufacturing', Icon: Factory, label: 'Process Context', hint: 'See the processes around a part or assembly', color: C.green },
   ];
@@ -287,9 +284,9 @@ const RecommendationsWorkspace = ({ initialService = 'decision-alternatives', lo
         <button type="button" onClick={()=>setHealthRevision(value=>value+1)}>Retry recommendation readiness</button>
       </div>
     )}
-    {!lockedService&&<div className="recommendation-services" role="tablist" aria-label="Recommendation analyses">{services.map((service,index)=><button key={service.id} type="button" role="tab" id={`${tabId}-${service.id}`} aria-label={service.label} aria-describedby={`${tabId}-${service.id}-hint`} aria-controls={`${tabId}-analysis`} aria-selected={activeService===service.id} tabIndex={activeService===service.id?0:-1} ref={node=>{serviceTabs.current[index]=node;}} onClick={()=>handleSelect(service.id)} onKeyDown={event=>navigate(event,index)}><service.Icon size={20} aria-hidden="true"/><span><strong>{service.label}</strong><small id={`${tabId}-${service.id}-hint`}>{service.hint}</small></span></button>)}</div>}
+    {!lockedService&&<div className="recommendation-services" role="tablist" aria-label="Engineering insight analyses">{services.map((service,index)=><button key={service.id} type="button" role="tab" id={`${tabId}-${service.id}`} aria-label={service.label} aria-describedby={`${tabId}-${service.id}-hint`} aria-controls={`${tabId}-analysis`} aria-selected={activeService===service.id} tabIndex={activeService===service.id?0:-1} ref={node=>{serviceTabs.current[index]=node;}} onClick={()=>handleSelect(service.id)} onKeyDown={event=>navigate(event,index)}><service.Icon size={20} aria-hidden="true"/><span><strong>{service.label}</strong><small id={`${tabId}-${service.id}-hint`}>{service.hint}</small></span></button>)}</div>}
     <section role={lockedService?'region':'tabpanel'} id={`${tabId}-analysis`} aria-labelledby={lockedService?undefined:`${tabId}-${activeService}`} aria-label={lockedService?selectedService?.label:undefined} tabIndex={0}>
-      {activeService==='decision-alternatives'?<InvestigationsView/>:activeService==='root-cause'?<RootCauseAnalysis/>:<>
+      {<>
       {recommendationReady&&(activeServiceReadiness===false||activeServiceReadiness?.ready===false)&&<p role="status" className="recommendation-notice">{activeServiceReadiness?.message||'This analysis is not ready. Review source graph data and retry readiness.'}</p>}
       <div className="recommendation-setup">
       <p className="recommendation-purpose">{activeService==='change-impact'?'Review dependency paths across parts, assemblies, requirements and processes, including configuration and effectivity questions.':activeService==='similar-parts'?'Compare typed parts using engineering properties, units and name similarity. Inspect conflicts and missing evidence before deciding on reuse.':'Inspect process links and operational context around a part or assembly.'}</p>

@@ -122,14 +122,15 @@ test('one service selector and input replace duplicate scenarios and misrouted s
  ready();render(<RecommendationsTab/>);
  await readinessChecked();
  expect(screen.queryAllByRole('heading',{name:'Recommendations'}).length).toBeLessThanOrEqual(1); // page title comes from the app header
- expect(screen.getAllByRole('tab')).toHaveLength(4);
- expect(screen.getByRole('tab',{name:'Root cause analysis'})).toBeVisible();
- expect(screen.getByRole('tab',{name:'Engineering investigation'})).toBeVisible();
+ expect(screen.getAllByRole('tab')).toHaveLength(2);
+ // investigations and root cause analysis belong to changes, not to Engineering Insights
+ expect(screen.queryByRole('tab',{name:'Root cause analysis'})).toBeNull();
+ expect(screen.queryByRole('tab',{name:'Engineering investigation'})).toBeNull();
  expect(screen.queryByRole('tab',{name:'Change Impact'})).toBeNull();
  expect(screen.queryByText('Use sample')).toBeNull();
- fireEvent.keyDown(screen.getByRole('tab',{name:'Engineering investigation'}),{key:'ArrowRight'});
- expect(screen.getByRole('tab',{name:'Root cause analysis'})).toHaveFocus();
- fireEvent.keyDown(screen.getByRole('tab',{name:'Root cause analysis'}),{key:'ArrowRight'});
+ fireEvent.keyDown(screen.getByRole('tab',{name:'Similar Parts'}),{key:'ArrowRight'});
+ expect(screen.getByRole('tab',{name:'Process Context'})).toHaveFocus();
+ fireEvent.keyDown(screen.getByRole('tab',{name:'Process Context'}),{key:'ArrowRight'});
  expect(screen.getByRole('tab',{name:'Similar Parts'})).toHaveFocus();
  expect(screen.getByLabelText('Reference part')).toBeVisible();
  expect(API_METHODS.recommendations.manufacturing).not.toHaveBeenCalled();

@@ -45,7 +45,7 @@ test('overview refresh is independent of metrics success and selected business c
  expect(screen.getByTestId('overview')).toHaveAttribute('data-revision','0');
  fireEvent.click(screen.getByRole('button',{name:'Select bearing record'}));
  expect(screen.getByTestId('chat-context')).toHaveTextContent('bearing:1:Bearing A');
- expect(screen.getByRole('link',{name:/Review a decision/})).toHaveAttribute('href',expect.stringContaining('node_id=bearing%3A1'));
+ expect(screen.getByRole('link',{name:/Engineering insights/})).toHaveAttribute('href',expect.stringContaining('node_id=bearing%3A1'));
  fireEvent.click(screen.getByRole('button',{name:'Refresh data',exact:true}));
  await screen.findByText('metrics unavailable');
  expect(screen.getByTestId('overview')).toHaveAttribute('data-revision','1');

@@ -20,7 +20,7 @@ export const navigationItems = [
   { id: 'whereused', label: 'Where Used', icon: ixIconName.listGraphics },
   { id: 'data-quality', label: 'Data Quality', icon: ixIconName.auditReport },
   { id: 'graph-analytics', hidden: true, label: 'Graph Analytics', icon: ixIconName.search },
-  { id: 'recommendations', label: 'Recommendations', icon: ixIconName.shieldCheck },
+  { id: 'recommendations', label: 'Engineering Insights', icon: ixIconName.shieldCheck },
   { id: 'change-impact', label: 'Change Impact', icon: ixIconName.warning },
   { id: 'reports', label: 'Memory insights', icon: ixIconName.documentCode },
   { id: 'admin', label: 'Admin', icon: ixIconName.projectSettings },

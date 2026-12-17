@@ -2,13 +2,15 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { agenticAPI } from '../services/agenticApi';
 import { apiErrorMessage } from '../utils/apiErrorMessage';
 import ChangeReviewForm from './ChangeReviewForm';
+import { InvestigationsView } from './ChangeImpactPage';
+import RootCauseAnalysis from './RootCauseAnalysis';
 import { Field, Outcome } from './ChangeOutcome';
 import './ChangesPage.css';
 
 // One place per Windchill change: an inbox of every change EIF tracks, and a workspace per change with the stage
 // tracker and the steps in process order. The Windchill change number is the only identifier users see.
 
-const TABS = [['summary', 'Summary'], ['impact', 'Impact'], ['root-cause', 'Root cause'], ['review', 'Review & approval'], ['outcome', 'Outcome']];
+const TABS = [['summary', 'Summary'], ['impact', 'Impact'], ['root-cause', 'Root cause'], ['investigation', 'Engineering investigation'], ['review', 'Review & approval'], ['outcome', 'Outcome']];
 
 function query() {
   return new URLSearchParams(window.location.hash.split('?')[1] || '');
@@ -231,6 +233,7 @@ function Workspace({ number, onBack }) {
         {tab === 'summary' && <Summary change={change} />}
         {tab === 'impact' && <Impact state={assessment} />}
         {tab === 'root-cause' && <RootCause state={assessment} />}
+        {tab === 'investigation' && <InvestigationsView fixedRecord={`CR:${number}`} />}
         {tab === 'review' && <ChangeReviewForm change={change} onDone={() => setReload(value => value + 1)} />}
         {tab === 'outcome' && <Outcome change={change} />}
       </div>
@@ -290,10 +293,15 @@ function Inbox({ onOpen }) {
   );
 }
 
+// The engineering work behind changes and quality records lives here, not under Engineering Insights:
+// the investigation (options checked against requirements) and the root cause analysis of CAPAs and problem reports.
+const VIEWS = [['', 'Changes'], ['investigations', 'Engineering investigations'], ['root-cause', 'Root cause analysis']];
+
 export default function ChangesPage() {
   const [number, setNumber] = useState(query().get('change') || '');
+  const [view, setView] = useState(query().get('view') || '');
   useEffect(() => {
-    const sync = () => setNumber(query().get('change') || '');
+    const sync = () => { setNumber(query().get('change') || ''); setView(query().get('view') || ''); };
     window.addEventListener('hashchange', sync);
     return () => window.removeEventListener('hashchange', sync);
   }, []);
@@ -304,7 +312,15 @@ export default function ChangesPage() {
           <p className="changes__muted">Every Windchill change EIF handles, from impact assessment to the outcome written back to Windchill.</p>
         </header>
       )}
-      {number ? <Workspace number={number} onBack={() => go({})} /> : <Inbox onOpen={value => go({ change: value })} />}
+      {!number && (
+        <div className="changes__tabs" role="tablist" aria-label="Changes and engineering work">
+          {VIEWS.map(([id, label]) => <button key={id || 'changes'} type="button" role="tab" aria-selected={view === id} onClick={() => go({ view: id })}>{label}</button>)}
+        </div>
+      )}
+      {number ? <Workspace number={number} onBack={() => go({})} />
+        : view === 'investigations' ? <InvestigationsView />
+        : view === 'root-cause' ? <RootCauseAnalysis />
+        : <Inbox onOpen={value => go({ change: value })} />}
     </div>
   );
 }
