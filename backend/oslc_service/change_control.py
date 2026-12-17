@@ -22,6 +22,7 @@ SOURCES = {
     'products': ('data_products', 'Product release', 'dataProducts', '/data-products'),
     'learning': ('agentic_learning_reviews_v1', 'Learning review', 'agentic', '/ontology?view=alignment'),
     'plm_changes': ('speed_path_events', 'Windchill change', 'windchill', '/changes'),
+    'plm_parts': ('speed_path_events', 'Windchill part', 'windchill', '/changes'),
 }
 FAILED = {'failed', 'timed_out', 'reconciliation_required', 'retryable', 'interrupted'}
 router = APIRouter(tags=['Change control evidence'], dependencies=[Depends(graph_read_identity)])
@@ -87,10 +88,13 @@ def identifier(kind, record):
     return next((record.get(key) for key in ('preview_id', 'job_id', 'run_id', 'review_id') if record.get(key)), None)
 
 
+PLM_SOURCES = ('plm_changes', 'plm_parts')
+
+
 def normalize(kind, record):
-    if kind == 'plm_changes':
-        from .plm_changes import normalize as plm
-        return plm(record)
+    if kind in PLM_SOURCES:
+        # Already built by plm_changes (one resource per change or part, not per event).
+        return record if isinstance(record, dict) and record.get('source_kind') == kind else None
     if kind=='releases':
         from .release_changes import summary
         return summary(record)
@@ -297,9 +301,13 @@ def collect(source='all', limit=25, offset=0, registry_factory=PostgresRegistry)
             options = {'projection':SUMMARY_PROJECTION} if isinstance(registry, PostgresRegistry) else {}
             if kind=='product_changes':options.update(field='kind',value='release_change')
             if kind=='releases':options={'field':'kind','value':'release-change'}
-            if kind=='plm_changes':
-                from .plm_changes import PROJECTION
-                options={'field':'standard','value':'windchill','order_field':'captured_at'} | ({'projection':PROJECTION} if isinstance(registry, PostgresRegistry) else {})
+            if kind in PLM_SOURCES:
+                from . import plm_changes
+                total, built, unreadable = plm_changes.page(kind, registry, limit, offset)
+                records.extend(built)
+                coverage.append({'source':kind, 'status':'available', 'loaded':len(built), 'limit':limit,
+                                 'total':total, 'has_more':offset + limit < total, 'unrecognized':unreadable})
+                continue
             total, rows = registry.page(limit=limit, offset=offset, exclude_latest=True, **options)
             rows = [restore_summary(row) if isinstance(row,dict) else row for row in rows]
             mapped = [normalize(kind, row) for row in rows if isinstance(row, dict)]
@@ -347,7 +355,11 @@ def record(source: str, identifier: str, request: Request):
         from .release_changes import contextual_selection
         return contextual_selection(request.headers['configuration-context'],source,identifier,request)
     try:
-        value = PostgresRegistry(SOURCES[source][0]).get('request:'+identifier if source=='product_changes' else identifier)
+        if source in PLM_SOURCES:
+            from . import plm_changes
+            value = plm_changes.get(source, identifier, PostgresRegistry(SOURCES[source][0]))
+        else:
+            value = PostgresRegistry(SOURCES[source][0]).get('request:'+identifier if source=='product_changes' else identifier)
     except Exception:
         raise HTTPException(503, 'Change evidence is unavailable') from None
     result = normalize(source, value) if isinstance(value, dict) else None

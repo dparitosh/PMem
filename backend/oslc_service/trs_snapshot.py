@@ -45,6 +45,14 @@ def lifecycle_resources(service):
             if row[1]:yield {'resource_uri':service._external_resource_uri('/oslc/change-control/configurations/'+quote(row[1],safe='')),'title':'Frozen release configuration'}
 
 
+def plm_resources(service):
+    """Windchill changes and parts, one TRS member each (from the retained Windchill events)."""
+    if not isinstance(service._store,PostgresRegistry):return
+    from . import plm_changes
+    from .change_control import SOURCES
+    yield from plm_changes.trs_members(PostgresRegistry(SOURCES['plm_changes'][0]))
+
+
 def build_snapshot(service, limit):
     state = service._load()
     snapshot_id = str(uuid.uuid4())
@@ -84,6 +92,7 @@ def build_snapshot(service, limit):
             append({'resource_uri':resource_uri(service.base_url(),dict(row),row['element_id']), 'title':row['title']})
     for member in merge_resources(service):append(member,authoritative=True)
     for member in lifecycle_resources(service):append(member,authoritative=True)
+    for member in plm_resources(service):append(member,authoritative=True)
     for event in latest.values():
         # Native registry membership above is authoritative, including after deletion.
         if event['resource_uri'].startswith(('/oslc/change-control/records/','/oslc/change-control/configurations/')):continue

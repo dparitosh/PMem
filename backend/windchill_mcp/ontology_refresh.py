@@ -88,7 +88,7 @@ def build_turtle(config: dict, seen: dict) -> tuple[str, list[str]]:
                 unassigned.append(f'{kind}.{attribute}')
             body += [' ;\n    '.join(lines) + ' .', '']
     links = config.get('relationships') or {}
-    for kind in seen['links']:
+    for kind in sorted(set(seen['links']) | {k for k, v in links.items() if v.get('always')}):
         entry = links.get(kind) or {'property': f'wc:{_local(kind)}', 'label': kind, 'domain': 'unassigned'}
         if kind not in links:
             unassigned.append(kind)
@@ -99,8 +99,9 @@ def build_turtle(config: dict, seen: dict) -> tuple[str, list[str]]:
         for side, axis in (('from', 'rdfs:domain'), ('to', 'rdfs:range')):
             if entry.get(side) and entry[side] in types:
                 lines.append(f'{axis} {types[entry[side]]["class"]}')
-        if entry.get('closeMatch'):
-            lines.append(f'skos:closeMatch {entry["closeMatch"]}')
+        for match in MATCHES:
+            if entry.get(match):
+                lines.append(f'skos:{match} {entry[match]}')
         body += [' ;\n    '.join(lines) + ' .', '']
     for prop in ('dc:source', 'dc:subject', 'skos:closeMatch', 'skos:exactMatch'):
         body.append(f'{prop} a owl:AnnotationProperty .')

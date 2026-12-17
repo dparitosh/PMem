@@ -228,7 +228,10 @@ def gate(p: Any, kind: str, known: set[str], parts: set[str]) -> list[str]:
         elif set(b['evidence']) - known:
             problems.append(f"{name} cites unknown evidence {sorted(set(b['evidence']) - known)}.")
     if len(p['sections']) < 3:
-        problems.append('Give at least three sections.')
+        written = {(s['heading'] or '').strip().lower() for s in p['sections']}
+        missing = [h.strip() for h in SECTIONS[kind].split(';') if h.strip().lower() not in written]
+        problems.append(f"Give at least three sections. Add these, each with its text and evidence ids: {'; '.join(missing)}."
+                        " Where the evidence says little, write that briefly and cite the closest evidence.")
     if p['outcome']['value'] not in OUTCOMES[kind]:
         problems.append(f"Outcome value must be one of {', '.join(OUTCOMES[kind])}.")
     for i, l in enumerate(p['lessons'], 1):
@@ -238,6 +241,14 @@ def gate(p: Any, kind: str, known: set[str], parts: set[str]) -> list[str]:
         if not l['parts'] or set(l['parts']) - parts:
             problems.append(f'Lesson {i}: parts must be from {sorted(parts)}.')
     return problems
+
+
+def retries() -> int:
+    """How many times a rejected report goes back to the model with the reasons (SUMMARY_LLM_RETRIES, 0 to 5)."""
+    try:
+        return max(0, min(5, int(os.getenv('SUMMARY_LLM_RETRIES', '2'))))
+    except ValueError:
+        return 2
 
 
 async def draft(evidence: dict[str, Any], chat) -> dict[str, Any]:
@@ -253,7 +264,9 @@ async def draft(evidence: dict[str, Any], chat) -> dict[str, Any]:
         text, model = await chat(system, json.dumps(ctx))
         report = normalize(rca_agent._json(text))
         problems = gate(report, kind, known, parts)
-        if problems:
+        for _ in range(retries()):
+            if not problems:
+                break
             text, model = await chat(system, json.dumps({'context': ctx, 'your_previous_reply': (text or '')[:6000],
                                                          'rejected_because': problems, 'instruction': 'Return the corrected JSON only.'}))
             report = normalize(rca_agent._json(text))

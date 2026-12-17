@@ -8,7 +8,8 @@ ceim:CanonicalEntityShape a sh:NodeShape ;
     ceim:Requirement, ceim:QualityMeasurement, ceim:Document, ceim:Change,
     ceim:Configuration, ceim:Test, ceim:Process, ceim:Resource, ceim:Feature,
     ceim:Characteristic, ceim:Datum, ceim:DatumReferenceFrame,
-    ceim:PMIAnnotation, ceim:GeometryBody ;
+    ceim:PMIAnnotation, ceim:GeometryBody, ceim:Nonconformance, ceim:ProblemReport, ceim:CAPA,
+    ceim:CAPAPlan, ceim:CorrectiveAction ;
   sh:property ceim:ExternalIdPropertyShape .
 
 ceim:ExternalIdPropertyShape a sh:PropertyShape ;

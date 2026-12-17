@@ -155,6 +155,7 @@ class Settings:
     ontology_token: str = ''
     ontology_refresh_enabled: bool = False
     ontology_config: str = ''
+    instance_link_enabled: bool = False
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] = os.environ) -> 'Settings':
@@ -204,6 +205,7 @@ class Settings:
             ontology_token=env.get('ONTOLOGY_APPROVAL_TOKEN', '').strip(),
             ontology_refresh_enabled=_flag(env, 'WINDCHILL_ONTOLOGY_REFRESH_ENABLED'),
             ontology_config=env.get('WINDCHILL_ONTOLOGY_CONFIG', '').strip(),
+            instance_link_enabled=_flag(env, 'WINDCHILL_INSTANCE_LINK_ENABLED'),
             mcp_url=mcp_url,
             apim_key=env.get('WINDCHILL_MCP_APIM_KEY', '').strip(),
             apim_header=_apim_header(env.get('WINDCHILL_MCP_APIM_HEADER', '')),
@@ -920,6 +922,12 @@ async def run(settings: Settings, *, token_provider: TokenProvider, cycles: int 
                     log.info('Ontology merge: %s', await ontology_merge(settings, state))
                 except Exception:  # noqa: BLE001
                     log.exception('The ontology merge preview failed this cycle.')
+            if settings.instance_link_enabled:
+                from . import instance_link
+                try:
+                    log.info('Instance linking: %s', await instance_link.cycle(state))
+                except Exception:  # noqa: BLE001
+                    log.exception('Instance linking failed this cycle; it is tried again on the next cycle.')
             if settings.attribute_write_enabled:
                 from . import attribute_sync
                 try:

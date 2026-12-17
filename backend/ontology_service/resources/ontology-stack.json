@@ -45,6 +45,12 @@
    "match": "^plmxml_ap242_product_alignment"
   },
   {
+   "layer": "standards",
+   "family": "QIF",
+   "standard": "ISO 23952",
+   "match": "^qif_"
+  },
+  {
    "layer": "business",
    "family": "Decision ontology",
    "standard": "",

@@ -13,7 +13,7 @@
 | # | Severity | Where | Bug | Evidence |
 |---|---|---|---|---|
 | B1 | Medium | `change_intelligence_routes.py` `run_summary_report`; `summary_agent.collect` | When Windchill is unreachable, the learning agent's summary report returns an unhandled **HTTP 500**. The RCA and solution routes return **503** "Windchill is not reachable" in the same case. `summary_agent.collect` calls Windchill without turning `WindchillMCPError` into `rca_evidence.SourceUnavailable`, and the route catches only `LookupError`. | `POST /summary/CAPA/0000010029` returned 500 at 22:51 with traceback `summary_agent.py:133 → event_sync.read_all → WindchillMCPError`. The same call returned 200 before and after. |
-| B2 | Open, known | `summary_agent` (learning agent) | The CR 10026 summary report is still rejected ("Give at least three sections"): the model returns fewer sections than the report requires, so no lesson is kept for that change. CAPA 0000010029 works since `9d52525`. | Recorded during the learning fix earlier today; not changed since. |
+| B2 | Fixed 2026-12-18 | `summary_agent` (learning agent) | The CR 10026 summary report is still rejected ("Give at least three sections"): the model returns fewer sections than the report requires, so no lesson is kept for that change. CAPA 0000010029 works since `9d52525`. | Recorded during the learning fix earlier today; not changed since. |
 | B3 | Low | `solution_agent._parts` (line 67) | Part numbers read from Windchill are put into an OData filter as they are. Elsewhere, `contract._number` checks numbers before they are used. A part number containing `'` breaks the query, and could change the filter. | The where-used walk passes parent numbers from Windchill straight into the next query. `rca_evidence.py:183` turned out safe: its parts come from `affected()`, which already checks `contract.NUMBER`. |
 | B4 | Low (noise) | `router.py` lines 537 and 1066 | A client that disconnects (`CancelledError`) is logged at ERROR as "Companion request failed", so normal cancellations look like failures in the log. | `10:27:53 ERROR … Companion request failed: type=CancelledError`. |
 | B5 | Low (maintenance) | `change_intelligence_routes.py:1057`, `change_workspace.py:33`, `summary_agent.py:103`, `poller.py:184` | The poller state path default `data/windchill/poller-state.json` is repeated in four places, relative to the working directory. They agree today. A change to one, or a service started from another folder, would make the pages read a different file from the one the poller writes. | Code read. |
@@ -29,7 +29,7 @@
 
 ## Fixes applied (2026-12-17)
 
-B1, B3, B4, B5 and B6 are fixed; B2 stays open for a decision with the report owner.
+B1 to B6 are fixed. B2 was fixed on 2026-12-18: a rejected report is asked for again with the missing section names, up to `SUMMARY_LLM_RETRIES` times (default 2). Proof on CR 10026 waits for the Windchill server.
 
 - **B1:** `summary_agent.collect` checks the number with `contract._number` and raises `SourceUnavailable` when the record can't be read. `run_summary_report` returns 503. The poller's learning-agent runner treats 503 as *waiting*, like the RCA and solution runners, so an outage doesn't use up attempts.
 - **B3:** `solution_agent._parts` drops numbers that fail `contract.NUMBER` before building the filter.

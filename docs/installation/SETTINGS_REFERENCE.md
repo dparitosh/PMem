@@ -1,6 +1,6 @@
 # EIF settings: what to enter and why
 
-This page explains all 255 settings of the root `.env.local`. It is part of installation step 2.3 in [INSTALLATION.md](../../INSTALLATION.md#step-23-check-your-settings). It is generated from `config/settings-catalog.txt`, the same source as the comments inside `.env.local`.
+This page explains all 259 settings of the root `.env.local`. It is part of installation step 2.3 in [INSTALLATION.md](../../INSTALLATION.md#step-23-check-your-settings). It is generated from `config/settings-catalog.txt`, the same source as the comments inside `.env.local`.
 
 **You do not have to read all of it.** Setup asks for sections 1 and 3 and fills in the rest. Look up a setting here when `Check-EIF-Settings.cmd` names it, or when you turn on an optional feature.
 
@@ -116,8 +116,12 @@ Skip this block when you do not connect Windchill. The order of work is in docs/
 | `WINDCHILL_ORCHESTRATOR_ENABLED` | Check the default | Starts the agents when a CAPA or change reaches the right state. | true to let agents work by themselves. This alone writes nothing to Windchill. | `false` |
 | `WINDCHILL_ONTOLOGY_REFRESH_ENABLED` | Check the default | Keeps the Windchill ontology in step with the Windchill data EIF ingests: a new draft when new types, attributes or links appear. | true to let the orchestration register the drafts; a person still approves them. Needs ONTOLOGY_APPROVAL_TOKEN. | `false` |
 | `WINDCHILL_ONTOLOGY_CONFIG` | Check the default | The domain (product or change) and the AP242 or decision-ontology match of each Windchill type, attribute and link. | Keep. Anything in the data that is not listed is marked unassigned and logged. | `config/windchill-ontology.json` |
+| `WINDCHILL_INSTANCE_LINK_ENABLED` | Check the default | Each poller cycle sends the Windchill parts, BOM and changes to an import and asks for a link preview against WINDCHILL_INSTANCE_LINK_ONTOLOGY. Links are only proposed; a person approves them. | Turn on after the ontology is published. | `false` |
+| `WINDCHILL_INSTANCE_LINK_ONTOLOGY` | Check the default | The published ontology (its id from Ontology & Vocabularies) that Windchill instances are linked to. | Use the approved merged Windchill ontology. | empty |
 | `WINDCHILL_ONTOLOGY_MERGE_ENABLED` | Check the default | Prepares a merge of the Windchill ontology with the decision ontology when either has a new version. | true to let the orchestration prepare the merge; a person still applies it on the Ontology page. Needs ONTOLOGY_APPROVAL_TOKEN. | `false` |
 | `WINDCHILL_ONTOLOGY_MERGE_FAMILIES` | Check the default | Ontologies to merge, by their name on the ontology stack, separated by semicolons. | Leave it empty for the Windchill AP242 alignment and the Decision ontology. | empty |
+| `OSLC_PLM_MAX_EVENTS` | Check the default | How many retained Windchill events OSLC reads to build its Windchill change and part resources (one per change, one per part). | Keep 5000. Raise it only when Change Control shows fewer Windchill changes than Windchill has. | `5000` |
+| `SUMMARY_LLM_RETRIES` | Check the default | How many times the learning agent sends a rejected summary report back to the model with the reasons (missing sections, unknown evidence). | Keep 2. 0 to 5; each retry is one more model call. | `2` |
 | `AGENT_HANDOFFS_CONFIG` | Check the default | Agentic control in the IIF form: which agents each orchestrator agent may hand work to, and the tag of each agent. | Keep. A handoff never bypasses approval; the receiving agent keeps its own approval and data-changing rules. | `config/agent-handoffs.json` |
 | `EIF_ONTOLOGY_BASE` | Check the default | Address of the EIF ontology service that the Windchill reader calls. | Leave it empty: EIF uses EIF_SERVICE_HOST with port 8011. Enter an address only when that service runs on another server. | empty |
 | `WINDCHILL_BOM_ENABLED` | Check the default | Adds the affected parts and their product structure to each change. | true for a full impact analysis. It only reads Windchill. | `false` |

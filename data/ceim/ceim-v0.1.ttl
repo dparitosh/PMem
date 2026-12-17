@@ -21,3 +21,22 @@ ceim:consumes a owl:ObjectProperty .
 ceim:hasFeature a owl:ObjectProperty . ceim:hasCharacteristic a owl:ObjectProperty .
 ceim:usesDatum a owl:ObjectProperty . ceim:usesReferenceFrame a owl:ObjectProperty .
 ceim:realizes a owl:ObjectProperty .
+
+# Quality records (added 2026-12-18; additive, CEIM stays 0.1.0). A nonconformance or problem report records what
+# went wrong on a part; a CAPA corrects and prevents it through a plan of actions; a change carries the fix.
+# The reasoning (occurrence cause, escape point, effectiveness) is in the Decision ontology: hasFinding links to it.
+ceim:QualityRecord a owl:Class ; rdfs:label "Quality record" .
+ceim:Nonconformance a owl:Class ; rdfs:subClassOf ceim:QualityRecord ; rdfs:label "Nonconformance" .
+ceim:ProblemReport a owl:Class ; rdfs:subClassOf ceim:QualityRecord ; rdfs:label "Problem report" .
+ceim:CAPA a owl:Class ; rdfs:subClassOf ceim:QualityRecord ; rdfs:label "Corrective and preventive action (CAPA)" .
+ceim:CAPAPlan a owl:Class ; rdfs:label "CAPA plan" .
+ceim:CorrectiveAction a owl:Class ; rdfs:label "Corrective or preventive action" .
+
+ceim:concerns a owl:ObjectProperty ; rdfs:domain ceim:QualityRecord ; rdfs:label "concerns"
+  ; rdfs:comment "The part, revision or product the quality record is about." .
+ceim:raisedFrom a owl:ObjectProperty ; rdfs:domain ceim:CAPA ; rdfs:range ceim:QualityRecord ; rdfs:label "raised from" .
+ceim:resolvedBy a owl:ObjectProperty ; rdfs:domain ceim:QualityRecord ; rdfs:range ceim:Change ; rdfs:label "resolved by" .
+ceim:hasPlan a owl:ObjectProperty ; rdfs:domain ceim:CAPA ; rdfs:range ceim:CAPAPlan ; rdfs:label "has plan" .
+ceim:hasAction a owl:ObjectProperty ; rdfs:domain ceim:CAPAPlan ; rdfs:range ceim:CorrectiveAction ; rdfs:label "has action" .
+ceim:hasFinding a owl:ObjectProperty ; rdfs:domain ceim:QualityRecord ; rdfs:label "has finding"
+  ; rdfs:comment "A cause or effectiveness finding about the record, typed in the Decision ontology (dec:Finding)." .

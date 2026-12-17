@@ -67,7 +67,8 @@ def build(ontologies: list[dict], foundation_meta: dict | None, config: dict | N
                 current, history = _current(fam['members'])
                 out['ontologies'].append({**current, 'family': fam['family'], 'standard': fam['standard'], 'history': history})
             if layer['id'] == 'standards':
-                out['not_registered'] = config.get('standards_not_registered') or []
+                registered = {fam['family'] for (layer_id, _), fam in families.items() if layer_id == 'standards'}
+                out['not_registered'] = [s for s in config.get('standards_not_registered') or [] if s.get('name') not in registered]
         layers.append(out)
     return {'layers': layers, 'not_placed': unplaced, 'registered_total': len(ontologies),
             'families': len(families)}

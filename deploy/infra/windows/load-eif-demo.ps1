@@ -3,7 +3,8 @@
 #   1. Checks EIF is running and lists any missing Windchill setting (names only, never values).
 #   2. Engineering ODS: generates the two demo investigations (INV-2026-031 with its historical 8D case, and the
 #      follow-up INV-2026-044), registers them and requests review.
-#   3. Decision ontology: registers the shipped Decision ontology 1.1 in the catalog and requests review (once).
+#   3. Shipped ontologies: registers the Decision ontology 1.1 and QIF quality characteristics in the catalog and
+#      requests review (once each).
 #   4. Registers and approves the Windchill PLM source the poller records under, and names the Windchill ontology
 #      settings (refresh from ingested data, merge with the Decision ontology) that are still off.
 #   5. Checks that the SysML import and KPI reporting workflows are approved and whether KPI reports exist (read only).
@@ -106,21 +107,23 @@ foreach ($dataset in $datasets) {
   }
 }
 
-# 3. Decision ontology
-Write-Step 'Decision ontology'
+# 3. Ontologies shipped with EIF (Decision ontology, QIF)
+Write-Step 'Ontologies shipped with EIF'
 $ontologyBase = "http://${urlHost}:$ontologyPort"
-$decision = & $python -B (Join-Path $PSScriptRoot 'demo_decision_ontology.py') --base $ontologyBase 2>&1
-$decisionText = ($decision | ForEach-Object { [string]$_ }) -join ' '
-try { $decisionJson = $decisionText | ConvertFrom-Json } catch { $decisionJson = $null }
-if ($LASTEXITCODE -ne 0 -or -not $decisionJson) {
-  Write-Warning "  Decision ontology could not be registered: $decisionText"
-  $todo.Add('Decision ontology: fix the error above (ontology service and ONTOLOGY_APPROVAL_TOKEN), then run Load-EIF-Demo.cmd again.')
+$shipped = & $python -B (Join-Path $PSScriptRoot 'demo_shipped_ontologies.py') --base $ontologyBase 2>&1
+$shippedText = ($shipped | ForEach-Object { [string]$_ }) -join ' '
+try { $shippedJson = $shippedText | ConvertFrom-Json } catch { $shippedJson = $null }
+if ($LASTEXITCODE -ne 0 -or -not $shippedJson -or $shippedJson.status -ne 'ok') {
+  Write-Warning "  Shipped ontologies could not be registered: $shippedText"
+  $todo.Add('Shipped ontologies: fix the error above (ontology service and ONTOLOGY_APPROVAL_TOKEN), then run Load-EIF-Demo.cmd again.')
 } else {
-  $verb = if ($decisionJson.status -eq 'registered') { 'Registered and sent for review' } else { 'Already in the catalog' }
-  Write-Host "  $verb ($($decisionJson.ontology_id), $($decisionJson.lifecycle))."
-  if ($decisionJson.lifecycle -ne 'approved') {
-    $todo.Add("Decision ontology ($($decisionJson.ontology_id)): the ontology owner approves and publishes it on Ontology & Vocabularies > Ontology stack > Open, so Graph Explorer and the Windchill merge can use it.")
-  } else { Write-Host '  Approved.' -ForegroundColor Green }
+  foreach ($item in $shippedJson.ontologies) {
+    $verb = if ($item.status -eq 'registered') { 'Registered and sent for review' } else { 'Already in the catalog' }
+    Write-Host "  $($item.family): $verb ($($item.ontology_id), $($item.lifecycle))."
+    if ($item.lifecycle -ne 'approved') {
+      $todo.Add("$($item.family) ($($item.ontology_id)): the ontology owner approves and publishes it on Ontology & Vocabularies > Ontology stack > Open.")
+    }
+  }
 }
 
 # 4. Windchill source

@@ -23,8 +23,8 @@ from backend.ceim.resolution import analyze_entities
 class CEIMContract:
     version = "0.1.0"
     namespace = "https://depo.example.org/ceim/0.1/"
-    entity_types = frozenset({"Product", "ProductRevision", "Part", "Assembly", "Requirement", "QualityMeasurement", "Document", "Change", "Configuration", "Test", "Process", "Resource", "Feature", "Characteristic", "Datum", "DatumReferenceFrame", "PMIAnnotation", "GeometryBody"})
-    relationship_types = frozenset({"HAS_PART", "HAS_GEOMETRY", "HAS_FEATURE", "HAS_CHARACTERISTIC", "USES_DATUM", "USES_REFERENCE_FRAME", "REALIZES", "SATISFIES", "TRACE_TO", "DERIVED_FROM", "VERIFIED_BY", "VALIDATED_BY", "IMPACTS", "PRODUCES", "CONSUMES"})
+    entity_types = frozenset({"Product", "ProductRevision", "Part", "Assembly", "Requirement", "QualityMeasurement", "Document", "Change", "Configuration", "Test", "Process", "Resource", "Feature", "Characteristic", "Datum", "DatumReferenceFrame", "PMIAnnotation", "GeometryBody", "Nonconformance", "ProblemReport", "CAPA", "CAPAPlan", "CorrectiveAction"})
+    relationship_types = frozenset({"HAS_PART", "HAS_GEOMETRY", "HAS_FEATURE", "HAS_CHARACTERISTIC", "USES_DATUM", "USES_REFERENCE_FRAME", "REALIZES", "SATISFIES", "TRACE_TO", "DERIVED_FROM", "VERIFIED_BY", "VALIDATED_BY", "IMPACTS", "PRODUCES", "CONSUMES", "CONCERNS", "RAISED_FROM", "RESOLVED_BY", "HAS_PLAN", "HAS_ACTION", "HAS_FINDING"})
 
     def __init__(self, root: Path | None = None) -> None:
         self.root = root or Path(__file__).resolve().parents[2] / "data" / "ceim"

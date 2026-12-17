@@ -125,3 +125,24 @@ def test_an_unaccepted_learning_report_is_retried_not_done():
     settings = SimpleNamespace(read_token='t', agentic_base='http://agentic.example')
     status, detail = asyncio.run(orchestrator._summary_runner('CAPA')('1', settings, {}, transport))
     assert status == 'failed' and detail.startswith('No accepted report: Give at least three sections.')
+
+
+def test_short_report_is_sent_back_with_the_missing_section_names(monkeypatch):
+    monkeypatch.setenv('SUMMARY_LLM_RETRIES', '2')
+    short = {**GOOD, 'sections': GOOD['sections'][:1]}
+    prompts = []
+
+    async def chat(s, p):
+        prompts.append(json.loads(p))
+        return json.dumps(short if len(prompts) < 3 else GOOD), {}
+    out = asyncio.run(sm.draft(EV, chat))
+    assert out['accepted'] and len(prompts) == 3   # first answer, then two retries
+    reason = ' '.join(prompts[1]['rejected_because'])
+    assert 'Add these' in reason and 'Actions taken' in reason and 'Effectiveness' in reason
+
+
+def test_retries_are_bounded(monkeypatch):
+    monkeypatch.setenv('SUMMARY_LLM_RETRIES', '9')
+    assert sm.retries() == 5
+    monkeypatch.setenv('SUMMARY_LLM_RETRIES', 'x')
+    assert sm.retries() == 2
