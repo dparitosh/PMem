@@ -85,7 +85,10 @@ def rca_review(confirmation: dict, former: bool = False) -> str:
     if not confirmation.get('draft'):
         return f"Confirmed by {confirmation.get('confirmed_by')} on {str(confirmation.get('confirmed_at'))[:10]}."
     day = str(confirmation.get('created_at'))[:10]
-    return f"Confirmed by {confirmation['owner']} on {day}." if former else f'Drafted by the EIF agent on {day}. Not yet confirmed by a reviewer.'
+    if former:
+        return f"Confirmed by {confirmation['owner']} on {day}."
+    owner = confirmation.get('owner')
+    return f'Drafted by the EIF agent on {day}. ' + (f'Assigned reviewer: {owner} (Windchill owner); not yet confirmed.' if owner else 'Not yet confirmed by a reviewer.')
 
 
 def solution_review(selection: dict, former: bool = False) -> str:
@@ -94,7 +97,10 @@ def solution_review(selection: dict, former: bool = False) -> str:
     if not selection.get('draft'):
         return f"Selected: {options} by {selection.get('selected_by')} on {str(selection.get('selected_at'))[:10]}."
     day = str(selection.get('created_at'))[:10]
-    return f"Selected: {options} by {selection['owner']} on {day}." if former else f'Proposed by the EIF agent on {day}: {options}. Not yet selected by a reviewer.'
+    if former:
+        return f"Selected: {options} by {selection['owner']} on {day}."
+    owner = selection.get('owner')
+    return f'Proposed by the EIF agent on {day}: {options}. ' + (f'Assigned reviewer: {owner} (Windchill owner); not yet selected.' if owner else 'Not yet selected by a reviewer.')
 
 
 FORMER_REVIEW = {'EIF_RCA': ('rca', 'confirmation', re.compile(r'^Confirmed by .+ on (\d{4}-\d\d-\d\d)\.$', re.M)),

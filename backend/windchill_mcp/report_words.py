@@ -214,10 +214,11 @@ def earlier_result(text: Any) -> str:
         return 'On hold: the evidence was not complete.'
     if text.startswith('Disposition: review required'):
         return 'Passed to engineering review.'
-    match = re.match(r'Proposed by the EIF agent on (\S+): (.+?)\. Not yet selected by a reviewer', text)
+    match = re.match(r'Proposed by the EIF agent on (\S+): (.+?)\. (?:Not yet selected by a reviewer|Assigned reviewer: (.+?) \(Windchill owner\); not yet selected)', text)
     if match:
         options = [o.strip() for o in match.group(2).split(',')]
-        return f'Option{"s" if len(options) > 1 else ""} {joined(options)} proposed by EIF on {day(match.group(1))}. Not yet selected by a reviewer.'
+        pending = f'Assigned reviewer {match.group(3)} has not selected one yet.' if match.group(3) else 'Not yet selected by a reviewer.'
+        return f'Option{"s" if len(options) > 1 else ""} {joined(options)} proposed by EIF on {day(match.group(1))}. {pending}'
     match = re.search(r'Occurrence cause: (?:C\d+: )?(.+?)(?: Escape point: (.+))?$', text)
     if match:
         confirmed = text.startswith('Confirmed by')
@@ -243,6 +244,13 @@ def approval_statement(approvals: list[dict]) -> str:
     if None in ways:
         return 'This result does not record whether the steps were approved by a person or automatically.'
     return 'Some steps were approved automatically by a site setting; the table shows which.'
+
+
+def assigned_reviewer(owner: str | None, approvals: list[dict]) -> str | None:
+    """The Windchill owner named as the person who must review, while no person has. Never worded as a review done."""
+    if not owner or any(a.get('automatic') is False for a in approvals):
+        return None
+    return f'Assigned reviewer: {owner}, the owner of this change in Windchill. Review pending: {owner} has not yet reviewed this assessment.'
 
 
 def approval_way(approval: dict) -> str:

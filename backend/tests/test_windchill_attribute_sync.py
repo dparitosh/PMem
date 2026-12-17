@@ -21,8 +21,8 @@ def test_rca_pending_without_approver_then_completed_with_it():
     assert a.rca_attributes('1', RCA, False)['EIF_STATUS'] == 'PENDING'
     done = a.rca_attributes('1', RCA, False, 'Approver')
     assert done['EIF_STATUS'] == 'COMPLETED_INVESTIGATION' and 'C1: Seat out of tolerance' in done['EIF_RCA']
-    assert done['EIF_RCA'].startswith('Drafted by the EIF agent on 2026-12-10. Not yet confirmed by a reviewer.')
-    assert 'Approver' not in done['EIF_RCA'] and 'not shown by the evidence' in done['EIF_RCA']
+    assert done['EIF_RCA'].startswith('Drafted by the EIF agent on 2026-12-10. Assigned reviewer: Approver (Windchill owner); not yet confirmed.')
+    assert 'Confirmed by Approver' not in done['EIF_RCA'] and 'not shown by the evidence' in done['EIF_RCA']
     confirmed = {**RCA, 'confirmation': {'occurrence_cause': 'Seat', 'escape_point': '', 'confirmed_by': 'q.lead', 'confirmed_at': '2026-12-12T08:00:00Z'}}
     assert a.rca_attributes('1', confirmed, False, 'Approver')['EIF_RCA'].startswith('Confirmed by q.lead on 2026-12-12.')
     assert 'C1 [machine, supported]' in done['EIF_INV_SUMMAY']
@@ -34,8 +34,8 @@ def test_solution_selects_recommendation_under_approver():
     assert a.solution_attributes('1', SOL, False, 'COMPLETED_SOLUTION')['EIF_STATUS'] == 'PENDING'
     done = a.solution_attributes('1', SOL, False, 'COMPLETED_SOLUTION', 'Approver')
     assert done['EIF_STATUS'] == 'COMPLETED_SOLUTION' and 'O1 [corrective] Regrind seat' in done['EIF_SOLU_OPTIONS']
-    assert done['EIF_RECOMM_OPTION'].startswith('Proposed by the EIF agent on 2026-12-10: O1. Not yet selected by a reviewer.')
-    assert 'Approver' not in done['EIF_RECOMM_OPTION']
+    assert done['EIF_RECOMM_OPTION'].startswith('Proposed by the EIF agent on 2026-12-10: O1. Assigned reviewer: Approver (Windchill owner); not yet selected.')
+    assert 'by Approver' not in done['EIF_RECOMM_OPTION']
     selected = {**SOL, 'selection': {'options': ['O1'], 'selected_by': 'q.lead', 'selected_at': '2026-12-12T08:00:00Z'}}
     assert a.solution_attributes('1', selected, False, 'COMPLETED_SOLUTION', 'Approver')['EIF_RECOMM_OPTION'].startswith('Selected: O1 by q.lead')
 
@@ -71,8 +71,9 @@ def test_reports_name_a_reviewer_only_when_there_is_one(monkeypatch):
     monkeypatch.setattr(capa_reports.outcome_pdf, 'render_record', lambda meta, content: seen.append(str((meta, content))) or b'')
     capa_reports.rca_report('1', RCA, a.rca_confirmation(RCA, 'Approver'))
     capa_reports.solution_report('1', SOL, a.solution_selection(SOL, 'Approver'))
-    assert all('Approver' not in text and 'Approved by' not in text for text in seen)
+    assert all('Approved by' not in text and 'Reviewed by Approver' not in text and 'by Approver on' not in text for text in seen)
     assert 'No person has confirmed this yet' in seen[0] and 'No person has selected this yet' in seen[1]
+    assert all('Assigned reviewer: Approver (Windchill owner).' in text for text in seen)   # named, never as having reviewed
 
 
 def test_impact_needs_outcome():

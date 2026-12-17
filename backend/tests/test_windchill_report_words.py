@@ -44,7 +44,17 @@ def test_approvals_say_whether_a_person_gave_them():
 @pytest.mark.parametrize('text,said', [
     ('Disposition: needs evidence (0 of 6 checks met, see report) Linked CAPA 1: x', 'On hold: the evidence was not complete.'),
     ('Proposed by the EIF agent on 2026-12-12: O1, O2. Not yet selected by a reviewer. EIF recommended: O1.', 'Options O1 and O2 proposed by EIF on 12 Dec 2026. Not yet selected by a reviewer.'),
+    ('Proposed by the EIF agent on 2026-12-16: O1. Assigned reviewer: Site, Administrator (Windchill owner); not yet selected. EIF recommended: O1.',
+     'Option O1 proposed by EIF on 16 Dec 2026. Assigned reviewer Site, Administrator has not selected one yet.'),
     ('Occurrence cause: C1: Seat wear Escape point: not shown by the evidence', 'Probable cause: Seat wear. Why it was not caught: not known.'),
     ('No EIF decision recorded', 'No EIF result on this record.')])
 def test_earlier_results_read_as_statements(text, said):
     assert w.earlier_result(text) == said
+
+
+def test_assigned_reviewer_is_the_windchill_owner_until_a_person_approves():
+    auto = [{'action': 'accept', 'by': 'svc', 'automatic': True}]
+    line = w.assigned_reviewer('j.smith', auto)
+    assert line.startswith('Assigned reviewer: j.smith, the owner of this change in Windchill.') and 'has not yet reviewed' in line
+    assert w.assigned_reviewer('j.smith', [{'by': 'q.lead', 'automatic': False}]) is None   # a person approved
+    assert w.assigned_reviewer('', auto) is None and w.assigned_reviewer(None, []) is None

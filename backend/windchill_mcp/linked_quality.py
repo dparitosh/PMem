@@ -75,6 +75,8 @@ async def collect(number: str, read_rows: RowReader, stored: Stored) -> dict[str
     parts, title = {i['number'] for i in affected(row)}, _v(row.get('Name')).casefold()
     change = {'title': _v(row.get('Name')), 'state': _v(row.get('State')), 'description': _short(row.get('Description')) or None,
               'parts': [{'number': i['number'], 'name': i['name']} for i in affected(row)]}
+    if _v(row.get('CreatedBy')):
+        change['owner'] = _v(row.get('CreatedBy'))[:128]  # the change's Windchill owner: its assigned reviewer
     linked = {_v(o.get('Number')): _v(o.get('Name')) for o in row.get('ReferenceObjects') or []
               if isinstance(o, dict) and CAPA_ID in str(o.get('ID')) and contract.NUMBER.match(_v(o.get('Number')))}
     capas = [await _capa(n, name, stored) for n, name in sorted(linked.items())[:MAX_CAPAS]]

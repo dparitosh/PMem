@@ -9,7 +9,7 @@ import pytest
 from backend.windchill_mcp import attribute_sync, linked_quality as lq, outcome_pdf, poller
 
 PARTS = [{'Number': 'SHAFT-1', 'Name': 'Shaft'}]
-CHANGE = {'Number': '10019', 'Name': 'Recalibrate', 'AffectedObjects': PARTS, 'ReferenceObjects': [
+CHANGE = {'Number': '10019', 'Name': 'Recalibrate', 'CreatedBy': 'j.smith', 'AffectedObjects': PARTS, 'ReferenceObjects': [
     {'ID': 'OR:com.ptc.qualitymanagement.capa.request.CAPAChangeRequest:1', 'Number': '0000010017', 'Name': 'Micro slip'},
     {'ID': 'OR:wt.doc.WTDocument:2', 'Number': 'DOC-1', 'Name': 'Other'}]}
 OTHERS = [CHANGE,
@@ -42,6 +42,7 @@ def collect(rca=RCA, solution=SOLUTION, change=CHANGE):
 def test_linked_capa_and_history_are_read():
     found = collect()
     capa, = found['capas']
+    assert found['change']['owner'] == 'j.smith'   # the change's Windchill owner, its assigned reviewer
     assert capa['number'] == '0000010017' and capa['cause'] == 'Oversize seat' and [o['id'] for o in capa['options']] == ['O1']
     assert capa['options'][0]['verification'] == 'measure the fit' and capa['reviewed_by'] is None
     assert [(h['number'], h['same_title'], h['decision']) for h in found['history']] == [

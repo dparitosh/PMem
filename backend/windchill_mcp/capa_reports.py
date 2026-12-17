@@ -37,7 +37,8 @@ def _review(decision: dict, verb: str) -> tuple[str, str]:
     """The reviewer and date, or plainly that there is none. A reviewed report has its own file name, so it is attached
     next to the draft it replaces."""
     if decision.get('draft'):
-        return 'Review', f"No person has {verb} this yet. EIF drafted it on {words.day(decision.get('created_at'))}."
+        owner = f" Assigned reviewer: {decision['owner']} (Windchill owner)." if decision.get('owner') else ''
+        return 'Review', f"No person has {verb} this yet. EIF drafted it on {words.day(decision.get('created_at'))}.{owner}"
     return 'Review', f"{verb.capitalize()} by {decision.get(f'{verb}_by')} on {words.day(decision.get(f'{verb}_at'))}."
 
 

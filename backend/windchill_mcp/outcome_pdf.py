@@ -221,6 +221,7 @@ def blocks(document: dict[str, Any], json_sha256: str) -> list[tuple]:
           [('para', 'No approved lesson exists for these parts yet. Quality approves lessons when a change or CAPA is closed.')]),
         ('section', '6  Approvals in EIF Change Control'),
         ('para', words.approval_statement(approvals)),
+        *([('para', reviewer)] if (reviewer := words.assigned_reviewer(((document.get('linked_quality') or {}).get('change') or {}).get('owner'), approvals)) else []),
         *([('table', ('Step', 'Name', 'Date and time', 'How'),
             [(words.STEP.get(str(a.get('action')), _text(a.get('action')).capitalize()), _text(a.get('by')), _when(a.get('at')), words.approval_way(a))
              for a in approvals], (0.28, 0.22, 0.24, 0.26))] if approvals else []),
