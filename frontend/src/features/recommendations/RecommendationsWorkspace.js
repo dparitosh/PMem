@@ -30,12 +30,12 @@ const recordContext = row => [
   row.bom_type,
 ].filter(Boolean).join(' · ');
 
-const RecommendationsWorkspace = ({ initialService = 'similar-parts', lockedService = '' }) => {
+const RecommendationsWorkspace = ({ initialService = 'similar-parts', lockedService = '', initialInput = '' }) => {
   // lockedService shows one analysis without the service tabs (e.g. the Change Impact page).
   const [activeService, setActiveService] = useState(lockedService || initialService);
   const serviceTabs=useRef([]);
   const tabId=useId();
-  const [inputValue, setInputValue] = useState('');
+  const [inputValue, setInputValue] = useState(initialInput);
   const [objectContext, setObjectContext] = useState({});
   const [objectMatches, setObjectMatches] = useState(null);
   const [selectedRecord, setSelectedRecord] = useState(null);
@@ -265,11 +265,12 @@ const RecommendationsWorkspace = ({ initialService = 'similar-parts', lockedServ
   };
 
   const services = [
+    { id: 'change-impact', Icon: Search, label: 'What-if impact', hint: 'Before a change exists: what changing a part would affect', color: C.primaryText },
     { id: 'similar-parts', Icon: Layers, label: 'Similar Parts', hint: 'Compare parts before you decide on reuse', color: C.primaryText },
     { id: 'manufacturing', Icon: Factory, label: 'Process Context', hint: 'See the processes around a part or assembly', color: C.green },
   ];
   // Change impact is not a tab here (it has its own page) but remains a selectable analysis.
-  const knownServices=[...services,{ id: 'change-impact', Icon: Search, label: 'Change Impact', color: C.orange }];
+  const knownServices=services;
   const canAnalyse=recommendationReady&&activeServiceReadiness!==false&&activeServiceReadiness?.ready!==false;
   const selectedService=knownServices.find(service=>service.id===activeService);
   const navigate=(event,index)=>{
@@ -285,7 +286,7 @@ const RecommendationsWorkspace = ({ initialService = 'similar-parts', lockedServ
       </div>
     )}
     {!lockedService&&<div className="recommendation-services" role="tablist" aria-label="Engineering insight analyses">{services.map((service,index)=><button key={service.id} type="button" role="tab" id={`${tabId}-${service.id}`} aria-label={service.label} aria-describedby={`${tabId}-${service.id}-hint`} aria-controls={`${tabId}-analysis`} aria-selected={activeService===service.id} tabIndex={activeService===service.id?0:-1} ref={node=>{serviceTabs.current[index]=node;}} onClick={()=>handleSelect(service.id)} onKeyDown={event=>navigate(event,index)}><service.Icon size={20} aria-hidden="true"/><span><strong>{service.label}</strong><small id={`${tabId}-${service.id}-hint`}>{service.hint}</small></span></button>)}</div>}
-    <section role={lockedService?'region':'tabpanel'} id={`${tabId}-analysis`} aria-labelledby={lockedService?undefined:`${tabId}-${activeService}`} aria-label={lockedService?selectedService?.label:undefined} tabIndex={0}>
+    <section role={lockedService?'region':'tabpanel'} id={`${tabId}-analysis`} aria-labelledby={lockedService?undefined:`${tabId}-${activeService}`} aria-label={lockedService?(lockedService==='change-impact'?'Change impact':selectedService?.label):undefined} tabIndex={0}>
       {<>
       {recommendationReady&&(activeServiceReadiness===false||activeServiceReadiness?.ready===false)&&<p role="status" className="recommendation-notice">{activeServiceReadiness?.message||'This analysis is not ready. Review source graph data and retry readiness.'}</p>}
       <div className="recommendation-setup">

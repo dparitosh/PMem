@@ -4,6 +4,7 @@ import { apiErrorMessage } from '../utils/apiErrorMessage';
 import ChangeReviewForm from './ChangeReviewForm';
 import { InvestigationsView } from './ChangeImpactPage';
 import RootCauseAnalysis from './RootCauseAnalysis';
+import RecommendationsWorkspace from '../features/recommendations/RecommendationsWorkspace.js';
 import { Field, Outcome } from './ChangeOutcome';
 import './ChangesPage.css';
 
@@ -129,9 +130,25 @@ function Investigation({ inv }) {
   );
 }
 
-function Impact({ state }) {
+// Graph impact of one affected part: assemblies, requirements, processes and the realization chain. It reads EIF's
+// graph, so it works while Windchill is offline.
+function GraphImpact({ parts }) {
+  const [part, setPart] = useState(parts[0] || '');
+  if (!parts.length) return null;
+  return (
+    <section className="changes__card" aria-label="Graph impact">
+      <h3>Graph impact: requirements, processes and realization</h3>
+      {parts.length > 1 && <div className="changes__tabs" role="tablist" aria-label="Affected part">
+        {parts.map(p => <button key={p} type="button" role="tab" aria-selected={part === p} onClick={() => setPart(p)}>{p}</button>)}
+      </div>}
+      <RecommendationsWorkspace key={part} lockedService="change-impact" initialInput={part} />
+    </section>
+  );
+}
+
+function Impact({ state, change }) {
   const data = state.data;
-  if (!data) return <Pending state={state} what="the product structure" />;
+  if (!data) return <div className="changes__stack"><Pending state={state} what="the product structure" /><GraphImpact parts={change.affected_parts || []} /></div>;
   return (
     <div className="changes__stack">
       <div className="changes__metrics">
@@ -158,6 +175,7 @@ function Impact({ state }) {
           <ul className="changes__chips">{data.top_assemblies.map(t => <li key={t}>{t}</li>)}</ul>
         </section>
       )}
+      <GraphImpact parts={change.affected_parts || []} />
     </div>
   );
 }
@@ -231,7 +249,7 @@ function Workspace({ number, onBack }) {
       </div>
       <div role="tabpanel" aria-label={TABS.find(([id]) => id === tab)?.[1]}>
         {tab === 'summary' && <Summary change={change} />}
-        {tab === 'impact' && <Impact state={assessment} />}
+        {tab === 'impact' && <Impact state={assessment} change={change} />}
         {tab === 'root-cause' && <RootCause state={assessment} />}
         {tab === 'investigation' && <InvestigationsView fixedRecord={`CR:${number}`} />}
         {tab === 'review' && <ChangeReviewForm change={change} onDone={() => setReload(value => value + 1)} />}

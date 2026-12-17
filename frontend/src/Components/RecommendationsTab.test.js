@@ -122,7 +122,8 @@ test('one service selector and input replace duplicate scenarios and misrouted s
  ready();render(<RecommendationsTab/>);
  await readinessChecked();
  expect(screen.queryAllByRole('heading',{name:'Recommendations'}).length).toBeLessThanOrEqual(1); // page title comes from the app header
- expect(screen.getAllByRole('tab')).toHaveLength(2);
+ expect(screen.getAllByRole('tab')).toHaveLength(3);
+ expect(screen.getByRole('tab',{name:'What-if impact'})).toBeVisible();   // before a change exists; a change has its own impact
  // investigations and root cause analysis belong to changes, not to Engineering Insights
  expect(screen.queryByRole('tab',{name:'Root cause analysis'})).toBeNull();
  expect(screen.queryByRole('tab',{name:'Engineering investigation'})).toBeNull();
@@ -131,8 +132,8 @@ test('one service selector and input replace duplicate scenarios and misrouted s
  fireEvent.keyDown(screen.getByRole('tab',{name:'Similar Parts'}),{key:'ArrowRight'});
  expect(screen.getByRole('tab',{name:'Process Context'})).toHaveFocus();
  fireEvent.keyDown(screen.getByRole('tab',{name:'Process Context'}),{key:'ArrowRight'});
- expect(screen.getByRole('tab',{name:'Similar Parts'})).toHaveFocus();
- expect(screen.getByLabelText('Reference part')).toBeVisible();
+ expect(screen.getByRole('tab',{name:'What-if impact'})).toHaveFocus();
+ expect(screen.getByLabelText('Changed item')).toBeVisible();
  expect(API_METHODS.recommendations.manufacturing).not.toHaveBeenCalled();
 });
 test.each([false,{ready:false,message:'Missing process links'}])('service-specific readiness blocks analysis (%j)',async serviceReadiness=>{

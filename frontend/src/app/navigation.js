@@ -21,7 +21,7 @@ export const navigationItems = [
   { id: 'data-quality', label: 'Data Quality', icon: ixIconName.auditReport },
   { id: 'graph-analytics', hidden: true, label: 'Graph Analytics', icon: ixIconName.search },
   { id: 'recommendations', label: 'Engineering Insights', icon: ixIconName.shieldCheck },
-  { id: 'change-impact', label: 'Change Impact', icon: ixIconName.warning },
+  { id: 'change-impact', hidden: true, label: 'Change Impact', icon: ixIconName.warning },
   { id: 'reports', label: 'Memory insights', icon: ixIconName.documentCode },
   { id: 'admin', label: 'Admin', icon: ixIconName.projectSettings },
 ];
@@ -72,7 +72,7 @@ export const pageAliases = {
 };
 
 export const navigationGroups = [
-  {label:'Decision intelligence', pages:['changes','recommendations','change-impact','whereused','reports']},
+  {label:'Decision intelligence', pages:['changes','recommendations','whereused','reports']},
   {label:'Ingest', pages:['import','data-flow']},
   {label:'Ontology Junction', pages:['ontology','registry','catalog','data-products','data-quality']},
   {label:'Model Explore', pages:['graph','modeling','requirements','qif','golden-config']},

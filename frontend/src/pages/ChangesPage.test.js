@@ -21,6 +21,7 @@ vi.mock('../services/agenticApi', () => ({ agenticAPI: { changeIntelligence: {
 } } }));
 
 vi.mock('./ChangeImpactPage', () => ({ InvestigationsView: ({ fixedRecord }) => <p>Investigation view {fixedRecord || 'all'}</p> }));
+vi.mock('../features/recommendations/RecommendationsWorkspace.js', () => ({ default: ({ lockedService, initialInput }) => <p>Graph {lockedService} of {initialInput}</p> }));
 vi.mock('./RootCauseAnalysis', () => ({ default: () => <p>Root cause analysis view</p> }));
 vi.mock('./ChangeReviewForm', () => ({ default: ({ change }) => <p>Review form for {change.number}</p> }));
 
@@ -41,6 +42,7 @@ describe('ChangesPage', () => {
     expect(screen.queryByText('CR-2026-000021')).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: 'Impact' }));
     expect(await screen.findByText('ROTOR-1 → MOTOR-9')).toBeTruthy();
+    expect(screen.getByText('Graph change-impact of SHAFT-1500')).toBeTruthy();   // graph impact inside the change
     expect(screen.getByText('Engineering investigation · Seat package')).toBeTruthy();
     expect(screen.getByText('Recommended')).toBeTruthy();
     expect(screen.getByText(/Fails Temperature/)).toBeTruthy();
