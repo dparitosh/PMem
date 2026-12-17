@@ -105,3 +105,23 @@ def test_gate_rejects_uncited_unknown_parts_and_bad_outcome():
     out = asyncio.run(sm.draft(EV, chat))
     text = ' '.join(out['problems'])
     assert not out['accepted'] and 'Outcome value' in text and 'E9' in text and 'HOUS-1500' not in sm.KINDS and 'parts must be from' in text
+
+
+def test_lesson_parts_are_matched_to_the_record_part_numbers():
+    from backend.agentic_service import summary_agent as s
+    parts = {'ASM-ROT-1500', 'SHAFT-1500'}
+    assert s.match_parts(['SHAFT-1500 Rotor Shaft', 'asm-rot-1500'], parts) == ['SHAFT-1500', 'ASM-ROT-1500']
+    assert s.match_parts([], parts) == ['ASM-ROT-1500', 'SHAFT-1500']           # no part named: the record's parts
+    assert s.match_parts(['HOUS-1'], parts) == ['HOUS-1']                         # another part stays, the gate rejects it
+    assert s.match_parts(['SHAFT-15000'], parts) == ['SHAFT-15000']               # a longer number is not a match
+
+
+def test_an_unaccepted_learning_report_is_retried_not_done():
+    import asyncio, httpx
+    from types import SimpleNamespace
+    from backend.windchill_mcp import orchestrator
+    body = {'accepted': False, 'problems': ['Give at least three sections.']}
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, json=body))
+    settings = SimpleNamespace(read_token='t', agentic_base='http://agentic.example')
+    status, detail = asyncio.run(orchestrator._summary_runner('CAPA')('1', settings, {}, transport))
+    assert status == 'failed' and detail.startswith('No accepted report: Give at least three sections.')

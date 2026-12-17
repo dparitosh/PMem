@@ -235,7 +235,8 @@ def _summary_runner(kind: str):
         if body.get('accepted'):
             r = body.get('report') or {}
             return 'done', f"Report ready for review: outcome {(r.get('outcome') or {}).get('value')}, {len(r.get('lessons') or [])} lessons."
-        return 'done', f"No accepted report: {body.get('error') or ' '.join(body.get('problems') or [])}"[:300]
+        # Not accepted: 'failed', so it is tried again (at most MAX_ATTEMPTS per record edit) and shows as not done.
+        return 'failed', f"No accepted report: {body.get('error') or ' '.join(body.get('problems') or [])}"[:300]
     return run
 
 

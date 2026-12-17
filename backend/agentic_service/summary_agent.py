@@ -198,6 +198,19 @@ def normalize(p: Any) -> Any:
             'gaps': [clean(g) for g in p.get('gaps') or [] if clean(g)][:10]}
 
 
+def match_parts(named: list[str], parts: set[str]) -> list[str]:
+    """The record's part numbers a lesson names. The model often adds the part name ('SHAFT-1500 Rotor Shaft') or changes
+    case; each part number found in its text counts. A lesson naming none applies to the record's own parts. Text that
+    names no part of this record is kept as written, so the gate still rejects it."""
+    if not named:
+        return sorted(parts)
+    out = []
+    for text in named:
+        found = [p for p in sorted(parts) if re.search(rf'(?<![\w-]){re.escape(p)}(?![\w-])', text, re.I)]
+        out += found or [text]
+    return list(dict.fromkeys(out))
+
+
 def gate(p: Any, kind: str, known: set[str], parts: set[str]) -> list[str]:
     if not isinstance(p, dict) or not p['summary']['text']:
         return ['The model did not return a report as JSON.']
@@ -213,6 +226,7 @@ def gate(p: Any, kind: str, known: set[str], parts: set[str]) -> list[str]:
     if p['outcome']['value'] not in OUTCOMES[kind]:
         problems.append(f"Outcome value must be one of {', '.join(OUTCOMES[kind])}.")
     for i, l in enumerate(p['lessons'], 1):
+        l['parts'] = match_parts(l['parts'], parts)
         if len(l['lesson']) < 10 or not l['evidence'] or set(l['evidence']) - known:
             problems.append(f'Lesson {i}: state it and cite evidence ids that exist.')
         if not l['parts'] or set(l['parts']) - parts:
@@ -241,9 +255,11 @@ async def draft(evidence: dict[str, Any], chat) -> dict[str, Any]:
         error = f'The language model is unavailable ({type(exc).__name__}).'
     accepted = not problems and not error and report is not None
     final = report if accepted else None
+    rejected_reply = None if accepted or error else (text or '')[:6000]   # kept so a rejection can be traced
     rca_agent.log_outcome('Summary', evidence, started, accepted, problems, error)
     return {'record': evidence['record'], 'title': KINDS[kind], 'evidence': evidence['facts'], 'gaps': evidence['gaps'],
             'report': final, 'accepted': accepted, 'problems': [] if accepted else problems, 'error': error, 'model': model,
+            'rejected_reply': rejected_reply,
             'report_digest': rca_agent.digest(final) if final else None, 'created_at': rca_agent.datetime.now(rca_agent.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
             'approval': None}
 
