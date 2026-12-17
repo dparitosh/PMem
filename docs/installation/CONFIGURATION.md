@@ -99,6 +99,23 @@ Then, once per environment, with EIF running:
 
 Start and Restart check these settings. If one is missing they print `Windchill auto-pull is on ... but was not started. Missing: ...`, naming the settings (never their values), and the rest of EIF keeps running. A running poller writes `Discovered n change(s)` every cycle to `logs\windows-services\windchill-poller.err.log`.
 
+## Windchill ontology and decision merge
+
+The Windchill ontology is built from the customer's own Windchill data, and EIF can merge it with the Decision ontology. Both are off by default and both produce drafts only. The ontology owner approves and applies them on **Ontology & Vocabularies**.
+
+1. **Load the Decision ontology.** `Load-EIF-Demo.cmd` registers the shipped Decision ontology 1.1 (`data\ceim\ceim-decision-v1.1.ttl`) once and requests review. The owner approves and publishes it, starting from **Ontology stack**, then **Open**.
+2. **Turn on the two steps.** Add these lines to `.env.local`, then Restart. Both need `ONTOLOGY_APPROVAL_TOKEN`.
+
+   ```
+   WINDCHILL_ONTOLOGY_REFRESH_ENABLED=true
+   WINDCHILL_ONTOLOGY_MERGE_ENABLED=true
+   ```
+3. **What the poller does.**
+   - **Building the Windchill ontology.** The poller records the Windchill types, attributes and links of every change it sends. On its first run it also reads the changes it sent before (read-only). It then registers the Windchill ontology as a draft in layer 3 of the ontology stack. It runs the same policy and quality checks as an engineering import, and registers again only when the content changes.
+   - **Domains.** Each concept carries its domain from `config\windchill-ontology.json` (setting `WINDCHILL_ONTOLOGY_CONFIG`): product (AP242), or change (CEIM decision). A type or attribute that is not listed there is marked *unassigned* and named in the poller log. Map it in that file.
+   - **Merge.** When the Windchill ontology or the Decision ontology has a new version, the poller prepares a merge preview. It appears in Change Control. The owner applies it on **Ontology & Vocabularies** in the alignment view, using merge mode.
+4. **Check.** The poller log prints `Windchill ontology:` and `Ontology merge:` each cycle. Windchill changes also appear in OSLC as change requests (`/oslc/change-control/records?source=plm_changes`).
+
 ## Customer sandbox: Ollama and Engineering ODS acceptance
 
 Install the complete reviewed customer ZIP using [the installation runbook](../../INSTALLATION.md); do not copy a workstation virtual environment, `.env.local`, runtime IDs or publication receipts. Provision PostgreSQL/Neo4j first. Keep the independent [ODS toolkit](../../deploy/standalone/engineering_ods/README.md) outside the application directory. Setup/upgrade do not install Ollama, download models or publish demo data.

@@ -38,6 +38,8 @@ With `WINDCHILL_AUTO_APPROVE=true` (off by default) it also accepts, authorizes 
 
 ## Compatibility ownership
 
+`GET /api/v1/ontologies/stack` (graph read) returns every registered ontology placed in one of four layers (industry foundation, application, standards and source systems, business and decision), with one current version per family and older versions as history. The layers come from `backend/ontology_service/resources/ontology-stack.json`.
+
 The `/api/v1/ontology` namespace is split during migration: upload, registered
 artifacts, taxonomy, reasoning, inference preview and export belong to ingestion;
 semantic rules, mappings and domain workbench operations belong to ontology.

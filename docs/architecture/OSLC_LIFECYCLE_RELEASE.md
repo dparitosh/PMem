@@ -26,6 +26,7 @@ The OSLC service now owns the read-only cross-workspace evidence API:
 - `GET /api/v1/change-control/records?source=all&limit=25&offset=0`
 - `GET /api/v1/change-control/records/{source}/{identifier}`
 - Negotiated OSLC representations at the equivalent `/oslc/change-control/records` paths.
+- `GET /api/v1/change-control/records?source=plm_changes`: Windchill changes EIF received (`speed_path_events`, standard `windchill`), read-only. Each is an `oslc_cm:ChangeRequest`, also typed with its Windchill ontology class from `config/windchill-ontology.json`. It carries the Windchill state, the affected parts (`dcterms:subject`), the BOM line count and an `oslc_cm:relatedChangeRequest` link to its decision evidence. Windchill stays the system of record; one resource is listed per received event.
 
 Registered graph-read access is required. This API intentionally projects only allowlisted review, execution, delivery, identity and digest fields; source documents, API keys, package paths and raw exception messages are excluded. Collection reads page each selected registry namespace independently. Source failures are explicit and an all-source failure returns 503. Counts concern loaded evidence records, not distinct end-to-end change requests. The UI entry is **Change Control** (`#/change-control`). Reconnect cancels stale reads and refreshes the view.
 

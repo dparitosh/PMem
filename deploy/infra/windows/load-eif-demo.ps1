@@ -3,9 +3,11 @@
 #   1. Checks EIF is running and lists any missing Windchill setting (names only, never values).
 #   2. Engineering ODS: generates the two demo investigations (INV-2026-031 with its historical 8D case, and the
 #      follow-up INV-2026-044), registers them and requests review.
-#   3. Registers and approves the Windchill PLM source the poller records under.
-#   4. Checks that the SysML import and KPI reporting workflows are approved and whether KPI reports exist (read only).
-#   5. Prints what owners and the Windchill team still do.
+#   3. Decision ontology: registers the shipped Decision ontology 1.1 in the catalog and requests review (once).
+#   4. Registers and approves the Windchill PLM source the poller records under, and names the Windchill ontology
+#      settings (refresh from ingested data, merge with the Decision ontology) that are still off.
+#   5. Checks that the SysML import and KPI reporting workflows are approved and whether KPI reports exist (read only).
+#   6. Prints what owners and the Windchill team still do.
 # Runtime state goes to data\demo\engineering-ods (not in git). Tokens come from .env.local and are never printed.
 param(
   [string]$EnvFile = '.env.local',
@@ -104,7 +106,24 @@ foreach ($dataset in $datasets) {
   }
 }
 
-# 3. Windchill source
+# 3. Decision ontology
+Write-Step 'Decision ontology'
+$ontologyBase = "http://${urlHost}:$ontologyPort"
+$decision = & $python -B (Join-Path $PSScriptRoot 'demo_decision_ontology.py') --base $ontologyBase 2>&1
+$decisionText = ($decision | ForEach-Object { [string]$_ }) -join ' '
+try { $decisionJson = $decisionText | ConvertFrom-Json } catch { $decisionJson = $null }
+if ($LASTEXITCODE -ne 0 -or -not $decisionJson) {
+  Write-Warning "  Decision ontology could not be registered: $decisionText"
+  $todo.Add('Decision ontology: fix the error above (ontology service and ONTOLOGY_APPROVAL_TOKEN), then run Load-EIF-Demo.cmd again.')
+} else {
+  $verb = if ($decisionJson.status -eq 'registered') { 'Registered and sent for review' } else { 'Already in the catalog' }
+  Write-Host "  $verb ($($decisionJson.ontology_id), $($decisionJson.lifecycle))."
+  if ($decisionJson.lifecycle -ne 'approved') {
+    $todo.Add("Decision ontology ($($decisionJson.ontology_id)): the ontology owner approves and publishes it on Ontology & Vocabularies > Ontology stack > Open, so Graph Explorer and the Windchill merge can use it.")
+  } else { Write-Host '  Approved.' -ForegroundColor Green }
+}
+
+# 4. Windchill source
 Write-Step 'Windchill'
 if ($SkipWindchill) {
   Write-Host 'Skipped (-SkipWindchill).'
@@ -128,10 +147,14 @@ if ($SkipWindchill) {
     else { Write-Warning ('  Windchill source setup failed: ' + (($setup | ForEach-Object { [string]$_ }) -join ' ')); $todo.Add('Windchill source: fix the error above and run Load-EIF-Demo.cmd again.') }
   }
   if ($env:WINDCHILL_ORCHESTRATOR_ENABLED -ne 'true') { $todo.Add('Set WINDCHILL_ORCHESTRATOR_ENABLED=true and Restart, so agents start on Windchill states.') }
+  $ontologyOff = @('WINDCHILL_ONTOLOGY_REFRESH_ENABLED', 'WINDCHILL_ONTOLOGY_MERGE_ENABLED' | Where-Object { [Environment]::GetEnvironmentVariable($_) -ne 'true' })
+  if ($ontologyOff.Count) {
+    $todo.Add('Windchill ontology: set ' + ($ontologyOff -join '=true and ') + '=true in .env.local and Restart. The poller then builds the Windchill ontology from the ingested data (a draft) and prepares its merge with the Decision ontology; owners approve both (CONFIGURATION.md, "Windchill ontology and decision merge").')
+  }
   $todo.Add('Windchill team: load deliverables\windchill-bearing-demo (CSV files, see its README), set EIF_SOURCE_ID=CHG-INV-031 on the demo change, then move the CR to AI_PENDING. Start any workflow review only after EIF_STATUS=COMPLETED_IMPACT.')
 }
 
-# 4. SysML import and KPI reporting (read only)
+# 5. SysML import and KPI reporting (read only)
 Write-Step 'SysML import and KPI reporting'
 $pipelineUrl = ([string]$env:DATA_PIPELINE_SERVICE_URL).TrimEnd('/')
 if (-not $pipelineUrl) { $pipelineUrl = "http://${urlHost}:$pipelinePort/api/v1" }
@@ -154,7 +177,7 @@ try {
   $todo.Add('SysML import and KPI reporting could not be checked. Check the data pipeline service, then run Load-EIF-Demo.cmd again.')
 }
 
-# 5. What is left
+# 6. What is left
 Write-Step 'Still to do'
 if ($todo.Count -eq 0) { Write-Host 'Nothing. The demo is loaded.' -ForegroundColor Green }
 else { $i = 1; foreach ($item in $todo) { Write-Host ("{0}. {1}" -f $i, $item); $i++ } }
