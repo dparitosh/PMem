@@ -342,8 +342,9 @@ async def answer(question: str) -> dict[str, Any] | None:
     except (OSError, ValueError):
         state = {}
     found = intent(question, state)
-    if found is None:
-        return None
+    if found is None:   # a question about the decisions on a part is answered from EIF's decision records
+        from . import part_decisions
+        return await asyncio.to_thread(part_decisions.answer, question, state, change_workspace.lessons_for_parts)
     what, value = found
     problems: list[str] = []
     if what == 'process':
