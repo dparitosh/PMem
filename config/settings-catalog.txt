@@ -182,6 +182,8 @@ EIF_SPARK_NEO4J_ENABLED | false | keep | Spark connection to Neo4j. | Keep false
 EIF_SPARK_POSTGRES_ENABLED | false | keep | Spark connection to PostgreSQL. | Keep false.
 EIF_SPARK_POSTGRES_DRIVER_JAR | C:\EIF\drivers\postgresql-42.7.13.jar | keep | PostgreSQL driver file for Spark. | Only with Spark.
 EIF_PIPELINE_SCHEDULER_ENABLED | false | keep | Starts data jobs by timetable. | Keep false; people start the jobs.
+EIF_REPORT_REFRESH_ENABLED | false | choose | Refreshes the reports in config/report-refresh.json on their timetable: new snapshot, prepared records, reporting tables. A reporting model approved once is carried to each refresh while its definition is unchanged. | Turn on after the first report of each source is approved.
+REPORT_REFRESH_CONFIG | config/report-refresh.json | keep | Which reports refresh, from which source, under which approved model name, and how often. | Keep.
 #CI_INVESTIGATION_SCENARIO | - | keep | Investigation file used instead of the knowledge graph. | Leave it out. Only for a site without a graph.
 #CI_INVESTIGATION_SCENARIO_DIR | - | keep | Folder with more such files. | Leave it out.
 #EIF_DEPLOYMENT_ID | <site-name> | choose | Name of this installation in the release certificate. | Only for deploy/certify-eif-release.ps1.

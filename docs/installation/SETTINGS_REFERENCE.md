@@ -1,6 +1,6 @@
 # EIF settings: what to enter and why
 
-This page explains all 259 settings of the root `.env.local`. It is part of installation step 2.3 in [INSTALLATION.md](../../INSTALLATION.md#step-23-check-your-settings). It is generated from `config/settings-catalog.txt`, the same source as the comments inside `.env.local`.
+This page explains all 261 settings of the root `.env.local`. It is part of installation step 2.3 in [INSTALLATION.md](../../INSTALLATION.md#step-23-check-your-settings). It is generated from `config/settings-catalog.txt`, the same source as the comments inside `.env.local`.
 
 **You do not have to read all of it.** Setup asks for sections 1 and 3 and fills in the rest. Look up a setting here when `Check-EIF-Settings.cmd` names it, or when you turn on an optional feature.
 
@@ -207,6 +207,8 @@ All are off or have a working default. Read only the lines of a feature you want
 | `EIF_SPARK_POSTGRES_ENABLED` | Leave it | Spark connection to PostgreSQL. | Keep false. | `false` |
 | `EIF_SPARK_POSTGRES_DRIVER_JAR` | Leave it | PostgreSQL driver file for Spark. | Only with Spark. | `C:\EIF\drivers\postgresql-42.7.13.jar` |
 | `EIF_PIPELINE_SCHEDULER_ENABLED` | Leave it | Starts data jobs by timetable. | Keep false; people start the jobs. | `false` |
+| `EIF_REPORT_REFRESH_ENABLED` | Check the default | Refreshes the reports in config/report-refresh.json on their timetable: new snapshot, prepared records, reporting tables. A reporting model approved once is carried to each refresh while its definition is unchanged. | Turn on after the first report of each source is approved. | `false` |
+| `REPORT_REFRESH_CONFIG` | Leave it | Which reports refresh, from which source, under which approved model name, and how often. | Keep. | `config/report-refresh.json` |
 | `CI_INVESTIGATION_SCENARIO` | Leave it | Investigation file used instead of the knowledge graph. | Leave it out. Only for a site without a graph. | (empty) |
 | `CI_INVESTIGATION_SCENARIO_DIR` | Leave it | Folder with more such files. | Leave it out. | (empty) |
 | `EIF_DEPLOYMENT_ID` | Check the default | Name of this installation in the release certificate. | Only for deploy/certify-eif-release.ps1. | (`<site-name>`) |

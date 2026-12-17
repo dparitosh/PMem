@@ -1,0 +1,150 @@
+{
+  "name": "Windchill changes and quality",
+  "version": "1.0.0",
+  "scope": "Windchill changes, their affected parts and BOM, and CAPAs, as EIF received them up to the snapshot time. Windchill holds the current records.",
+  "profile": {
+    "vertical": "Engineering change and quality",
+    "industry": "Discrete manufacturing",
+    "dimensions": [
+      {
+        "role": "change",
+        "class_iri": "urn:pmem:windchill:Change",
+        "oslc_resource_type": "http://open-services.net/ns/cm#ChangeRequest",
+        "label": "Windchill change"
+      },
+      {
+        "role": "part",
+        "class_iri": "urn:pmem:windchill:Part",
+        "oslc_resource_type": "http://open-services.net/ns/am#Resource",
+        "label": "Part"
+      },
+      {
+        "role": "capa",
+        "class_iri": "urn:pmem:windchill:CAPA",
+        "oslc_resource_type": "http://open-services.net/ns/cm#ChangeRequest",
+        "label": "CAPA"
+      },
+      {
+        "role": "owner",
+        "class_iri": "urn:pmem:windchill:Owner",
+        "oslc_resource_type": "http://open-services.net/ns/am#Resource",
+        "label": "Owner"
+      }
+    ],
+    "relations": [
+      {
+        "name": "Parts affected by a change",
+        "property_iri": "urn:pmem:windchill:affects",
+        "from_role": "change",
+        "to_role": "part"
+      },
+      {
+        "name": "BOM: parts used",
+        "property_iri": "urn:pmem:windchill:uses_part",
+        "from_role": "part",
+        "to_role": "part"
+      },
+      {
+        "name": "Changes by owner",
+        "property_iri": "urn:pmem:windchill:owned_by",
+        "from_role": "change",
+        "to_role": "owner"
+      },
+      {
+        "name": "CAPAs by owner",
+        "property_iri": "urn:pmem:windchill:owned_by",
+        "from_role": "capa",
+        "to_role": "owner"
+      }
+    ],
+    "measures": [
+      {
+        "name": "Affected parts per change",
+        "role": "change",
+        "property": "urn:pmem:windchill:affected_parts",
+        "unit": "parts"
+      }
+    ],
+    "kpis": [
+      {
+        "name": "Windchill changes",
+        "op": "count",
+        "role": "change"
+      },
+      {
+        "name": "Changes with an EIF decision",
+        "op": "count",
+        "role": "change",
+        "where": {
+          "property_iri": "urn:pmem:windchill:eif_decision",
+          "equals": "yes"
+        }
+      },
+      {
+        "name": "Changes where an agent failed",
+        "op": "count",
+        "role": "change",
+        "where": {
+          "property_iri": "urn:pmem:windchill:agent_status",
+          "equals": "failed"
+        }
+      },
+      {
+        "name": "Parts",
+        "op": "count",
+        "role": "part"
+      },
+      {
+        "name": "Released parts",
+        "op": "count",
+        "role": "part",
+        "where": {
+          "property_iri": "urn:pmem:windchill:status",
+          "equals": "RELEASED"
+        }
+      },
+      {
+        "name": "CAPAs",
+        "op": "count",
+        "role": "capa"
+      },
+      {
+        "name": "CAPAs in closure",
+        "op": "count",
+        "role": "capa",
+        "where": {
+          "property_iri": "urn:pmem:windchill:status",
+          "equals": "Closure"
+        }
+      },
+      {
+        "name": "CAPAs in investigation",
+        "op": "count",
+        "role": "capa",
+        "where": {
+          "property_iri": "urn:pmem:windchill:status",
+          "equals": "Investigation"
+        }
+      },
+      {
+        "name": "CAPAs where an agent failed",
+        "op": "count",
+        "role": "capa",
+        "where": {
+          "property_iri": "urn:pmem:windchill:agent_status",
+          "equals": "failed"
+        }
+      },
+      {
+        "name": "Average affected parts per change",
+        "op": "average",
+        "measure": "Affected parts per change"
+      },
+      {
+        "name": "Most parts affected by one change",
+        "op": "maximum",
+        "measure": "Affected parts per change"
+      }
+    ]
+  }
+}

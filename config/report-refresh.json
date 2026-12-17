@@ -1,0 +1,16 @@
+{
+  "refreshes": [
+    {
+      "name": "Windchill changes and quality",
+      "source": "windchill:",
+      "model_name": "Windchill changes and quality",
+      "interval_hours": 24
+    },
+    {
+      "name": "EIF approvals",
+      "source": "activity:",
+      "model_name": "EIF approvals",
+      "interval_hours": 24
+    }
+  ]
+}

@@ -247,3 +247,12 @@ def analytics_values(dataset_id: str,class_iri: str,property_iri: str):
     try:return analyse({'dataset_id':dataset_id,'class_iri':class_iri,'property_iris':[property_iri],'algorithm':'frequency'})
     except ValueError as exc:raise HTTPException(422,str(exc)) from None
     except (DatabaseError,RuntimeError,OSError):raise HTTPException(503,'Business values are unavailable') from None
+
+
+@router.get('/refreshes', summary='Scheduled report refreshes: source, approved model, last run and current step')
+def report_refreshes():
+    from .report_refresh import status, enabled
+    try:
+        return {'enabled': enabled(), 'refreshes': status()}
+    except (OSError, ValueError) as exc:
+        raise HTTPException(503, f'Report refresh configuration is unavailable: {exc}') from exc

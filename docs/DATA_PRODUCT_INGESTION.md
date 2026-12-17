@@ -157,7 +157,28 @@ The installer approves the three workflows used here. In **Data Products > Prepa
    `config/analytics-profiles`. Another person can review it; approve it.
 5. Run the reporting-table workflow. The report appears in **KPIs and trends**.
 
-Repeat with a new snapshot to refresh the figures. Nothing refreshes them automatically.
+The source **Windchill changes, parts and CAPAs** works the same way, with the profile
+`windchill-changes-quality.json`. It holds the Windchill changes EIF received (state, EIF stage,
+affected parts), their parts and BOM, and the CAPAs the process agents work on (state, owner).
+Windchill stays the system of record.
+
+## Scheduled refresh
+
+Do the steps above once per source, so a person approves its reporting model. After that,
+`EIF_REPORT_REFRESH_ENABLED=true` refreshes the reports listed in `config/report-refresh.json`
+on their timetable (`interval_hours`, default 24):
+
+1. A new snapshot of the source, by the approved snapshot workflow.
+2. Its records are prepared as a new dataset.
+3. The approved model with the configured `model_name` is carried to the new dataset. This is
+   allowed only when its name, version and definition are identical; the record shows the
+   original approver. A changed definition is a new version and needs a person's approval.
+4. The reporting-table workflow fills the tables; **KPIs and trends** shows the new snapshot.
+
+Each step is an ordinary run in Data Flow. A failed step waits for the next interval. Without an
+approved model the refresh stops at step 3 and says so. `GET /api/v1/pipeline/semantic/refreshes`
+shows each refresh, its current step and its last completed run. Sources with a time stamp
+(Windchill, EIF approvals) can be refreshed this way; imported records are refreshed by importing again.
 
 ## KPIs, history and the KPI Decision Assistant
 

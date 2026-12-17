@@ -14,7 +14,7 @@ Data Catalog and Data Products include **Available analytics**. It distinguishes
 
 ## Supported scope
 
-The ODS stores validated entity instances. Dimensions provide immutable business-key views; aggregate facts and KPI views support count, sum, average, minimum and maximum. These are explicit definitions, not inferred industry metrics. Cross-entity joins, ratios, target thresholds, slowly changing dimensions and external BI provisioning are not implemented by this change. A retained schema plan is not a materialized data mart.
+The ODS stores validated entity instances. Dimensions provide immutable business-key views; aggregate facts and KPI views support count, sum, average, minimum and maximum. These are explicit definitions, not inferred industry metrics. Cross-entity joins, ratios, target thresholds, slowly changing dimensions and external BI provisioning are not implemented by this change. Reports built from published graph sources can refresh on a timetable under a model approved once; see Scheduled refresh in DATA_PRODUCT_INGESTION.md. A retained schema plan is not a materialized data mart.
 
 ## Existing deployments
 
