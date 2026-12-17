@@ -40,7 +40,7 @@ def describe(source):
         allowed = agent.get('tools', [])
         if any(identifier not in tools for identifier in allowed):
             raise ValueError('Agent references a missing tool')
-        public_agent = {key: agent[key] for key in ('id', 'name', 'tools', 'approval_required', 'prompt_policy_version', 'execution_contract') if key in agent}
+        public_agent = {key: agent[key] for key in ('id', 'name', 'tools', 'approval_required', 'prompt_policy_version', 'execution_contract', 'can_handoff_to', 'tag') if key in agent}
         rows.append({**public_agent, 'description': agent.get('description') or PURPOSES.get(agent['id'], agent.get('name', agent['id'])),
             'family': 'dt-service-role' if agent['id'].startswith('dt-') else 'platform-role',
             'registration_status': 'registered; live dependencies unverified',

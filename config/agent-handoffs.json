@@ -1,0 +1,24 @@
+{
+  "description": "Agentic control in the IIF form: each orchestrator agent lists the agents it may hand work to; each of those agents may hand back to the orchestrators that delegate to it. Tags group agents as IIF does. A handoff never bypasses approval: approval_required and mutating tools still apply to the agent that receives the work.",
+  "orchestrators": {
+    "knowledge-companion": ["graph-analyst", "context-analyst", "windchill-parts", "kpi-decision-assistant", "oslc-link-agent",
+                            "ontology-orchestrator", "dt-orchestrator", "data-product-governor", "data-quality-monitor",
+                            "engineering-parser", "schema-set-agent", "semantic-extraction"],
+    "ontology-orchestrator": ["ontology-intake", "ontology-structure-review", "ontology-inference", "semantic-bridge-planner",
+                              "ontology-steward", "ontology-governor", "ontology-export", "ceim-mapper"],
+    "dt-orchestrator": ["dt-intake", "dt-domain-identifier", "dt-structure-review", "dt-semantic-bridge-planner",
+                        "dt-entity-conflict-review", "dt-property-conflict-review", "dt-context-graph-conflict-review",
+                        "dt-data-product-interaction", "dt-kg-interaction", "dt-export", "dt-self-learning-review"]
+  },
+  "tags": {
+    "Orchestration": ["knowledge-companion", "ontology-orchestrator", "dt-orchestrator"],
+    "Ontology": ["ontology-intake", "ontology-structure-review", "ontology-inference", "semantic-bridge-planner",
+                 "ontology-steward", "ontology-governor", "ontology-export", "ceim-mapper"],
+    "Digital Thread": ["dt-intake", "dt-domain-identifier", "dt-structure-review", "dt-semantic-bridge-planner",
+                       "dt-entity-conflict-review", "dt-property-conflict-review", "dt-context-graph-conflict-review",
+                       "dt-data-product-interaction", "dt-kg-interaction", "dt-export", "dt-self-learning-review"],
+    "Engineering data": ["engineering-parser", "schema-set-agent", "semantic-extraction", "oslc-link-agent",
+                         "windchill-parts", "data-quality-monitor"],
+    "Decision and analytics": ["graph-analyst", "context-analyst", "kpi-decision-assistant", "data-product-governor"]
+  }
+}

@@ -54,6 +54,12 @@ def validate_catalog(data):
             raise ValueError(f'Agent references invalid tools: {agent["id"]}')
         if len(allowed) != len(set(allowed)):
             raise ValueError(f'Agent has duplicate tools: {agent["id"]}')
+        handoffs = agent.get('can_handoff_to', [])
+        if not isinstance(handoffs, list) or any(not isinstance(t, str) or t not in groups['agents'] or t == agent['id'] for t in handoffs) \
+                or len(handoffs) != len(set(handoffs)):
+            raise ValueError(f'Agent has invalid handoffs: {agent["id"]}')
+        if 'tag' in agent and (not isinstance(agent['tag'], str) or not agent['tag'].strip()):
+            raise ValueError(f'Agent tag must be a non-empty string: {agent["id"]}')
     for workflow in groups['workflows'].values():
         governance = workflow.get('governance')
         if governance is not None:

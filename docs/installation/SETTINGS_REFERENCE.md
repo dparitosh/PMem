@@ -1,6 +1,6 @@
 # EIF settings: what to enter and why
 
-This page explains all 254 settings of the root `.env.local`. It is part of installation step 2.3 in [INSTALLATION.md](../../INSTALLATION.md#step-23-check-your-settings). It is generated from `config/settings-catalog.txt`, the same source as the comments inside `.env.local`.
+This page explains all 255 settings of the root `.env.local`. It is part of installation step 2.3 in [INSTALLATION.md](../../INSTALLATION.md#step-23-check-your-settings). It is generated from `config/settings-catalog.txt`, the same source as the comments inside `.env.local`.
 
 **You do not have to read all of it.** Setup asks for sections 1 and 3 and fills in the rest. Look up a setting here when `Check-EIF-Settings.cmd` names it, or when you turn on an optional feature.
 
@@ -118,6 +118,7 @@ Skip this block when you do not connect Windchill. The order of work is in docs/
 | `WINDCHILL_ONTOLOGY_CONFIG` | Check the default | The domain (product or change) and the AP242 or decision-ontology match of each Windchill type, attribute and link. | Keep. Anything in the data that is not listed is marked unassigned and logged. | `config/windchill-ontology.json` |
 | `WINDCHILL_ONTOLOGY_MERGE_ENABLED` | Check the default | Prepares a merge of the Windchill ontology with the decision ontology when either has a new version. | true to let the orchestration prepare the merge; a person still applies it on the Ontology page. Needs ONTOLOGY_APPROVAL_TOKEN. | `false` |
 | `WINDCHILL_ONTOLOGY_MERGE_FAMILIES` | Check the default | Ontologies to merge, by their name on the ontology stack, separated by semicolons. | Leave it empty for the Windchill AP242 alignment and the Decision ontology. | empty |
+| `AGENT_HANDOFFS_CONFIG` | Check the default | Agentic control in the IIF form: which agents each orchestrator agent may hand work to, and the tag of each agent. | Keep. A handoff never bypasses approval; the receiving agent keeps its own approval and data-changing rules. | `config/agent-handoffs.json` |
 | `EIF_ONTOLOGY_BASE` | Check the default | Address of the EIF ontology service that the Windchill reader calls. | Leave it empty: EIF uses EIF_SERVICE_HOST with port 8011. Enter an address only when that service runs on another server. | empty |
 | `WINDCHILL_BOM_ENABLED` | Check the default | Adds the affected parts and their product structure to each change. | true for a full impact analysis. It only reads Windchill. | `false` |
 | `WINDCHILL_ATTRIBUTE_WRITE_ENABLED` | Check the default | WRITES to Windchill: the EIF result fields on CAPAs and changes. | true only after the Windchill owner agrees. | `false` |
