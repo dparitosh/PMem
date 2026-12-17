@@ -41,6 +41,22 @@ class SubmitResult:
     tracking_id: str | None = None
     affected_parts: tuple[str, ...] = ()   # affected object numbers, so a later CAPA edit can find this change
     case_id: str = ''                      # EIF case (EIF_SOURCE_ID) the change names, if any
+    concepts: dict | None = dataclasses.field(default=None, compare=False)  # Windchill types, attributes and links in the posted records
+
+
+def concepts(records: dict[str, Any]) -> dict[str, Any]:
+    """The Windchill types (with their attributes) and link kinds in one event's records."""
+    types: dict[str, set] = {}
+    links: set = set()
+    for entity in records.get('entities') or []:
+        kind = str(entity.get('source_type') or '').strip()
+        if kind:
+            types.setdefault(kind, set()).update(str(k) for k in (entity.get('attributes') or {}))
+    for link in records.get('relationships') or []:
+        kind = str(link.get('source_type') or '').strip()
+        if kind:
+            links.add(kind)
+    return {'types': {k: sorted(v) for k, v in sorted(types.items())}, 'links': sorted(links)}
 
 
 def _text_payload(result: dict[str, Any]) -> Any:
@@ -290,8 +306,9 @@ async def submit_changes(change_numbers: Iterable[str], *, mcp_url: str, mcp_hea
                          question: str = DEFAULT_QUESTION, mcp_transport: httpx.AsyncBaseTransport | None = None,
                          event_transport: httpx.AsyncBaseTransport | None = None,
                          investigation_lookup: InvestigationLookup | None = None,
-                         bom_limits: 'Any | None' = None) -> list[SubmitResult]:
-    """Read each change through wc_query, map it and post it to EIF. One result per change number; nothing is raised per change."""
+                         bom_limits: 'Any | None' = None, map_only: bool = False) -> list[SubmitResult]:
+    """Read each change through wc_query, map it and post it to EIF. One result per change number; nothing is raised per change.
+    map_only reads and maps without posting (outcome 'mapped'), for the Windchill ontology backfill."""
     results: list[SubmitResult] = []
     escapes: list[dict[str, Any]] | None = None
     url = _event_url(data_base, source_id)
@@ -314,6 +331,9 @@ async def submit_changes(change_numbers: Iterable[str], *, mcp_url: str, mcp_hea
                 continue
             if bom_limits is not None:
                 body = await _attach_structure(body, number, rows[0], mcp_url, mcp_headers, mcp_transport, bom_limits)
+            if map_only:
+                results.append(SubmitResult(number, 'mapped', concepts=concepts(body.get('records') or {})))
+                continue
             if investigation_lookup and body['issue_id'] != body['change_id']:
                 try:
                     if escapes is None:
@@ -329,7 +349,8 @@ async def submit_changes(change_numbers: Iterable[str], *, mcp_url: str, mcp_hea
                 posted = await _post_event(http, url, body, event_token)
                 numbers = tuple(sorted({_first(item, 'Number') for item in rows[0].get('AffectedObjects') or [] if isinstance(item, dict)} - {''}))
                 case = body['issue_id'] if body['issue_id'] != number else ''
-                results.append(dataclasses.replace(posted, affected_parts=numbers, case_id=case))
+                results.append(dataclasses.replace(posted, affected_parts=numbers, case_id=case,
+                                                   concepts=concepts(body.get('records') or {})))
             except httpx.HTTPError:
                 results.append(SubmitResult(number, 'failed', detail='EIF is not reachable'))
     return results

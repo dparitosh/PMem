@@ -88,7 +88,7 @@ def _bom_limits(env: Mapping[str, str]) -> 'bom_sync.BomLimits | None':
     return bom_sync.BomLimits() if enabled == 'true' else None
 
 
-DEFAULT_MERGE_FAMILIES = ('Teamcenter PLMXML to AP242 product alignment', 'Windchill to AP242 product alignment')
+DEFAULT_MERGE_FAMILIES = ('Windchill to AP242 product alignment', 'Decision ontology')
 
 
 def _merge_families(env: Mapping[str, str]) -> tuple:
@@ -143,6 +143,8 @@ class Settings:
     merge_families: tuple = ()
     ontology_base: str = 'http://127.0.0.1:8011'
     ontology_token: str = ''
+    ontology_refresh_enabled: bool = False
+    ontology_config: str = ''
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] = os.environ) -> 'Settings':
@@ -190,6 +192,8 @@ class Settings:
             merge_families=_merge_families(env),
             ontology_base=(env.get('EIF_ONTOLOGY_BASE', '').strip() or own_service_url('ontology', env)),
             ontology_token=env.get('ONTOLOGY_APPROVAL_TOKEN', '').strip(),
+            ontology_refresh_enabled=_flag(env, 'WINDCHILL_ONTOLOGY_REFRESH_ENABLED'),
+            ontology_config=env.get('WINDCHILL_ONTOLOGY_CONFIG', '').strip(),
             mcp_url=mcp_url,
             apim_key=env.get('WINDCHILL_MCP_APIM_KEY', '').strip(),
             apim_header=_apim_header(env.get('WINDCHILL_MCP_APIM_HEADER', '')),
@@ -607,15 +611,16 @@ OUTCOME_CONTRACT = 'eif-windchill-outcome-v1'
 
 
 def merge_sources(stack: dict, families: tuple) -> list[str] | None:
-    """The newest source version (not an earlier merge result) of each family, or None when one is missing."""
+    """The newest source version of each family by registration time (not an earlier merge result, and newer drafts
+    win over an older approved version), or None when a family has no source version."""
     found = {}
     for layer in stack.get('layers') or []:
         for item in layer.get('ontologies') or []:
             if item.get('family') in families:
-                versions = [item, *(item.get('history') or [])]
-                ids = [str(v.get('ontology_id') or '') for v in versions if not str(v.get('ontology_id') or '').startswith('merged_')]
-                if ids and ids[0]:
-                    found[item['family']] = ids[0]
+                versions = [v for v in [item, *(item.get('history') or [])]
+                            if v.get('ontology_id') and not str(v['ontology_id']).startswith('merged_')]
+                if versions:
+                    found[item['family']] = str(max(versions, key=lambda v: str(v.get('created_at') or ''))['ontology_id'])
     return [found[f] for f in families] if all(f in found for f in families) else None
 
 
@@ -887,6 +892,19 @@ async def run(settings: Settings, *, token_provider: TokenProvider, cycles: int 
                     log.info('Process agents: %s', await orchestrator.cycle(settings, state, settings.mcp_headers(await token_provider())))
                 except Exception:  # noqa: BLE001
                     log.exception('Process agents failed this cycle.')
+            if settings.ontology_refresh_enabled:
+                from . import ontology_refresh
+
+                async def map_changes(numbers, headers):
+                    return await event_sync.submit_changes(
+                        numbers, mcp_url=settings.mcp_url, mcp_headers=headers, data_base=settings.data_base,
+                        source_id=settings.source_id, event_token=settings.event_token, occurred_at=utc_now_iso(),
+                        question=settings.question, bom_limits=settings.bom_limits, map_only=True)
+                try:
+                    log.info('Windchill ontology: %s', await ontology_refresh.refresh(
+                        settings, state, settings.mcp_headers(await token_provider()), map_changes=map_changes))
+                except Exception:  # noqa: BLE001
+                    log.exception('The Windchill ontology could not be refreshed this cycle.')
             if settings.merge_enabled:
                 try:
                     log.info('Ontology merge: %s', await ontology_merge(settings, state))
@@ -952,6 +970,8 @@ def note_submit_results(state: dict, results) -> None:
             failures[result.change_number] = {'detail': detail, 'at': utc_now_iso()}
         elif result.outcome in DONE_OUTCOMES:
             failures.pop(result.change_number, None)
+    from . import ontology_refresh
+    ontology_refresh.remember(state, [r for r in results if r.outcome in DONE_OUTCOMES])
 
 
 def take_reread_requests(settings: 'Settings') -> list[str]:

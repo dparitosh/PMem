@@ -1,0 +1,40 @@
+{
+  "_about": "How the Windchill ontology is built from the Windchill data EIF has ingested. Every type and link names its domain (product = ISO 10303-242 / AP242, change = CEIM decision ontology). A type or attribute found in the data but not listed here is still added, marked domain 'unassigned', so a person can map it.",
+  "ontology": {
+    "iri": "http://IAE-depo.com/windchill-ap242-product-alignment",
+    "name": "Windchill to AP242 product alignment",
+    "prefix": "windchill_ap242_product_alignment",
+    "label": "Windchill OData to AP242 Product Alignment",
+    "comment": "Windchill concepts EIF ingests, each assigned to its domain: products and structure aligned to AP242, change records aligned to the CEIM decision ontology."
+  },
+  "namespaces": {
+    "wc": "http://IAE-depo.com/windchill-odata#",
+    "ap242": "http://IAE-depo.com/ap242-bo#",
+    "ceim": "https://depo.example.org/ceim/0.1/",
+    "dec": "https://depo.example.org/ceim/decision/1.0/"
+  },
+  "domains": {
+    "product": "Product and structure (ISO 10303-242 / AP242)",
+    "change": "Engineering change and decision (CEIM decision ontology)",
+    "unassigned": "Seen in Windchill data, not mapped to a domain yet"
+  },
+  "types": {
+    "Part": {"class": "wc:Part", "label": "Windchill Part", "comment": "A managed part in Windchill.", "domain": "product", "exactMatch": "ap242:Part"},
+    "PartVersion": {"class": "wc:PartVersion", "label": "Windchill PartVersion", "comment": "A version of a part in Windchill.", "domain": "product", "exactMatch": "ap242:PartVersion", "always": true},
+    "Occurrence": {"class": "wc:Occurrence", "label": "Windchill Occurrence", "comment": "A use of a part in an assembly in Windchill.", "domain": "product", "exactMatch": "ap242:Occurrence", "always": true},
+    "Document": {"class": "wc:Document", "label": "Windchill Document", "comment": "A managed document in Windchill.", "domain": "product", "closeMatch": "ap242:Document"},
+    "CADDocument": {"class": "wc:CADDocument", "label": "Windchill CAD document", "comment": "A CAD document in Windchill.", "domain": "product", "closeMatch": "ap242:Document", "always": true},
+    "ChangeRequest": {"class": "wc:ChangeRequest", "label": "Windchill change request", "comment": "A change request in Windchill; EIF assesses its impact and records the decision.", "domain": "change", "closeMatch": "ceim:Change"}
+  },
+  "attributes": {
+    "name": "ap242:name",
+    "part_number": "ap242:externalId",
+    "revision": "ap242:versionId",
+    "state": "ap242:lifecycleState",
+    "view": "ap242:PartView"
+  },
+  "relationships": {
+    "AffectedObject": {"property": "wc:affectsObject", "label": "affects object", "comment": "A part or document the change request affects.", "domain": "change", "from": "ChangeRequest", "closeMatch": "dec:affectedRevision"},
+    "PartUse": {"property": "wc:usesPart", "label": "uses part", "comment": "A part used in an assembly (one BOM line).", "domain": "product", "from": "Part", "to": "Part", "closeMatch": "ap242:hasOccurrence"}
+  }
+}
