@@ -30,7 +30,8 @@ NEXT_ACTION = {
 
 
 def _state_path() -> Path:
-    return Path(os.getenv('WINDCHILL_MCP_STATE_FILE', '').strip() or 'data/windchill/poller-state.json')
+    from backend.windchill_mcp.poller import state_file  # noqa: PLC0415
+    return state_file()
 
 
 def load_state(path: Path | None = None) -> dict[str, Any]:

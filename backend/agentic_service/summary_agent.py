@@ -100,7 +100,8 @@ def _outcome_file(number: str, state: dict) -> dict | None:
 
 
 def poller_state() -> dict:
-    path = Path(os.getenv('WINDCHILL_MCP_STATE_FILE', '').strip() or 'data/windchill/poller-state.json')
+    from backend.windchill_mcp.poller import state_file  # noqa: PLC0415
+    path = state_file()
     try:
         return json.loads(path.read_text(encoding='utf-8')) if path.is_file() else {}
     except (OSError, ValueError):
@@ -123,16 +124,20 @@ def _change_outcome(facts: Facts, number: str, state: dict) -> None:
 
 
 async def collect(kind: str, number: str, read_rows, state: dict | None = None, stores=None) -> dict[str, Any]:
-    from backend.windchill_mcp import rca_evidence
+    from backend.windchill_mcp import contract, rca_evidence
     state = poller_state() if state is None else state
     rca_store, sol_store = stores if stores is not None else _stores()
     facts, gaps = Facts(), []
-    if kind == 'CR':
-        rows = await read_rows('wc_query', {'domain': 'ChangeMgmt', 'entity_set': 'ChangeRequests',
-                                            'filter': f"Number eq '{number}'", 'expand': 'AffectedObjects'})
-    else:
-        rows = await read_rows('wc_query', {'domain': 'CAPA', 'entity_set': 'CAPAs', 'filter': f"Number eq '{number}'",
-                                            'expand': 'AffectedObjects,Plan($expand=Actions)'})
+    checked = contract._number(number)
+    try:  # the record itself must be read: a failed read is not 'not found'
+        if kind == 'CR':
+            rows = await read_rows('wc_query', {'domain': 'ChangeMgmt', 'entity_set': 'ChangeRequests',
+                                                'filter': f"Number eq '{checked}'", 'expand': 'AffectedObjects'})
+        else:
+            rows = await read_rows('wc_query', {'domain': 'CAPA', 'entity_set': 'CAPAs', 'filter': f"Number eq '{checked}'",
+                                                'expand': 'AffectedObjects,Plan($expand=Actions)'})
+    except Exception as exc:  # noqa: BLE001 - any transport or MCP failure
+        raise rca_evidence.SourceUnavailable(f'Windchill could not be read for {kind} {number}: {exc}') from exc
     if not rows:
         raise LookupError(f"{'Change' if kind == 'CR' else 'CAPA'} {number} was not found in Windchill.")
     row = rows[0]

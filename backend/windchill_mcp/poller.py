@@ -39,6 +39,16 @@ DONE_OUTCOMES = {'accepted', 'idempotent', 'conflict'}
 MIN_INTERVAL_SECONDS = 10.0
 
 
+STATE_FILE_DEFAULT = 'data/windchill/poller-state.json'
+
+
+def state_file(env=None) -> Path:
+    """The poller state file: WINDCHILL_MCP_STATE_FILE, a relative path taken from the repository root."""
+    value = (env if env is not None else os.environ).get('WINDCHILL_MCP_STATE_FILE', '').strip() or STATE_FILE_DEFAULT
+    path = Path(value)
+    return path if path.is_absolute() else Path(__file__).resolve().parents[2] / path
+
+
 class SettingsError(RuntimeError):
     """Configuration is missing or invalid. The message names variables, never their values."""
 
@@ -181,7 +191,7 @@ class Settings:
         return cls(
             discover=env.get('WINDCHILL_MCP_DISCOVER', 'true').strip().lower() == 'true',
             discover_since=since,
-            state_file=Path(env.get('WINDCHILL_MCP_STATE_FILE', '').strip() or 'data/windchill/poller-state.json'),
+            state_file=state_file(env),
             job_id=job_id, job_version=job_version, agentic_base=agentic_base,
             read_token=env.get('GRAPH_READ_TOKEN', '').strip(),
             outbox_dir=Path(outbox) if outbox else None,

@@ -61,6 +61,9 @@ def _add(facts: list[dict], source: str, kind: str, text: str) -> str:
 
 
 async def _parts(read_rows, numbers: list[str], expand: str) -> list[dict]:
+    from backend.windchill_mcp import contract  # noqa: PLC0415
+    # Numbers read from Windchill go into a query filter: only well-formed part numbers are used.
+    numbers = [n for n in numbers if contract.NUMBER.match(n)]
     out = []
     for i in range(0, len(numbers), BATCH):
         chunk = numbers[i:i + BATCH]

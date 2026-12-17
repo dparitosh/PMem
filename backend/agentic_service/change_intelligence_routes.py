@@ -997,13 +997,15 @@ def summary_report(kind: SUMMARY_KIND, number: str, _identity=Depends(graph_read
 @router.post('/summary/{kind}/{number}')
 async def run_summary_report(kind: SUMMARY_KIND, number: str, _identity=Depends(graph_read_identity)):
     """Change Resolved or CAPA Closure: cited summary report and lessons learned (learning agent)."""
-    from backend.windchill_mcp import contract  # noqa: PLC0415
+    from backend.windchill_mcp import contract, rca_evidence  # noqa: PLC0415
     from . import summary_agent  # noqa: PLC0415
     if not contract.NUMBER.match(number):
         raise HTTPException(422, 'Invalid record number.')
     _, read = await _windchill_reader()
     try:
         evidence = await summary_agent.collect(kind, number, read)
+    except rca_evidence.SourceUnavailable as exc:
+        raise HTTPException(503, 'Windchill is not reachable; try again later.') from exc
     except LookupError as exc:
         raise HTTPException(404, str(exc)) from exc
 
@@ -1054,7 +1056,8 @@ def process_status(_identity=Depends(graph_read_identity)):
     import json  # noqa: PLC0415
     from pathlib import Path  # noqa: PLC0415
     from backend.windchill_mcp import orchestrator  # noqa: PLC0415
-    path = Path(os.getenv('WINDCHILL_MCP_STATE_FILE', '').strip() or 'data/windchill/poller-state.json')
+    from backend.windchill_mcp.poller import state_file as poller_state_file  # noqa: PLC0415
+    path = poller_state_file()
     try:
         state = json.loads(path.read_text(encoding='utf-8')) if path.is_file() else {}
     except (OSError, ValueError) as exc:

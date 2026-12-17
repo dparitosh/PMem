@@ -229,6 +229,8 @@ def _summary_runner(kind: str):
         async with httpx.AsyncClient(timeout=600, transport=transport) as http:
             response = await http.post(f"{settings.agentic_base.rstrip('/')}/api/v1/change-intelligence/summary/{kind}/{number}",
                                        headers={'Authorization': f'Bearer {settings.read_token}'})
+        if response.status_code == 503:
+            return 'waiting', UNREACHABLE
         if response.status_code != 200:
             return 'failed', f'Learning agent returned HTTP {response.status_code}.'
         body = response.json() or {}

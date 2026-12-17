@@ -536,7 +536,7 @@ async def _companion_chat(payload: ChatRequest, request: Request, on_token=None)
                 'session_idle_seconds': int(bounded_timeout_seconds('AGENT_SESSION_IDLE_SECONDS', default=1800, maximum=86400)), 'mode': 'evidence-grounded'}
     except BaseException as exc:
         import traceback
-        logger.error('Companion request failed: type=%s missing_module=%s frames=%s',type(exc).__name__, getattr(exc,'name','') if isinstance(exc,ModuleNotFoundError) else '', [(f.name,f.lineno) for f in traceback.extract_tb(exc.__traceback__)][-8:])
+        (logger.info if isinstance(exc, asyncio.CancelledError) else logger.error)('Companion request %s: type=%s missing_module=%s frames=%s', 'cancelled by the client' if isinstance(exc, asyncio.CancelledError) else 'failed', type(exc).__name__, getattr(exc,'name','') if isinstance(exc,ModuleNotFoundError) else '', [(f.name,f.lineno) for f in traceback.extract_tb(exc.__traceback__)][-8:])
         status = 'interrupted' if isinstance(exc, asyncio.CancelledError) else 'timed_out' if isinstance(exc, TimeoutError) else 'failed'
         await _agent_io(_finish_observation, observation, observed_at, status=status, error_type=type(exc).__name__)
         if isinstance(exc, (asyncio.CancelledError, HTTPException)) or not isinstance(exc, Exception):
@@ -1065,7 +1065,7 @@ async def run(payload: ToolRunBody, request: Request) -> dict:
                 'run_id': observation['run_id'], 'telemetry_run_id': observation['run_id']}
     except BaseException as exc:
         import traceback
-        logger.error('Companion request failed: type=%s missing_module=%s frames=%s',type(exc).__name__, getattr(exc,'name','') if isinstance(exc,ModuleNotFoundError) else '', [(f.name,f.lineno) for f in traceback.extract_tb(exc.__traceback__)][-8:])
+        (logger.info if isinstance(exc, asyncio.CancelledError) else logger.error)('Companion request %s: type=%s missing_module=%s frames=%s', 'cancelled by the client' if isinstance(exc, asyncio.CancelledError) else 'failed', type(exc).__name__, getattr(exc,'name','') if isinstance(exc,ModuleNotFoundError) else '', [(f.name,f.lineno) for f in traceback.extract_tb(exc.__traceback__)][-8:])
         status = 'interrupted' if isinstance(exc, asyncio.CancelledError) else 'timed_out' if isinstance(exc, TimeoutError) else 'failed'
         try:
             await _agent_io(_tool_span, observation, tool_id=str(payload.get('tool_id', '')), attempt=1, status=status, duration_ms=(time.perf_counter()-started)*1000, error_type=type(exc).__name__)
