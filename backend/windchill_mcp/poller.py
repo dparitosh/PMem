@@ -88,6 +88,18 @@ def _bom_limits(env: Mapping[str, str]) -> 'bom_sync.BomLimits | None':
     return bom_sync.BomLimits() if enabled == 'true' else None
 
 
+DEFAULT_MERGE_FAMILIES = ('Teamcenter PLMXML to AP242 product alignment', 'Windchill to AP242 product alignment')
+
+
+def _merge_families(env: Mapping[str, str]) -> tuple:
+    """The ontology families (names on the ontology stack) whose current versions the orchestration merges."""
+    raw = env.get('WINDCHILL_ONTOLOGY_MERGE_FAMILIES', '').strip()
+    families = tuple(dict.fromkeys(x.strip() for x in raw.split(';') if x.strip())) if raw else DEFAULT_MERGE_FAMILIES
+    if len(families) < 2:
+        raise SettingsError('WINDCHILL_ONTOLOGY_MERGE_FAMILIES must name at least two ontology families, separated by semicolons.')
+    return families
+
+
 def _attach_type(value: str) -> str:
     kind = value.strip().upper() or 'CR'
     if kind not in ATTACH_TYPES:
@@ -127,6 +139,10 @@ class Settings:
     auto_approve: bool = False
     approval_token: str = ''
     oslc_base: str = 'http://127.0.0.1:8015'
+    merge_enabled: bool = False
+    merge_families: tuple = ()
+    ontology_base: str = 'http://127.0.0.1:8011'
+    ontology_token: str = ''
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] = os.environ) -> 'Settings':
@@ -170,6 +186,10 @@ class Settings:
             auto_approve=_flag(env, 'WINDCHILL_AUTO_APPROVE'),
             approval_token=env.get('DATA_JOB_EXECUTION_TOKEN', '').strip(),
             oslc_base=(env.get('EIF_OSLC_BASE', '').strip() or own_service_url('oslc', env)),
+            merge_enabled=_flag(env, 'WINDCHILL_ONTOLOGY_MERGE_ENABLED'),
+            merge_families=_merge_families(env),
+            ontology_base=(env.get('EIF_ONTOLOGY_BASE', '').strip() or own_service_url('ontology', env)),
+            ontology_token=env.get('ONTOLOGY_APPROVAL_TOKEN', '').strip(),
             mcp_url=mcp_url,
             apim_key=env.get('WINDCHILL_MCP_APIM_KEY', '').strip(),
             apim_header=_apim_header(env.get('WINDCHILL_MCP_APIM_HEADER', '')),
@@ -586,6 +606,42 @@ async def advance(settings: Settings, state: dict, *, transport: httpx.AsyncBase
 OUTCOME_CONTRACT = 'eif-windchill-outcome-v1'
 
 
+def merge_sources(stack: dict, families: tuple) -> list[str] | None:
+    """The newest source version (not an earlier merge result) of each family, or None when one is missing."""
+    found = {}
+    for layer in stack.get('layers') or []:
+        for item in layer.get('ontologies') or []:
+            if item.get('family') in families:
+                versions = [item, *(item.get('history') or [])]
+                ids = [str(v.get('ontology_id') or '') for v in versions if not str(v.get('ontology_id') or '').startswith('merged_')]
+                if ids and ids[0]:
+                    found[item['family']] = ids[0]
+    return [found[f] for f in families] if all(f in found for f in families) else None
+
+
+async def ontology_merge(settings: Settings, state: dict, transport: httpx.AsyncBaseTransport | None = None) -> str:
+    """Reuse the ontology service's governed merge: when a source family has a new current version, create a merge
+    preview. Applying it stays with a person on the Ontology page, as for a merge started by hand."""
+    async with httpx.AsyncClient(timeout=120, transport=transport) as http:
+        view = await http.get(f"{settings.ontology_base.rstrip('/')}/api/v1/ontologies/stack",
+                              headers={'Authorization': f'Bearer {settings.read_token}'})
+        view.raise_for_status()
+        sources = merge_sources(view.json(), settings.merge_families)
+        if not sources:
+            return 'sources not registered'
+        done = state.get('ontology_merge') or {}
+        if done.get('sources') == sources:
+            return 'up to date'
+        reply = await http.post(f"{settings.ontology_base.rstrip('/')}/api/v1/ontologies/merges/preview",
+                                headers={'Authorization': f'Bearer {settings.ontology_token}'},
+                                json={'source_ontology_ids': sources, 'ontology_name': 'Merged ' + ' + '.join(settings.merge_families),
+                                      'prefix': 'merged', 'description': 'Merge preview created by the Windchill orchestration.'})
+        reply.raise_for_status()
+        preview = reply.json()
+    state['ontology_merge'] = {'sources': sources, 'preview_id': preview.get('preview_id'), 'at': utc_now_iso()}
+    return f"preview {preview.get('preview_id')} for {', '.join(sources)}"
+
+
 def outcome_document(number: str, decision: dict, approvals: list[dict], lessons: list[dict] | None = None) -> dict:
     """The JSON Windchill attaches to the change. Advisory: it records EIF's decision, it changes nothing."""
     run = decision.get('decision') or {}
@@ -831,6 +887,11 @@ async def run(settings: Settings, *, token_provider: TokenProvider, cycles: int 
                     log.info('Process agents: %s', await orchestrator.cycle(settings, state, settings.mcp_headers(await token_provider())))
                 except Exception:  # noqa: BLE001
                     log.exception('Process agents failed this cycle.')
+            if settings.merge_enabled:
+                try:
+                    log.info('Ontology merge: %s', await ontology_merge(settings, state))
+                except Exception:  # noqa: BLE001
+                    log.exception('The ontology merge preview failed this cycle.')
             if settings.attribute_write_enabled:
                 from . import attribute_sync
                 try:

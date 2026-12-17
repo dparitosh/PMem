@@ -30,7 +30,7 @@ def service_url(name: str, local_default: str) -> str:
 
 
 # Port offsets from EIF_LOCAL_SERVICE_BASE_PORT (default 8010); the same order as deploy/infra/deployment/services.json.
-SERVICE_OFFSETS = {'agentic': 2, 'oslc': 5, 'data-pipeline': 9}
+SERVICE_OFFSETS = {'ontology': 1, 'agentic': 2, 'oslc': 5, 'data-pipeline': 9}
 _WILDCARD = {'', '0.0.0.0', '::', '*'}
 
 

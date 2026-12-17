@@ -207,3 +207,50 @@ def test_auto_approval_is_off_by_default_and_reports_a_refusal():
     assert calls == []
     asyncio.run(run(_approval_settings(auto_approve=True), on))
     assert on['detail'] == 'Automatic accept refused (HTTP 403)'
+
+
+def _stack(windchill='windchill_ap242_product_alignment_b', plmxml='plmxml_ap242_product_alignment_a'):
+    return {'layers': [{'ontologies': [
+        {'family': 'Teamcenter PLMXML to AP242 product alignment', 'ontology_id': plmxml, 'history': []},
+        {'family': 'Windchill to AP242 product alignment', 'ontology_id': 'merged_1_x',
+         'history': [{'ontology_id': windchill}, {'ontology_id': 'windchill_ap242_product_alignment_old'}]}]}]}
+
+
+def test_merge_sources_skips_earlier_merges_and_needs_every_family():
+    from backend.windchill_mcp.poller import DEFAULT_MERGE_FAMILIES, merge_sources
+    assert merge_sources(_stack(), DEFAULT_MERGE_FAMILIES) == ['plmxml_ap242_product_alignment_a', 'windchill_ap242_product_alignment_b']
+    assert merge_sources({'layers': []}, DEFAULT_MERGE_FAMILIES) is None
+
+
+def test_ontology_merge_previews_once_per_new_source_version():
+    import asyncio, json as _json
+    import httpx
+    from backend.windchill_mcp import poller
+    posts, stack = [], {'value': _stack()}
+
+    def handler(request):
+        if request.method == 'GET':
+            return httpx.Response(200, json=stack['value'])
+        posts.append(_json.loads(request.content))
+        assert request.headers['Authorization'] == 'Bearer write-token'
+        return httpx.Response(200, json={'preview_id': f'p{len(posts)}'})
+
+    settings = poller.Settings(mcp_url='https://wc.eif-dt.example/mcp', apim_key='', data_base='http://127.0.0.1:8019',
+                               source_id='s', event_token='t', numbers_file=None, interval_seconds=60,
+                               merge_enabled=True, merge_families=poller.DEFAULT_MERGE_FAMILIES,
+                               read_token='read-token', ontology_token='write-token')
+    state, transport = {}, httpx.MockTransport(handler)
+    assert asyncio.run(poller.ontology_merge(settings, state, transport)).startswith('preview p1')
+    assert posts[0]['source_ontology_ids'] == ['plmxml_ap242_product_alignment_a', 'windchill_ap242_product_alignment_b']
+    assert asyncio.run(poller.ontology_merge(settings, state, transport)) == 'up to date'
+    stack['value'] = _stack(windchill='windchill_ap242_product_alignment_c')
+    assert asyncio.run(poller.ontology_merge(settings, state, transport)).startswith('preview p2')
+    assert len(posts) == 2 and state['ontology_merge']['preview_id'] == 'p2'
+
+
+def test_merge_families_setting_needs_two_names():
+    import pytest
+    from backend.windchill_mcp.poller import SettingsError, _merge_families
+    assert _merge_families({'WINDCHILL_ONTOLOGY_MERGE_FAMILIES': 'A; B'}) == ('A', 'B')
+    with pytest.raises(SettingsError):
+        _merge_families({'WINDCHILL_ONTOLOGY_MERGE_FAMILIES': 'A'})

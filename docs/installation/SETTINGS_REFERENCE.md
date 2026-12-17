@@ -1,6 +1,6 @@
 # EIF settings: what to enter and why
 
-This page explains all 249 settings of the root `.env.local`. It is part of installation step 2.3 in [INSTALLATION.md](../../INSTALLATION.md#step-23-check-your-settings). It is generated from `config/settings-catalog.txt`, the same source as the comments inside `.env.local`.
+This page explains all 252 settings of the root `.env.local`. It is part of installation step 2.3 in [INSTALLATION.md](../../INSTALLATION.md#step-23-check-your-settings). It is generated from `config/settings-catalog.txt`, the same source as the comments inside `.env.local`.
 
 **You do not have to read all of it.** Setup asks for sections 1 and 3 and fills in the rest. Look up a setting here when `Check-EIF-Settings.cmd` names it, or when you turn on an optional feature.
 
@@ -114,6 +114,9 @@ Skip this block when you do not connect Windchill. The order of work is in docs/
 | `EIF_PLM_DATA_BASE` | Check the default | Address of the EIF service that records the changes. | Leave it empty: EIF uses EIF_SERVICE_HOST with port 8019. Enter an address only when that service runs on another server. | empty |
 | `EIF_AGENTIC_BASE` | Check the default | Address of the EIF agent service that the Windchill reader calls. | Leave it empty: EIF uses EIF_SERVICE_HOST with port 8012. Enter an address only when that service runs on another server. | empty |
 | `WINDCHILL_ORCHESTRATOR_ENABLED` | Check the default | Starts the agents when a CAPA or change reaches the right state. | true to let agents work by themselves. This alone writes nothing to Windchill. | `false` |
+| `WINDCHILL_ONTOLOGY_MERGE_ENABLED` | Check the default | Prepares a merge of the PLM alignment ontologies when one of them has a new version. | true to let the orchestration prepare the merge; a person still applies it on the Ontology page. Needs ONTOLOGY_APPROVAL_TOKEN. | `false` |
+| `WINDCHILL_ONTOLOGY_MERGE_FAMILIES` | Check the default | Ontologies to merge, by their name on the ontology stack, separated by semicolons. | Leave it empty for the Teamcenter PLMXML and Windchill AP242 alignments. | empty |
+| `EIF_ONTOLOGY_BASE` | Check the default | Address of the EIF ontology service that the Windchill reader calls. | Leave it empty: EIF uses EIF_SERVICE_HOST with port 8011. Enter an address only when that service runs on another server. | empty |
 | `WINDCHILL_BOM_ENABLED` | Check the default | Adds the affected parts and their product structure to each change. | true for a full impact analysis. It only reads Windchill. | `false` |
 | `WINDCHILL_ATTRIBUTE_WRITE_ENABLED` | Check the default | WRITES to Windchill: the EIF result fields on CAPAs and changes. | true only after the Windchill owner agrees. | `false` |
 | `WINDCHILL_ATTACH_ENABLED` | Check the default | WRITES to Windchill: attaches the result report to the record. | true only after the Windchill owner agrees. false: a Windchill job collects the files from WINDCHILL_OUTBOX_DIR. | `false` |
