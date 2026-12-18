@@ -256,3 +256,36 @@ def report_refreshes():
         return {'enabled': enabled(), 'refreshes': status()}
     except (OSError, ValueError) as exc:
         raise HTTPException(503, f'Report refresh configuration is unavailable: {exc}') from exc
+
+
+def _history(call):
+    from psycopg import DatabaseError
+    try:
+        return call()
+    except DatabaseError as exc:
+        raise HTTPException(503, 'Analytics history is unavailable; apply migration 022 and retry') from exc
+
+
+@router.get('/history/values', summary='For a tracked ontology class and property: entities per value at a moment, and time spent in each value')
+def history_values(class_iri: str = Query(..., max_length=500), property_iri: str = Query(..., max_length=500),
+                   at: str = Query('', max_length=40)):
+    from datetime import datetime, timezone
+    from . import analytics_history as ah
+    if (class_iri, property_iri) not in {pair for pairs in ah.tracked().values() for pair in pairs}:
+        raise HTTPException(404, 'This class and property are not tracked by any analytics profile history')
+    moment = ah._time(at) if at else datetime.now(timezone.utc)
+    if moment is None:
+        raise HTTPException(422, 'Give the moment as an ISO date or time')
+    return _history(lambda: {'class_iri': class_iri, 'property_iri': property_iri, 'as_of': moment.isoformat(),
+                             'by_value': ah.as_of(class_iri, property_iri, moment), 'time_in_value': ah.time_in_value(class_iri, property_iri),
+                             'last_load': ah.last_load(),
+                             'scope': 'Values as the source delivered them, from when EIF observed them; the source system holds the exact record.'})
+
+
+@router.get('/history/entity', summary='Versions and value changes of one entity')
+def history_entity(entity_iri: str = Query(..., max_length=500)):
+    from . import analytics_history as ah
+    found = _history(lambda: ah.entity_history(entity_iri))
+    if not found['versions']:
+        raise HTTPException(404, 'No history recorded for this entity')
+    return found

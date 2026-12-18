@@ -180,6 +180,28 @@ approved model the refresh stops at step 3 and says so. `GET /api/v1/pipeline/se
 shows each refresh, its current step and its last completed run. Sources with a time stamp
 (Windchill, EIF approvals) can be refreshed this way; imported records are refreshed by importing again.
 
+## History of tracked properties
+
+A profile can list, under `history`, the dimension properties whose changes are kept: its
+`source` and a `track` list of `{role, property_iri}`. The role gives the ontology class; the
+property is an ontology property on it. Nothing in the code names a record type or field.
+`windchill-changes-quality.json` tracks change state, CAPA state and CAPA owner.
+
+With `ANALYTICS_HISTORY_ENABLED=true` the data-pipeline supervisor loads, every
+`ANALYTICS_HISTORY_MINUTES`, only what the source received since its last load (migration 022):
+
+- `eif_history_observation`: one value per entity, property and source event; a repeated event is stored once.
+- `eif_history_version`: versions of each entity (valid from and to), a type 2 slowly changing dimension.
+- `eif_history_value_change`: each change of a tracked value, with its old and new value.
+
+Versions and changes are rebuilt per entity in the order things happened, so a late event lands
+in the right place. Entity and class IRIs are the snapshot's, so history joins the reporting rows.
+`GET /api/v1/pipeline/semantic/history/values?class_iri=&property_iri=&at=` gives the entities per
+value at a moment (the backlog on a past date) and the time spent in each value;
+`/history/entity?entity_iri=` gives one entity's versions. A value counts from when EIF observed
+it; the source system holds the exact record. A new source needs an adapter in
+`analytics_history.SOURCES`.
+
 ## KPIs, history and the KPI Decision Assistant
 
 **Data Products > KPIs and trends** charts the newest approved snapshot of each

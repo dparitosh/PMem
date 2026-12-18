@@ -1,4 +1,5 @@
 import os
+from backend.eif_platform.schema_contract import OPTIONAL_COLUMNS
 import sys
 import unittest
 from unittest.mock import MagicMock, patch
@@ -10,7 +11,7 @@ from backend.postgres_migrations import MIGRATIONS, MIGRATIONS_DIR, migration_ch
 
 def catalog_fixture(schema='semantic'):
     defaults = {('eif_schema_migrations','applied_at'):'now()', ('eif_registry','updated_at'):'now()', ('eif_metadata_assets','updated_at'):'now()', ('eif_metadata_events','created_at'):'now()', ('eif_metadata_outbox','created_at'):'now()', ('eif_metadata_outbox','status'):"'pending'::text", ('eif_chat_messages','message_id'):f"nextval('{schema}.eif_chat_messages_message_id_seq'::regclass)"}
-    attrs = [(table,column,'YES' if table=='eif_ontology_analytics' or column=='checksum' or (table,column) in {('eif_reporting_feeds','approved_by'),('eif_reporting_values','numeric_value'),('eif_api_credentials','expires_at'),('eif_analytics_models','approved_by'),('eif_analytics_models','approved_at'),('eif_analytics_ods_value','numeric_value'),('eif_analytics_fact_kpi','value')} else 'NO',defaults.get((table,column))) for table,columns in setup.EXPECTED_COLUMNS.items() for column in columns]
+    attrs = [(table,column,'YES' if table=='eif_ontology_analytics' or column=='checksum' or (table,column) in OPTIONAL_COLUMNS else 'NO',defaults.get((table,column))) for table,columns in setup.EXPECTED_COLUMNS.items() for column in columns]
     credential_defaults = {('eif_api_credentials','revoked'):'false', ('eif_api_credentials','updated_at'):'now()', ('eif_api_credential_events','created_at'):'now()'}
     attrs = [(table,column,nullable,credential_defaults.get((table,column),default)) for table,column,nullable,default in attrs]
     constraints = [(table,name,definition,True,schema if definition.startswith('FOREIGN') else None) for name,(table,definition) in CONSTRAINTS.items()]

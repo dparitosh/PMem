@@ -52,6 +52,10 @@ def normalize(sql, schema):
     sql = sql.replace('::text[]','').replace('::text','').replace('using btree','')
     return re.sub(r'[\s();]+', '', sql)
 
+# Columns that are optional by design (NULL allowed); every other contracted column is NOT NULL.
+OPTIONAL_COLUMNS = frozenset({('eif_history_version','valid_to'),('eif_history_value_change','from_value'),('eif_reporting_feeds','approved_by'),('eif_reporting_values','numeric_value'),('eif_api_credentials','expires_at'),('eif_analytics_models','approved_by'),('eif_analytics_models','approved_at'),('eif_analytics_ods_value','numeric_value'),('eif_analytics_fact_kpi','value')})
+
+
 def verify_structure(cursor, schema, columns):
     cursor.execute("SELECT table_name,column_name,is_nullable,column_default FROM information_schema.columns WHERE table_schema=%s", (schema,))
     attributes = {(table,column):(nullable,default) for table,column,nullable,default in cursor.fetchall()}
@@ -64,7 +68,7 @@ def verify_structure(cursor, schema, columns):
         if table == 'eif_ontology_analytics': continue
         for column in names:
             nullable, default = attributes.get((table,column), (None,None))
-            if (table,column) in {('eif_reporting_feeds','approved_by'),('eif_reporting_values','numeric_value'),('eif_api_credentials','expires_at'),('eif_analytics_models','approved_by'),('eif_analytics_models','approved_at'),('eif_analytics_ods_value','numeric_value'),('eif_analytics_fact_kpi','value')}:
+            if (table,column) in OPTIONAL_COLUMNS:
                 if nullable != 'YES':
                     raise RuntimeError(f'Optional column must permit NULL: {table}.{column}')
                 continue

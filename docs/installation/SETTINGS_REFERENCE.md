@@ -1,6 +1,6 @@
 # EIF settings: what to enter and why
 
-This page explains all 261 settings of the root `.env.local`. It is part of installation step 2.3 in [INSTALLATION.md](../../INSTALLATION.md#step-23-check-your-settings). It is generated from `config/settings-catalog.txt`, the same source as the comments inside `.env.local`.
+This page explains all 264 settings of the root `.env.local`. It is part of installation step 2.3 in [INSTALLATION.md](../../INSTALLATION.md#step-23-check-your-settings). It is generated from `config/settings-catalog.txt`, the same source as the comments inside `.env.local`.
 
 **You do not have to read all of it.** Setup asks for sections 1 and 3 and fills in the rest. Look up a setting here when `Check-EIF-Settings.cmd` names it, or when you turn on an optional feature.
 
@@ -208,6 +208,9 @@ All are off or have a working default. Read only the lines of a feature you want
 | `EIF_SPARK_POSTGRES_DRIVER_JAR` | Leave it | PostgreSQL driver file for Spark. | Only with Spark. | `C:\EIF\drivers\postgresql-42.7.13.jar` |
 | `EIF_PIPELINE_SCHEDULER_ENABLED` | Leave it | Starts data jobs by timetable. | Keep false; people start the jobs. | `false` |
 | `EIF_REPORT_REFRESH_ENABLED` | Check the default | Refreshes the reports in config/report-refresh.json on their timetable: new snapshot, prepared records, reporting tables. A reporting model approved once is carried to each refresh while its definition is unchanged. | Turn on after the first report of each source is approved. | `false` |
+| `ANALYTICS_HISTORY_ENABLED` | Check the default | Keeps the history of the ontology properties that analytics profiles list under "history" (for example Windchill change and CAPA state): versions and value changes, so reports show time in each value and the backlog on any past date. Loads only what is new. | Turn on with the sources the profiles name. | `false` |
+| `ANALYTICS_HISTORY_MINUTES` | Leave it | How often the analytics history load runs, in minutes (1 to 1440). | Keep 15. | `15` |
+| `ANALYTICS_PROFILES_DIR` | Leave it | Folder of analytics profiles whose history sections are loaded. | Keep. | `config/analytics-profiles` |
 | `REPORT_REFRESH_CONFIG` | Leave it | Which reports refresh, from which source, under which approved model name, and how often. | Keep. | `config/report-refresh.json` |
 | `CI_INVESTIGATION_SCENARIO` | Leave it | Investigation file used instead of the knowledge graph. | Leave it out. Only for a site without a graph. | (empty) |
 | `CI_INVESTIGATION_SCENARIO_DIR` | Leave it | Folder with more such files. | Leave it out. | (empty) |

@@ -158,3 +158,34 @@ def windchill_snapshot(identity, namespace='', *, loader=load, now=None):
     return {'content': content.decode(), 'format': 'nt', 'ontology_id': identity, 'namespace': '',
             'publication': {'publication_id': 'windchill-until-' + stamp, 'artifact_sha256': None}, 'triples': len(graph),
             'scope': 'Windchill changes, parts, BOM and CAPAs EIF received up to the snapshot time. Windchill holds the current records.'}
+
+
+# ---- history source -------------------------------------------------------------------------------------------
+# The same class and entity IRIs as the snapshot, so analytics history joins the reporting rows.
+
+def entity_iri(kind, key):
+    return NS + kind.lower() + ':' + quote(str(key), safe='')
+
+
+def history_observations(after='', *, loader=load):
+    """Observations for analytics history: one per Windchill event received after the checkpoint (changes) and one
+    per CAPA content version the poller saw. Values are keyed by the snapshot's property IRIs."""
+    loaded, state = loader()
+    out = []
+    for row, records in loaded:
+        received = str(row.get('captured_at') or '')
+        at = _time(row.get('occurred_at')) or _time(received)
+        if not at or (after and received <= after) or not row.get('event_id'):
+            continue
+        number = str(records['change_number'])
+        out.append({'observation_key': 'event:' + str(row['event_id']), 'class_iri': NS + 'Change', 'entity_iri': entity_iri('Change', number),
+                    'observed_at': at, 'received': received,
+                    'values': {NS + 'status': records.get('state'), NS + 'name': records.get('name')}})
+    for entry in (state.get('process') or {}).values():
+        at = _time(entry.get('checked_at'))
+        if entry.get('kind') != 'CAPA' or not entry.get('number') or not at:
+            continue
+        out.append({'observation_key': f"capa:{entry['number']}:{entry.get('modified') or entry.get('state')}", 'class_iri': NS + 'CAPA',
+                    'entity_iri': entity_iri('CAPA', entry['number']), 'observed_at': at, 'received': '',
+                    'values': {NS + 'status': entry.get('state'), NS + 'owner': entry.get('owner'), NS + 'name': entry.get('title')}})
+    return out

@@ -55,6 +55,11 @@ EXPECTED_COLUMNS.update({
  'eif_analytics_profile_dim': dict.fromkeys(('mart_id','role','entity_iri','name','description','namespace_uri','class_iri','oslc_resource_type'),'text'),
  'eif_analytics_profile_link': dict.fromkeys(('mart_id','source_role','source_iri','relation','relation_name','target_role','target_iri'),'text'),
  'eif_analytics_profile_measure': {**dict.fromkeys(('mart_id','role','entity_iri','measure','unit','dictionary_term'),'text'),'value':'numeric'},
+ # 022: ontology-driven history (observations, versions, value changes).
+ 'eif_history_observation': {**dict.fromkeys(('observation_key','class_iri','entity_iri','property_iri','value','source'),'text'),'observed_at':'timestamp with time zone','loaded_at':'timestamp with time zone'},
+ 'eif_history_version': {**dict.fromkeys(('class_iri','entity_iri'),'text'),'version_no':'integer','valid_from':'timestamp with time zone','valid_to':'timestamp with time zone','property_values':'jsonb'},
+ 'eif_history_value_change': {**dict.fromkeys(('class_iri','entity_iri','property_iri','from_value','to_value','observation_key'),'text'),'changed_at':'timestamp with time zone'},
+ 'eif_history_checkpoint': {**dict.fromkeys(('source','position'),'text'),'loaded_at':'timestamp with time zone'},
 })
 
 EXPECTED_COLUMNS.update({

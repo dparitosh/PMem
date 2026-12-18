@@ -183,6 +183,9 @@ EIF_SPARK_POSTGRES_ENABLED | false | keep | Spark connection to PostgreSQL. | Ke
 EIF_SPARK_POSTGRES_DRIVER_JAR | C:\EIF\drivers\postgresql-42.7.13.jar | keep | PostgreSQL driver file for Spark. | Only with Spark.
 EIF_PIPELINE_SCHEDULER_ENABLED | false | keep | Starts data jobs by timetable. | Keep false; people start the jobs.
 EIF_REPORT_REFRESH_ENABLED | false | choose | Refreshes the reports in config/report-refresh.json on their timetable: new snapshot, prepared records, reporting tables. A reporting model approved once is carried to each refresh while its definition is unchanged. | Turn on after the first report of each source is approved.
+ANALYTICS_HISTORY_ENABLED | false | choose | Keeps the history of the ontology properties that analytics profiles list under "history" (for example Windchill change and CAPA state): versions and value changes, so reports show time in each value and the backlog on any past date. Loads only what is new. | Turn on with the sources the profiles name.
+ANALYTICS_HISTORY_MINUTES | 15 | keep | How often the analytics history load runs, in minutes (1 to 1440). | Keep 15.
+ANALYTICS_PROFILES_DIR | config/analytics-profiles | keep | Folder of analytics profiles whose history sections are loaded. | Keep.
 REPORT_REFRESH_CONFIG | config/report-refresh.json | keep | Which reports refresh, from which source, under which approved model name, and how often. | Keep.
 #CI_INVESTIGATION_SCENARIO | - | keep | Investigation file used instead of the knowledge graph. | Leave it out. Only for a site without a graph.
 #CI_INVESTIGATION_SCENARIO_DIR | - | keep | Folder with more such files. | Leave it out.

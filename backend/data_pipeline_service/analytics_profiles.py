@@ -21,7 +21,7 @@ OSLC_RESOURCE_TYPES = {
 AGGREGATIONS = {'sum', 'average', 'minimum', 'maximum'}
 KPI_OPS = {'count', 'within_limit'} | AGGREGATIONS
 _ROLE = re.compile(r'^[a-z][a-z0-9_]{0,62}$')
-PROFILE_KEYS = {'vertical', 'industry', 'ontology_id', 'dimensions', 'relations', 'measures', 'kpis'}
+PROFILE_KEYS = {'vertical', 'industry', 'ontology_id', 'dimensions', 'relations', 'measures', 'kpis', 'history'}
 
 # Membership predicate shared by validation and mart loading (parameters only, never SQL text).
 # A member has the dimension class AND an IRI-valued select_by property, optionally to a target class.
@@ -131,7 +131,33 @@ def validate_profile(profile):
             if set(item) != {'name', 'op', 'measure', 'comparator', 'limit'} or item['measure'] not in measure_names \
                     or item['comparator'] not in {'<=', '>='} or isinstance(item['limit'], bool) or not isinstance(item['limit'], (int, float)):
                 raise ValueError('A within_limit KPI needs a declared measure, comparator <= or >=, and a numeric limit')
+    if 'history' in profile:
+        validate_history(profile['history'], roles)
     return profile
+
+
+HISTORY_SOURCE = re.compile(r'[a-z][a-z0-9_-]{0,40}')
+
+
+def validate_history(history, roles):
+    """Which dimension properties keep their history (versions and value changes), and which source feeds them."""
+    if not isinstance(history, dict) or set(history) - {'source', 'track'} or not isinstance(history.get('source'), str) \
+            or not HISTORY_SOURCE.fullmatch(history['source']):
+        raise ValueError('history needs a source name and a track list')
+    track = history.get('track')
+    if not isinstance(track, list) or not 1 <= len(track) <= 24:
+        raise ValueError('history.track lists 1-24 properties to keep history for')
+    seen = set()
+    for item in track:
+        if not isinstance(item, dict) or set(item) - {'role', 'property_iri', 'label'} or item.get('role') not in roles:
+            raise ValueError('Each tracked property needs a declared dimension role, property_iri and an optional label')
+        _iri(item.get('property_iri'), 'Tracked property')
+        if (item['role'], item['property_iri']) in seen:
+            raise ValueError('A tracked property is listed twice')
+        seen.add((item['role'], item['property_iri']))
+        if 'label' in item:
+            _text(item['label'], 'Tracked property label', 1, 120)
+    return history
 
 
 def verify_against_dataset(cursor, dataset_id, profile):

@@ -145,6 +145,26 @@
         "op": "maximum",
         "measure": "Affected parts per change"
       }
-    ]
+    ],
+    "history": {
+      "source": "windchill",
+      "track": [
+        {
+          "role": "change",
+          "property_iri": "urn:pmem:windchill:status",
+          "label": "Change state"
+        },
+        {
+          "role": "capa",
+          "property_iri": "urn:pmem:windchill:status",
+          "label": "CAPA state"
+        },
+        {
+          "role": "capa",
+          "property_iri": "urn:pmem:windchill:owner",
+          "label": "CAPA owner"
+        }
+      ]
+    }
   }
 }

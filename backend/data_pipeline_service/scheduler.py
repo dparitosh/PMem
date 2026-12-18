@@ -27,7 +27,8 @@ class ScheduledJobSupervisor:
     @staticmethod
     def _enabled() -> bool:
         from .report_refresh import enabled as refresh_enabled
-        return os.getenv("EIF_PIPELINE_SCHEDULER_ENABLED", "false").strip().lower() == "true" or refresh_enabled()
+        from .analytics_history import enabled as history_enabled
+        return os.getenv("EIF_PIPELINE_SCHEDULER_ENABLED", "false").strip().lower() == "true" or refresh_enabled() or history_enabled()
 
     @staticmethod
     def _seconds_since(value: str | None) -> float:
@@ -64,14 +65,15 @@ class ScheduledJobSupervisor:
                 self._last_error = str(exc)
 
     def scan_once(self) -> None:
-        from . import report_refresh
-        if report_refresh.enabled():
+        from . import analytics_history, report_refresh
+        side_tasks = [task for task in (report_refresh, analytics_history) if task.enabled()]
+        for task in side_tasks:
             try:
-                report_refresh.scan_once()
-            except Exception as exc:  # noqa: BLE001 - a refresh problem must not stop scheduled jobs
-                self._last_error = f'report refresh: {exc}'
-            if os.getenv("EIF_PIPELINE_SCHEDULER_ENABLED", "false").strip().lower() != "true":
-                return   # running only for report refresh: timetabled jobs stay off
+                task.scan_once()
+            except Exception as exc:  # noqa: BLE001 - a side task must not stop scheduled jobs
+                self._last_error = f'{task.__name__.rsplit(".", 1)[-1]}: {exc}'
+        if side_tasks and os.getenv("EIF_PIPELINE_SCHEDULER_ENABLED", "false").strip().lower() != "true":
+            return   # running only for report refresh or history: timetabled jobs stay off
         for definition in job_definitions.all_definitions():
             if self._stop.is_set():
                 return

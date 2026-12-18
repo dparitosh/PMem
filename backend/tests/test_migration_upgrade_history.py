@@ -32,7 +32,7 @@ class UpgradeHistoryTests(unittest.TestCase):
         history = [(v, n, migrations.migration_checksum(s)) for v, n, s in migrations.MIGRATIONS if v <= 11]
         cursor = self.run_upgrade(history)
         pending = [(v, n, s) for v, n, s in migrations.MIGRATIONS if v > 11]
-        self.assertEqual([(v, n) for v, n, _ in pending], [(12, 'ontology_catalog_pagination'), (13, 'registry_workflow_lookup'), (14, 'analytics_discovery'), (15, 'semantic_datasets'), (16, 'business_marts'), (17, 'speed_event_pagination'), (18, 'trs_reporting_replica'), (19, 'project_approval_roles'), (20, 'project_approval_keys'), (21, 'analytics_profile_dimensions')])
+        self.assertEqual([(v, n) for v, n, _ in pending], [(12, 'ontology_catalog_pagination'), (13, 'registry_workflow_lookup'), (14, 'analytics_discovery'), (15, 'semantic_datasets'), (16, 'business_marts'), (17, 'speed_event_pagination'), (18, 'trs_reporting_replica'), (19, 'project_approval_roles'), (20, 'project_approval_keys'), (21, 'analytics_profile_dimensions'), (22, 'analytics_history')])
         sql = pending[0][2][0]
         self.assertIn('CREATE INDEX idx_eif_ontology_catalog_created', sql)
         self.assertIn(sql, [call.args[0] for call in cursor.execute.call_args_list])
