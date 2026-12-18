@@ -207,3 +207,21 @@ def test_an_empty_placeholder_lesson_is_dropped_not_rejected():
     report = {'summary': block, 'sections': [{'heading': h, **block} for h in ('Problem', 'Actions taken', 'Related changes')],
               'outcome': {'value': 'effective', **block}, 'lessons': [{'lesson': '', 'parts': [], 'evidence': []}], 'gaps': []}
     assert sm.gate(report, 'CAPA', {'E1'}, {'SHAFT-1500'}) == [] and report['lessons'] == []
+
+
+def test_an_outcome_of_not_shown_needs_no_citation():
+    block = {'text': 'Done.', 'evidence': ['E1']}
+    report = {'summary': block, 'sections': [{'heading': h, **block} for h in ('Problem', 'Actions taken', 'Related changes')],
+              'outcome': {'value': 'not shown', 'text': 'Not shown', 'evidence': []}, 'lessons': [], 'gaps': []}
+    assert sm.gate(report, 'CAPA', {'E1'}, {'SHAFT-1500'}) == []
+    report['outcome']['value'] = 'effective'   # a stated outcome still needs evidence
+    assert sm.gate(report, 'CAPA', {'E1'}, {'SHAFT-1500'}) == ['Outcome: write it and cite evidence.']
+
+
+def test_a_rejected_rerun_keeps_the_accepted_report():
+    from backend.agentic_service import rca_agent
+    accepted = {'record': {'kind': 'CAPA', 'number': '1'}, 'accepted': True, 'report': {'outcome': {'value': 'effective'}}}
+    rerun = {'record': {'kind': 'CAPA', 'number': '1'}, 'accepted': False, 'report': None, 'created_at': 't',
+             'problems': [], 'error': 'The language model is unavailable (HTTPStatusError).'}
+    kept = rca_agent.to_store(rerun, accepted)
+    assert kept['accepted'] and kept['report'] == accepted['report'] and kept['last_attempt']['error'].startswith('The language')

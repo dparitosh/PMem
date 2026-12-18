@@ -163,7 +163,7 @@ RULES = configured_rules()
 # earlier failure into a result. A record that gave up under an older version runs once more; finished results are
 # kept. A missing value in stored progress counts as version 1.
 AGENT_VERSIONS = {'rca': 1, 'solution': 1, 'impact': 1,
-                  'change_summary': 5, 'capa_summary': 5}   # 2: real part numbers and retries (2026-12-17); 3: a model outage waits; 4: no parts, no lessons; 5: "not shown" sections
+                  'change_summary': 6, 'capa_summary': 6}   # 2: real part numbers and retries (2026-12-17); 3: a model outage waits; 4: no parts, no lessons; 5: "not shown" sections; 6: "not shown" outcome
 
 
 def retry_after_update(entry: dict, agent: str) -> bool:
@@ -306,6 +306,13 @@ RUNNERS: dict[str, Runner] = {'rca': run_rca, 'impact': run_impact, 'solution': 
                               'change_summary': _summary_runner('CR'), 'capa_summary': _summary_runner('CAPA')}
 
 
+def _save(settings: Any, state: dict) -> None:
+    path = getattr(settings, 'state_file', None)
+    if path:
+        from .poller import save_state
+        save_state(path, state)
+
+
 async def cycle(settings: Any, state: dict, headers: dict[str, str], transport: httpx.AsyncBaseTransport | None = None,
                 agent_transport: httpx.AsyncBaseTransport | None = None, runners: dict[str, Runner] | None = None) -> dict[str, int]:
     """One pass over all CAPAs and change requests. Returns counts by status."""
@@ -403,6 +410,7 @@ async def cycle(settings: Any, state: dict, headers: dict[str, str], transport: 
                          fingerprint_version=FINGERPRINT_VERSION, agent_version=AGENT_VERSIONS.get(rule.agent, 1))
             process[key] = entry
             counts[status] = counts.get(status, 0) + 1
+            _save(settings, state)   # a run can take minutes: keep its result even if the poller stops mid-cycle
         for key in [k for k in state.get('process_requests') or {} if k.startswith(f'{kind}:')]:
             request = state['process_requests'].pop(key)
             log.warning('%s: the request by %s was not carried out; Windchill does not list this record.', key, request['by'])

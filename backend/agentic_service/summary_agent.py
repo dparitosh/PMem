@@ -274,6 +274,8 @@ def gate(p: Any, kind: str, known: set[str], parts: set[str]) -> list[str]:
             gap = f"{name[len('Section '):]}: not shown in the evidence."
             p['gaps'] = [*p.get('gaps', []), gap][:10] if gap not in p.get('gaps', []) else p['gaps']
             continue   # an honest "not shown" needs no citation: there is nothing to cite
+        if name == 'Outcome' and p['outcome']['value'] == 'not shown' and not b['evidence']:
+            continue
         if not b['text'] or not b['evidence']:
             problems.append(f'{name}: write it and cite evidence.')
         elif set(b['evidence']) - known:

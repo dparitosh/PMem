@@ -342,3 +342,10 @@ def test_a_stopped_agent_service_waits_without_using_an_attempt(tmp_path):
         asyncio.run(orchestrator.cycle(settings, state, {}, transport=wc, agent_transport=httpx.MockTransport(refused)))
     entry = state['process']['CAPA:CAPA-IM-0001']
     assert entry['status'] == 'waiting' and entry['attempts'] == 0 and 'not reachable' in entry['detail']
+
+
+def test_progress_is_saved_after_each_agent_run(tmp_path):
+    settings, state, calls = _settings(tmp_path), {'changes': {}}, []
+    asyncio.run(orchestrator.cycle(settings, state, {}, transport=_windchill(CAPAS[:1], []), agent_transport=_agent(calls)))
+    saved = json.loads(settings.state_file.read_text(encoding='utf-8'))
+    assert saved['process']['CAPA:CAPA-IM-0001']['status'] == 'done'

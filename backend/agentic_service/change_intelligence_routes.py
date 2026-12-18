@@ -998,7 +998,7 @@ def summary_report(kind: SUMMARY_KIND, number: str, _identity=Depends(graph_read
 async def run_summary_report(kind: SUMMARY_KIND, number: str, _identity=Depends(graph_read_identity)):
     """Change Resolved or CAPA Closure: cited summary report and lessons learned (learning agent)."""
     from backend.windchill_mcp import contract, rca_evidence  # noqa: PLC0415
-    from . import summary_agent  # noqa: PLC0415
+    from . import rca_agent, summary_agent  # noqa: PLC0415
     if not contract.NUMBER.match(number):
         raise HTTPException(422, 'Invalid record number.')
     _, read = await _windchill_reader()
@@ -1013,7 +1013,8 @@ async def run_summary_report(kind: SUMMARY_KIND, number: str, _identity=Depends(
         return await llm_chat(system, prompt, int(os.getenv('RCA_LLM_MAX_OUTPUT_TOKENS', '8000')))
     result = await summary_agent.draft(evidence, chat)
     try:
-        _summary_store().put(result)
+        store = _summary_store()
+        store.put(rca_agent.to_store(result, store.get(kind, number)))   # a rejected run keeps the accepted report
     except Exception:
         logger.warning('Summary report for %s %s could not be stored.', kind, number)
     return result
