@@ -1,8 +1,8 @@
 {
   "id": "windchill-change",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "ceim_version": "0.1.0",
-  "description": "Windchill mapping for PLM events: change requests, the parts and documents they affect, and the BOM (part usage) around those parts.",
+  "description": "Windchill mapping for PLM events: change requests, the parts and documents they affect, and the BOM (part usage) around those parts, with quantity and line number on each usage link.",
   "entities": {
     "ChangeRequest": {
       "ceim_type": "Change",
@@ -34,7 +34,11 @@
   },
   "relationships": {
     "PartUse": {
-      "relationship": "HAS_PART"
+      "relationship": "HAS_PART",
+      "properties": {
+        "quantity": "quantity",
+        "line_number": "line_number"
+      }
     },
     "AffectedObject": {
       "relationship": "IMPACTS"

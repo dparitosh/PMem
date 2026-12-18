@@ -154,3 +154,21 @@ def test_a_getpartstructure_root_item_is_read_as_one_row():
     import json
     result = {'content': [{'type': 'text', 'text': json.dumps({'PartNumber': 'HS-101000', 'Components': []})}]}
     assert event_sync.rows_from_result(result) == [{'PartNumber': 'HS-101000', 'Components': []}]
+
+
+def test_bom_links_carry_quantity_and_line_number_into_the_graph():
+    affected = [*AFFECTED, {'ID': 'OR:wt.part.WTPart:7', 'Number': 'ASM-ROT-1500', 'Version': 'B.3 (Design)', 'ObjectType': 'Part'}]
+    result = asyncio.run(bom_sync.collect('00008', affected, _reader([]), bom_sync.BomLimits()))
+    use = next(r for r in result['relationships'] if (r['source_id'], r['target_id']) == ('ASM-ROT-1500', 'SHAFT-1500'))
+    assert use['attributes'] == {'quantity': 1.0, 'line_number': 10}   # kept although the where-used read also found it
+    edge = ceim.normalize_relationship(standard='windchill', record=dict(use))
+    assert edge['properties'] == {'quantity': 1.0, 'line_number': 10}
+    affected = next(r for r in result['relationships'] if r['source_type'] == 'AffectedObject')
+    assert 'properties' not in ceim.normalize_relationship(standard='windchill', record=dict(affected))
+    change = {'source_type': 'ChangeRequest', 'source_id': '00008', 'attributes': {'name': 'Shaft fix', 'state': 'OPEN'}}
+    entities = [ceim.normalize_entity(standard='windchill', record=dict(r)) for r in [change, *result['entities']]]
+    links = [ceim.normalize_relationship(standard='windchill', record=dict(r)) for r in result['relationships']]
+    turtle = ceim.turtle_projection(entities=entities, relationships=links)
+    assert 'quantity' in turtle and ('lineNumber' in turtle or 'line_number' in turtle)
+    report = ceim.validate_projection(entities=entities, relationships=links)
+    assert report.get('conforms', report.get('valid')) is True

@@ -53,7 +53,8 @@ class CEIMContract:
             if not str(source_type).strip() or not isinstance(mapping, dict) or mapping.get("ceim_type") not in self.entity_types or not isinstance(mapping.get("properties", {}), dict):
                 raise ValueError(f"CEIM mapping pack {identifier} has invalid entity mapping: {source_type}")
         for source_type, mapping in relationships.items():
-            if not str(source_type).strip() or not isinstance(mapping, dict) or mapping.get("relationship") not in self.relationship_types:
+            if (not str(source_type).strip() or not isinstance(mapping, dict) or mapping.get("relationship") not in self.relationship_types
+                    or not isinstance(mapping.get("properties", {}), dict)):
                 raise ValueError(f"CEIM mapping pack {identifier} has invalid relationship mapping: {source_type}")
         for rule in pack.get("reference_rules", []):
             if not isinstance(rule, dict) or not all(str(rule.get(key) or "").strip() for key in ("source_type", "attribute", "relationship_source_type")):
@@ -103,7 +104,12 @@ class CEIMContract:
         mapping = dict(pack.get("relationships") or {}).get(source_type)
         if not mapping:
             raise ValueError(f"No CEIM relationship mapping for {standard}:{source_type}")
+        # Values on the link itself (for example BOM quantity and line number), mapped like entity properties.
+        attributes = dict(record.get("attributes") or {})
+        properties = {target: attributes[source] for source, target in dict(mapping.get("properties") or {}).items()
+                      if attributes.get(source) not in (None, "")}
         return {
+            **({"properties": properties} if properties else {}),
             "source_id": f"{standard.lower()}:{source_id}",
             "relationship": mapping["relationship"],
             "target_id": f"{standard.lower()}:{target_id}",
@@ -219,13 +225,16 @@ class CEIMContract:
             graph.add((entity_uris[source_id], predicate, entity_uris[target_id]))
             provenance = dict(relationship.get("provenance") or {})
             provenance["normalization"] = [*list(provenance.get("normalization") or []), *relationship_changes]
-            assertion = URIRef(f"urn:depo:assertion:{hashlib.sha256(f'{source_id}|{relation}|{target_id}|{json.dumps(provenance, sort_keys=True, default=str)}'.encode()).hexdigest()}")
+            assertion = URIRef(f"urn:depo:assertion:{hashlib.sha256(f'{source_id}|{relation}|{target_id}|{json.dumps(provenance, sort_keys=True, default=str)}{('|' + json.dumps(relationship['properties'], sort_keys=True, default=str)) if relationship.get('properties') else ''}'.encode()).hexdigest()}")
             source = self._source_reference(provenance, str(provenance.get("source_type") or relation))
             graph.add((assertion, RDF.type, RDF.Statement))
             graph.add((assertion, RDF.subject, entity_uris[source_id])); graph.add((assertion, RDF.predicate, predicate)); graph.add((assertion, RDF.object, entity_uris[target_id])); graph.add((assertion, prov.wasDerivedFrom, source))
             graph.add((assertion, ceim.sourceStandard, Literal(str(provenance.get("source_standard") or "unknown"))))
             graph.add((assertion, ceim.sourceType, Literal(str(provenance.get("source_type") or relation))))
             graph.add((assertion, ceim.sourceKey, Literal(str(provenance.get("source_key") or f"mapping:{provenance.get('source_type') or relation}"))))
+            for key, value in dict(relationship.get("properties") or {}).items():
+                if value not in (None, ""):
+                    graph.add((assertion, ceim[self._predicate_name(str(key))], Literal(value)))
         if decision:
             decision_id = hashlib.sha256(json.dumps(decision, sort_keys=True, default=str).encode()).hexdigest()
             activity = URIRef(f"urn:depo:activity:publication:{decision_id}")

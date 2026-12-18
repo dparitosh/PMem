@@ -14,7 +14,8 @@ Records (mapping pack data/ceim/mapping-packs/windchill.json):
 
 Identifiers are Windchill's own numbers (SHAFT-1500, OP-020), so EIF and Windchill name an object the same way. A part
 has one number across views; the first view read (the affected part's own) is kept and recorded in `view`.
-- PartUse     parent part HAS_PART child part, one per Windchill usage link
+- PartUse     parent part HAS_PART child part, one per Windchill usage link, with quantity and line_number when the
+              usage link gives them (read down; a where-used link has none)
 - AffectedObject  change IMPACTS part or document
 """
 from __future__ import annotations
@@ -83,7 +84,7 @@ def _is_document(row: dict) -> bool:
     return _text(row, 'ObjectType') == 'Document' or ':wt.doc.WTDocument:' in _text(row, 'ID')
 
 
-def _linked(row: dict, direction: str, view: str) -> list[tuple[str, dict]]:
+def _linked(row: dict, direction: str, view: str) -> list[tuple[str, dict, dict | None]]:
     """(link key, other part) pairs. Down: Windchill usage links, each naming the child part. Up: the parent parts
     themselves, kept only in the same view (a part is used in each view's structure separately)."""
     pairs = []
@@ -91,12 +92,30 @@ def _linked(row: dict, direction: str, view: str) -> list[tuple[str, dict]]:
         for link in row.get('Uses') or []:
             child = link.get('Uses') if isinstance(link, dict) else None
             if isinstance(child, dict) and contract.NUMBER.match(_text(child, 'Number', 64)):
-                pairs.append((f"usage:{_text(link, 'ID', 200)}", child))
+                pairs.append((f"usage:{_text(link, 'ID', 200)}", child, link))
     else:
         for parent in row.get('UsedBy') or []:
             if isinstance(parent, dict) and contract.NUMBER.match(_text(parent, 'Number', 64)) and _view(parent, view) == view:
-                pairs.append((f"usedby:{_text(parent, 'ID', 200)}", parent))
+                pairs.append((f"usedby:{_text(parent, 'ID', 200)}", parent, None))
     return pairs
+
+
+def _usage_attributes(usage: dict | None) -> dict:
+    """Quantity and line number of one Windchill usage link (WTPartUsageLink), when Windchill gives them."""
+    if not isinstance(usage, dict):
+        return {}
+    attributes = {}
+    quantity = usage.get('Quantity')
+    if isinstance(quantity, dict):
+        quantity = quantity.get('Value')
+    if isinstance(quantity, (int, float)) and not isinstance(quantity, bool):
+        attributes['quantity'] = float(quantity)
+    line = usage.get('LineNumber')
+    if isinstance(line, dict):
+        line = line.get('Value')
+    if isinstance(line, (int, float)) and not isinstance(line, bool):
+        attributes['line_number'] = int(line)
+    return attributes
 
 
 def _structure_lines(item: dict) -> list[tuple[str, dict, dict]]:
@@ -127,9 +146,13 @@ async def collect(change_number: str, affected: list[dict], read_rows: RowReader
             entities[key] = record
         return key
 
-    def link(source_type: str, source: str, target: str, source_key: str) -> None:
-        relationships[(source_type, source, target)] = {'source_type': source_type, 'source_id': source,
-                                                        'target_id': target, 'source_key': source_key[:256]}
+    def link(source_type: str, source: str, target: str, source_key: str, usage: dict | None = None) -> None:
+        record = {'source_type': source_type, 'source_id': source, 'target_id': target, 'source_key': source_key[:256]}
+        # A where-used read (up) names no usage link; keep the quantity a read down already gave this link.
+        attributes = _usage_attributes(usage) or (relationships.get((source_type, source, target)) or {}).get('attributes')
+        if attributes:
+            record['attributes'] = attributes
+        relationships[(source_type, source, target)] = record
 
     queue: deque[tuple[str, str, str, int]] = deque()
 
@@ -152,7 +175,7 @@ async def collect(change_number: str, affected: list[dict], read_rows: RowReader
                 there = add_part(part, _view(part, view))
                 if not there:
                     continue
-                link('PartUse', parent, there, link_key if link_key.split(':', 1)[1] else f'{parent}>{there}')
+                link('PartUse', parent, there, link_key if link_key.split(':', 1)[1] else f'{parent}>{there}', child.get('PartUse'))
                 stack.append((there, child))
         return True
     for row in affected:
@@ -195,12 +218,12 @@ async def collect(change_number: str, affected: list[dict], read_rows: RowReader
                     here = add_part(row, view)
                     if not here:
                         continue
-                    for link_key, other in _linked(row, direction, view):
+                    for link_key, other, usage in _linked(row, direction, view):
                         other_view = _view(other, view)
                         there = add_part(other, other_view)
                         if not there:
                             continue
                         parent, child = (here, there) if direction == 'down' else (there, here)
-                        link('PartUse', parent, child, link_key if link_key.split(':', 1)[1] else f'{parent}>{child}')
+                        link('PartUse', parent, child, link_key if link_key.split(':', 1)[1] else f'{parent}>{child}', usage)
                         queue.append((_text(other, 'Number', 64), other_view, direction, 0))
     return {'entities': list(entities.values()), 'relationships': list(relationships.values()), 'truncated': truncated}
