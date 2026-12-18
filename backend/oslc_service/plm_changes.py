@@ -192,7 +192,7 @@ def parts(rows: list[dict], read=_content) -> dict[str, dict]:
             'execution_state': None, 'delivery_state': 'System of record: Windchill', 'needs_attention': False, 'read_only': True,
             'updated_at': str(row.get('captured_at') or row.get('occurred_at') or '')[:80], 'workspace': '#' + ROUTE,
             'currentness': 'The part as EIF last received it with a change; Windchill holds the current record',
-            'evidence': {'part_number': part, 'revision': attributes.get('revision'), 'view': attributes.get('view'),
+            'evidence': {'part_number': attributes.get('part_number') or part, 'revision': attributes.get('revision'), 'view': attributes.get('view'),
                          'uses': sorted(uses.get(part, ())), 'used_by': sorted(used_by.get(part, ())),
                          'changes': sorted(changed_by.get(part, ()))},
             'domainProperties': {'dcterms:identifier': part, 'oslc_cm:status': attributes.get('state') or ''},

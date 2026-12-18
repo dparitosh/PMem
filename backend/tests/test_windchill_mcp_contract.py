@@ -24,9 +24,10 @@ def test_bom_by_number_payload_matches_published_example():
 
 
 def test_bom_by_oid_payload_matches_published_example():
+    # The published example, with the part's version, state and view added to Part (checked live 2026-12-18).
     assert contract.bom_by_oid('OR:wt.part.WTPart:310605') == ('wc_invoke_action', {
         'domain': 'ProdMgmt',
-        'path': "Parts('OR:wt.part.WTPart:310605')/PTC.ProdMgmt.GetPartStructure?$expand=Components($expand=Part($select=Name,Number),"
+        'path': "Parts('OR:wt.part.WTPart:310605')/PTC.ProdMgmt.GetPartStructure?$expand=Components($expand=Part($select=ID,Name,Number,Version,State,View,ObjectType),"
                 "PartUse($select=ID,LineNumber,Quantity),Occurrence;$levels=max)",
         'confirm': True})
 

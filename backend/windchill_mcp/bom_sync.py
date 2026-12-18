@@ -10,11 +10,13 @@ they reach the graph through the same governed path as the change: validation, a
 publication. Nothing is written to Windchill.
 
 Records (mapping pack data/ceim/mapping-packs/windchill.json):
-- Part        source_id = Windchill number   name, part_number, revision, state, view
+- Part        source_id = number:revision (SHAFT-1500:B)   name, part_number, revision (B.2 (Design)), state, view
 - Document    source_id = Windchill number   name, revision (affected documents such as operations)
 
-Identifiers are Windchill's own numbers (SHAFT-1500, OP-020), so EIF and Windchill name an object the same way. A part
-has one number across views; the first view read (the affected part's own) is kept and recorded in `view`.
+Identifiers are Windchill's own numbers with the revision (SHAFT-1500:B; documents keep the number, OP-020), so each
+revision is its own node and a change points to the revision it affects. Views of one revision share the node; the
+first view read (the affected part's own) is kept and recorded in `view`.
+- Revision    newer revision DERIVED_FROM the one before it, for the revisions of each affected part (one view)
 - PartUse     parent part HAS_PART child part, one per Windchill usage link, with quantity and line_number when the
               usage link gives them (read down; a where-used link has none)
 - AffectedObject  change IMPACTS part or document
@@ -65,14 +67,30 @@ def _view(row: dict, default: str) -> str:
     return view if contract.VIEW.match(view or '') else default
 
 
-def part_id(number: str, view: str = '') -> str:
-    """The Windchill part number. The view is an attribute, not part of the identifier."""
-    return number
+REVISION = re.compile(r'^\s*([A-Za-z0-9]+)')
+
+
+def revision_of(version: str) -> str:
+    """The revision of a Windchill version: "B" for "B.2 (Design)". Iterations (.2) and the view are not part of it."""
+    match = REVISION.match(str(version or ''))
+    return match.group(1) if match else ''
+
+
+def part_id(number: str, version: str = '') -> str:
+    """One graph node per part revision: "SHAFT-1500:B". The iteration and view are attributes (revision, view);
+    a part read without a version keeps its number alone."""
+    revision = revision_of(version)
+    return f'{number}:{revision}' if revision else number
+
+
+def _revision_order(revision: str) -> tuple:
+    """Windchill revision order: A < B < ... < Z < AA; numeric revisions by value."""
+    return (0, int(revision), '') if revision.isdigit() else (1, len(revision), revision)
 
 
 def _part_record(row: dict, view: str) -> dict:
     number = _text(row, 'Number', 64)
-    return {'source_type': 'Part', 'source_id': part_id(number, view),
+    return {'source_type': 'Part', 'source_id': part_id(number, _text(row, 'Version', 64)),
             'attributes': {'name': _text(row, 'Name', 512), 'part_number': number, 'revision': _text(row, 'Version', 64),
                            'state': _text(row, 'State', 64), 'view': view}}
 
@@ -215,6 +233,8 @@ async def collect(change_number: str, affected: list[dict], read_rows: RowReader
                              'attributes': {'name': _text(row, 'Name', 512), 'revision': _text(row, 'Version', 64)}}
             link('AffectedObject', change_number, key, 'AffectedObjects')
 
+    affected_parts = {(_text(r, 'Number', 64), _view(r, DEFAULT_VIEW)) for r in affected if isinstance(r, dict) and _is_part(r)}
+    revisions_seen: dict[tuple[str, str], dict[str, dict]] = {}
     seen: set[tuple[str, str, str]] = set()
     while queue:
         # One level at a time: group the frontier by direction and view, and read it in batches.
@@ -236,6 +256,9 @@ async def collect(change_number: str, affected: list[dict], read_rows: RowReader
                     log.warning('BOM %s (%s view) batch of %d part(s) could not be read (%s); the structure is incomplete.',
                                 direction, view, len(numbers[start:start + limits.batch]), type(exc).__name__)
                     continue
+                for row in rows:
+                    if (_text(row, 'Number', 64), view) in affected_parts and revision_of(_text(row, 'Version', 64)):
+                        revisions_seen.setdefault((_text(row, 'Number', 64), view), {}).setdefault(revision_of(_text(row, 'Version', 64)), row)
                 for row in _same_revision(rows, direction, view, wanted):
                     here = add_part(row, view)
                     if not here:
@@ -248,4 +271,11 @@ async def collect(change_number: str, affected: list[dict], read_rows: RowReader
                         parent, child = (here, there) if direction == 'down' else (there, here)
                         link('PartUse', parent, child, link_key if link_key.split(':', 1)[1] else f'{parent}>{child}', usage)
                         queue.append((_text(other, 'Number', 64), other_view, direction, _text(other, 'Version', 64)))
+    # Revision history of each affected part: every revision Windchill returned, newest DERIVED_FROM the one before.
+    for (number, view), rows_by_revision in revisions_seen.items():
+        ordered = sorted(rows_by_revision, key=_revision_order)
+        keys = [add_part(rows_by_revision[revision], view) for revision in ordered]
+        for older, newer in zip(keys, keys[1:]):
+            if older and newer:
+                link('Revision', newer, older, f'revision:{number}')
     return {'entities': list(entities.values()), 'relationships': list(relationships.values()), 'truncated': truncated}

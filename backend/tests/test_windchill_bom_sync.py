@@ -55,10 +55,10 @@ def test_collect_builds_where_used_chain_and_affected_links():
     calls = []
     result = asyncio.run(bom_sync.collect('00008', AFFECTED, _reader(calls), bom_sync.BomLimits()))
     ids = {e['source_id'] for e in result['entities']}
-    assert {'SHAFT-1500', 'ASM-ROT-1500', 'IM-1500', 'OP-020'} <= ids
+    assert {'SHAFT-1500:B', 'ASM-ROT-1500:B', 'IM-1500:B', 'OP-020'} <= ids   # one node per revision
     links = {(r['source_type'], r['source_id'], r['target_id']) for r in result['relationships']}
-    assert ('AffectedObject', '00008', 'SHAFT-1500') in links and ('AffectedObject', '00008', 'OP-020') in links
-    assert ('PartUse', 'ASM-ROT-1500', 'SHAFT-1500') in links and ('PartUse', 'IM-1500', 'ASM-ROT-1500') in links
+    assert ('AffectedObject', '00008', 'SHAFT-1500:B') in links and ('AffectedObject', '00008', 'OP-020') in links
+    assert ('PartUse', 'ASM-ROT-1500:B', 'SHAFT-1500:B') in links and ('PartUse', 'IM-1500:B', 'ASM-ROT-1500:B') in links
     assert all(tool == 'wc_query' for tool, _ in calls) and not result['truncated']
 
 
@@ -66,7 +66,7 @@ def test_whole_structure_is_read_in_batches():
     calls = []
     result = asyncio.run(bom_sync.collect('00008', AFFECTED, _reader(calls), bom_sync.BomLimits(batch=2)))
     ids = {e['source_id'] for e in result['entities']}
-    assert 'IM-1500' in ids and not any(e['attributes'].get('view') == 'Manufacturing' for e in result['entities'] if e['source_type'] == 'Part')
+    assert 'IM-1500:B' in ids and not any(e['attributes'].get('view') == 'Manufacturing' for e in result['entities'] if e['source_type'] == 'Part')
     assert all(args['filter'].count('Number eq') <= 2 for _, args in calls)
     small = asyncio.run(bom_sync.collect('00008', AFFECTED, _reader([]), bom_sync.BomLimits(max_parts=2)))
     assert sum(e['source_type'] == 'Part' for e in small['entities']) == 2 and small['truncated']
@@ -87,7 +87,7 @@ def test_records_pass_the_windchill_mapping_and_graph_validation():
     entities = [ceim.normalize_entity(standard='windchill', record=dict(r)) for r in [change, *result['entities']]]
     links = [ceim.normalize_relationship(standard='windchill', record=dict(r)) for r in result['relationships']]
     assert {e['ceim_type'] for e in entities} == {'Change', 'Part', 'Document'}
-    assert {r['relationship'] for r in links} == {'HAS_PART', 'IMPACTS'}
+    assert {r['relationship'] for r in links} == {'HAS_PART', 'IMPACTS', 'DERIVED_FROM'}
     report = ceim.validate_projection(entities=entities, relationships=links)
     assert report.get('conforms', report.get('valid')) is True
 
@@ -141,11 +141,11 @@ def test_down_structure_is_one_getpartstructure_call_and_up_stays_level_by_level
     affected = [{'ID': 'OR:wt.part.WTPart:1', 'Number': 'IM-1500', 'Version': 'B.2 (Design)', 'ObjectType': 'Part'}]
     result = asyncio.run(bom_sync.collect('00008', affected, read, bom_sync.BomLimits()))
     links = {(r['source_id'], r['target_id'], r['source_key']) for r in result['relationships'] if r['source_type'] == 'PartUse'}
-    assert links == {('IM-1500', 'ASM-ROT-1500', 'usage:OR:wt.part.WTPartUsageLink:1'),
-                     ('ASM-ROT-1500', 'SHAFT-1500', 'usage:OR:wt.part.WTPartUsageLink:2'),
-                     ('ASM-ROT-1500', 'BRG-6206-CN', 'usage:OR:wt.part.WTPartUsageLink:3')}
+    assert links == {('IM-1500:B', 'ASM-ROT-1500:B', 'usage:OR:wt.part.WTPartUsageLink:1'),
+                     ('ASM-ROT-1500:B', 'SHAFT-1500:B', 'usage:OR:wt.part.WTPartUsageLink:2'),
+                     ('ASM-ROT-1500:B', 'BRG-6206-CN:A', 'usage:OR:wt.part.WTPartUsageLink:3')}
     assert sum(tool == contract.TOOL_INVOKE_ACTION for tool, _ in calls) == 1
-    shaft = next(e for e in result['entities'] if e['source_id'] == 'SHAFT-1500')
+    shaft = next(e for e in result['entities'] if e['source_id'] == 'SHAFT-1500:B')
     assert shaft['attributes']['revision'] == 'B.2 (Design)' and shaft['attributes']['view'] == 'Design'
 
 
@@ -159,7 +159,7 @@ def test_a_getpartstructure_root_item_is_read_as_one_row():
 def test_bom_links_carry_quantity_and_line_number_into_the_graph():
     affected = [*AFFECTED, {'ID': 'OR:wt.part.WTPart:7', 'Number': 'ASM-ROT-1500', 'Version': 'B.3 (Design)', 'ObjectType': 'Part'}]
     result = asyncio.run(bom_sync.collect('00008', affected, _reader([]), bom_sync.BomLimits()))
-    use = next(r for r in result['relationships'] if (r['source_id'], r['target_id']) == ('ASM-ROT-1500', 'SHAFT-1500'))
+    use = next(r for r in result['relationships'] if (r['source_id'], r['target_id']) == ('ASM-ROT-1500:B', 'SHAFT-1500:B'))
     assert use['attributes'] == {'quantity': 1.0, 'line_number': 10}   # kept although the where-used read also found it
     edge = ceim.normalize_relationship(standard='windchill', record=dict(use))
     assert edge['properties'] == {'quantity': 1.0, 'line_number': 10}
@@ -192,4 +192,11 @@ def test_where_used_follows_only_the_affected_revision():
         return read
     result = asyncio.run(bom_sync.collect('00008', AFFECTED, reader([]), bom_sync.BomLimits()))
     ids = {e['source_id'] for e in result['entities']}
-    assert 'ASM-ROT-1500' in ids and 'ASM-NEW-1500' not in ids
+    assert 'ASM-ROT-1500:B' in ids and not any(i.startswith('ASM-NEW-1500') for i in ids)
+    history = {(r['source_id'], r['target_id']) for r in result['relationships'] if r['source_type'] == 'Revision'}
+    assert ('SHAFT-1500:C', 'SHAFT-1500:B') in history   # C.1 is recorded as the revision after B, with no BOM of its own
+
+
+def test_revision_ids_and_order():
+    assert bom_sync.part_id('SHAFT-1500', 'B.2 (Design)') == 'SHAFT-1500:B' and bom_sync.part_id('X-1', '') == 'X-1'
+    assert sorted(['B', 'AA', 'A', 'Z'], key=bom_sync._revision_order) == ['A', 'B', 'Z', 'AA']
