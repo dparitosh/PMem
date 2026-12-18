@@ -855,6 +855,7 @@ async def run(settings: Settings, *, token_provider: TokenProvider, cycles: int 
              {r.agent: '/'.join(r.states) for r in _orchestrator.RULES}, _orchestrator.MAX_ATTEMPTS,
              (state.get('health') or {}).get('last_success_at') or 'never')
     while cycles is None or completed < cycles:
+        eif_steps_ran = False
         try:
             from . import process_requests
             taken = process_requests.take(settings.state_file, state) if settings.state_file and settings.orchestrator_enabled else None
@@ -917,17 +918,8 @@ async def run(settings: Settings, *, token_provider: TokenProvider, cycles: int 
                         settings, state, settings.mcp_headers(await token_provider()), map_changes=map_changes))
                 except Exception:  # noqa: BLE001
                     log.exception('The Windchill ontology could not be refreshed this cycle.')
-            if settings.merge_enabled:
-                try:
-                    log.info('Ontology merge: %s', await ontology_merge(settings, state))
-                except Exception:  # noqa: BLE001
-                    log.exception('The ontology merge preview failed this cycle.')
-            if settings.instance_link_enabled:
-                from . import instance_link
-                try:
-                    log.info('Instance linking: %s', await instance_link.cycle(state))
-                except Exception:  # noqa: BLE001
-                    log.exception('Instance linking failed this cycle; it is tried again on the next cycle.')
+            eif_steps_ran = True
+            await run_eif_only_steps(settings, state)
             if settings.attribute_write_enabled:
                 from . import attribute_sync
                 try:
@@ -954,9 +946,32 @@ async def run(settings: Settings, *, token_provider: TokenProvider, cycles: int 
             detail = f': {str(exc)[:300]}' if isinstance(exc, (event_sync.MappingError, client.WindchillMCPError)) else ''
             log.error('Poll cycle failed and will retry: %s%s', type(exc).__name__, detail)
             _save_failure(settings, state, f'{type(exc).__name__}{detail}')
+        if not eif_steps_ran:
+            # A Windchill step failed before the EIF-only steps; they need no Windchill, so they still run this cycle.
+            await run_eif_only_steps(settings, state)
+            try:
+                save_state(settings.state_file, state)
+            except OSError:
+                log.error('Poller state could not be saved to %s.', settings.state_file)
         completed += 1
         if cycles is None or completed < cycles:
             await sleep(settings.interval_seconds)
+
+
+async def run_eif_only_steps(settings: 'Settings', state: dict) -> None:
+    """Steps that read and write only EIF (ontology merge preview, instance linking). Each is guarded on its own, so
+    they run while Windchill is down and one failing step does not stop the other."""
+    if settings.merge_enabled:
+        try:
+            log.info('Ontology merge: %s', await ontology_merge(settings, state))
+        except Exception:  # noqa: BLE001
+            log.exception('The ontology merge preview failed this cycle.')
+    if settings.instance_link_enabled:
+        from . import instance_link
+        try:
+            log.info('Instance linking: %s', await instance_link.cycle(state))
+        except Exception:  # noqa: BLE001
+            log.exception('Instance linking failed this cycle; it is tried again on the next cycle.')
 
 
 def reread_file(settings: 'Settings') -> Path:

@@ -118,3 +118,37 @@ def test_run_keeps_polling_after_a_library_error_in_a_cycle(tmp_path, monkeypatc
         asyncio.run(poller.run(settings, token_provider=token, cycles=2, sleep=no_sleep))
     assert len(calls) == 2
     assert any('WindchillMCPError' in record.message for record in caplog.records)
+
+
+def test_eif_only_steps_run_when_a_windchill_step_fails(tmp_path, monkeypatch):
+    """Audit N2 (agentic-orchestration-audit-2026-12-18): merge preview and instance linking need no Windchill."""
+    from dataclasses import replace
+    from backend.windchill_mcp import instance_link
+    settings = replace(_settings(tmp_path), merge_enabled=True, instance_link_enabled=True)
+    ran = []
+
+    async def down(*args, **kwargs):
+        raise client.WindchillMCPError('Windchill is down.')
+
+    async def merge(settings, state):
+        ran.append('merge')
+        raise RuntimeError('merge broke')  # one EIF step failing does not stop the other
+
+    async def link(state):
+        ran.append('link')
+        return {}
+
+    monkeypatch.setattr(poller, 'poll_cycle', down)
+    monkeypatch.setattr(poller, 'ontology_merge', merge)
+    monkeypatch.setattr(instance_link, 'cycle', link)
+
+    async def token():
+        return 'person'
+
+    async def no_sleep(seconds):
+        return None
+
+    asyncio.run(poller.run(settings, token_provider=token, cycles=1, sleep=no_sleep))
+    assert ran == ['merge', 'link']
+    state = poller.load_state(settings.state_file)
+    assert state['health']['failed_cycles'] == 1 and 'Windchill is down' in state['health']['error']
