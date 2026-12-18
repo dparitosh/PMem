@@ -15,8 +15,6 @@ export const navigationItems = [
   { id: 'code-audit', label: 'Code Dependencies', icon: ixIconName.code },
   { id: 'modeling', label: 'Modeling', icon: ixIconName.chartDiagram },
   { id: 'requirements', label: 'Requirements (ReqIF)', icon: ixIconName.documentReference },
-  { id: 'qif', label: 'QIF', icon: ixIconName.processControl },
-  { id: 'golden-config', label: 'Golden Configuration', icon: ixIconName.documentInfo },
   { id: 'whereused', label: 'Where Used', icon: ixIconName.listGraphics },
   { id: 'data-quality', label: 'Data Quality', icon: ixIconName.auditReport },
   { id: 'graph-analytics', hidden: true, label: 'Graph Analytics', icon: ixIconName.search },
@@ -54,9 +52,6 @@ export const pageAliases = {
   archimate: 'modeling',
   requirements: 'requirements',
   reqif: 'requirements',
-  qif: 'qif',
-  'golden-config': 'golden-config',
-  'oem-npi': 'golden-config',
   'graph-analytics': 'graph-analytics',
   recommendations: 'recommendations',
   'change-impact': 'change-impact',
@@ -75,7 +70,7 @@ export const navigationGroups = [
   {label:'Decision intelligence', pages:['changes','recommendations','whereused','reports']},
   {label:'Ingest', pages:['import','data-flow']},
   {label:'Ontology Junction', pages:['ontology','registry','catalog','data-products','data-quality']},
-  {label:'Model Explore', pages:['graph','modeling','requirements','qif','golden-config']},
+  {label:'Model Explore', pages:['graph','modeling','requirements']},
   {label:'Administer', pages:['change-control','quality-management','admin','code-audit']},
 ].map(group=>({...group,items:group.pages.map(id=>navigationItems.find(item=>item.id===(pageAliases[id]||id)))}));
 

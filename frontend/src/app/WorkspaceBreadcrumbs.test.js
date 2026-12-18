@@ -35,7 +35,7 @@ test('retained run context does not hide the selected Event reviews breadcrumb',
  expect(screen.getByText('Event reviews')).toBeInTheDocument();expect(screen.queryByText('Run details')).toBeNull();
 });
 
-test.each(['data-flow','admin','graph','modeling','requirements','qif','registry','home'])('foreign analytics parameters do not label the %s workspace',page=>{
+test.each(['data-flow','admin','graph','modeling','requirements','registry','home'])('foreign analytics parameters do not label the %s workspace',page=>{
  window.history.replaceState(null,'',`#/${page}?view=analytics&analytics_step=1&run_id=foreign`);render(<WorkspaceBreadcrumbs page={page} label={page}/>);
  expect(screen.queryByText('Available analytics')).not.toBeInTheDocument();expect(screen.queryByText('Configure analysis')).not.toBeInTheDocument();
  if(page!=='data-flow')expect(screen.queryByText('Run details')).not.toBeInTheDocument();

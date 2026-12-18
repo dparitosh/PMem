@@ -19,5 +19,5 @@ def test_page_specific_samples_match_existing_evidence_sources():
 def test_sample_responses_are_bounded_and_do_not_mutate_defaults():
     response=sample_queries();response['queries'].clear()
     assert len(sample_queries()['queries'])==6
-    for page in ('home','catalog','data-products','data-flow','ontology','modeling','requirements','qif','whereused','data-quality'):
+    for page in ('home','catalog','data-products','data-flow','ontology','modeling','requirements','whereused','data-quality'):
         assert all(0<len(prompt)<=300 for prompt in sample_queries(page)['queries'])
