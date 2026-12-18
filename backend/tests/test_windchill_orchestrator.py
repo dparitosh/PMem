@@ -265,3 +265,44 @@ def test_a_request_is_dropped_when_the_record_moved_or_is_gone(tmp_path):
     asyncio.run(orchestrator.cycle(settings, state, {}, transport=_windchill([CAPAS[2]], []), agent_transport=_agent(calls)))
     assert calls == [] and state['process_requests'] == {}
     assert 'Intake' in state['process']['CAPA:CAPA-IM-0002']['request']['refused']
+
+
+def test_a_record_that_gave_up_runs_once_more_after_its_agent_is_updated(tmp_path, monkeypatch):
+    settings, state, calls = _settings(tmp_path), {'changes': {}}, []
+    wc = _windchill(CAPAS[:1], [])
+
+    def run():
+        asyncio.run(orchestrator.cycle(settings, state, {}, transport=wc, agent_transport=_agent(calls, status=500)))
+    for _ in range(orchestrator.MAX_ATTEMPTS + 2):
+        run()
+    entry = state['process']['CAPA:CAPA-IM-0001']
+    assert len(calls) == orchestrator.MAX_ATTEMPTS and entry['status'] == 'failed'   # gave up, waits for an edit
+    assert entry['agent_version'] == orchestrator.AGENT_VERSIONS['rca']
+    monkeypatch.setitem(orchestrator.AGENT_VERSIONS, 'rca', entry['agent_version'] + 1)
+    run()
+    assert len(calls) == orchestrator.MAX_ATTEMPTS + 1 and entry['attempts'] == 1   # one fresh round under the new version
+    for _ in range(orchestrator.MAX_ATTEMPTS + 2):
+        run()
+    assert len(calls) == 2 * orchestrator.MAX_ATTEMPTS   # and it gives up again after that round
+
+
+def test_an_update_does_not_rerun_finished_or_older_records_without_a_version(tmp_path):
+    entry = {'status': 'done', 'attempts': 0}
+    assert not orchestrator.retry_after_update(entry, 'capa_summary')
+    stuck = {'status': 'failed', 'attempts': orchestrator.MAX_ATTEMPTS}   # stored before versions existed: version 1
+    assert orchestrator.retry_after_update(stuck, 'capa_summary') and stuck['attempts'] == 0
+    assert not orchestrator.retry_after_update({'status': 'failed', 'attempts': orchestrator.MAX_ATTEMPTS}, 'rca')
+
+
+def test_a_model_outage_waits_without_using_an_attempt(tmp_path):
+    settings, state, calls = _settings(tmp_path), {'changes': {}}, []
+    wc = _windchill(CAPAS[:1], [])
+
+    def down(request):
+        calls.append(request.url.path)
+        return httpx.Response(200, json={'accepted': False, 'model_unavailable': True, 'error': 'The language model is unavailable (HTTPStatusError).'})
+    for _ in range(orchestrator.MAX_ATTEMPTS + 1):
+        asyncio.run(orchestrator.cycle(settings, state, {}, transport=wc, agent_transport=httpx.MockTransport(down)))
+    entry = state['process']['CAPA:CAPA-IM-0001']
+    assert len(calls) == orchestrator.MAX_ATTEMPTS + 1   # tried every cycle, never given up
+    assert entry['status'] == 'waiting' and entry['attempts'] == 0 and 'language model' in entry['detail']

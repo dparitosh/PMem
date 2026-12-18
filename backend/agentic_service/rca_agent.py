@@ -200,7 +200,7 @@ def result(evidence: dict[str, Any], proposal: Any, problems: list[str], model: 
     analysis = proposal if accepted else None
     return {'record': evidence['record'], 'evidence': evidence['facts'], 'gaps': evidence['gaps'],
             'analysis': analysis, 'accepted': accepted, 'problems': problems if not accepted else [],
-            'error': error, 'model': model, 'evidence_digest': digest(evidence['facts']),
+            'error': error, 'model_unavailable': error is not None, 'model': model, 'evidence_digest': digest(evidence['facts']),
             'analysis_digest': digest(analysis) if analysis else None,
             'created_at': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'confirmation': None}
 

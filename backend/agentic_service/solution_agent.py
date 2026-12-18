@@ -259,7 +259,8 @@ async def recommend(evidence: dict[str, Any], rca: dict[str, Any], chat) -> dict
     return {'record': evidence['record'], 'evidence': evidence['facts'], 'gaps': evidence['gaps'], 'bom': evidence['bom'],
             'rca': {'analysis_digest': rca.get('analysis_digest'), 'confirmed': bool(rca.get('confirmation')),
                     'causes': ctx['causes'], 'occurrence_cause': a.get('occurrence_cause'), 'escape_point': a.get('escape_point')},
-            'solution': plan, 'accepted': accepted, 'problems': [] if accepted else problems, 'error': error, 'model': model,
+            'solution': plan, 'accepted': accepted, 'problems': [] if accepted else problems, 'error': error,
+            'model_unavailable': error is not None, 'model': model,
             'solution_digest': rca_agent.digest(plan) if plan else None, 'created_at': now(), 'selection': None}
 
 

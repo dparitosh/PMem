@@ -146,3 +146,38 @@ def test_retries_are_bounded(monkeypatch):
     assert sm.retries() == 5
     monkeypatch.setenv('SUMMARY_LLM_RETRIES', 'x')
     assert sm.retries() == 2
+
+
+class History:
+    """Recorded state changes of CAPA-IM-0001 and the average stay of all CAPAs."""
+    def __init__(self, fail=False):
+        self.fail = fail
+
+    def entity_history(self, iri):
+        from datetime import datetime, timezone
+        if self.fail:
+            raise OSError('history tables missing')
+        assert iri == 'urn:pmem:windchill:capa:CAPA-IM-0001'
+        at = lambda d, h: datetime(2026, 12, d, h, tzinfo=timezone.utc)  # noqa: E731
+        status = 'urn:pmem:windchill:status'
+        return {'value_changes': [
+            {'property_iri': status, 'changed_at': at(10, 8), 'from_value': None, 'to_value': 'Investigation'},
+            {'property_iri': status, 'changed_at': at(12, 8), 'from_value': 'Investigation', 'to_value': 'Closure'}]}
+
+    def time_in_value(self, class_iri, prop):
+        assert class_iri == 'urn:pmem:windchill:CAPA'
+        return [{'value': 'Investigation', 'average_hours': 20.0}]
+
+
+def test_learning_report_cites_state_history_against_the_class_average():
+    ev = asyncio.run(sm.collect('CAPA', 'CAPA-IM-0001', read, state={'changes': {}}, stores=(RcaStore(), SolStore()), history=History()))
+    found = [f for f in ev['facts'] if f['kind'] == 'history']
+    assert [f['text'] for f in found] == [
+        'status set to Investigation on 2026-12-10 08:00.',
+        'status changed from Investigation to Closure on 2026-12-12 08:00 after 48.0 h in Investigation (all records average 20.0 h in Investigation).']
+    assert all(f['source'] == 'EIF history CAPA-IM-0001' for f in found)
+
+
+def test_learning_report_without_history_tables_still_collects():
+    ev = asyncio.run(sm.collect('CAPA', 'CAPA-IM-0001', read, state={'changes': {}}, stores=(RcaStore(), SolStore()), history=History(fail=True)))
+    assert ev['facts'] and not any(f['kind'] == 'history' for f in ev['facts'])

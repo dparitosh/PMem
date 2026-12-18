@@ -11,7 +11,7 @@ from backend.agentic_service.catalog_loader import load_catalog
 from backend.agentic_service.agent_usage import PURPOSES
 
 KPI_READS = {'analytics.datasets', 'analytics.models', 'analytics.marts', 'analytics.mart',
-             'analytics.mart.rows', 'analytics.dataset.values'}
+             'analytics.mart.rows', 'analytics.dataset.values', 'analytics.history.values', 'analytics.history.entity'}
 
 
 @pytest.fixture(scope='module')

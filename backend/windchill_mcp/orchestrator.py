@@ -159,6 +159,23 @@ def _key(text: str) -> str:
 
 
 RULES = configured_rules()
+# Definition version of each agent: raise it when a change to the agent's evidence, prompt or checks could turn an
+# earlier failure into a result. A record that gave up under an older version runs once more; finished results are
+# kept. A missing value in stored progress counts as version 1.
+AGENT_VERSIONS = {'rca': 1, 'solution': 1, 'impact': 1,
+                  'change_summary': 3, 'capa_summary': 3}   # 2: real part numbers and retries (2026-12-17); 3: a model outage waits
+
+
+def retry_after_update(entry: dict, agent: str) -> bool:
+    """True, and the attempts are reset, when the record gave up under an older definition of its agent."""
+    if entry.get('status') != 'failed' or entry.get('attempts', 0) < MAX_ATTEMPTS:
+        return False
+    if entry.get('agent_version', 1) >= AGENT_VERSIONS.get(agent, 1):
+        return False
+    entry['attempts'] = 0
+    return True
+
+
 MAX_ATTEMPTS = _attempts()   # a failing agent is tried at most this often per record edit (then it waits for an edit)
 
 
@@ -170,6 +187,7 @@ def rule_for(kind: str, state_value: str, display: str = '') -> Rule | None:
 
 
 UNREACHABLE = 'Windchill is not reachable; the agent runs again on the next cycle.'
+MODEL_UNAVAILABLE = 'The language model is unavailable; the agent runs again on the next cycle without using an attempt.'
 
 
 def now() -> str:
@@ -188,6 +206,8 @@ async def run_rca(number: str, settings: Any, state: dict, transport: httpx.Asyn
     if response.status_code != 200:
         return 'failed', f'RCA agent returned HTTP {response.status_code}.'
     body = response.json() or {}
+    if body.get('model_unavailable'):
+        return 'waiting', MODEL_UNAVAILABLE
     if body.get('accepted'):
         return 'done', f"Draft ready for review: {len((body.get('analysis') or {}).get('causes') or [])} causes, {len(body.get('evidence') or [])} evidence items."
     return 'done', f"Evidence collected ({len(body.get('evidence') or [])} items); no draft: {body.get('error') or ' '.join(body.get('problems') or [])}"[:300]
@@ -215,6 +235,8 @@ async def run_solution(number: str, settings: Any, state: dict, transport: httpx
     if response.status_code != 200:
         return 'failed', f'Solution agent returned HTTP {response.status_code}.'
     body = response.json() or {}
+    if body.get('model_unavailable'):
+        return 'waiting', MODEL_UNAVAILABLE
     if body.get('accepted'):
         sol = body.get('solution') or {}
         return 'done', f"Options ready for review: {len(sol.get('options') or [])} options, recommended {', '.join((sol.get('recommendation') or {}).get('options') or [])}."
@@ -234,6 +256,8 @@ def _summary_runner(kind: str):
         if response.status_code != 200:
             return 'failed', f'Learning agent returned HTTP {response.status_code}.'
         body = response.json() or {}
+        if body.get('model_unavailable'):
+            return 'waiting', MODEL_UNAVAILABLE
         if body.get('accepted'):
             r = body.get('report') or {}
             return 'done', f"Report ready for review: outcome {(r.get('outcome') or {}).get('value')}, {len(r.get('lessons') or [])} lessons."
@@ -320,6 +344,9 @@ async def cycle(settings: Any, state: dict, headers: dict[str, str], transport: 
                     poller.request_reread(settings, [number])
                 elif rule.agent in RESET_AGENTS:
                     start_over(entry)
+            if same and retry_after_update(entry, rule.agent):
+                log.info('%s %s (%s): %s gave up under an older version; it runs again (version %d).', kind, number, display,
+                         rule.label, AGENT_VERSIONS[rule.agent])
             # Finished, or not built yet: wait for an edit or a new state. Waiting or failed: check again.
             if not same and rule.agent == 'impact':
                 (state.get('submit_failures') or {}).pop(number, None)  # edited: try the submit again
@@ -348,7 +375,7 @@ async def cycle(settings: Any, state: dict, headers: dict[str, str], transport: 
                 log.info('%s %s (%s): %s -> %s in %.1f s. %s', kind, number, display, rule.label, status, took, detail)
             entry.update(agent=rule.agent, agent_label=rule.label, output=rule.output, modified=modified,
                          status=status, detail=detail, checked_at=now(), attempts=attempts,
-                         fingerprint_version=FINGERPRINT_VERSION)
+                         fingerprint_version=FINGERPRINT_VERSION, agent_version=AGENT_VERSIONS.get(rule.agent, 1))
             process[key] = entry
             counts[status] = counts.get(status, 0) + 1
         for key in [k for k in state.get('process_requests') or {} if k.startswith(f'{kind}:')]:

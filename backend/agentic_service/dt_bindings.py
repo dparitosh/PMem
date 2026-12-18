@@ -43,6 +43,8 @@ KPI_TOOLS = [
     ("analytics.mart.rows", "data_pipeline", "GET", "/pipeline/semantic/marts/{mart_id}/rows"),
     ("analytics.mart.report", "data_pipeline", "GET", "/pipeline/semantic/marts/{mart_id}/report"),
     ("analytics.dataset.values", "data_pipeline", "GET", "/pipeline/semantic/datasets/{dataset_id}/values"),
+    ("analytics.history.values", "data_pipeline", "GET", "/pipeline/semantic/history/values"),
+    ("analytics.history.entity", "data_pipeline", "GET", "/pipeline/semantic/history/entity"),
 ]
 
 # Live Windchill reads for questions about parts and BOMs. Nothing is stored or written.
@@ -60,7 +62,9 @@ KPI_DECISION_PROMPT = (
     'model status is approved, then read eif_analytics_fact_kpi and the per-entity measures with analytics.mart.rows: '
     'eif_analytics_profile_measure and eif_analytics_profile_dim for profile marts (each dimension carries its '
     'ontology class and OSLC resource type), or eif_analytics_fact_measure for legacy PLM marts, plus '
-    'eif_analytics_ods_value. Compare options per entity, not only aggregates. Quote recorded values with their units, mart_id and '
+    'eif_analytics_ods_value. For how many records held a value on a date, or how long records stay in each value, read '
+    'analytics.history.values with the class_iri and property_iri a profile tracks (and at for a date); for one record\'s '
+    'value changes read analytics.history.entity with its entity_iri. Compare options per entity, not only aggregates. Quote recorded values with their units, mart_id and '
     'model name/version; never compute, estimate or invent a KPI value or formula. For each option state which '
     'recorded constraints it meets or fails; use ceim.decision.validate and ontology.decision.entailment where a '
     'decision record is selected. If a value, unit or approval is missing, say the comparison is incomplete. '
@@ -89,7 +93,7 @@ DECISION_AGENTS = [
          system_prompt=KPI_DECISION_PROMPT),
     dict(id='knowledge-companion', name='Knowledge Companion', approval_required=False,
          tools=['graph.search', 'windchill.parts', 'windchill.bom', 'context.search', 'graph.business_context', 'graph.business_answer', 'graph.document_evidence',
-                'oslc.graph_rag', 'analytics.marts', 'analytics.mart.rows', 'analytics.mart.report'],
+                'oslc.graph_rag', 'analytics.marts', 'analytics.mart.rows', 'analytics.mart.report', 'analytics.history.entity'],
          system_prompt=COMPANION_PROMPT),
 ]
 
