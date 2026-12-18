@@ -75,6 +75,8 @@ def rows_from_result(result: dict[str, Any]) -> list[dict[str, Any]]:
     """Accept a collection ({"value": [...]}) or a bare list. Field names are checked against the server (see docs)."""
     payload = _text_payload(result)
     rows = payload.get('value') if isinstance(payload, dict) else payload
+    if rows is None and isinstance(payload, dict) and 'Components' in payload:
+        rows = [payload]   # GetPartStructure returns one structure item, the root part, not a collection
     if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
         raise MappingError('Windchill change query did not return a list of objects.')
     return rows

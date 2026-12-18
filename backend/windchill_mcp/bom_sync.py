@@ -1,8 +1,10 @@
 """Windchill parts and BOM links as CEIM source records, for the graph.
 
 For each part a change affects, the whole structure is read: the parts it uses (down) and the parts that use it (up,
-where used), to the top and bottom, with no level or view settings. Each level is read in batches (BATCH parts per
-wc_query on ProdMgmt/Parts, GET only), and each part stays in the view of its own version, e.g. "B.2 (Design)". The records go into the change's PLM event, so
+where used), to the top and bottom, with no level or view settings. Down is one GetPartStructure call per affected
+part (wc_invoke_action, all levels, read only); when that call fails or the part has no OID, down is read level by
+level like up. Up is read one level at a time in batches (BATCH parts per wc_query on ProdMgmt/Parts, GET only). Each
+part stays in the view of its own version, e.g. "B.2 (Design)". The records go into the change's PLM event, so
 they reach the graph through the same governed path as the change: validation, approval in Change Control, then
 publication. Nothing is written to Windchill.
 
@@ -97,6 +99,17 @@ def _linked(row: dict, direction: str, view: str) -> list[tuple[str, dict]]:
     return pairs
 
 
+def _structure_lines(item: dict) -> list[tuple[str, dict, dict]]:
+    """(usage link key, child part, child item) for each line under one GetPartStructure item."""
+    lines = []
+    for child in item.get('Components') or []:
+        part = child.get('Part') if isinstance(child, dict) else None
+        if isinstance(part, dict) and contract.NUMBER.match(_text(part, 'Number', 64)):
+            usage = _text(child.get('PartUse') or {}, 'ID', 200) or _text(child, 'PartUseId', 200)
+            lines.append((f'usage:{usage}', part, child))
+    return lines
+
+
 async def collect(change_number: str, affected: list[dict], read_rows: RowReader, limits: BomLimits) -> dict[str, list]:
     """Parts, documents and links for one change. Reads the whole structure; stops only at the safety limit. Never raises for one batch."""
     entities: dict[str, dict] = {}
@@ -119,6 +132,29 @@ async def collect(change_number: str, affected: list[dict], read_rows: RowReader
                                                         'target_id': target, 'source_key': source_key[:256]}
 
     queue: deque[tuple[str, str, str, int]] = deque()
+
+    async def read_structure(row: dict, root: str, view: str) -> bool:
+        """The whole structure below one part in one GetPartStructure call. False when it cannot be used, so the
+        caller reads down level by level instead."""
+        oid = _text(row, 'ID', 200)
+        if not contract.OID.match(oid):
+            return False
+        try:
+            tool, args = contract.bom_by_oid(oid)
+            items = await read_rows(tool, args)
+        except Exception as exc:  # noqa: BLE001 - the level-by-level read still gives the structure
+            log.warning('BOM structure of %s could not be read in one call (%s); reading it level by level.', root, type(exc).__name__)
+            return False
+        stack = [(root, item) for item in items if isinstance(item, dict)]
+        while stack:
+            parent, item = stack.pop()
+            for link_key, part, child in _structure_lines(item):
+                there = add_part(part, _view(part, view))
+                if not there:
+                    continue
+                link('PartUse', parent, there, link_key if link_key.split(':', 1)[1] else f'{parent}>{there}')
+                stack.append((there, child))
+        return True
     for row in affected:
         if not isinstance(row, dict) or not contract.NUMBER.match(_text(row, 'Number', 64)):
             continue
@@ -128,7 +164,8 @@ async def collect(change_number: str, affected: list[dict], read_rows: RowReader
             key = add_part(row, view)
             if key:
                 link('AffectedObject', change_number, key, 'AffectedObjects')
-                queue.append((number, view, 'down', 0))
+                if not await read_structure(row, key, view):
+                    queue.append((number, view, 'down', 0))
                 queue.append((number, view, 'up', 0))
         elif _is_document(row):
             key = number

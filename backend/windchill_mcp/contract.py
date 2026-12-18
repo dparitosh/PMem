@@ -16,7 +16,7 @@ NUMBER = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$')
 OID = re.compile(r'^OR:[A-Za-z0-9_.]{1,200}:[0-9]{1,20}$')
 
 CAPA_EXPAND = 'AffectedObjects,PrimarySite,AdditionalSites,PrimaryRelatedPersonOrLocation'
-PART_STRUCTURE_PATH = ("Parts('{oid}')/PTC.ProdMgmt.GetPartStructure?$expand=Components($expand=Part($select=Name,Number),"
+PART_STRUCTURE_PATH = ("Parts('{oid}')/PTC.ProdMgmt.GetPartStructure?$expand=Components($expand=Part($select=ID,Name,Number,Version,State,View,ObjectType),"
                        "PartUse($select=ID,LineNumber,Quantity),Occurrence;$levels=max)")
 
 

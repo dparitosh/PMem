@@ -32,6 +32,8 @@ AFFECTED = [{'ID': 'OR:wt.doc.WTDocument:339638', 'Number': 'OP-020', 'Name': 'F
 
 def _reader(calls):
     async def read(tool, args):
+        if tool == contract.TOOL_INVOKE_ACTION:
+            raise RuntimeError('GetPartStructure unavailable')  # these tests cover the level-by-level fallback
         calls.append((tool, args))
         assert tool == 'wc_query' and args['domain'] == 'ProdMgmt' and args['entity_set'] == 'Parts'
         numbers = args['filter'].split("'")[1:-2:2]
@@ -115,3 +117,40 @@ def test_event_carries_structure_and_digest(monkeypatch):
     assert first['event_id'] == again['event_id'] and first['event_id'].startswith('00008-v340726-b')
     assert first['records']['entities'][0]['source_type'] == 'ChangeRequest'
     assert any(r['source_type'] == 'PartUse' for r in first['records']['relationships'])
+
+
+def _line(link_id, part, *children):
+    return {'PartUseId': f'OR:wt.part.WTPartUsageLink:{link_id}', 'Part': part, 'Components': list(children),
+            'PartUse': {'ID': f'OR:wt.part.WTPartUsageLink:{link_id}', 'LineNumber': 10, 'Quantity': 2.0}}
+
+
+def test_down_structure_is_one_getpartstructure_call_and_up_stays_level_by_level():
+    """Down is read with one GetPartStructure call per affected part (shape checked live on HS-101000, 2026-12-18)."""
+    calls = []
+    tree = {'PartId': 'OR:wt.part.WTPart:1', 'PartNumber': 'IM-1500', 'Components': [
+        _line(1, _part('ASM-ROT-1500', 'B.3'), _line(2, _part('SHAFT-1500', 'B.2')), _line(3, _part('BRG-6206-CN', 'A.2')))]}
+
+    async def read(tool, args):
+        calls.append((tool, args))
+        if tool == contract.TOOL_INVOKE_ACTION:
+            assert 'GetPartStructure' in args['path'] and "Parts('OR:wt.part.WTPart:1')" in args['path']
+            return [tree]
+        assert args['expand'] == 'UsedBy'   # no level-by-level read down
+        return [_part(n, 'A.1') for n in args['filter'].split("'")[1:-2:2]]
+
+    affected = [{'ID': 'OR:wt.part.WTPart:1', 'Number': 'IM-1500', 'Version': 'B.2 (Design)', 'ObjectType': 'Part'}]
+    result = asyncio.run(bom_sync.collect('00008', affected, read, bom_sync.BomLimits()))
+    links = {(r['source_id'], r['target_id'], r['source_key']) for r in result['relationships'] if r['source_type'] == 'PartUse'}
+    assert links == {('IM-1500', 'ASM-ROT-1500', 'usage:OR:wt.part.WTPartUsageLink:1'),
+                     ('ASM-ROT-1500', 'SHAFT-1500', 'usage:OR:wt.part.WTPartUsageLink:2'),
+                     ('ASM-ROT-1500', 'BRG-6206-CN', 'usage:OR:wt.part.WTPartUsageLink:3')}
+    assert sum(tool == contract.TOOL_INVOKE_ACTION for tool, _ in calls) == 1
+    shaft = next(e for e in result['entities'] if e['source_id'] == 'SHAFT-1500')
+    assert shaft['attributes']['revision'] == 'B.2 (Design)' and shaft['attributes']['view'] == 'Design'
+
+
+def test_a_getpartstructure_root_item_is_read_as_one_row():
+    from backend.windchill_mcp import event_sync
+    import json
+    result = {'content': [{'type': 'text', 'text': json.dumps({'PartNumber': 'HS-101000', 'Components': []})}]}
+    assert event_sync.rows_from_result(result) == [{'PartNumber': 'HS-101000', 'Components': []}]
