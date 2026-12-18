@@ -1,7 +1,8 @@
 """Windchill parts and BOM links as CEIM source records, for the graph.
 
 For each part a change affects, the whole structure is read: the parts it uses (down) and the parts that use it (up,
-where used), to the top and bottom, with no level or view settings. Down is one GetPartStructure call per affected
+where used), to the top and bottom, with no level or view settings. Only the revision the walk reached is followed:
+the affected revision, then the revision each link names (Windchill returns every revision's latest iteration). Down is one GetPartStructure call per affected
 part (wc_invoke_action, all levels, read only); when that call fails or the part has no OID, down is read level by
 level like up. Up is read one level at a time in batches (BATCH parts per wc_query on ProdMgmt/Parts, GET only). Each
 part stays in the view of its own version, e.g. "B.2 (Design)". The records go into the change's PLM event, so
@@ -118,6 +119,24 @@ def _usage_attributes(usage: dict | None) -> dict:
     return attributes
 
 
+def _same_revision(rows: list[dict], direction: str, view: str, wanted: dict) -> list[dict]:
+    """Windchill returns the latest iteration of every revision of a number. Keep only the revision the walk reached
+    (the affected revision, or the revision a link named), so B.2's where-used does not include C.1's assemblies.
+    A number with no matching row keeps all its rows, so a Version written differently never empties the structure."""
+    by_number: dict[str, list[dict]] = {}
+    for row in rows:
+        by_number.setdefault(_text(row, 'Number', 64), []).append(row)
+    kept = []
+    for number, group in by_number.items():
+        revisions = wanted.get((direction, view, number))
+        matching = [row for row in group if _text(row, 'Version', 64) in revisions] if revisions else group
+        if revisions and not matching:
+            log.warning('BOM %s: no %s row of %s matches revision %s; all its revisions are read.',
+                        direction, view, number, ', '.join(sorted(revisions)))
+        kept.extend(matching or group)
+    return kept
+
+
 def _structure_lines(item: dict) -> list[tuple[str, dict, dict]]:
     """(usage link key, child part, child item) for each line under one GetPartStructure item."""
     lines = []
@@ -154,7 +173,7 @@ async def collect(change_number: str, affected: list[dict], read_rows: RowReader
             record['attributes'] = attributes
         relationships[(source_type, source, target)] = record
 
-    queue: deque[tuple[str, str, str, int]] = deque()
+    queue: deque[tuple[str, str, str, str]] = deque()   # number, view, direction, revision (Version) to follow
 
     async def read_structure(row: dict, root: str, view: str) -> bool:
         """The whole structure below one part in one GetPartStructure call. False when it cannot be used, so the
@@ -188,8 +207,8 @@ async def collect(change_number: str, affected: list[dict], read_rows: RowReader
             if key:
                 link('AffectedObject', change_number, key, 'AffectedObjects')
                 if not await read_structure(row, key, view):
-                    queue.append((number, view, 'down', 0))
-                queue.append((number, view, 'up', 0))
+                    queue.append((number, view, 'down', _text(row, 'Version', 64)))
+                queue.append((number, view, 'up', _text(row, 'Version', 64)))
         elif _is_document(row):
             key = number
             entities[key] = {'source_type': 'Document', 'source_id': key,
@@ -200,8 +219,11 @@ async def collect(change_number: str, affected: list[dict], read_rows: RowReader
     while queue:
         # One level at a time: group the frontier by direction and view, and read it in batches.
         frontier: dict[tuple[str, str], list[str]] = {}
+        wanted: dict[tuple[str, str, str], set[str]] = {}
         while queue:
-            number, view, direction, _ = queue.popleft()
+            number, view, direction, revision = queue.popleft()
+            if revision:
+                wanted.setdefault((direction, view, number), set()).add(revision)
             if (number, view, direction) not in seen:
                 seen.add((number, view, direction))
                 frontier.setdefault((direction, view), []).append(number)
@@ -214,7 +236,7 @@ async def collect(change_number: str, affected: list[dict], read_rows: RowReader
                     log.warning('BOM %s (%s view) batch of %d part(s) could not be read (%s); the structure is incomplete.',
                                 direction, view, len(numbers[start:start + limits.batch]), type(exc).__name__)
                     continue
-                for row in rows:
+                for row in _same_revision(rows, direction, view, wanted):
                     here = add_part(row, view)
                     if not here:
                         continue
@@ -225,5 +247,5 @@ async def collect(change_number: str, affected: list[dict], read_rows: RowReader
                             continue
                         parent, child = (here, there) if direction == 'down' else (there, here)
                         link('PartUse', parent, child, link_key if link_key.split(':', 1)[1] else f'{parent}>{child}', usage)
-                        queue.append((_text(other, 'Number', 64), other_view, direction, 0))
+                        queue.append((_text(other, 'Number', 64), other_view, direction, _text(other, 'Version', 64)))
     return {'entities': list(entities.values()), 'relationships': list(relationships.values()), 'truncated': truncated}

@@ -172,3 +172,24 @@ def test_bom_links_carry_quantity_and_line_number_into_the_graph():
     assert 'quantity' in turtle and ('lineNumber' in turtle or 'line_number' in turtle)
     report = ceim.validate_projection(entities=entities, relationships=links)
     assert report.get('conforms', report.get('valid')) is True
+
+
+def test_where_used_follows_only_the_affected_revision():
+    """Live 2026-12-18: Parts for SHAFT-1500 in Design returns B.2, C.1 and D.1, each the latest iteration."""
+    def reader(read_calls):
+        async def read(tool, args):
+            if tool == contract.TOOL_INVOKE_ACTION:
+                return [{'PartNumber': 'SHAFT-1500', 'Components': []}]
+            numbers = args['filter'].split("'")[1:-2:2]
+            rows = []
+            for n in numbers:
+                if n == 'SHAFT-1500':
+                    rows += [_part('SHAFT-1500', 'B.2', UsedBy=[_part('ASM-ROT-1500', 'B.3')]),
+                             _part('SHAFT-1500', 'C.1', UsedBy=[_part('ASM-NEW-1500', 'C.1')])]
+                else:
+                    rows.append(_part(n, 'A.1'))
+            return rows
+        return read
+    result = asyncio.run(bom_sync.collect('00008', AFFECTED, reader([]), bom_sync.BomLimits()))
+    ids = {e['source_id'] for e in result['entities']}
+    assert 'ASM-ROT-1500' in ids and 'ASM-NEW-1500' not in ids
