@@ -1,6 +1,6 @@
 # EIF settings: what to enter and why
 
-This page explains all 264 settings of the root `.env.local`. It is part of installation step 2.3 in [INSTALLATION.md](../../INSTALLATION.md#step-23-check-your-settings). It is generated from `config/settings-catalog.txt`, the same source as the comments inside `.env.local`.
+This page explains all 265 settings of the root `.env.local`. It is part of installation step 2.3 in [INSTALLATION.md](../../INSTALLATION.md#step-23-check-your-settings). It is generated from `config/settings-catalog.txt`, the same source as the comments inside `.env.local`.
 
 **You do not have to read all of it.** Setup asks for sections 1 and 3 and fills in the rest. Look up a setting here when `Check-EIF-Settings.cmd` names it, or when you turn on an optional feature.
 
@@ -144,6 +144,7 @@ Skip this block when you do not connect Windchill. The order of work is in docs/
 | `WINDCHILL_EIF_SOLUTION_STATUS` | Leave it | Value written to EIF_STATUS after a solution. | It must exist in the Windchill value list. | (`COMPLETED_IMPLEMENTATION`) |
 | `WINDCHILL_EIF_IMPACT_STATUS` | Leave it | Value written to EIF_STATUS after an impact assessment. | It must exist in the Windchill value list. | (`COMPLETED_IMPACT`) |
 | `WINDCHILL_AGENT_MAX_ATTEMPTS` | Leave it | How often a failed agent run is repeated per record edit. | Keep. | (`3`) |
+| `WINDCHILL_AGENT_CYCLE_SECONDS` | Leave it | Time one poller cycle may spend starting Windchill quality agents; records not started run on the next cycle. 0 means no limit. | Keep. Raise it when the model is fast and many records wait. | (`900`) |
 | `ALLOW_INSECURE_INTERNAL_HTTP` | Check the default | Allows the Windchill reader to send its keys over http to a private address other than EIF itself. | Not needed for EIF's own services, 127.0.0.1 or https. true only when WINDCHILL_MCP_URL is plain http on a private address of a trusted network. | (`false`) |
 | `EIF_OSLC_BASE` | Check the default | Address of the EIF link service used by the Windchill reader. | Leave it out: EIF uses EIF_SERVICE_HOST with port 8015. Enter an address only when that service runs on another server. | (`http://127.0.0.1:8015`) |
 

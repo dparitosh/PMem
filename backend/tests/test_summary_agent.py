@@ -181,3 +181,29 @@ def test_learning_report_cites_state_history_against_the_class_average():
 def test_learning_report_without_history_tables_still_collects():
     ev = asyncio.run(sm.collect('CAPA', 'CAPA-IM-0001', read, state={'changes': {}}, stores=(RcaStore(), SolStore()), history=History(fail=True)))
     assert ev['facts'] and not any(f['kind'] == 'history' for f in ev['facts'])
+
+
+def test_a_record_without_parts_is_accepted_without_lessons():
+    block = {'text': 'Done.', 'evidence': ['E1']}
+    report = {'summary': block, 'sections': [{'heading': h, **block} for h in ('Problem', 'Actions taken', 'Related changes')],
+              'outcome': {'value': 'effective', **block}, 'lessons': [{'lesson': 'Check the seat early.', 'parts': [], 'evidence': ['E1']}], 'gaps': []}
+    assert sm.gate(report, 'CAPA', {'E1'}, set()) == []
+    assert report['lessons'] == [] and report['gaps'] == [sm.NO_PARTS]
+
+
+def test_a_section_the_evidence_does_not_cover_may_say_not_shown():
+    block = {'text': 'Done.', 'evidence': ['E1']}
+    report = {'summary': block, 'sections': [{'heading': 'Problem', **block}, {'heading': 'Root cause', 'text': 'Not shown', 'evidence': []},
+                                             {'heading': 'Actions taken', **block}],
+              'outcome': {'value': 'not shown', 'text': 'Not shown', 'evidence': ['E1']}, 'lessons': [], 'gaps': []}
+    assert sm.gate(report, 'CAPA', {'E1'}, {'SHAFT-1500'}) == []
+    assert report['gaps'] == ['Root cause: not shown in the evidence.']
+    report['sections'][1]['text'] = 'The grinder drifted.'   # a claim still needs evidence
+    assert sm.gate(report, 'CAPA', {'E1'}, {'SHAFT-1500'}) == ['Section Root cause: write it and cite evidence.']
+
+
+def test_an_empty_placeholder_lesson_is_dropped_not_rejected():
+    block = {'text': 'Done.', 'evidence': ['E1']}
+    report = {'summary': block, 'sections': [{'heading': h, **block} for h in ('Problem', 'Actions taken', 'Related changes')],
+              'outcome': {'value': 'effective', **block}, 'lessons': [{'lesson': '', 'parts': [], 'evidence': []}], 'gaps': []}
+    assert sm.gate(report, 'CAPA', {'E1'}, {'SHAFT-1500'}) == [] and report['lessons'] == []

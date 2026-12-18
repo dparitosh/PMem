@@ -163,7 +163,7 @@ RULES = configured_rules()
 # earlier failure into a result. A record that gave up under an older version runs once more; finished results are
 # kept. A missing value in stored progress counts as version 1.
 AGENT_VERSIONS = {'rca': 1, 'solution': 1, 'impact': 1,
-                  'change_summary': 3, 'capa_summary': 3}   # 2: real part numbers and retries (2026-12-17); 3: a model outage waits
+                  'change_summary': 5, 'capa_summary': 5}   # 2: real part numbers and retries (2026-12-17); 3: a model outage waits; 4: no parts, no lessons; 5: "not shown" sections
 
 
 def retry_after_update(entry: dict, agent: str) -> bool:
@@ -176,7 +176,19 @@ def retry_after_update(entry: dict, agent: str) -> bool:
     return True
 
 
-MAX_ATTEMPTS = _attempts()   # a failing agent is tried at most this often per record edit (then it waits for an edit)
+MAX_ATTEMPTS = _attempts()
+
+
+def cycle_seconds(env=None) -> int:
+    """Time one poller cycle may spend starting agents (WINDCHILL_AGENT_CYCLE_SECONDS, 0 = no limit). A run that has
+    started always finishes, and each cycle starts at least one; records not started wait for the next cycle with their progress kept."""
+    env = os.environ if env is None else env
+    raw = env.get('WINDCHILL_AGENT_CYCLE_SECONDS', '').strip()
+    if not raw:
+        return 900
+    if not raw.isdigit() or int(raw) > 86400:
+        raise ValueError('WINDCHILL_AGENT_CYCLE_SECONDS must be a whole number of seconds from 0 to 86400.')
+    return int(raw)   # a failing agent is tried at most this often per record edit (then it waits for an edit)
 
 
 def rule_for(kind: str, state_value: str, display: str = '') -> Rule | None:
@@ -300,12 +312,15 @@ async def cycle(settings: Any, state: dict, headers: dict[str, str], transport: 
     runners = runners or RUNNERS
     process = state.setdefault('process', {})
     counts: dict[str, int] = {}
+    limit, began, ran = cycle_seconds(), datetime.now(timezone.utc), False
     for kind, source in SOURCES.items():
         try:
             rows = await event_sync.read_all(settings.mcp_url, contract.TOOL_QUERY, dict(source), headers, transport)
         except Exception as exc:  # one unreadable set leaves the other in place; tried again next cycle
             log.warning('%s records could not be read: %s', kind, type(exc).__name__)
             continue
+        # Longest since its last run first, so records left for the next cycle are not always last.
+        rows = sorted(rows, key=lambda r: str((process.get(f"{kind}:{r.get('Number')}") or {}).get('checked_at') or ''))
         for row in rows:
             number = str(row.get('Number') or '')
             if not contract.NUMBER.match(number):
@@ -355,12 +370,22 @@ async def cycle(settings: Any, state: dict, headers: dict[str, str], transport: 
                          (entry.get('status') == 'failed' and entry.get('attempts', 0) >= MAX_ATTEMPTS)):
                 counts[entry['status']] = counts.get(entry['status'], 0) + 1
                 continue
+            if limit and ran and (datetime.now(timezone.utc) - began).total_seconds() >= limit:
+                if requested:   # kept for the next cycle, so the person's request is not lost
+                    state.setdefault('process_requests', {})[key] = entry.pop('request')
+                process[key] = entry
+                counts['next_cycle'] = counts.get('next_cycle', 0) + 1
+                continue
+            ran = True   # every cycle starts at least one agent
             attempt = (entry.get('attempts', 0) + 1) if same and entry.get('status') == 'failed' else 1
             started = datetime.now(timezone.utc)
             if entry.get('status') != 'waiting' or not same:
                 log.info('%s %s (%s): %s started (attempt %d of %d).', kind, number, display, rule.label, attempt, MAX_ATTEMPTS)
             try:
                 status, detail = await runners[rule.agent](number, settings, state, agent_transport)
+            except (httpx.ConnectError, httpx.ReadError, httpx.RemoteProtocolError) as exc:
+                # EIF's agent service is stopped or restarting: an outage, not a failed run
+                status, detail = 'waiting', f'The EIF agent service is not reachable ({type(exc).__name__}); the agent runs again on the next cycle.'
             except (httpx.HTTPError, ValueError) as exc:
                 status, detail = 'failed', f'{type(exc).__name__}: {str(exc)[:200]}'
             took = (datetime.now(timezone.utc) - started).total_seconds()

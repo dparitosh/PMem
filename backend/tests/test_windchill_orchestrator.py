@@ -306,3 +306,39 @@ def test_a_model_outage_waits_without_using_an_attempt(tmp_path):
     entry = state['process']['CAPA:CAPA-IM-0001']
     assert len(calls) == orchestrator.MAX_ATTEMPTS + 1   # tried every cycle, never given up
     assert entry['status'] == 'waiting' and entry['attempts'] == 0 and 'language model' in entry['detail']
+
+
+def test_agents_stop_starting_when_the_cycle_time_is_used_and_resume_next_cycle(tmp_path, monkeypatch):
+    settings, state, calls = _settings(tmp_path), {'changes': {}}, []
+    wc = _windchill(CAPAS[:2], [])
+    monkeypatch.setenv('WINDCHILL_AGENT_CYCLE_SECONDS', '1')
+    clock = iter(range(0, 10000, 5))   # every reading of the time is 5 s later
+
+    class Clock(orchestrator.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return orchestrator.datetime.fromtimestamp(next(clock), tz)
+    monkeypatch.setattr(orchestrator, 'datetime', Clock)
+    first = asyncio.run(orchestrator.cycle(settings, state, {}, transport=wc, agent_transport=_agent(calls)))
+    assert len(calls) == 1 and first.get('next_cycle') == 1      # the run that started finished; the other waits
+    asyncio.run(orchestrator.cycle(settings, state, {}, transport=wc, agent_transport=_agent(calls)))
+    assert len(calls) == 2 and {e['status'] for e in state['process'].values() if e.get('agent')} == {'done'}
+
+
+def test_cycle_time_setting():
+    assert orchestrator.cycle_seconds({}) == 900 and orchestrator.cycle_seconds({'WINDCHILL_AGENT_CYCLE_SECONDS': '0'}) == 0
+    import pytest
+    with pytest.raises(ValueError, match='WINDCHILL_AGENT_CYCLE_SECONDS'):
+        orchestrator.cycle_seconds({'WINDCHILL_AGENT_CYCLE_SECONDS': '-5'})
+
+
+def test_a_stopped_agent_service_waits_without_using_an_attempt(tmp_path):
+    settings, state = _settings(tmp_path), {'changes': {}}
+    wc = _windchill(CAPAS[:1], [])
+
+    def refused(request):
+        raise httpx.ConnectError('All connection attempts failed', request=request)
+    for _ in range(orchestrator.MAX_ATTEMPTS + 1):
+        asyncio.run(orchestrator.cycle(settings, state, {}, transport=wc, agent_transport=httpx.MockTransport(refused)))
+    entry = state['process']['CAPA:CAPA-IM-0001']
+    assert entry['status'] == 'waiting' and entry['attempts'] == 0 and 'not reachable' in entry['detail']

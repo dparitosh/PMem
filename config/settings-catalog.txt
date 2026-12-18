@@ -125,6 +125,7 @@ WINDCHILL_LOOKUP_TIMEOUT | 60 | keep | Longest wait for one Windchill question, 
 #WINDCHILL_EIF_SOLUTION_STATUS | COMPLETED_IMPLEMENTATION | keep | Value written to EIF_STATUS after a solution. | It must exist in the Windchill value list.
 #WINDCHILL_EIF_IMPACT_STATUS | COMPLETED_IMPACT | keep | Value written to EIF_STATUS after an impact assessment. | It must exist in the Windchill value list.
 #WINDCHILL_AGENT_MAX_ATTEMPTS | 3 | keep | How often a failed agent run is repeated per record edit. | Keep.
+#WINDCHILL_AGENT_CYCLE_SECONDS | 900 | keep | Time one poller cycle may spend starting Windchill quality agents; records not started run on the next cycle. 0 means no limit. | Keep. Raise it when the model is fast and many records wait.
 #ALLOW_INSECURE_INTERNAL_HTTP | false | choose | Allows the Windchill reader to send its keys over http to a private address other than EIF itself. | Not needed for EIF's own services, 127.0.0.1 or https. true only when WINDCHILL_MCP_URL is plain http on a private address of a trusted network.
 #EIF_OSLC_BASE | http://127.0.0.1:8015 | choose | Address of the EIF link service used by the Windchill reader. | Leave it out: EIF uses EIF_SERVICE_HOST with port 8015. Enter an address only when that service runs on another server.
 
